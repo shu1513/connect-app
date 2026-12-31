@@ -48,7 +48,9 @@ The plan first asked him three things. He answered from pictures.
 2. **What a member reads in an invitation.** He does not want "Your member price is $7.50 per 15 minutes. Maya's
    regular price is $25.00 per 15 minutes, so the same time would cost $200.00 the ordinary way.": "this is
    ridiculously long. If there is a discount, we just say what percentage of discount it is." And the heading:
-   "instead of '$60 a month for 2 hours of calls', how about '$60 a month for 2 hours of call time'". See part 4.
+   "instead of '$60 a month for 2 hours of calls', how about '$60 a month for 2 hours of call time'". A little later
+   he changed that: "actually 'talk time' is better than 'call time'", so "$60.00 a month for 2 hours of talk time
+   with Maya". See part 4.
 3. **A call that starts right now** says only the price per minute on the screens ("we can go with your idea").
    See part 5.
 4. **No "(at least $4)" in the label of the price box.** "if it is below $4, we can just have a red warning". The
@@ -152,7 +154,8 @@ member price.
 
 **Sam's invitation** (the founder's wording):
 
-- The heading is **"$60.00 a month for 2 hours of call time"** (it was "… of calls").
+- The heading is **"$60.00 a month for 2 hours of talk time with Maya"** (it was "… of calls"). "Talk time" is
+  the phrase the box that shows an invitation once already uses.
 - Under it stands only the discount: **"70% off Maya's regular price."** The long sentence with both prices per
   15 minutes goes. The percentage is a whole number, rounded down, so it never promises more than is true. With
   no discount (her member price is her regular price) no line stands there.
@@ -160,8 +163,7 @@ member price.
 **Still to show him in pictures before this part is built** (not asked yet):
 
 - The other sentences with "of calls" (the card step: "$60.00 a month for 2 hours of calls with Maya") would
-  say "of call time" too. The box that shows an invitation once says "of talk time with Maya": "call time" there
-  as well?
+  say "of talk time" too, so that one phrase stands everywhere.
 - A member's other lines still name the price per 15 minutes: "2 hours left this month … Your price is $7.50 per
   15 minutes.", the next payment, the receipt of a month, the screen before cancelling, and the invitation
   email. The builder's pick: the price goes wherever the line says everything without it.

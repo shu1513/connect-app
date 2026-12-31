@@ -9459,7 +9459,7 @@ Customers would not be shown an hourly price: a host's card would say the price 
    the charge is counted to the second from the price for 15 minutes? And may the agreed sentence then drop the
    price for 15 minutes too?
 5. **An invitation to a membership** (the founder's decision of 30 December): the heading would read "$60.00 a
-   month for 2 hours of call time", and under it only "70% off Maya's regular price." in place of "Your member
+   month for 2 hours of talk time with Maya", and under it only "70% off Maya's regular price." in place of "Your member
    price is $7.50 per 15 minutes. Maya's regular price is $25.00 per 15 minutes, so the same time would cost
    $200.00 the ordinary way." The percentage is the member price against her regular price on that day, rounded
    down. Her regular price can change later, while a member's price stays. Is a percentage alone enough beside
