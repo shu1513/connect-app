@@ -10,7 +10,7 @@ export type OpenStars = Extract<NonNullable<AppResults["rating"]>, { state: "ope
 const LIT = "#f59e0b";
 
 /**
- * The stars: "How was your call with Sam?" and five stars to press. On the screen after a call and on the screen
+ * The stars: "Rate Sam" and five stars to press (once given, the server sends "You gave Sam 5 stars." as the title). On the screen after a call and on the screen
  * after "End call now" (plans/125-stars-at-once.md): they come the moment a call is over. Nobody has to rate.
  *
  * A press on a star saves the rating at that press: there is no button to send it and no question first (the
@@ -41,7 +41,8 @@ export function Stars({ title, labels, given, sending, disabled, onPress }: { ti
           })}
         </View>
       ) : (
-        <View accessible accessibilityRole="image" accessibilityLabel={given ? (labels[given - 1] ?? String(given)) : title} style={styles.row}>
+        // Only for the eye: the title over them says what was given, and a screen reader would say it twice.
+        <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={styles.row}>
           {[1, 2, 3, 4, 5].map((stars) => (
             <View key={stars} style={styles.star}>
               {star(stars)}
@@ -54,7 +55,9 @@ export function Stars({ title, labels, given, sending, disabled, onPress }: { ti
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: "row", alignItems: "center" },
+  // A star is drawn about 31 wide and 30 tall in a place 48 by 48 to press: the row is pulled out by the empty part,
+  // so that the first star begins where the words over it begin, and the card has as much room under the stars as over the words.
+  row: { flexDirection: "row", alignItems: "center", marginStart: -8, marginBottom: -4 },
   star: { minWidth: 48, minHeight: 48, alignItems: "center", justifyContent: "center" },
   glyph: { fontSize: 36, lineHeight: 44 },
 });

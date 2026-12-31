@@ -162,7 +162,7 @@ describe('the screen after "End call now" (the area "ended")', () => {
 
 describe('the page after a call (the area "after-call")', () => {
   it("the stars, word for word", () => {
-    expect(rateTitleSaid(E, "Sam")).toBe("How was your call with Sam?");
+    expect(rateTitleSaid(E, "Sam")).toBe("Rate Sam");
     expect(ratedSaid(E, "Maya", 1)).toBe("You gave Maya 1 star.");
     expect(ratedSaid(E, "Maya", 5)).toBe("You gave Maya 5 stars.");
     expect([1, 2, 5].map((stars) => starsSaid(E, stars))).toEqual(["1 star", "2 stars", "5 stars"]);
@@ -275,7 +275,7 @@ describe('the page after a call (the area "after-call")', () => {
     const call = { startsAt: new Date("2026-11-20T17:00:00.000Z"), endsAt: new Date("2026-11-20T17:30:00.000Z") };
     expect(bookedParts(german, call, 1)).toEqual(["30 minutes: von ", { time: "2026-11-20T17:00:00.000Z" }, " bis ", { time: "2026-11-20T17:30:00.000Z" }, " gebucht.", " – Davon 1 Minute verlängert."]);
     // What is not translated yet stays English.
-    expect(rateTitleSaid(german, "Sam")).toBe("How was your call with Sam?");
+    expect(rateTitleSaid(german, "Sam")).toBe("Rate Sam");
   });
 });
 

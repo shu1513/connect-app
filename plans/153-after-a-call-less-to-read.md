@@ -385,3 +385,30 @@ below" the heading "Call with Sam Lee" "and next to the time"? Asked again, he s
   "Nothing was charged", "Payment disputed", "Under review"): one place for the line, whoever
   reads it. A customer is still not told what he paid.
 - Nothing the phone apps are sent changed: the app draws the same `summary.money` higher up.
+
+## The stars' box: "Rate Sam Lee" (31 December 2026)
+
+The founder asked whether I saw a problem with the top box of a host's page after a call. Three, on real
+pictures; he saw the before and after of each, and Astra was asked about the wording.
+
+- **The question is now "Rate Sam Lee"**, for the host and for the customer (the area "after-call",
+  `rateTitle`). "How was your call with Sam Lee?" could be read as a question about the sound and the
+  picture, and the stars count toward the person's rating: a host whose video froze could have given Sam
+  three stars for it. The founder: "'Rate Sam Lee' is the best option right?"; Astra chose the same of
+  three ("How was Sam Lee as a caller?" was the third). Nothing is translated here: the new sentence waits
+  in English in every language until he says "translate".
+- **Once stars are given, the title says so**: "You gave Sam Lee 5 stars." in the question's place (the
+  sentence the page already had for a screen reader). Before, the box went on asking after it was
+  answered. Another star can still be pressed for five minutes, and the sentence follows.
+- **The stars begin where the words begin.** A star stands in a larger place to press (44 wide on the
+  website, 48 in the apps), which pushed the first star to the right of the title and left more room under
+  the stars than over the words. The row is pulled out by that empty part; the place to press is as large
+  as before.
+- **Left, also on a phone.** He asked whether the words and stars should be centred on a phone; I said
+  everything else on the page begins at the left edge, and he said: "Keep them left".
+- **The phone apps:** the first star is lined up in the app's own row. The words come from the server, so
+  an app that is already on a phone says "Rate Sam Lee" and "You gave Sam Lee 5 stars." without an update:
+  the `title` it is sent with stars already given is now that sentence.
+- Looked at for real: the website at computer and phone width, the iPhone simulator and the Android test
+  phone (a press on five stars, then on four).
+

@@ -27,9 +27,11 @@ export const AFTER_CALL_WORDS = {
   /** For the customer of a call that was paid for afterwards, while a part of it is owed: the way to the call's page, where it is paid. */
   payOwed: "Pay what I owe for this call",
 
-  // The stars. A press on a star saves the rating; nothing is said about a rating that was saved.
-  rateTitle: "How was your call with {name}?",
-  /** What the stars a person gave are called, for someone who cannot see them. */
+  // The stars. A press on a star saves the rating.
+  // Over the stars until one is pressed. It names the person, not the call: the stars count toward that person's
+  // rating, and "How was your call with …?" could be read as a question about the sound and the picture.
+  rateTitle: "Rate {name}",
+  /** Over the stars once they are given, in the question's place; and what they are called, for someone who cannot see them. */
   rated: "You gave {name} {stars, plural, one {# star} other {# stars}}.",
   /** For a copy of the phone app that still shows a line under the stars. */
   rateHint: "{name} never sees what you gave, and you never see what they gave. You have {days, plural, one {# day} other {# days}} from the call.",

@@ -66,7 +66,7 @@ export function starsSaid(said: AfterCallSaid, stars: number): string {
   return say(said.call.stars, { stars }, said.language);
 }
 
-/** "How was your call with Sam?" */
+/** "Rate Sam": over the stars, until one is pressed. */
 export function rateTitleSaid(said: AfterCallSaid, name: string): string {
   return say(said.after.rateTitle, { name }, said.language);
 }
