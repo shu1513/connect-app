@@ -14,7 +14,6 @@ import { useWords } from "@/lib/language";
 import { useSigns } from "@/ui/signs";
 import { agreedFor, isMembership, isMembershipAsk, isMembershipPay, keyAfter, keyToSend, saidAfter, type PressKey, type Said } from "@/lib/membership-rules";
 import { useOpening } from "@/lib/opening";
-import { Slots } from "@/hosts/slots";
 import { BackLink, Button, Card, Heading, Loading, Notice, NotFound, Page, Problem, TextLink, Tick, Words } from "@/ui/pieces";
 import { Sentence } from "@/ui/sentence";
 import { type, useColors } from "@/ui/theme";
@@ -381,12 +380,6 @@ function OneMembership({ id }: { id: string }) {
           {agree.sentences.map((sentence, index) => (
             <Words key={index}>• {sentence}</Words>
           ))}
-          {join ? (
-            <>
-              <Heading>{join.times.title}</Heading>
-              {join.times.none ? <Words soft>{join.times.none}</Words> : <Slots starts={join.times.starts} />}
-            </>
-          ) : null}
           <Tick
             label={agree.box}
             checked={ticked}

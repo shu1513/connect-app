@@ -26,6 +26,8 @@ import { messageToSaid } from "@/lib/home/home-host-words";
 import { currentSplit } from "@/lib/payments/actions";
 import { NOTE_MAX } from "@/lib/people/contacts";
 import { hostSaidIn } from "@/lib/membership/host-said";
+import { inviteAskFacts } from "@/lib/membership/after-call";
+import { INVITE_MESSAGE_MAX } from "@/lib/membership/invite-message";
 import { comingDatedNotes } from "@/lib/people/dated-notes";
 import { owedPaymentOf } from "@/lib/payments/owing";
 import { hasBlocked } from "@/lib/follows/follows";
@@ -74,6 +76,8 @@ export async function resultsFor(person: { id: string; paused?: boolean }, callI
   // "Next call with …" (plans/157): asked for once, by an app that comes from the call screen. The same reading
   // as the website's screen; memberships only where they are on for the apps.
   const found = options.next ? await gatherNextCall(person, results, {}, now, { membership: switches.memberships !== "off" }) : null;
+  // What "Invite Sam to my membership" asks first, in place (plans/195-invite-with-a-message.md): what her members pay and get.
+  const inviteFacts = results.invite?.kind === "invite" && !person.paused && mayInApp(switches.memberships, "host_sell") ? await inviteAskFacts(person.id) : null;
   const next: AppResults["next"] =
     found === null
       ? undefined
@@ -182,7 +186,7 @@ export async function resultsFor(person: { id: string; paused?: boolean }, callI
           ? { kind: "invited", words: hostSaidIn(language).invitedOpen(results.invite.expiresAt) }
           : person.paused
             ? null
-            : { kind: "invite", button: hostSaidIn(language).invite((inside) => named(otherName, "customer", inside).inWords), hours: results.invite.week === null ? null : { week: results.invite.week, name: named(otherName, "customer", language).inWords } }
+            : { kind: "invite", button: hostSaidIn(language).invite((inside) => named(otherName, "customer", inside).inWords), hours: results.invite.week === null ? null : { week: results.invite.week, name: named(otherName, "customer", language).inWords }, ask: inviteFacts ? { ...hostSaidIn(language, inviteFacts.currency).inviteAsk((inside) => named(otherName, "customer", inside).inWords, inviteFacts.monthlyCents, inviteFacts.minutes), max: INVITE_MESSAGE_MAX } : null }
         : null,
     // (Nothing while the follow that comes by itself is still to come: "Unfollow" on her page is the way out. The founder, 21 December 2026.)
     follow:

@@ -1,5 +1,5 @@
 import type { AppHostPage, AppSearch } from "../../../src/lib/app-door/types";
-import { byDay, calendarWeekStart, inviteSaid, isHeading, isHostPage, isSearch, memberSaid, nowPayAfter, weekStartKnown, weekStartOf } from "./host-rules";
+import { byDay, calendarWeekStart, inviteAnswers, inviteSaid, isHeading, isHostPage, isSearch, memberSaid, nowPayAfter, weekStartKnown, weekStartOf } from "./host-rules";
 
 const found: AppSearch = {
   typed: "maya",
@@ -87,10 +87,19 @@ describe("the server's answers for search and a host's page", () => {
     // The box's sentences as the server says them, whole (plans/171, part 4, piece 4c): taken, and a server from before sends none.
     const running = { left: "1 hour left", until: "2026-12-01T00:00:00.000Z", price: "$15.00 per 15 minutes", held: null, tooLittle: false, canBook: true, lengths: [{ minutes: 30, words: "30 minutes" }], chosen: 30, times: [] };
     const said = { line: [{ bold: "1 hour left" }, ", until ", { time: "2026-12-01T00:00:00.000Z" }, ". Your price is $15.00 per 15 minutes."], tooLittleWords: "The time you have left does not cover a call with Maya.", noTimes: "There are no open times for this length before your month ends.", membersOnly: "A time for members only", reserveSaid: "Reserve with your membership" };
-    const invite = { title: "You are invited to join Maya's inner circle", words: ["The invitation is open until ", { time: "2026-12-01T00:00:00.000Z" }, "."] };
+    const invite = { title: "Maya personally invited you to become a member", words: ["The invitation is open until ", { time: "2026-12-01T00:00:00.000Z" }, "."] };
     expect(isHostPage({ ...page, membership: { ...ownMembership, invitedUntil: "2026-12-01T00:00:00.000Z", invite, member: { ...running, ...said } } })).toBe(true);
     for (const bad of [{ line: [] }, { line: "1 hour left" }, { line: [{ time: "soon" }] }, { noTimes: 1 }, { membersOnly: null }, { reserveSaid: [] }, { tooLittleWords: {} }]) expect(isHostPage({ ...page, membership: { ...ownMembership, member: { ...running, ...bad } } })).toBe(false);
     for (const bad of [{ title: 1, words: ["x"] }, { title: "t", words: [] }, { title: "t" }, "t"]) expect(isHostPage({ ...page, membership: { ...ownMembership, invitedUntil: "2026-12-01T00:00:00.000Z", invite: bad } })).toBe(false);
+    // The card as the website draws it (plans/195-invite-with-a-message.md): what she wrote, and "Accept" and "Decline". An older server sends none of it.
+    const whole = { ...invite, message: { words: "Sam, I loved our talk today.", from: "Maya" }, inviteId: "0b9c5a52-5a0e-4c0e-9d5e-3f1d2c4b6a70", accept: "Accept", decline: "Decline" };
+    expect(isHostPage({ ...page, membership: { ...ownMembership, invitedUntil: "2026-12-01T00:00:00.000Z", invite: whole } })).toBe(true);
+    expect(isHostPage({ ...page, membership: { ...ownMembership, invitedUntil: "2026-12-01T00:00:00.000Z", invite: { ...whole, message: null } } })).toBe(true);
+    for (const bad of [{ message: "hello" }, { message: { words: "hello" } }, { inviteId: 5 }, { accept: null }, { decline: {} }]) expect(isHostPage({ ...page, membership: { ...ownMembership, invitedUntil: "2026-12-01T00:00:00.000Z", invite: { ...whole, ...bad } } })).toBe(false);
+    // The two buttons stand only when both came, with the invitation they are about: otherwise the card keeps its one button.
+    expect(inviteAnswers(whole)).toEqual({ inviteId: whole.inviteId, accept: "Accept", decline: "Decline" });
+    expect(inviteAnswers(invite)).toBeNull();
+    expect(inviteAnswers({ ...whole, decline: "" })).toBeNull();
     // The time left covers no call: her shortest call with that time and the rest by card (plans/169), or nothing (also from a server before it).
     const short = { left: "10 minutes left", until: "2026-12-01T00:00:00.000Z", price: "$15.00 per 15 minutes", held: null, tooLittle: true, canBook: true, lengths: [], chosen: null, times: [] };
     const withPart = (part: unknown) => isHostPage({ ...page, membership: { ...ownMembership, member: { ...short, part } } });
@@ -142,8 +151,8 @@ describe("a membership on a host's page from a server from before plans/171, pie
     expect(isHostPage({ ...page, membership: running })).toBe(true);
     // The invitation: its heading, what it is, and until when it is open (the moment is the phone's to write).
     expect(inviteSaid(invited, "Maya")).toEqual({
-      title: "You are invited to join Maya's inner circle",
-      words: ["A fixed amount each month, as talk time with Maya at a lower price. The invitation is open until ", { time: until }, ". Nothing is charged unless you join."],
+      title: "Maya personally invited you to become a member",
+      words: ["A fixed amount each month, as talk time with Maya at a lower price. This invitation is open until ", { time: until }, "."],
     });
     // Nobody is invited: no card.
     expect(inviteSaid(ownMembership, "Maya")).toBeNull();

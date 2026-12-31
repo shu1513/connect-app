@@ -1,3 +1,4 @@
+import { InviteAsk } from "@/memberships/invite-ask";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useRef, useState } from "react";
 import { AppState, Pressable, StyleSheet, Text, View } from "react-native";
@@ -88,6 +89,8 @@ export default function ContactsScreen() {
   const staleNotes = useRef(false);
   /** The people whose "Manage membership" is open. */
   const [managing, setManaging] = useState<string[]>([]);
+  /** The person whose "Invite" was pressed: its question stands in the button's place (plans/195-invite-with-a-message.md). */
+  const [asking, setAsking] = useState<string | null>(null);
   /** Whose box the sentence about a step with a member stands in; null for a sentence that stands at the top. */
   const [saidAt, setSaidAt] = useState<string | null>(null);
   /**
@@ -223,6 +226,8 @@ export default function ContactsScreen() {
     working.current = true;
     const still = watch();
     setBusy(`${name}:${key}`);
+    // An invitation taken back: its question, if it was left open, is not there when the button comes back.
+    if (name === "take-back") setAsking(null);
     setSaid(null);
     setSaidAt(null);
     const refusalsBefore = refusals.current;
@@ -236,6 +241,8 @@ export default function ContactsScreen() {
       setPage(answer.data);
       setProblem(null);
       setUnsure(false);
+      // The invitation went out: its question is closed, so it does not stand open by itself if the button comes back later.
+      if (name === "invite") setAsking(null);
       if (still()) setSaid(answer.data.said);
     } else if (!shutOut(answer)) {
       // A refusal is the server's own sentence. No answer, or one that cannot be read, is "not known": the two buttons
@@ -460,7 +467,18 @@ export default function ContactsScreen() {
                     <MemberRow row={one.manage.row} steps={steps} off={!idle} />
                   </Card>
                 ) : null}
-                {one.invite ? <Button label={one.invite} kind="plain" busy={busy === `invite:${one.key}`} disabled={!idle} onPress={() => (one.inviteHours ? router.push({ pathname: "/invite-hours", params: { key: one.key } }) : void step(one.key, "invite", {}))} /> : null}
+                {one.invite && one.inviteAsk && !one.inviteHours && asking === one.key ? (
+                  // The button asked first (plans/195-invite-with-a-message.md): what her members pay and get, and a few words to send along.
+                  <InviteAsk ask={one.inviteAsk} busy={busy === `invite:${one.key}`} disabled={!idle && busy !== `invite:${one.key}`} onInvite={(message) => void step(one.key, "invite", { message })} onNotNow={() => setAsking(null)} />
+                ) : one.invite ? (
+                  <Button
+                    label={one.invite}
+                    kind="plain"
+                    busy={busy === `invite:${one.key}`}
+                    disabled={!idle}
+                    onPress={() => (one.inviteHours ? router.push({ pathname: "/invite-hours", params: { key: one.key } }) : one.inviteAsk ? setAsking(one.key) : void step(one.key, "invite", {}))}
+                  />
+                ) : null}
                 {whole ? <WeTalkedLines talked={one.talked!} name={together ? null : one.name} /> : null}
                 {/* "Sam supported me with $420.00 in total" (rule 23): the server's own sentence, read with this person's notes. */}
                 {whole && callNotes?.person === one.key && callNotes.notes.paid ? <Text style={[styles.small, { color: colors.soft }]}>{callNotes.notes.paid}</Text> : null}

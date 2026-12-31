@@ -33,7 +33,6 @@ import { nameIn, type NameIn } from "@/lib/home/person-words";
 import { say } from "@/lib/home/say";
 import { invitationFor, membershipsOf } from "@/lib/membership/access";
 import { invitationToShow } from "@/lib/membership/after-call";
-import { openTimesForInvited } from "@/lib/membership/book";
 import { cardStepOver, gatherMembership, gatherMemberBook, monthToPay, pausingAfterMonth, payingIsOver, resumeView, type MembershipPage } from "@/lib/membership/member-page";
 import { memberSaidIn } from "@/lib/membership/member-said";
 import { memberBookSaidIn } from "@/lib/membership/book-said";
@@ -46,7 +45,7 @@ import { sellerLine } from "@/lib/profiles/profiles";
 import { words } from "@/words/areas";
 import { shownName } from "./host-membership";
 import { mayInApp, type MembershipStep } from "./rules";
-import type { AppInvitationPop, AppMemberBook, AppMembership, AppMembershipAgree, AppMembershipList, AppMemberships, AppPart, AppSure } from "./types";
+import type { AppInvitationPop, AppInvitationRow, AppMemberBook, AppMembership, AppMembershipAgree, AppMembershipList, AppMemberships, AppPart, AppSure } from "./types";
 
 /** How often the app asks again while a membership is between two states and moves on by itself. */
 const MOVING_REFRESH_SECONDS = 20;
@@ -74,7 +73,14 @@ export async function invitationPopFor(person: { id: string }, position: AppMemb
   const said = memberSaidIn(language, open.currency);
   // (A name that is an email address is never shown in the app: plain words stand in for it.)
   const name = shownName(open.hostName) ?? said.yourHost;
-  return { inviteId: open.inviteId, membershipId: open.membershipId, title: said.inviteTitle(name), words: said.popWhat(name, open.monthlyCents, open.minutes, open.until), see: said.seeInvitation, notNow: said.popNotNow };
+  return { inviteId: open.inviteId, membershipId: open.membershipId, title: said.inviteTitle(name), message: open.message ? { words: open.message, from: name } : null, words: said.popWhat(open.monthlyCents, open.minutes, open.until, open.percentOff), accept: said.acceptInvitation, decline: said.declineInvitation };
+}
+
+/** The same invitation as a row of the app's home screen (plans/195-invite-with-a-message.md): her picture, the title, and one button that opens it on her page. */
+export function invitationRowFor(open: { inviteId: string; membershipId: string; hostName: string; handle: string; currency: string; photoId: string | null }, language: Language = ENGLISH): AppInvitationRow {
+  const said = memberSaidIn(language, open.currency);
+  const name = shownName(open.hostName) ?? said.yourHost;
+  return { inviteId: open.inviteId, membershipId: open.membershipId, handle: open.handle, name, photoId: open.photoId, title: said.inviteTitle(name), open: said.seeInvitation };
 }
 
 export async function membershipListFor(person: { id: string }, position: AppMemberships, now: Date = new Date(), language: Language = ENGLISH): Promise<AppMembershipList> {
@@ -197,16 +203,15 @@ export async function membershipPageFor(person: { id: string; paused: boolean },
     const invited = membership.inviteId ? await invitationFor(person.id, membership.inviteId, now) : null;
     if (invited && !invited.expired && membership.inviteExpiresAt) {
       const minutes = membership.inviteMinutes ?? invited.offer.includedMinutes;
+      // What the host wrote with it stands first, in quotation marks and signed with her name (plans/195-invite-with-a-message.md).
+      if (invited.message) lines.push({ words: [`\u201c${invited.message}\u201d \u2013 ${hostName}`] });
       lines.push({ words: said.inviteWhat(membership.inviteExpiresAt) });
       if (mayStart("join")) {
-        // The host's open times for the coming weeks, as a member would find them (general hours and hours for members only).
-        const times = invited.host.canBook ? await openTimesForInvited(invited.host.userId, now) : [];
         join = {
           title: said.inviteTitle(hostName),
           lines: [],
           ...agreement(language, invited.offer.currency, hostName, invited.host.pricePer15Cents, invited.offer.pricePer15Cents, minutes),
           invite: membership.inviteId!,
-          times: { title: said.openTimesTitle(hostName), none: times.length === 0 ? said.noOpenTimes(hostName, invited.host.canBook, invited.host.notTakingCalls) : null, starts: times.map((time) => time.toISOString()) },
           button: said.join,
           small: said.joinSmall,
         };

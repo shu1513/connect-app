@@ -149,6 +149,9 @@ describe("the sentences of a member's own membership, word for word as the websi
   it("the invitation, the card step, resuming and paying", () => {
     expect(plain(MEMBER_WORDS.inviteWhat(at))).toBe(`This invitation is open until ${T}.`);
     expect(MEMBER_WORDS.inviteWhat(null)).toEqual([]);
+    // The box that shows an invitation (plans/195-invite-with-a-message.md): how much cheaper, only where it is cheaper.
+    expect(plain(MEMBER_WORDS.popWhat(6000, 120, at, 70))).toBe(`The membership is $60.00 a month for 2 hours of talk time (70% off the regular price), and your bookings do not need approval. This invitation is open until ${T}.`);
+    expect(plain(MEMBER_WORDS.popWhat(6000, 120, at, null))).toBe(`The membership is $60.00 a month for 2 hours of talk time, and your bookings do not need approval. This invitation is open until ${T}.`);
     expect(MEMBER_WORDS.terms(6000, 120, "Maya")).toBe("$60.00 a month for 2 hours of talk time with Maya");
     // The founder's line (30 December 2026). The percentage is whole and rounded down: it never promises more than is true.
     expect(MEMBER_WORDS.termsPrices(750, "Maya", 2500)).toBe("70% off Maya's regular price and you do not need approval to book calls with Maya.");

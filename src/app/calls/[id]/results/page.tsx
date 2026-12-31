@@ -52,6 +52,9 @@ import { RateBox } from "@/components/rate-box";
 import { InviteHours } from "@/components/invite-hours";
 import { hostSaidIn } from "@/lib/membership/host-said";
 import { inviteAfterCallAction, refundAction } from "../actions";
+import { InviteAsk } from "@/components/invite-ask";
+import { inviteAskFacts } from "@/lib/membership/after-call";
+import { INVITE_MESSAGE_MAX } from "@/lib/membership/invite-message";
 import { SitePage } from "@/components/site-page";
 import { RefundRequest } from "./refund-request";
 import { TipAsk, TipLine } from "./tip";
@@ -190,6 +193,8 @@ export default async function ResultsPage(props: PageProps<"/calls/[id]/results"
   // "Details" stands open where something is not as usual (a bank dispute, a review, a record that changed after the
   // charge), while a refund request stands (its words point to "the payment below"), and in the founder's own view.
   const detailsOpen = founder || role === "admin" || Boolean(money?.open) || refund.request !== null;
+  // Her offer, for the question the button asks before an invitation (plans/195-invite-with-a-message.md).
+  const inviteFacts = invite?.kind === "invite" ? await inviteAskFacts(user.id) : null;
   // (Not rounded: a call now ends at the second it was ended, and a rounded length can put the end a minute late.)
   const minutes = Math.max(1 / 60, (call.endsAt.getTime() - call.startsAt.getTime()) / 60_000);
 
@@ -213,7 +218,10 @@ export default async function ResultsPage(props: PageProps<"/calls/[id]/results"
         </Link>
       </p>
       <h1 className="mt-4 text-2xl font-semibold">{role === "admin" ? RESULTS_WORDS.title : callTitle(callWords, otherName, language)}</h1>
-      <p className="mt-1 text-sm opacity-70" data-call-when>
+      {/* When the call was, and beside it the one line about the money (the founder, 30 December 2026: "You earned $47.25"
+          belongs "right below" the heading "and next to the time"; it stood at the foot of the page, over "Details"). */}
+      <p className="mt-1 text-sm" data-call-when>
+        <span className="opacity-70">
         {role === "admin" ? (
           <>
             {who(call.hostId)} and {who(call.customerId)}. <Parts parts={RESULTS_WORDS.booked(call, addedMinutes, now)} />
@@ -227,6 +235,16 @@ export default async function ResultsPage(props: PageProps<"/calls/[id]/results"
           ) : (
             <LocalTime iso={call.startsAt.toISOString()} minutes={minutes} />
           )
+        )}
+        </span>
+        {money && !money.quiet && (
+          <>
+            {" "}
+            <span aria-hidden className="opacity-70">·</span>{" "}
+            <span className="font-medium" data-money-line>
+              {money.words}
+            </span>
+          </>
         )}
       </p>
 
@@ -306,12 +324,23 @@ export default async function ResultsPage(props: PageProps<"/calls/[id]/results"
         <section className="mt-4 rounded border border-neutral-400 p-4 text-sm" data-invite-after-call={invite.kind}>
           {invite.kind === "invite" ? (
             invite.week === null || user.paused ? (
-              <form action={inviteAfterCallAction}>
-                <input type="hidden" name="callId" value={call.id} />
-                <button type="submit" className="rounded bg-blue-600 px-4 py-2 font-medium text-white">
-                  {hostSaidIn(language).invite(() => otherName)}
-                </button>
-              </form>
+              // The button first asks, in place: what her members pay and get, with room for a few words (plans/195).
+              inviteFacts ? (
+                <InviteAsk
+                  action={inviteAfterCallAction}
+                  fields={{ callId: call.id }}
+                  max={INVITE_MESSAGE_MAX}
+                  buttonClass="inline-flex min-h-11 items-center rounded bg-blue-600 px-4 py-2 font-medium text-white"
+                  said={{ button: hostSaidIn(language).invite(() => otherName), ...hostSaidIn(language, inviteFacts.currency).inviteAsk(() => otherName, inviteFacts.monthlyCents, inviteFacts.minutes) }}
+                />
+              ) : (
+                <form action={inviteAfterCallAction}>
+                  <input type="hidden" name="callId" value={call.id} />
+                  <button type="submit" className="rounded bg-blue-600 px-4 py-2 font-medium text-white">
+                    {hostSaidIn(language).invite(() => otherName)}
+                  </button>
+                </form>
+              )
             ) : (
               // Her hours have no room for one more member: the same button opens the calendar of her hours first (plans/163).
               <Link href={`/calls/${call.id}/results?hours=1`} scroll={false} className="inline-flex min-h-11 items-center rounded bg-blue-600 px-4 py-2 font-medium text-white" data-invite-hours-open>
@@ -430,15 +459,9 @@ export default async function ResultsPage(props: PageProps<"/calls/[id]/results"
       {/* Asking for a refund, or the request and its answer. The way to ask is behind the three dots, and the box is
           drawn once it was pressed there (`?refund=1`); where the dots are not drawn, it is one closed line here. */}
       <RefundRequest call={call} role={role} founder={founder} refund={refund} view={request} asking={typeof query.ask === "string" ? query.ask : null} tucked={role !== "admin" && !inFront} opened={query.refund === "1"} kept={founder && request ? await keptFor("request", request.request.id) : null} said={{ back: words(refundWords.language, "app").back, close: words(refundWords.language, "home-calendar").close }} />
-      {/* The one line about the money: under the refund box and right over "Details", which holds what it is worked out from
-          (the founder, 23 December 2026: over a refund request it was "completely out of place"). */}
-      {money && !money.quiet && (
-        <p className="mt-6 font-medium" data-money-line>
-          {money.words}
-        </p>
-      )}
-      {/* Everything the line is worked out from, closed until it is asked for (`detailsOpen`). */}
-      <details className="mt-2" open={detailsOpen} data-call-details>
+      {/* (The one line about the money stands beside the call's time, at the top of the page.) */}
+      {/* Everything that line is worked out from, closed until it is asked for (`detailsOpen`). */}
+      <details className="mt-6" open={detailsOpen} data-call-details>
         <summary className="inline-flex min-h-11 cursor-pointer items-center text-sm underline underline-offset-2">{role === "admin" ? RESULTS_WORDS.details : said.call.rowDetails}</summary>
         {call.safetyEndedAt && endedBy && (
           <p className="mt-4 rounded border border-red-600 p-3 text-sm" data-ended-now={call.endedNowBy === "host" ? "host" : "customer"}>

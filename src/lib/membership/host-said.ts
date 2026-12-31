@@ -32,6 +32,8 @@ export function hostSetIn(language: Language): HostSet {
     close: words(language, "home-calendar").close,
     save: words(language, "account").save,
     wentWrong: words(language, "call").wentWrong,
+    notNow: words(language, "app").notNow,
+    invite: words(language, "invite").button,
   };
 }
 

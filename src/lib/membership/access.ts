@@ -102,7 +102,7 @@ export async function hostForMemberByHandle(viewerId: string, typedHandle: strin
  * An open invitation, for the person it was sent to and nobody else, by the id its link carries.
  * `expired` says its 24 hours are over (the page then says so; "Join" would be refused anyway).
  */
-export async function invitationFor(viewerId: string, inviteId: string, now: Date = new Date()): Promise<{ membership: Membership; offer: MembershipOffer; host: HostForMember; expired: boolean } | null> {
+export async function invitationFor(viewerId: string, inviteId: string, now: Date = new Date()): Promise<{ membership: Membership; offer: MembershipOffer; host: HostForMember; expired: boolean; /** The few words the host sent with it, or null (plans/195-invite-with-a-message.md). */ message: string | null } | null> {
   if (!IS_ID.test(inviteId)) return null;
   const [membership] = await db.select().from(schema.memberships).where(and(eq(schema.memberships.inviteId, inviteId), eq(schema.memberships.customerId, viewerId), eq(schema.memberships.status, "invited")));
   if (!membership) return null;
@@ -111,7 +111,8 @@ export async function invitationFor(viewerId: string, inviteId: string, now: Dat
   // (Read as of the invitation's own time, so that a link whose 24 hours are over can still say so.)
   const host = await hostForMember(viewerId, membership.hostId, expired ? new Date(0) : now);
   if (!offer || !host) return null;
-  return { membership, offer, host, expired };
+  const [sent] = await db.select({ message: schema.membershipInvitations.message }).from(schema.membershipInvitations).where(eq(schema.membershipInvitations.inviteId, membership.inviteId ?? inviteId));
+  return { membership, offer, host, expired, message: sent?.message ?? null };
 }
 
 /**

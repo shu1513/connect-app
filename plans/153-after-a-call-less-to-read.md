@@ -372,3 +372,16 @@ still too much text".
 3. **The check screen before a call**, website and phone apps: see "Part 3" above.
 4. **The "You are available now" box**, website and phone apps: see "Part 4" above.
 5. **No box while it is on, short sentences behind the "i"**: see "Part 5" above.
+
+## The money line beside the time (30 December 2026)
+
+The founder, looking at a host's page after her first call: should "You earned $47.25" be "right
+below" the heading "Call with Sam Lee" "and next to the time"? Asked again, he said "Move it up".
+
+- The one line about the money now stands on the line of the call's time, after a dot:
+  "Dec 30, 10:12 PM – 10:42 PM EST · You earned $47.25". Website and phone apps.
+- "Details" stays at the foot of the page, alone.
+- Mine, told to him: every money line moves, not only "You earned" (a customer's "Refunded" or
+  "Nothing was charged", "Payment disputed", "Under review"): one place for the line, whoever
+  reads it. A customer is still not told what he paid.
+- Nothing the phone apps are sent changed: the app draws the same `summary.money` higher up.

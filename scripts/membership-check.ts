@@ -1559,7 +1559,7 @@ async function main() {
     const T = new Date();
     const first = await invited(host, { at: T });
     const membership = await MS(first.membershipId);
-    check("invited: open for 24 hours, for the membership as it stands, and the person gets the link", membership.status === "invited" && membership.inviteExpiresAt?.getTime() === T.getTime() + DAY && membership.inviteMinutes === 120 && membership.inviteOfferVersion === 1 && (await emails(first.member.email, "invites you to a membership")) === 1);
+    check("invited: open for 24 hours, for the membership as it stands, and the person gets the link", membership.status === "invited" && membership.inviteExpiresAt?.getTime() === T.getTime() + DAY && membership.inviteMinutes === 120 && membership.inviteOfferVersion === 1 && (await emails(first.member.email, "personally invited you to become a member")) === 1);
     check("the invitation holds its place", (await Room.roomLeft(db, host.id, T)) === 120);
     const second = await invited(host, { at: T });
     const third = await person("member");
