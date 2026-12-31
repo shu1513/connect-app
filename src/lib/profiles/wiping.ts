@@ -527,6 +527,12 @@ async function removeInStep(tx: Tx, file: PersonFile, cases: OpenCase[], needed:
       )
   ).map((membership) => membership.id);
   await tx.delete(s.membershipInvitations).where(inArray(s.membershipInvitations.membershipId, neverJoined));
+  // The few words a host sent with an invitation (plans/195-invite-with-a-message.md) are hers and about him: on the
+  // lines that stay (a membership that was joined), they go when either of the two leaves.
+  await tx
+    .update(s.membershipInvitations)
+    .set({ message: null })
+    .where(and(or(eq(s.membershipInvitations.hostId, me), eq(s.membershipInvitations.customerId, me)), isNotNull(s.membershipInvitations.message)));
   await tx.delete(s.memberships).where(inArray(s.memberships.id, neverJoined));
 
   // ---- Fields that are emptied; the row stays. A record of a call or a payment only once no case about it is open.

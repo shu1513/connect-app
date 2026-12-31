@@ -116,7 +116,7 @@ export type MemberTimeWords = typeof MEMBER_TIME_WORDS;
 export const MEMBER_TIME_TERMS = {
   // ---- A host's page.
   /** Under the invitation's heading. */
-  inviteWhat: "A fixed amount each month, as talk time with {host} at a lower price. The invitation is open until <when></when>. Nothing is charged unless you join.",
+  inviteWhat: "A fixed amount each month, as talk time with {host} at a lower price. This invitation is open until <when></when>.",
   heldFirst: "This month's {amount} is only held on your card so far. It is taken when you make your first booking of the month.",
   /** The same where the phone apps may not take a month's money. */
   heldNotInApp: "This month's {amount} is only held on your card so far. A call cannot be booked with it in the app yet.",

@@ -9488,3 +9488,45 @@ Customers would not be shown an hourly price: a host's card says the price of he
     sentence for more than 2 days ahead). A late cancellation is charged at the moment of cancelling, which can be
     before the call's start; the cancelling rule stands beside the sentence. Is that enough?
 
+## 147. A host can send a few words with an invitation; the invited person answers "Accept" or "Decline" (new, 30 December 2026; plan 195; the founder's decision; built on the website and in the phone apps)
+
+**What changed.** A host who invites someone to her membership is first shown what her members pay and get, and
+may add a message of up to 300 characters. The invited person reads, in a box, on Home, on the host's page and in
+the email: "Maya Brooks personally invited you to become a member", then what she wrote in quotation marks with her
+name under it, then "The membership is $60.00 a month for 2 hours of talk time with Maya Brooks, and your bookings
+do not need approval. This invitation is open until ...". The buttons are "Accept" and "Decline".
+
+**Points to check.**
+
+1. **"Accept" does not start the membership.** It opens the invitation's page, with all the terms, the tick "I
+   agree to this, and to my card being kept ..." and "Join". Nothing is agreed to and nothing is charged by
+   "Accept". Is the word "Accept" a problem when the agreement itself is two steps later?
+2. **"Nothing is charged unless you join." is gone** from the box, the host's page, the paragraph of the
+   invitation's page and the email (the founder: "remove"). Under "Join" the line "The next page asks for your card.
+   Nothing is held before that." stays. Is that enough?
+3. **"Your bookings do not need approval"** has the one exception of point 9 in section 146: a member whose time
+   left is shorter than the host's shortest call asks for that call, and she answers it (plan 169).
+4. **The host's message is user-written text that we store and send by email.** It passes the same word filter as
+   a message, and is kept with the invitation as part of its record. It is not in the conversation between the two,
+   so it cannot be reported with the "report" of a message; the invited person can report the host's page or
+   block her. Does the Privacy Policy's description of what we keep cover it ("messages you send")? Do the
+   Community Rules need to name it?
+5. **"Personally invited"** is true: only the host herself can invite, one person at a time, after a call with
+   that person.
+6. **"Decline" tells the host nothing.** She gets no email and no notice; the person is simply no longer shown as
+   invited, and she can invite them again (the limit on invitations to one person in 30 days stands).
+7. **The invitation's own page no longer lists the host's next open times** (the founder: not needed). The page said
+   nowhere that those times were promised; they stand on her page. Nothing in the agreement names them.
+8. **The founder finds the six points a person agrees to before "Join" too long.** Which of them must stand on the
+   page beside the tick, and which may be reached by one link (for example the two long ones: how the amount is
+   first held and then taken, and the 14 days to cancel a first membership)? Nothing of this is changed yet.
+9. **"(70% off the regular price)"** now stands in the invitation (the box, the host's page, the phone app) and as
+   one line of the invitation's email ("That is 70% off the regular price."). It compares the member price per 15
+   minutes with the host's regular price per 15 minutes on the day the invitation is shown, in whole percent,
+   rounded down, and is left out when a member's time is not cheaper. Is a "% off" claim in order in this form
+   (rules on price comparisons and reference prices)? The host can change her regular price at any time, so the
+   percentage can change while an invitation is open; the email keeps the figure of the day it was sent.
+10. **The host's words and a deleted account.** When the host or the invited person deletes their account, the
+    message kept with an invitation is emptied, also where the invitation's line itself stays as a record of a
+    membership that was joined. Is anything in it needed as a record?
+

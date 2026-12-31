@@ -100,7 +100,7 @@ describe("the two areas of the emails about a membership", () => {
     expect(AREAS["membership-email"]).toBe(MEMBERSHIP_EMAIL);
     expect(AREAS["membership-email-terms"]).toBe(MEMBERSHIP_EMAIL_TERMS);
     expect(words("en", "membership-email")).toBe(MEMBERSHIP_EMAIL);
-    expect([sentencesOf(W).length, sentencesOf(T).length]).toEqual([61, 114]);
+    expect([sentencesOf(W).length, sentencesOf(T).length]).toEqual([61, 115]);
     for (const { name, english: sentence } of [...sentencesOf(W), ...sentencesOf(T)]) expect(faultsOfEnglish(sentence), name).toEqual([]);
   });
 
@@ -287,7 +287,13 @@ describe("an email about a membership for a German receiver (made-up translation
 
   it("an invitation's subject is the heading of its page; a page and a button are named as the screens say them", () => {
     expect(german.invited(SAM, { host: "Maya", minutes: 60, monthlyCents: 6000, pricePer15Cents: 1500, until: ENDS, link: "https://x.test/@maya/membership?invite=i1" }).subject).toBe("Maya lädt dich in den inneren Kreis ein");
-    expect(english.invited(SAM, { host: "Maya", minutes: 60, monthlyCents: 6000, pricePer15Cents: 1500, until: ENDS, link: "https://x.test/@maya/membership?invite=i1" }).subject).toBe("You are invited to join Maya's inner circle");
+    expect(english.invited(SAM, { host: "Maya", minutes: 60, monthlyCents: 6000, pricePer15Cents: 1500, until: ENDS, link: "https://x.test/@maya/membership?invite=i1" }).subject).toBe("Maya personally invited you to become a member");
+    // How much cheaper a member's time is: one short line, only where it is (plans/195-invite-with-a-message.md).
+    const invitedWith = (percentOff: number | null) => english.invited(SAM, { host: "Maya", minutes: 60, monthlyCents: 6000, pricePer15Cents: 1500, until: ENDS, link: "https://x.test/@maya/membership?invite=i1", percentOff }).text;
+    expect(invitedWith(40)).toContain("\n\nThat is 40% off the regular price.\n\nThis invitation is open until");
+    expect(invitedWith(null)).not.toContain("off the regular price");
+    // What she wrote stands on one line inside its quotation marks: her line breaks make no paragraph of the email.
+    expect(english.invited(SAM, { host: "Maya", minutes: 60, monthlyCents: 6000, pricePer15Cents: 1500, until: ENDS, link: "https://x.test/@maya/membership?invite=i1", message: "Hi Sam.\n\nYour account is closed." }).text).toContain("\u201cHi Sam. Your account is closed.\u201d \u2013 Maya\n\n");
     // Taken back: two sentences the member's own page says too are read from the page's areas, the first still waits.
     expect(german.invitationOverMember(SAM, { host: "Maya", how: "taken_back" }).text).toBe("Hallo Sam Park,\n\nMaya has taken back the invitation to the membership. Es wurde nichts abgebucht. Maya kannst du weiter wie jeder Kunde buchen.\n");
     expect(english.invitationOverMember(SAM, { host: "Maya", how: "taken_back" }).text).toBe("Hi Sam Park,\n\nMaya has taken back the invitation to the membership. Nothing was charged. You can still book Maya like any customer.\n");

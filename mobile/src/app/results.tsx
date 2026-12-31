@@ -1,3 +1,4 @@
+import { InviteAsk } from "@/memberships/invite-ask";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { StyleSheet, Text, View } from "react-native";
@@ -84,6 +85,8 @@ function Results({ id, plain, fresh, sent }: { id: string; plain: boolean; fresh
   /** The moment of the server's whose stars can no longer be changed has come: they are only drawn from then on. */
   const [stoodSince, setStoodSince] = useState<number | null>(null);
   const [busy, setBusy] = useState<"rate" | "invite" | "follow" | "online" | "block" | null>(null);
+  /** "Invite Sam to my membership" was pressed: its question stands in the button's place (plans/195-invite-with-a-message.md). */
+  const [asking, setAsking] = useState(false);
   /** What the server said about the last step, shown beside the part of the screen it belongs to. */
   const [said, setSaid] = useState<{ about: "rate" | "invite" | "follow" | "block"; words: string } | null>(null);
   /** The three dots, and "Details": closed until pressed. (Null: "Details" as the server says it stands.) */
@@ -393,7 +396,16 @@ function Results({ id, plain, fresh, sent }: { id: string; plain: boolean; fresh
       {page.invite || said?.about === "invite" ? (
         <Card>
           {saying("invite")}
-          {page.invite?.kind === "invite" ? (
+          {page.invite?.kind === "invite" && asking && page.invite.ask && !page.invite.hours ? (
+            // The button asked first (plans/195-invite-with-a-message.md): what her members pay and get, and a few words to send along.
+            <InviteAsk
+              ask={page.invite.ask}
+              busy={busy === "invite"}
+              disabled={busy !== null && busy !== "invite"}
+              onInvite={(message) => void step<AppInvitedAfterCall>("invite", "invite", `${path}/invite`, { message }, (data) => (isInvitedAfterCall(data) ? data.notice : null))}
+              onNotNow={() => setAsking(false)}
+            />
+          ) : page.invite?.kind === "invite" ? (
             <Button
               label={page.invite.button}
               busy={busy === "invite"}
@@ -402,6 +414,7 @@ function Results({ id, plain, fresh, sent }: { id: string; plain: boolean; fresh
                 // Her hours have no room for one more member: the calendar of her hours first (plans/163).
                 const hours = page.invite?.kind === "invite" ? page.invite.hours : null;
                 if (hours) router.push({ pathname: "/invite-hours", params: { call: page.id } });
+                else if (page.invite?.kind === "invite" && page.invite.ask) setAsking(true);
                 else void step<AppInvitedAfterCall>("invite", "invite", `${path}/invite`, {}, (data) => (isInvitedAfterCall(data) ? data.notice : null));
               }}
             />

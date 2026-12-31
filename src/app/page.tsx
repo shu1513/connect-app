@@ -1,3 +1,4 @@
+import { memberSaidIn } from "@/lib/membership/member-said";
 import Link from "next/link";
 import { Suspense } from "react";
 import { LanguageLink } from "@/components/language-link";
@@ -252,7 +253,7 @@ export default async function HomePage(props: PageProps<"/">) {
   const carried = readNotice("/", query);
   const notice = carried === null ? null : again(carried);
   // Everything the page is made of is put together in one place, shared with the phone app (src/lib/home/gather.ts).
-  const { drawn, day, cut, earnedAllTime, waitingCount, checkIns, reminders, hasReminders, lately, followUps, refundRows, autoRefundRows, roomBackRows, today, hasCalls, next, nextListed, upcoming, upcomingMore, upcomingMoving, urgent, listed, asks, ownAsks, ownEnded, requestChoices, datedNotes, hasNotes, keptTimes, memberTime, rowPhotos, paymentsOf, requests, toAnswer, nowForYou, followed, shownHosts, weeks, news, photos, pictures, suggested, ownProfile, hosts } = await gatherHome(user, query.day, { diary: true, followers: false, language });
+  const { drawn, day, cut, earnedAllTime, waitingCount, checkIns, reminders, hasReminders, lately, followUps, refundRows, autoRefundRows, roomBackRows, invitationRow, today, hasCalls, next, nextListed, upcoming, upcomingMore, upcomingMoving, urgent, listed, asks, ownAsks, ownEnded, requestChoices, datedNotes, hasNotes, keptTimes, memberTime, rowPhotos, paymentsOf, requests, toAnswer, nowForYou, followed, shownHosts, weeks, news, photos, pictures, suggested, ownProfile, hosts } = await gatherHome(user, query.day, { diary: true, followers: false, language });
   // "Follow up" is one box (the founder, 23 December 2026): the people a day after a first call, then the ones of
   // "Haven't seen lately", each with their own line. Nobody stands in it twice.
   // A host's half of this page in her language (plans/171, part 3, piece 3r): the area "home-host", and her reminders' words (the area "reminders").
@@ -454,6 +455,21 @@ export default async function HomePage(props: PageProps<"/">) {
             small={small}
           />
         </section>
+      )}
+
+      {/* "Maya Brooks personally invited you to become a member" (plans/195-invite-with-a-message.md; the founder,
+          30 December 2026: a row on Home, "after the customer's immediate calls"): their newest open invitation to a
+          host's membership, until it is answered or runs out. Its one button opens the invitation on her page, with
+          what she wrote, the amount and the time, and "Accept" and "Decline" (the founder: the row "should instead
+          lead the customer to the invitation, because the customer needs to see more details before deciding"). */}
+      {invitationRow && (
+        <div className="mt-6 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-2xl border border-[#e7e5e4] bg-white py-2 ps-4 pe-3 text-sm text-[#1c1917]" data-invitation-row={invitationRow.inviteId}>
+          <HostPhoto photoId={invitationRow.photoId} name={invitationRow.hostName} small />
+          <span className="min-w-0 flex-1 basis-52 font-bold [overflow-wrap:anywhere]">{memberSaidIn(language).inviteTitle(invitationRow.hostName)}</span>
+          <Link href={`/@${invitationRow.handle}`} className="inline-flex min-h-11 shrink-0 items-center rounded-full bg-[#1c1917] px-4 text-sm font-semibold text-white" data-invitation-open>
+            {memberSaidIn(language).seeInvitation}
+          </Link>
+        </div>
       )}
 
       {/*

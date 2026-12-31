@@ -1357,8 +1357,8 @@
    {
     "to": "sam@example.test",
     "key": "membership-invited:inv1",
-    "subject": "You are invited to join Maya Lopez's inner circle",
-    "body": "Hi Sam Park,\n\nMaya Lopez invites you to become a member: 1 hour 30 minutes of calls each month for $90.00 a month ($15.00 per 15 minutes). As a member you book without waiting for an answer, also in times kept for members.\n\nThe invitation is open until Monday, January 4 at 6:15 PM PST. Nothing is charged unless you join.\n\nhttps://app.example.test/@maya/membership?invite=inv1\n",
+    "subject": "Maya Lopez personally invited you to become a member",
+    "body": "Hi Sam Park,\n\nMaya Lopez invites you to become a member: 1 hour 30 minutes of calls each month for $90.00 a month ($15.00 per 15 minutes). As a member you book without waiting for an answer, also in times kept for members.\n\nThis invitation is open until Monday, January 4 at 6:15 PM PST.\n\nhttps://app.example.test/@maya/membership?invite=inv1\n",
     "expiresAt": "2027-01-05T02:15:00.000Z",
     "facts": null
    }
