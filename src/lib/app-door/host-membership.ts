@@ -201,6 +201,10 @@ export function hostMembershipAnswer(
     lines.push({ words: [offer?.on ? said.app.offerOn : offer ? said.app.offerOff : said.app.noOffer] });
   }
 
+  // As the website's button under the two fields. Only where the app's calendar lets her change hours for members
+  // (the same position, "host_sell", and an account that is not paused): elsewhere the box there would not offer the choice.
+  const hoursWay = may.sell && form && !page.idNeeded && page.memberHours ? { button: said.memberHoursAdd, line: page.memberHours.weeklyMinutes > 0 ? said.memberHoursNow(page.memberHours.weeklyMinutes) : null } : null;
+
   return {
     ...base,
     closed: null,
@@ -235,12 +239,11 @@ export function hostMembershipAnswer(
             small: "",
           }
         : null,
-    // As the website's button under the two fields. Only where the app's calendar lets her change hours for members
-    // (the same position, "host_sell", and an account that is not paused): elsewhere the box there would not offer the choice.
-    memberHours:
-      may.sell && form && !page.idNeeded && page.memberHours
-        ? { button: said.memberHoursAdd, line: page.memberHours.weeklyMinutes > 0 ? said.memberHoursNow(page.memberHours.weeklyMinutes) : null }
-        : null,
+    // Before she has offered a membership the way stands under a name of its own (plans/193): an app from before
+    // that asks for her calendar without `members=1`, gets no "Members only" there, and would save what she paints
+    // as hours for everyone. Such an app does not read `memberHoursBefore`, and shows no button.
+    memberHours: hoursWay && !page.memberHours?.before ? hoursWay : null,
+    memberHoursBefore: hoursWay && page.memberHours?.before ? hoursWay : null,
     members: members
       ? {
           title: said.membersTitle,
@@ -267,17 +270,19 @@ export function offerChangeAnswer(page: OfferChangePage, typedPrice: string | nu
   if (page.kind === "cannot_save") return { ...base, kind: "cannot_save", title: said.cannotSaveTitle, problem: page.why ? hostWhySaid(page.why, language) : (page.problem ?? said.enterPriceAndTime), small: said.nothingChanged };
   const title = said.changeTitle(page.what);
   if (page.nothingChanges) return { ...base, kind: "nothing", title, words: said.nothingToSave };
+  const takenAs = page.save.on && !WHOLE_CENTS.test((typedPrice ?? "").trim()) ? said.app.priceTakenAs(page.save.priceCents) : null;
   return {
     ...base,
     kind: "ok",
     title,
     // (Switching off keeps the price as it is: nothing was taken from what was typed.)
-    takenAs: page.save.on && !WHOLE_CENTS.test((typedPrice ?? "").trim()) ? said.app.priceTakenAs(page.save.priceCents) : null,
+    takenAs,
     points: page.what === "switch_off" ? said.offPoints(page) : said.changePoints(page),
     save: { on: page.save.on, priceCents: page.save.priceCents, minutes: page.save.minutes, mark: page.save.mark, button: said.save },
     back: said.doNotChange,
     // Decided here, never on the phone: whether the app may save this without showing its points first.
-    atOnce: touchesNobody(page),
+    // (Not a price that was taken as another one, "7.509" as $7.51: she is shown what it was taken as first.)
+    atOnce: touchesNobody(page) && takenAs === null,
   };
 }
 

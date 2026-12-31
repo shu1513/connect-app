@@ -153,6 +153,7 @@ export async function MembershipPart(props: {
           )}
           {!ask && (
           <form action={proposeMembershipAction} className={`mt-4 flex flex-wrap items-end gap-3 text-sm${page.idNeeded ? " opacity-40" : ""}`} data-membership-locked={page.idNeeded ?? undefined}>
+            <input type="hidden" name="owner" value={props.hostId} />
             <fieldset disabled={Boolean(page.idNeeded)} className="contents">
             {/* No tick "Offer a membership" (the founder, 30 December 2026: a ticked box reads as "already offered"): this form always asks for a membership that is on. */}
             {/* The money's sign in front of the field and "per 15 minutes" behind it (the founder, 30 December 2026). */}

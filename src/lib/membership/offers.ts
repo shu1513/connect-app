@@ -74,7 +74,7 @@ async function workOut(reader: Reader, hostId: string, input: OfferInput): Promi
   const [profile] = await reader.select({ pricePer15Cents: schema.hostProfiles.pricePer15Cents, priceCurrency: schema.hostProfiles.priceCurrency, status: schema.hostProfiles.status }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, hostId));
   const [settings] = await reader.select({ payoutsReady: schema.hostSettings.payoutsReady }).from(schema.hostSettings).where(eq(schema.hostSettings.userId, hostId));
   const members = await reader
-    .select({ id: schema.memberships.id, status: schema.memberships.status, own: schema.memberships.ownPricePer15Cents, minutes: schema.memberships.ownMinutes, inviteId: schema.memberships.inviteId, offerId: schema.memberships.offerId, stopped: schema.memberships.offerStoppedAt, monthId: schema.memberships.currentMonthId, monthStatus: schema.membershipMonths.status, agreedIn: schema.membershipAgreements.currency })
+    .select({ id: schema.memberships.id, status: schema.memberships.status, own: schema.memberships.ownPricePer15Cents, minutes: schema.memberships.ownMinutes, inviteId: schema.memberships.inviteId, offerId: schema.memberships.offerId, moreOfferId: schema.memberships.moreOfferId, stopped: schema.memberships.offerStoppedAt, monthId: schema.memberships.currentMonthId, monthStatus: schema.membershipMonths.status, agreedIn: schema.membershipAgreements.currency })
     .from(schema.memberships)
     .leftJoin(schema.membershipMonths, eq(schema.membershipMonths.id, schema.memberships.currentMonthId))
     // (What each member agreed to last says the money of their own price: locks.ts, `agreedMoney`.)
@@ -129,7 +129,7 @@ async function workOut(reader: Reader, hostId: string, input: OfferInput): Promi
   const lowered = input.on && !otherMoney ? loweredMembers(paying, price, money) : [];
   const mark = createHash("sha256")
     // (The money is part of what she confirms: plans/182, part 7. Named only when it is not US dollars, so every mark of today stays what it is.)
-    .update(JSON.stringify({ ...(money === "usd" ? {} : { money }), confirms: [input.on, price, minutes], current: current ? [current.on, current.pricePer15Cents, current.includedMinutes, current.version] : null, regular: profile?.pricePer15Cents ?? null, hours, open, members: members.map((member) => [member.id, member.status, member.own, member.minutes, member.inviteId, member.offerId, member.stopped?.getTime() ?? null, member.monthId, member.monthStatus]) }))
+    .update(JSON.stringify({ ...(money === "usd" ? {} : { money }), confirms: [input.on, price, minutes], current: current ? [current.on, current.pricePer15Cents, current.includedMinutes, current.version] : null, regular: profile?.pricePer15Cents ?? null, hours, open, members: members.map((member) => [member.id, member.status, member.own, member.minutes, member.inviteId, member.offerId, member.moreOfferId, member.stopped?.getTime() ?? null, member.monthId, member.monthStatus]) }))
     .digest("hex")
     .slice(0, 24);
   return {

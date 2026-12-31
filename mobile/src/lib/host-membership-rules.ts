@@ -89,6 +89,8 @@ export function isHostMembership(data: unknown): data is AppHostMembership {
   // The way to hours for members only (plans/123). A server from before this sends none: no button then.
   const { memberHours } = data;
   if (memberHours !== undefined && memberHours !== null && !(isThing(memberHours) && isLabel(memberHours.button) && isTextOrNull(memberHours.line))) return false;
+  const before = data.memberHoursBefore;
+  if (before !== undefined && before !== null && !(isThing(before) && isLabel(before.button) && isTextOrNull(before.line))) return false;
   if (members !== null) {
     if (!isThing(members) || !isLabel(members.title) || !isTextOrNull(members.none) || !isTextOrNull(members.small)) return false;
     if (!Array.isArray(members.rows) || !members.rows.every(isMemberRow)) return false;

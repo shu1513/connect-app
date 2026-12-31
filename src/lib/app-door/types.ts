@@ -2737,6 +2737,12 @@ export type AppHostMembership = {
    */
   memberHours: { button: string; line: string | null } | null;
   /**
+   * The same way, for a host who has not offered a membership yet (plans/193): she chooses her hours for members
+   * first. Under a name of its own, because an app from before plan 193 asks for her calendar without `members=1`
+   * and would save what she paints there as hours for everyone. Such an app does not read this.
+   */
+  memberHoursBefore?: { button: string; line: string | null } | null;
+  /**
    * For a host who has not passed the identity check and whose membership is not on: the form of `change` is
    * drawn greyed out, with this above it. Null otherwise, and wherever `change` is null.
    */

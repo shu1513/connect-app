@@ -308,6 +308,8 @@ export default function HostCalendarScreen() {
     if (done && "said" in done) {
       setHeld(null);
       drafts.current = {};
+      // (Only now: after a save that failed, what she paints next is still for members.)
+      setOpenForMembers(false);
     }
     setCut(null);
     if (!refused && !(await read())) setPage(null);
@@ -502,9 +504,9 @@ export default function HostCalendarScreen() {
 
       {/* Her hours, set on a calendar she paints on (plans/94): the old "Add hours" form and the list of weekly hours are both this. */}
       {hours.none ? <Words>{hours.none}</Words> : null}
-      {/* Her calendar's time zone, right over the calendar, to change there (the founder, 30 December 2026: no sentence about it, and no word "Time zone" over it). A zone she picks is saved at once, with her other choices as they are saved. */}
+      {/* Her calendar's time zone, right over the calendar, to change there (the founder, 30 December 2026: no sentence about it, and no word "Time zone" over it). A zone she picks is saved at once, by a step of its own: her other choices stay as the server holds them. */}
       {off_ ? <Words soft>{zoneShown(saved.timeZone, choices.zone.common)}</Words> : <TextLink label={open === "zone" ? app.closeList : zoneShown(saved.timeZone, choices.zone.common)} name={open === "zone" ? undefined : changeNamed(mine.app.changeNamed, choices.zone.label, language)} onPress={() => toggle("zone")} />}
-      {open === "zone" && !off_ ? <ZoneList common={choices.zone.common} zones={choices.zone.zones} value={saved.timeZone} onPick={(timeZone) => (setOpen(null), void step("zone", "choices", savedLengths ? choicesWithLengths({ ...saved, timeZone }, savedLengths) : { ...saved, timeZone }))} /> : null}
+      {open === "zone" && !off_ ? <ZoneList common={choices.zone.common} zones={choices.zone.zones} value={saved.timeZone} onPick={(timeZone) => (setOpen(null), void step("zone", "zone", { timeZone }))} /> : null}
       {choices.zone.hint ? <Words soft>{choices.zone.hint}</Words> : null}
       {/* (Where the calendar is on the page, for the landing from her home page's line about the people who wait.) */}
       <View
@@ -522,10 +524,7 @@ export default function HostCalendarScreen() {
           startMembers={openForMembers}
           saving={busy === "set"}
           disabled={off_}
-          onSave={() => {
-            setOpenForMembers(false);
-            void saveSet(setOf(savedHours, draft));
-          }}
+          onSave={() => void saveSet(setOf(savedHours, draft))}
           onHold={setHolding}
           taken={page.kept.week?.taken}
           land={landing}

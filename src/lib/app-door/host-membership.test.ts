@@ -32,7 +32,7 @@ function member(over: Partial<HostMember> = {}, row: Partial<Membership> = {}): 
 const offer = { hostId: MAYAS_ACCOUNT, on: true, pricePer15Cents: 750, includedMinutes: 120, version: 1 } as unknown as MembershipOffer;
 
 function page(members: HostMember[], over: Partial<Extract<HostMembershipPage, { closed: false }>> = {}): HostMembershipPage {
-  return { closed: false, open: true, currency: "usd", offer, monthlyCents: 6000, regularMonthCents: 8000, room: { hoursMinutes: 600, promisedMinutes: 240, placesLeft: 3 }, cannotOffer: null, idNeeded: null, form: { on: true, price: "7.50", minutes: 120 }, memberHours: { weeklyMinutes: 120 }, invitations: 2, members, ...over };
+  return { closed: false, open: true, currency: "usd", offer, monthlyCents: 6000, regularMonthCents: 8000, room: { hoursMinutes: 600, promisedMinutes: 240, placesLeft: 3 }, cannotOffer: null, idNeeded: null, form: { on: true, price: "7.50", minutes: 120 }, memberHours: { weeklyMinutes: 120, before: false }, invitations: 2, members, ...over };
 }
 
 const answerIn = (position: "on" | "use_only" | "off", from: HostMembershipPage, hostPaused = false) => hostMembershipAnswer(from, { position, hostPaused, regularPricePer15Cents: 1000, notice: null });
@@ -76,7 +76,12 @@ describe("a host's membership for the phone app, in 'on'", () => {
 
   it("has the way to hours for members only, with how many her usual week has (plans/123)", () => {
     expect(answer.memberHours).toEqual({ button: "Add members-only hours", line: "Now: 2 hours a week." });
-    expect(answerIn("on", page([busy], { memberHours: { weeklyMinutes: 0 } })).memberHours).toEqual({ button: "Add members-only hours", line: null });
+    expect(answerIn("on", page([busy], { memberHours: { weeklyMinutes: 0, before: false } })).memberHours).toEqual({ button: "Add members-only hours", line: null });
+    // Before she has offered a membership the way stands under its own name: an app from before plan 193 would save what she paints there as hours for everyone.
+    const first = answerIn("on", page([busy], { offer: null, memberHours: { weeklyMinutes: 0, before: true } }));
+    expect(first.memberHours).toBeNull();
+    expect(first.memberHoursBefore).toEqual({ button: "Add members-only hours", line: null });
+    expect(answer.memberHoursBefore).toBeNull();
     // Not for a host who may not keep such hours, nor while the form is greyed out for the identity check.
     expect(answerIn("on", page([busy], { memberHours: null })).memberHours).toBeNull();
     expect(answerIn("on", page([busy], { offer: null, idNeeded: "to_do" })).memberHours).toBeNull();
@@ -297,6 +302,9 @@ describe("what a change would do, for the phone app", () => {
     expect(answer.kind === "ok" && answer.atOnce).toBe(false);
     const nobody = offerChangeAnswer({ ...ok, lowered: 0, loweredFromPer15Cents: null }, "7.50");
     expect(nobody.kind === "ok" && nobody.atOnce).toBe(true);
+    // A price that was taken as another one is shown first, also when the change touches nobody.
+    const rounded = offerChangeAnswer({ ...ok, lowered: 0, loweredFromPer15Cents: null }, "7.509");
+    expect(rounded.kind === "ok" && rounded.takenAs !== null && rounded.atOnce).toBe(false);
     const off = offerChangeAnswer({ ...ok, what: "switch_off", save: { ...ok.save, on: false }, renewalsStopping: 1 }, "7.505");
     expect(off.kind === "ok" && off.title).toBe("Switch your membership off?");
     expect(off.kind === "ok" && off.points.map(plain)).toEqual(HOST_WORDS.offPoints({ invitationsTakenBack: 0, renewalsStopping: 1, pausedAtOnce: 0 }).map(plain));

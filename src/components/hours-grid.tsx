@@ -192,8 +192,6 @@ export function HoursGrid({
   const landed = useRef(false);
 
   const send = (set: HoursToSave, choices?: Choices, dateChoices?: DateChoices) => {
-    // (In the box "Invite Sam" what she paints stays for members: a save that failed leaves her in the box.)
-    if (!invite) setOpenForMembers(false);
     startTransition(async () => {
       let answer: HoursAnswer;
       try {
@@ -207,6 +205,9 @@ export function HoursGrid({
         setAsked({ set, ask, picks: Object.fromEntries(ask.members.map((member) => [member.membershipId, { choice: member.suggested, minutes: member.less?.start ?? 0 }])), earlier: ask.kind === "dates" ? choices : undefined, notes: Object.fromEntries(ask.members.flatMap((member) => (member.wrote ? [[member.membershipId, member.wrote]] : []))) });
       } else if ("saved" in answer) {
         setAsked(null);
+        // Only once it is saved: a save that failed, or a step for her members she went back from, leaves what she
+        // paints next for members too. (In the box "Invite Sam" it stays so: she is still in the box.)
+        if (!invite) setOpenForMembers(false);
         setSaid({ words: answer.saved, bad: false });
         if (then) router.replace(then);
       } else {

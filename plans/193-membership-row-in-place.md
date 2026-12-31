@@ -87,7 +87,37 @@ pop up box with a confirmation?"
 - The calendar screen shows her time zone right over the calendar, as a link that opens the list; a zone she picks
   is saved at once. The sentence about the time zone is gone, and the help line shows only while she has no hours.
 - An app from before this, on the new server, still works: its button leads to the screen of points, and its small
-  "Switch off" too. The new app on an older server does the same.
+  "Switch off" too. It shows "Add members-only hours" only to a host who has a membership, as before. The new app
+  on an older server leads to the screen of points too; there, picking a time zone over the calendar is refused.
+
+## Astra's check of the code
+
+Astra read the finished change (read-only) and raised nine points. Seven were right and are fixed (two of them
+are one point here, number 4):
+
+1. **An app from before this would have saved members-only hours as hours for everyone**, for a host who has not
+   offered yet: that app shows the button, but asks for her calendar the old way and gets no "Members only". The
+   button for such a host is now sent under a name of its own (`memberHoursBefore`), which an older app does not read.
+2. **After a save that failed in the "Members-only hours" box, what she painted next was for everyone.** It now
+   stays for members until a save goes through (website and app).
+3. **A tab left open while someone else signed in in the same browser** could save the typed membership to that
+   other account in one press. The form now names whose page it is, as Save on the calendar does.
+4. **"1e1" typed as a price was read as 11.** What is not plain digits is now no price at all. A price that is not
+   in whole cents ("7.509") is never saved in one press: she is shown what it would be saved as (website and app).
+5. **An offer of more time made in another tab** was not part of what she confirms, so an older "Switch off"
+   question could take it back unseen. It is part of the mark now.
+6. **Picking a time zone in the app sent all her other choices with it**, as the phone last read them, and so could
+   undo a change made on the website since. The zone is now saved by a step of its own (`…/calendar/zone`).
+
+Left as they are, and why:
+
+- **A time zone change that moves "today"** (a host with hours on today's date, who paints and then picks a zone
+  where it is already tomorrow) still throws away what she painted and did not save. It needs a date of her own for
+  that very day and a zone on the other side of midnight; she paints it again.
+- **A host whose only hours are members-only hours** has a public page that shows her call lengths and "no open
+  times", where a host with no hours at all reads as not taking calls. That was already so for a host with a
+  membership; nobody but a member can book such hours. Changing it touches the rule every booking reads, so it is
+  not part of this change.
 
 ## How it is built
 
@@ -101,7 +131,7 @@ pop up box with a confirmation?"
 - Members-only hours before an offer: `mayPaintMemberHours` in `src/lib/booking/calendar.ts`, asked where hours are
   saved (website and app door), and `memberHours` in `src/lib/membership/host-page.ts`.
 - For the apps: `src/lib/app-door/host-membership.ts` (`button`, `price.short` / `sign` / `per`, `switchOffAsk`,
-  `atOnce`), `src/lib/app-door/calendar.ts` (`forMembers`), `mobile/src/app/host-membership/index.tsx`,
+  `atOnce`, `memberHoursBefore`), the step `zone` in `src/app/api/app/hosting/calendar/[step]/route.ts`, `src/lib/app-door/calendar.ts` (`forMembers`), `mobile/src/app/host-membership/index.tsx`,
   `mobile/src/app/hosting/calendar.tsx`, `mobile/src/hosting/hours-grid.tsx`.
 
 ## What is not built, and why

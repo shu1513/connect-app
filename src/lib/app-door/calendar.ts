@@ -34,6 +34,7 @@ import {
   weeklyHoursOf,
   previewWeeklyHoursChange,
   saveCalendarChoices,
+  saveCalendarZone,
   saveHours,
   type DateChoices,
   type HoursChange,
@@ -261,6 +262,18 @@ export async function saveChoicesFor(person: Host, sent: Record<string, unknown>
     lengths = now.length > 0 && now[0] === shortest && now[now.length - 1] === longest ? now : ends;
   }
   await saveCalendarChoices(person.id, { timeZone, lengths, noticeMinutes, horizonWeeks, breakMinutes });
+  return words(language, "hours-terms").choicesSaved;
+}
+
+/**
+ * Her calendar's time zone alone (plans/193): the list over the calendar saves a pick at once. Her other choices
+ * stay as the server holds them, also when she changed them somewhere else since this phone read them.
+ */
+export async function saveZoneFor(person: Host, sent: Record<string, unknown>, language: Language = ENGLISH): Promise<string> {
+  const { timeZone } = sent;
+  if (!text(timeZone)) throw new CalendarError(NO.needsAll);
+  await calendarOf(person.id, person.timeZone);
+  await saveCalendarZone(person.id, timeZone);
   return words(language, "hours-terms").choicesSaved;
 }
 

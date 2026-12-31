@@ -15,9 +15,14 @@ export type MembershipRowStep = "hours" | "ask-on" | "ask-off";
 /** What she typed, as the address carries it. */
 export type MembershipTyped = { price: string; minutes: string };
 
-/** What a form sent, cut down to what a price and a time can be: nothing else is ever written into an address. */
+/**
+ * What a form sent, when it is what a price and a time can be: nothing else is ever written into an address. A
+ * price that is not plain digits ("1e1", "-5") is no price at all, never another number made from its digits.
+ */
 export function membershipTyped(price: unknown, minutes: unknown): MembershipTyped {
-  return { price: String(price ?? "").trim().replace(/[^0-9.,]/g, "").slice(0, 12), minutes: String(minutes ?? "").replace(/\D/g, "").slice(0, 5) };
+  const typed = String(price ?? "").trim();
+  const time = String(minutes ?? "").trim();
+  return { price: /^\d{1,9}([.,]\d{1,4})?$/.test(typed) ? typed : "", minutes: /^\d{1,5}$/.test(time) ? time : "" };
 }
 
 /** `notice`: a sentence to show at the top of the open row (signed for the Hosting page, as every notice is). */

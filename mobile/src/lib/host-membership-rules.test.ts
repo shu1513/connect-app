@@ -87,6 +87,9 @@ describe("the server's answers about a host's membership", () => {
     // The way to hours for members only, and her regular price for the month's line (plans/123): with or without their second part, and from a server that sends neither yet.
     expect(isHostMembership({ ...page, memberHours: { button: "Add hours just for members", line: null }, change: { ...change, regularPricePer15Cents: null } })).toBe(true);
     expect(isHostMembership({ ...page, memberHours: undefined, change: { ...change, regularPricePer15Cents: undefined } })).toBe(true);
+    // The same way before she has offered a membership (plans/193), under its own name.
+    expect(isHostMembership({ ...page, memberHours: null, memberHoursBefore: { button: "Add members-only hours", line: null } })).toBe(true);
+    expect(isHostMembership({ ...page, memberHoursBefore: null })).toBe(true);
   });
 
   it("are not taken when a part the screen reads is missing or of the wrong kind", () => {
@@ -106,6 +109,8 @@ describe("the server's answers about a host's membership", () => {
       { ...page, change: { ...change, switchOff: "" } },
       { ...page, change: { ...change, regularPricePer15Cents: "10.00" } },
       { ...page, memberHours: { button: "", line: null } },
+      { ...page, memberHoursBefore: { button: "", line: null } },
+      { ...page, memberHoursBefore: "Add members-only hours" },
       { ...page, memberHours: { button: "Add hours just for members", line: 2 } },
       { ...page, members: { ...page.members!, rows: null } },
       withRow({ ...row, id: "nine" }),

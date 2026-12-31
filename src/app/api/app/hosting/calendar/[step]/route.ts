@@ -1,4 +1,4 @@
-import { changeHoursFor, keepCardForApp, keepTimeFor, removeKeptFor, saveChoicesFor, saveSetFor } from "@/lib/app-door/calendar";
+import { changeHoursFor, keepCardForApp, keepTimeFor, removeKeptFor, saveChoicesFor, saveSetFor, saveZoneFor } from "@/lib/app-door/calendar";
 import { answer, appRequest, refuse, refuseWith } from "@/lib/app-door/gate";
 import { hasProfile } from "@/lib/app-door/hosting";
 import { switchesForApps } from "@/lib/app-door/start";
@@ -13,6 +13,7 @@ import { words } from "@/words/areas";
  *
  *   POST /api/app/hosting/calendar/choices     { timeZone, shortest, longest, noticeMinutes, horizonWeeks, breakMinutes }
  *     (an app installed before plan 101 sends the notice as `noticeHours`: still read, see `saveChoicesFor`)
+ *   POST /api/app/hosting/calendar/zone        { timeZone }   (the list over the calendar, plans/193: her other choices are not touched)
  *   POST /api/app/hosting/calendar/hours       { add? { weekday | weekdays, from, to, membersOnly? }, remove?, cut? { mark, members }, look? }
  *   POST /api/app/hosting/calendar/set         { remove: [id], add: [{ weekday, startMinute, endMinute, membersOnly? }], dates: [{ day, hours: [...] | null }], cut? }
  *                                              (the calendar she paints on, plans/94: everything she painted, saved together or not at all)
@@ -34,13 +35,14 @@ export async function POST(request: Request, context: { params: Promise<{ step: 
   if (asked instanceof Response) return asked;
   const me = asked.person!;
   const { step } = await context.params;
-  if (step !== "choices" && step !== "hours" && step !== "set" && step !== "kept" && step !== "kept-remove" && step !== "kept-about") return refuse("not_found", undefined, undefined, asked.language);
+  if (step !== "choices" && step !== "zone" && step !== "hours" && step !== "set" && step !== "kept" && step !== "kept-remove" && step !== "kept-about") return refuse("not_found", undefined, undefined, asked.language);
   const body = (await request.json().catch(() => null)) as unknown;
   const sent = body && typeof body === "object" && !Array.isArray(body) ? (body as Record<string, unknown>) : {};
   if (!(await hasProfile(me.id))) return refuse("not_found", undefined, undefined, asked.language);
   const done = (said: string) => answer({ said } satisfies AppCalendarDone);
   try {
     if (step === "choices") return done(await saveChoicesFor(me, sent, asked.language));
+    if (step === "zone") return done(await saveZoneFor(me, sent, asked.language));
     if (step === "kept") return done(await keepTimeFor(me, sent, new Date(), asked.language));
     if (step === "kept-remove") return done(await removeKeptFor(me, sent, new Date(), asked.language));
     if (step === "kept-about") return answer((await keepCardForApp(me, sent, new Date(), asked.language)) satisfies AppKeepCard);

@@ -8,6 +8,7 @@ import { hostRefusalSaid } from "@/lib/membership/host-said";
 import { MembershipError } from "@/lib/membership/rules";
 import { gatherOfferChange } from "@/lib/membership/host-page";
 import { touchesNobody } from "@/lib/membership/touches-nobody";
+import { WHOLE_CENTS } from "@/lib/home/membership-total";
 import { membershipRow, membershipTyped } from "@/lib/membership/row-address";
 import { withNotice } from "@/lib/notice";
 import { hostPartAddress } from "@/lib/profiles/host-part";
@@ -58,10 +59,13 @@ function problem(error: unknown, language: Language): string {
 export async function proposeMembershipAction(formData: FormData) {
   const user = await requireActiveUser();
   const language = await viewerLanguage();
+  // A tab left open while someone else signed in in this browser saves nothing to that other account (as Save on the calendar of hours).
+  if (formData.get("owner") !== user.id) redirect("/host");
   const typed = membershipTyped(formData.get("price"), formData.get("minutes"));
   const page = await gatherOfferChange(user.id, { on: true, price: typed.price, minutes: typed.minutes });
   let to: string;
-  if (page.kind !== "ok" || !touchesNobody(page)) {
+  // (A price that is not in whole cents is taken as another one: she is shown what would be saved first.)
+  if (page.kind !== "ok" || !touchesNobody(page) || !WHOLE_CENTS.test(typed.price)) {
     to = membershipRow(typed, "ask-on");
   } else {
     try {

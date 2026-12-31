@@ -238,6 +238,8 @@ export default function HostMembershipScreen() {
   const { change, members } = page;
   const idle = steps.busy === null && working === null;
   const offAsk = change?.switchOffAsk ?? null;
+  // The way to hours for members only: with a membership, or before she has offered one (the server names that one apart, for the apps from before it).
+  const hoursWay = page.memberHours ?? page.memberHoursBefore ?? null;
   // What a month costs a member, said while she types (plans/123). Shown only: the next screen is the server's own figures.
   // Not with the tick off: switching off keeps the price and the time she has, whatever the fields hold.
   // Its two sentences come with the form, as said to her (the area "membership-total" is not one the apps carry).
@@ -292,10 +294,10 @@ export default function HostMembershipScreen() {
             </View>
           ) : null}
           {/* The way to hours for members only, before she offers too (the founder, 30 December 2026): her calendar, with the box for new hours open and "Members only" chosen. What she typed here stays while she is there. */}
-          {page.memberHours ? (
+          {hoursWay ? (
             <>
-              <Button label={page.memberHours.button} kind="plain" disabled={!idle} onPress={() => router.push({ pathname: "/hosting/calendar", params: { members: "1" } })} />
-              {page.memberHours.line ? <Words soft>{page.memberHours.line}</Words> : null}
+              <Button label={hoursWay.button} kind="plain" disabled={!idle} onPress={() => router.push({ pathname: "/hosting/calendar", params: { members: "1" } })} />
+              {hoursWay.line ? <Words soft>{hoursWay.line}</Words> : null}
             </>
           ) : null}
           <Button label={change.button} busy={working === "offer"} disabled={!idle || page.idNeeded !== null} onPress={() => void offer({ on: !older || typed.on ? "1" : "0", price: typed.price, minutes: String(typed.minutes) })} />
