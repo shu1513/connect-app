@@ -9430,13 +9430,15 @@ and her promise that the check is her own.
 
 ## 146. A host would type her price per hour, while the agreements speak of a price for each 15 minutes (a plan, 30 December 2026; NOT built)
 
-From `plans/194-price-of-a-real-call-and-an-hourly-price-box.md`. Nothing here is built yet.
+From `plans/194-price-of-a-real-call-and-an-hourly-price-box.md`. **Built so far:** a host's card says the price of
+her shortest call length ("$80.00 for 30 minutes"). Everything else here, and everything the questions ask about,
+is not built yet.
 
 **What is planned.** The box where a host sets her price would ask for a **price per hour** ("Price per hour, in
 US dollars"), and show her the price per minute under it. The app would go on storing a quarter of that as her
 price for each 15 minutes, and every charge would be counted from that stored number exactly as today.
-Customers would not be shown an hourly price: a host's card would say the price of her shortest call length
-("$80.00 for 30 minutes"), and her page already lists each length with its price.
+Customers would not be shown an hourly price: a host's card says the price of her shortest call length
+("$80.00 for 30 minutes", built), and her page already lists each length with its price.
 
 **Questions.**
 
@@ -9448,7 +9450,8 @@ Customers would not be shown an hourly price: a host's card would say the price 
    can ($100.00), and the page would say "Taken as $100.00 per hour." before she saves. Is a line on the page
    enough, or should the agreement say that a price may be rounded in this way?
 3. The sentence under the box that says what she gets ("If a 15-minute call costs $25.00, you get $23.47: …",
-   section 6 of the Host Agreement and point 141) would be worked out for a 1-hour call at the price she typed.
+   section 6 of the Host Agreement and point 141) would be worked out for a 1-hour call at the price that is taken (the price she typed, rounded as in point 2:
+   $100.00 for a typed $99.99).
    The payment company's fixed 30 cents weigh less on a long call, so the share shown is a little higher than
    for her short calls (94.8% against 93.9% in that example). Is an example for one hour fair, or should the
    sentence be worked out for her shortest call?
