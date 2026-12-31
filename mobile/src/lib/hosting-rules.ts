@@ -65,6 +65,9 @@ export function isPhoto(value: unknown): value is AppHostingPhoto {
   return isTextOrNull(value.instagram) && newer(value.youtube) && newer(value.tiktok) && isTextOrNull(value.remove) && isTextOrNull(value.after) && isTexts(value.elsewhere);
 }
 
+/** The lowest and highest price per hour by money (plans/194, part 2). */
+const isPriceLimits = (value: unknown): boolean => isThing(value) && Object.values(value).every((one) => isThing(one) && typeof one.min === "number" && typeof one.max === "number");
+
 /** What a host who may still change her country is shown; null or absent when she may not. */
 function isCountryChange(value: unknown): boolean {
   if (value === undefined || value === null) return true;
@@ -72,7 +75,8 @@ function isCountryChange(value: unknown): boolean {
   const { price } = isThing(value) ? value : { price: undefined };
   if (price !== undefined && !(isThing(price) && isTexts(price.countries) && isText(price.label) && (price.sign === undefined || isText(price.sign)))) return false;
   // (By country since plans/189: the label and the mark of the money each country brings. A server from before it sends none.)
-  if (isThing(price) && price.byCountry !== undefined && !(isThing(price.byCountry) && Object.values(price.byCountry).every((one) => isThing(one) && isText(one.label) && isText(one.sign)))) return false;
+  if (isThing(price) && price.byCountry !== undefined && !(isThing(price.byCountry) && Object.values(price.byCountry).every((one) => isThing(one) && isText(one.label) && isText(one.sign) && (one.currency === undefined || isText(one.currency))))) return false;
+  if (isThing(price) && price.limits !== undefined && !isPriceLimits(price.limits)) return false;
   return isThing(value) && isText(value.open) && isText(value.hint) && isText(value.choose) && isText(value.button) && isText(value.sure) && isChoices(value.countries) && isTextsByKeyOrAbsent(value.notes) && isFeeLinesOrAbsent(value.feeLines) && isTextOrAbsent(value.priceNow) && isTextsByKeyOrAbsent(value.named);
 }
 
@@ -153,7 +157,7 @@ export function isHosting(value: unknown): value is AppHosting {
   if (form.price.line !== undefined && form.price.line !== null && !isFeeLinesOrAbsent({ own: form.price.line })) return false;
   // What stands under the field while she types (plans/194, part 2): the four sentences, and the limits by money. A server from before sends neither.
   if (form.price.box !== undefined && !(isThing(form.price.box) && isText(form.price.box.perMinute) && isText(form.price.box.takenAs) && isText(form.price.box.atLeast) && isText(form.price.box.upTo))) return false;
-  if (form.price.limits !== undefined && !(isThing(form.price.limits) && Object.values(form.price.limits).every((one) => isThing(one) && typeof one.min === "number" && typeof one.max === "number"))) return false;
+  if (form.price.limits !== undefined && !isPriceLimits(form.price.limits)) return false;
   // The money of her price (plans/182, part 4): a server from before it sends none.
   const money = form.price.money;
   if (money !== undefined && !(isThing(money) && isText(money.currency) && isChoices(money.choices) && isThing(money.byCountry) && Object.values(money.byCountry).every(isChoices) && isThing(money.labels) && Object.values(money.labels).every(isText) && isThing(money.countryFees) && Object.values(money.countryFees).every(isText) && isFeeLinesOrAbsent(money.feeLines) && (money.signs === undefined || (isThing(money.signs) && Object.values(money.signs).every(isText))) && (money.own === undefined || (isThing(money.own) && Object.values(money.own).every(isText))))) return false;
@@ -256,6 +260,13 @@ export function priceBoxOf(hosting: AppHosting, priceCurrency: string | null, ty
   const { box, limits, money } = hosting.form.price;
   const currency = priceCurrency ?? money?.currency ?? "usd";
   return priceBoxRead(box, typed, currency, limits && Object.hasOwn(limits, currency) ? limits[currency] : undefined);
+}
+/** The same under the price field of a change of country, for the money the new country brings. Nothing where no price is asked. */
+export function movePriceBoxOf(hosting: AppHosting, country: string, typed: string): PriceBoxRead {
+  const price = hosting.profile?.countryChange?.price;
+  const currency = price?.byCountry && Object.hasOwn(price.byCountry, country) ? (price.byCountry[country].currency ?? null) : null;
+  if (!asksPriceFor(hosting, country) || currency === null) return priceBoxRead(null, typed, "usd");
+  return priceBoxRead(hosting.form.price.box, typed, currency, price?.limits && Object.hasOwn(price.limits, currency) ? price.limits[currency] : undefined);
 }
 export function ownFeeLineOf(hosting: AppHosting, typed: string): string | null {
   return feeLineTyped(hosting.form.price.line, typed);

@@ -132,7 +132,7 @@ export async function hostingFor(
   // `label` and `sign`: US dollars, for an app from before plans/189. `byCountry`: the label and the mark of the money each country brings.
   const movePrice =
     needPrice.length > 0
-      ? { price: { countries: needPrice, label: mine.priceLabels.usd, sign: moneyMark("usd"), byCountry: Object.fromEntries(needPrice.map((code) => [code, { label: mine.priceLabels[moveField!.byCountry[code]], sign: moneyMark(moveField!.byCountry[code]) }])) } }
+      ? { price: { countries: needPrice, label: mine.priceLabels.usd, sign: moneyMark("usd"), byCountry: Object.fromEntries(needPrice.map((code) => [code, { label: mine.priceLabels[moveField!.byCountry[code]], sign: moneyMark(moveField!.byCountry[code]), currency: moveField!.byCountry[code] }])), limits: moveField!.limits } }
       : {};
   const holdsAgreement = profile ? await holdsHostAgreement(person.id, now) : true;
   // What is accepted with a tick: by someone who applies, the Host Agreement; in a host's box, also the Identity

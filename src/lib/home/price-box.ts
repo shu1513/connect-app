@@ -34,9 +34,12 @@ export function priceBoxRead(lines: PriceBoxLines | null | undefined, typed: str
   if (!lines) return NOTHING;
   const money = (cents: number) => moneyText(cents, currency);
   const cents = typedPriceCents(typed);
-  if (cents === null) return limits && isZero(typed) ? { ...NOTHING, red: put(lines.atLeast, money(limits.min * 100)) } : NOTHING;
+  // (In whole cents: a limit such as 4096.36 times 100 is not a whole number as a computer counts it.)
+  const min = limits ? Math.round(limits.min * 100) : null;
+  const max = limits ? Math.round(limits.max * 100) : null;
+  if (cents === null) return min !== null && isZero(typed) ? { ...NOTHING, red: put(lines.atLeast, money(min)) } : NOTHING;
   const taken = hourTaken(cents);
-  if (limits && taken < limits.min * 100) return { ...NOTHING, red: put(lines.atLeast, money(limits.min * 100)) };
-  if (limits && taken > limits.max * 100) return { ...NOTHING, red: put(lines.upTo, money(limits.max * 100)) };
+  if (min !== null && taken < min) return { ...NOTHING, red: put(lines.atLeast, money(min)) };
+  if (max !== null && taken > max) return { ...NOTHING, red: put(lines.upTo, money(max)) };
   return { red: null, perMinute: put(lines.perMinute, money(minuteOf(taken))), takenAs: taken === cents ? null : put(lines.takenAs, money(taken)) };
 }

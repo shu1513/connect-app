@@ -516,19 +516,14 @@ export default async function HostPage(props: PageProps<"/host">) {
               {sellerChoice(sellerKind, "seller-asked-profile")}
               <div className="text-sm">
                 {/* A host from before free calls were taken away is shown the lowest price, and must save one. */}
-                <PriceField labels={mine.priceLabels} currency={priceField!.currency} price={hourBox(Math.max(profile.pricePer15Cents, MIN_PRICE_PER_15_CENTS))} limits={priceField!.limits} className={field} feeLine={ownFeeLine} box={mine.priceBox}>
+                <PriceField labels={mine.priceLabels} currency={priceField!.currency} price={hourBox(Math.max(profile.pricePer15Cents, MIN_PRICE_PER_15_CENTS))} limits={priceField!.limits} className={field} feeLine={ownFeeLine} box={mine.priceBox} topNote={profile.topPricePer15Cents !== null ? mine.topPrice(moneyText(hourOf(topPriceOf(profile, priceField!.currency)), priceField!.currency)) : undefined}>
+                {/* (`topNote`: only a host the founder gave a higher top price than everyone's is told about it, plans/48.) */}
                 {/* Under the field (`feeLine`) every host reads what she gets of the price in it and the two cuts, and it follows
                     the field while she types (the founder, 29 and 30 December 2026; no "card from the European Economic Area"). */}
                 {/* A host abroad types dollars but is paid in her own currency, named here (the founder's words of 4 December 2026). */}
                 {fees.ownCurrency(profile.country, profile.priceCurrency) && (
                   <span className="mt-1 block opacity-70" data-own-currency>
                     {fees.ownCurrency(profile.country, profile.priceCurrency)}
-                  </span>
-                )}
-                {/* Only a host the founder gave a higher top price than everyone's is told about it (plans/48). */}
-                {profile.topPricePer15Cents !== null && (
-                  <span className="mt-1 block text-sm" data-top-price>
-                    {mine.topPrice(moneyText(hourOf(topPriceOf(profile, priceField!.currency)), priceField!.currency))}
                   </span>
                 )}
                 {profile.pricePer15Cents === 0 && (

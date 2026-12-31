@@ -102,6 +102,9 @@ describe("a host types her price per hour (plans/194, part 2)", () => {
     expect(priceBoxRead(lines, "4000.03", "usd", limits).red).toBe("Your price can be up to $4,000.00 per hour.");
     expect(priceBoxRead(lines, "5000", "sek", { min: 40, max: 40_000 }).red).toBeNull();
     expect(priceBoxRead(lines, "39", "sek", { min: 40, max: 40_000 }).red).toBe("Your price must be at least SEK 40.00 per hour.");
+    // A host's own top price with cents (stored 102,409 cents for 15 minutes: $4,096.36 per hour): the limit is counted in whole cents.
+    expect(priceBoxRead(lines, "4096.36", "usd", { min: 4, max: 4096.36 }).red).toBeNull();
+    expect(priceBoxRead(lines, "4096.39", "usd", { min: 4, max: 4096.36 }).red).toBe("Your price can be up to $4,096.36 per hour.");
     // The lowest price itself is fine: $4.00 per hour, and $3.99 is taken as $4.00.
     expect(priceBoxRead(lines, "4", "usd", limits).red).toBeNull();
     expect(priceBoxRead(lines, "3.99", "usd", limits)).toEqual({ red: null, perMinute: "$0.07 per minute", takenAs: "Taken as $4.00 per hour." });

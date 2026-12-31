@@ -44,6 +44,7 @@ export function PriceField({
   sendsMoney = true,
   feeLine,
   box,
+  topNote,
   children,
 }: {
   /** The field's label by money: "Price per hour, in US dollars". */
@@ -60,6 +61,8 @@ export function PriceField({
   feeLine?: FeeLine | null;
   /** The sentences under the field, each with the blank {amount}. */
   box: PriceBoxLines;
+  /** Only for a host the founder gave a higher top price than everyone's (plans/48): the sentence that says it. Not drawn while the red line says the very same. */
+  topNote?: string;
   children?: ReactNode;
 }) {
   const id = useId();
@@ -70,7 +73,7 @@ export function PriceField({
       <label htmlFor={id}>{labels[currency]}</label>
       {sendsMoney && <input type="hidden" name="priceCurrency" value={currency} />}
       {/* (Drawn anew for another money, with the price the page gives for it: a number typed in one money is never left standing under another. What was typed is forgotten with it, so the line under the field never speaks of a number that is gone.) */}
-      <Amount key={currency} id={id} currency={currency} mark={mark} price={price} limits={within} className={className} feeLine={feeLine ?? null} box={box} />
+      <Amount key={currency} id={id} currency={currency} mark={mark} price={price} limits={within} className={className} feeLine={feeLine ?? null} box={box} topNote={topNote} />
       {children}
     </div>
   );
@@ -80,12 +83,18 @@ export function PriceField({
  * The field itself, with the money's mark inside it, and the line under it, which follows what is typed. One of
  * these lives per money (its key), so what was typed in one money is gone when the field is drawn anew for another.
  */
-function Amount({ id, currency, mark, price, limits, className, feeLine, box }: { id: string; currency: string; mark: string; price: string; limits?: { min: number; max: number }; className?: string; feeLine: FeeLine | null; box: PriceBoxLines }) {
+function Amount({ id, currency, mark, price, limits, className, feeLine, box, topNote }: { id: string; currency: string; mark: string; price: string; limits?: { min: number; max: number }; className?: string; feeLine: FeeLine | null; box: PriceBoxLines; topNote?: string }) {
   const [typed, setTyped] = useState(price);
   const read = priceBoxRead(box, typed, currency, limits);
   // A price that is too low or too high has the red line alone under the field.
   const line = read.red ? null : feeLineTyped(feeLine, typed);
   const redId = `${id}-red`;
+  // The browser holds the form back for exactly the prices the red line names, and says the red line's own sentence.
+  // (Not with the field's own "min" and "max": they would judge the price as typed, and hold back $3.99, which is
+  // taken as $4.00 and is fine.)
+  useEffect(() => {
+    field.current?.setCustomValidity(read.red ?? "");
+  }, [read.red]);
   // A form that is reset puts this field back to the price it opened with (React does so after a form's action), and
   // nothing is typed then: the line is read from the field again once the reset is done.
   const field = useRef<HTMLInputElement>(null);
@@ -103,7 +112,7 @@ function Amount({ id, currency, mark, price, limits, className, feeLine, box }: 
         <span aria-hidden dir="ltr" className="pointer-events-none absolute inset-y-0 left-3.5 flex items-center text-base text-[#57534e]" data-price-mark>
           {mark}
         </span>
-        <input ref={field} id={id} dir="ltr" name="price" type="number" inputMode="decimal" min={limits?.min} max={limits?.max} step="0.01" aria-invalid={read.red ? true : undefined} aria-describedby={read.red ? redId : undefined} defaultValue={price} required onChange={(event) => setTyped(event.target.value)} className={`${className ?? ""} mt-0!`} style={{ paddingLeft: `calc(${mark.length}ch + 1.5rem)` }} />
+        <input ref={field} id={id} dir="ltr" name="price" type="number" inputMode="decimal" min={0} step="0.01" aria-invalid={read.red ? true : undefined} aria-describedby={read.red ? redId : undefined} defaultValue={price} required onChange={(event) => setTyped(event.target.value)} className={`${className ?? ""} mt-0!`} style={{ paddingLeft: `calc(${mark.length}ch + 1.5rem)` }} />
       </span>
       {read.red ? (
         <span id={redId} role="alert" className="mt-1 block text-red-700" data-price-red>
@@ -123,6 +132,11 @@ function Amount({ id, currency, mark, price, limits, className, feeLine, box }: 
       {line ? (
         <span className="mt-1 block opacity-70" aria-live="polite" data-fee-line={currency}>
           {line}
+        </span>
+      ) : null}
+      {topNote && topNote !== read.red ? (
+        <span className="mt-1 block text-sm" data-top-price>
+          {topNote}
         </span>
       ) : null}
     </>

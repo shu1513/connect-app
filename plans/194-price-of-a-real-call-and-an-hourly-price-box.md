@@ -317,6 +317,16 @@ that pins a changed sentence is changed and run in the same pull request.
   $20.00 you get …", which the server sends for someone who applies and which no screen draws today.
 - **Part 2, the sentence "Your regular price cannot be lower than your member price ($5.00 per 15 minutes)"**
   changes with the member price box, in part 4.
+- **Part 2, a screen that was open while the change went online.** An installed app, or a browser tab, that
+  still shows her price for 15 minutes and is saved after the change would be read per hour, a quarter of what
+  she meant (Astra, 30 December). Nothing is built against it: there are no hosts yet. Before launch day this
+  cannot happen again, because the unit never changes again. A half-filled form of someone who applies that a
+  browser tab kept from before is not read back.
+- **Part 2, Astra's check of the code** (30 December): eight points, five taken (the browser held back $3.99
+  although it is taken as $4.00; a wrong red line at a host's own top price with cents; the phone app's field for
+  a change of country had no lines under it; a host's own top price was said twice; the kept form above). Not
+  taken: the open screen above, an app and a server of different ages, and the member-price sentence, which is
+  part 4.
 - **Part 2, a typed price is not kept as typed.** $99.99 per hour is stored as $25.00 for 15 minutes, and the box
   shows $100.00 the next time. The line "Taken as $100.00 per hour." says so before she saves.
 - **Part 3, an installed phone app** goes on drawing the two small headings "Minutes" and "Price" over the rows

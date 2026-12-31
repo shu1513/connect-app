@@ -99,7 +99,7 @@ function keptIn(key: string): Kept | null {
 /** Her profile is made (or she is a host already): nothing of the form is kept in this tab any more. On every screen of `/start`. */
 export function ForgetStartDraft({ owner }: { owner: string }) {
   useEffect(() => {
-    const key = `start-profile:${owner}`;
+    const key = `start-profile-2:${owner}`;
     read = { key, kept: null };
     try {
       window.sessionStorage.removeItem(key);
@@ -136,7 +136,8 @@ export function ProfileScreens(props: {
   feeLines: Record<string, FeeLine>;
   children?: ReactNode;
 }) {
-  const key = `start-profile:${props.owner}`;
+  // ("-2": the price in a kept form is per hour since plans/194, part 2. A form kept before that, with a price for 15 minutes, is not read back.)
+  const key = `start-profile-2:${props.owner}`;
   // Only a form for a profile that is not made yet is kept, and only such a one is read back.
   const read = useSyncExternalStore(never, () => (props.made ? null : keptIn(key)), () => null);
   // A country this tab kept that is no longer on the list (the founder closed its switch in between) is not kept: the
