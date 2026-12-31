@@ -47,9 +47,10 @@ Each has the builder's pick first. Parts 1 and 3 need none of these answers.
    builder's pick, and what the picture showed). One thing to know: the payment company's 30 cents are taken
    once per call, so they weigh less on a long call. Maya keeps 94.8% of a 1-hour call and 93.9% of a 15-minute
    call. The other choice is to work the sentence out for her shortest call. Yes to the 1-hour sentence?
-2. **Memberships.** A host types "Member price per 15 minutes", and a member reads "2 hours a month at $7.50 per
-   15 minutes". The builder's pick: both become per hour ("Member price per hour"; "2 hours a month at $30.00
-   per hour"), because member time is counted in hours and the month's total already stands first. Yes?
+2. **Memberships.** A host types "Member price per 15 minutes". The builder's pick: her box becomes "Member price
+   per hour", like her regular price. What a member reads ("2 hours a month at $7.50 per 15 minutes") is a
+   customer's screen, so it stays as it is until the founder says how he wants it: per hour, or the month's
+   total alone. Yes to the host's box, and which wording for the member?
 3. **A call that starts right now.** It has no fixed length, and today the customer reads "$20.00 per 15 minutes
    ($1.33 a minute)". The builder's pick: the screens say only **"$1.33 a minute"**. The sentence the customer
    agrees to beside the button, and the Payment Terms, keep the price for 15 minutes as well until the lawyer
@@ -64,17 +65,22 @@ booking page, so the sentence exists once.
 
 **Where it stands.**
 
-- Website: the cards of the search page, "Hosts to explore" on a visitor's front page, the suggested hosts (off
-  today, but the code is there), and the host named on a post in the feed.
-- Phone apps: search, Home, the host named on a post. The server writes this sentence, so the apps show the new
-  words without a new build.
-- The link preview of her page ("Book a video call with Maya. $25.00 for 15 minutes."). What search engines are
-  told about her page already says it this way.
+- Website: the cards of the search page, "Hosts to explore" on a visitor's front page, and the suggested hosts
+  (off today, but the code is there).
+- Phone apps: search and Home. The server writes this sentence, so the apps show the new words without a new
+  build.
+- The link preview of her page ("Book a video call with Maya. $25.00 for 15 minutes."). The shared picture is
+  made again when her shortest length changes, as it is today when her price changes.
+- Not a post in the feed: a post shows no price (the founder's earlier decision), on the website and in the apps.
+- Unchanged: what search engines are told about her page, and her Insights. Both already name a real call with
+  its price, the length closest to 30 minutes ("$50.00 for 30 minutes").
 
 **Small rules.**
 
 - Her lengths are the ones saved on her calendar. A host who has not saved any yet is shown with the lengths a
   new calendar starts with.
+- "Shortest" means the shortest length a card can be charged for. A 5-minute call that costs under 50 cents is
+  refused at booking today (it happens under $1.50 per 15 minutes), so the card names her next length.
 - A member sees the ordinary price on a card, as today. Their member price stands on her page.
 - A host whose price was set to zero before 19 November keeps "Free calls". No new host can have that.
 
@@ -86,7 +92,7 @@ in {money} (at least {lowest})". Maya types 100.
 **Under the box, as she types:**
 
 - **"$1.67 per minute"**: her hourly price divided by 60, to the nearest cent.
-- The fee sentence (question 1).
+- The fee sentence (question 1), worked out for the price as it is taken, not as it was typed.
 
 **What is stored does not change.** The app goes on keeping her price as cents per 15 minutes: a quarter of what
 she typed. Every price, hold, charge, receipt and refund is counted exactly as today.
@@ -106,13 +112,14 @@ are multiplied by four in the same way. A new host's form starts at $80 per hour
 - the sentences that refuse a price ("Your price must be at least $4.00 per hour.", "Your price can be up to
   $4,000.00 per hour.", and the one about a member price);
 - the email and the page about a top price that the founder raised or lowered, and the founder's own admin page
-  for it, so that support and the host speak of the same number;
+  for it, so that support and the host speak of the same number. The founder's box there has its own reader of
+  the typed amount, which divides by four too;
 - the form that asks for her price again when she moves to a country with another money, and the steps after
   "Start".
 
-**Not changed by this part:** what a customer reads (parts 1 and 3 of the customer's side are settled; call now
-and memberships wait for questions 2 and 3), the evidence sent to a bank in a dispute, and her Insights, which
-already say "your price changed from $25.00 to $30.00 for 15 minutes".
+**Not changed by this part:** what a customer reads (part 1 settles the cards; call now and a
+member's screens wait for questions 2 and 3), the evidence sent to a bank in a dispute, and her Insights, which
+already name a real call ("your price changed from $50.00 to $60.00 for 30 minutes").
 
 **Phone apps.** The same box, the same two lines under it. The label and the fee sentence come from the server;
 "$1.67 per minute" and "Taken as …" need a new build of the apps.
@@ -139,10 +146,13 @@ Three pull requests, each with its tests, the older check scripts that name the 
 at the code, and CodeRabbit.
 
 1. **Part 1 (cards).** One function gives the card's price line from her price and her lengths; `cardPrice` in
-   `src/lib/home/host-card-words.ts` and its six callers use it (`src/components/host-card.tsx`,
+   `src/lib/home/host-card-words.ts` and its callers use it (`src/components/host-card.tsx`,
    `src/components/suggested-hosts.tsx`, `src/lib/app-door/home.ts`, `src/lib/app-door/host-page.ts`,
-   `src/lib/posts/views.ts`, `src/lib/profiles/preview-words.ts`). The search (`src/lib/profiles/search.ts`) and
-   the feed read her saved lengths with her price. The sentence is the booking page's `price`
+   `src/lib/posts/views.ts`, `src/lib/profiles/preview-words.ts`). Three readers hand out a price without her
+   lengths today and get them: the search (`src/lib/profiles/search.ts`), the suggestions (`candidates` in
+   `src/lib/suggestions/suggestions.ts`) and the link preview (`publicProfile` in `src/lib/profiles/profiles.ts`;
+   `previewCode` takes the shortest length in). The card does not use `firstLength` (`src/lib/booking/rules.ts`),
+   which is the length closest to 30 minutes. The sentence is the booking page's `price`
    ("{price} for {length}", `src/lib/home/booking-words.ts`).
 2. **Part 3 (call lengths).** `src/components/call-lengths-field.tsx`, `src/lib/home/hours-words.ts`
    (`lengthsLabel`; `lengthsMinutes` becomes the word beside the box and stays the box's spoken label),
@@ -153,7 +163,10 @@ at the code, and CodeRabbit.
    four. `src/components/price-field.tsx` draws the two new lines; `src/lib/home/fee-line.ts` works the fee
    sentence out for an hour. The words are in `src/lib/home/host-profile-words.ts`,
    `src/lib/profiles/host-profile-refusals.ts`, `src/lib/payments/fee-parts.ts`, `src/lib/payments/fee-terms.ts`
-   and `src/lib/payments/payout-email-words.ts`; the admin page is `src/app/admin/people`. The database and
+   and `src/lib/payments/payout-email-words.ts`. The lowest and highest amounts the boxes accept and print come from
+   `src/lib/profiles/price-currency.ts` and `src/lib/profiles/host-profile-lines.ts`; the amounts inside refusals and
+   emails from `src/lib/payments/pricing.ts`, `src/lib/profiles/profiles.ts` and `src/lib/profiles/top-price-email.ts`.
+   The admin page is `src/app/admin/people` (`readSum` in its `actions.ts`). The database and
    `src/lib/payments/pricing.ts` keep counting per 15 minutes. Phone app: `mobile/src/app/hosting/profile.tsx`.
 
 About thirty check scripts name "per 15 minutes" or one of these screens (`git grep -l` finds them). Each one
@@ -170,9 +183,15 @@ that pins a changed sentence is changed and run in the same pull request.
   English, never stand as the old "per 15 minutes" in another language beside an hourly number.
 - **Phone apps built before part 2** would show the server's new label over the old box. Nobody uses the apps
   yet; the test phones get a new build with part 2.
-- **A length too cheap to charge.** At the trial price of $1.00 per 15 minutes a 5-minute call costs 33 cents,
-  less than a card can be charged, and is refused at booking (plan 146). A card would still say "$0.33 for 5
-  minutes". It can only happen at the trial price, so nothing is built for it.
+- **A member's own screens** keep "per 15 minutes" until question 2 is answered.
+
+## Astra's check of this plan (30 December 2026)
+
+Eight points, seven taken: the founder's own top-price box reads its amount by itself; the limits and the amounts
+in refusals and emails come from more files than were named; a member's screens are a customer's and stay; the fee
+sentence uses the price as taken; the card names the shortest length a card can be charged for; the link preview
+and the suggestions need her lengths; a post shows no price, so the feed is left alone. Not taken as a change:
+search engines and Insights keep the length closest to 30 minutes, and the plan now says so.
 
 ## For the lawyer
 
