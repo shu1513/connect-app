@@ -28239,7 +28239,8 @@ they see 3.2% they would be confused and not be happy".
   cases (a refused word, a message that is too long, an ending with words, both emails, the member's page and his
   screen in the apps) and pass, as do `scripts/app-membership-check.ts` and `scripts/app-people-check.ts`. Tried by
   hand on the website (hidden Chrome, phone width) and in the app on the iPhone simulator: a refused word ended
-  nothing and the question stayed open with what was typed; the real ending saved her words and sent them.
+  nothing (the website says so in the row and the box is closed; in the app the question stayed open with what was
+  typed); the real ending saved her words and sent them.
 - **Astra's read (GPT-6.3 Astra, medium, 30 December 2026): "ready with changes", two points, both taken.**
   (1) The founder's switch "No messages between hosts and customers" was read before the membership's locks were
   taken, so a switch set while the press waited did not count: it is now read once the locks are held. (Not taken
@@ -28248,6 +28249,14 @@ they see 3.2% they would be confused and not be happy".
   the new membership's row could have opened with the old question and text: it is now remembered per membership.
   I had found the second one myself while Astra was reading. Astra found no fault in the money, in who can read her
   words, in older apps or servers, or in the tests.
+- **CodeRabbit's read: three points (minor), two taken.** Taken: the app check now switches messages on for its
+  run (with them off, its ending with words would be refused, rightly, and the checks after it would fail); the
+  sentence above about the try now tells the website and the app apart. Not taken: to count the website box's limit
+  as the server does (the browser counts an emoji as two, so 299 letters and one emoji cannot be typed although the
+  server would take them). The browser's limit can only stop her a little early, never let through what is then
+  refused; the invitation's box has the same limit, and without it a message that is too long would be refused
+  after the press, with her text gone. Also: the automatic check of the apps failed on the first push, because the
+  question took the time of day while being drawn (`useRef(Date.now())`); it is now taken once, when first drawn.
 - **Not built:** what she typed is not kept in the website's box after a refusal (the apps keep it); no message on
   "Pause after this month"; no new email; the new sentences are English until the founder says "translate"; the
   Android test phone was not walked (the same screen code runs on both).

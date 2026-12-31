@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useState } from "react";
 import type { AppSure } from "../../../src/lib/app-door/types";
 import { endPressCounts } from "@/lib/end-ask-rules";
 import { Button, Field, Heading } from "@/ui/pieces";
@@ -17,13 +17,14 @@ import { Sentence } from "@/ui/sentence";
  */
 export function EndAsk({ sure, box, busy, disabled, onEnd, onNotYet }: { sure: AppSure; box: { hint: string; max: number }; busy: boolean; disabled: boolean; /** "End membership", with what she wrote (it may be empty). */ onEnd: (message: string) => void; onNotYet: () => void }) {
   const [message, setMessage] = useState("");
-  const openedAt = useRef(Date.now());
+  // (The moment it opened, taken once when the question is first drawn.)
+  const [openedAt] = useState(() => Date.now());
   return (
     <>
       <Heading>{sure.title}</Heading>
       <Sentence parts={sure.words} />
       <Field label={box.hint} value={message} onChangeText={setMessage} maxLength={box.max} multiline editable={!busy && !disabled} />
-      <Button label={sure.yes} kind="danger" busy={busy} disabled={disabled} onPress={() => (endPressCounts(openedAt.current, Date.now()) ? onEnd(message) : undefined)} />
+      <Button label={sure.yes} kind="danger" busy={busy} disabled={disabled} onPress={() => (endPressCounts(openedAt, Date.now()) ? onEnd(message) : undefined)} />
       <Button label={sure.no} kind="plain" disabled={busy || disabled} onPress={onNotYet} />
     </>
   );

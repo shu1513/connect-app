@@ -339,7 +339,8 @@ async function main() {
     /** The founder's list without Maya: memberships are open, and not for her. */
     const founderOff = () => setSwitches({ memberships: "named", membershipsHosts: [...new Set([...before.membershipsHosts, nora.id])].filter((id) => id !== maya.id) });
     const offerOn = (on: boolean) => db.update(schema.membershipOffers).set({ on }).where(eq(schema.membershipOffers.hostId, maya.id));
-    await setSwitches({ ...before, appMemberships: "on" });
+    // (Messages are on for this run: an ending with a few words for the member is refused while they are off. The switches are put back at the end.)
+    await setSwitches({ ...before, appMemberships: "on", conversationsOff: false });
     await founderOn();
     const payments = new Map<string, string>();
     for (const person of [ben, cleo, dev, gus, hal, tom, fay, jay, kai, ivy, kim]) payments.set(person.id, await talked(maya.id, person));
