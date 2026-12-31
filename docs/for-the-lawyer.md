@@ -9459,7 +9459,7 @@ Customers would not be shown an hourly price: a host's card would say the price 
    the charge is counted to the second from the price for 15 minutes? And may the agreed sentence then drop the
    price for 15 minutes too?
 5. **An invitation to a membership** (the founder's decision of 30 December): the heading would read "$60.00 a
-   month for 2 hours of talk time with Maya", and under it only "70% off Maya's regular price." in place of "Your member
+   month for 2 hours of talk time with Maya", and under it only "70% off Maya's regular price and you do not need approval to book calls with Maya." in place of "Your member
    price is $7.50 per 15 minutes. Maya's regular price is $25.00 per 15 minutes, so the same time would cost
    $200.00 the ordinary way." The percentage is the member price against her regular price on that day, rounded
    down. Her regular price can change later, while a member's price stays. Is a percentage alone enough beside
@@ -9467,4 +9467,9 @@ Customers would not be shown an hourly price: a host's card would say the price 
    announcing a price reduction that such a line must follow, for a service, in the countries we open in?
 6. **The host's member price** would be typed per hour as well, and stored as a quarter of it. The Host Agreement,
    section 10.1, says "a member price for each 15 minutes": the same question as point 1.
+7. **A receipt and the page of a booked call** would name the price of the call that was booked ("$50.00 for 30
+   minutes") in place of the price for 15 minutes, and a member's own lines would no longer name the member price
+   for 15 minutes ("2 hours left this month", "$60.00 for 2 hours is held on your card when this month ends").
+   A charge is still counted by the time in the call from the price for 15 minutes. Must a receipt show that
+   rate, or is the price of the booked call with the time together and the total enough?
 

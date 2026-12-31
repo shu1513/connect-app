@@ -156,17 +156,30 @@ member price.
 
 - The heading is **"$60.00 a month for 2 hours of talk time with Maya"** (it was "… of calls"). "Talk time" is
   the phrase the box that shows an invitation once already uses.
-- Under it stands only the discount: **"70% off Maya's regular price."** The long sentence with both prices per
-  15 minutes goes. The percentage is a whole number, rounded down, so it never promises more than is true. With
-  no discount (her member price is her regular price) no line stands there.
+- Under it stands one line, in the founder's words: **"70% off Maya's regular price and you do not need approval
+  to book calls with Maya."** The long sentence with both prices per 15 minutes goes. (The builder had offered
+  "… and you book without waiting for her answer."; he did not like it.) The percentage is a whole number,
+  rounded down, so it never promises more than is true. With no discount (her member price is her regular
+  price) the line says only "You do not need approval to book calls with Maya." (the builder's).
+- The paragraph over the card reads only **"This invitation is open until Dec 31, 8:54 PM."** (the founder:
+  that "is sufficient"). "A membership is a fixed amount each month … booked at once." and "Nothing is charged
+  unless you join." go.
 
-**Still to show him in pictures before this part is built** (not asked yet):
+**A member's other lines** (the founder: they "should also change accordingly rather than sticking to a fixed 15
+minutes"). A member pays by the month, so the price per 15 minutes goes. The builder's wordings, shown to him in
+pictures on 30 December; **his yes is still to come**:
 
-- The other sentences with "of calls" (the card step: "$60.00 a month for 2 hours of calls with Maya") would
-  say "of talk time" too, so that one phrase stands everywhere.
-- A member's other lines still name the price per 15 minutes: "2 hours left this month … Your price is $7.50 per
-  15 minutes.", the next payment, the receipt of a month, the screen before cancelling, and the invitation
-  email. The builder's pick: the price goes wherever the line says everything without it.
+- Time left: "2 hours left this month, until Jan 30." ("Your price is $7.50 per 15 minutes." goes; the same on
+  Maya's page.)
+- Next payment: "$60.00 for 2 hours is held on your card when this month ends."
+- Before cancelling: "Your $60.00 a month for 2 hours is yours while your membership goes on."
+- A month's receipt: "2 hours of talk time: $60.00."
+- The invitation email: "Maya invites you to become a member: 2 hours of talk time each month for $60.00 a
+  month." (No picture: an email.)
+- A call longer than his time left: "10 minutes of this call are from your member time. The rest costs $10.00 by
+  card." (No picture: the test call could not be made.)
+- The other sentences with "of calls" (the card step: "$60.00 a month for 2 hours of calls with Maya") say "of
+  talk time", so that one phrase stands everywhere.
 
 ## Part 5: a call that starts right now
 
@@ -181,9 +194,21 @@ Such a call has no fixed length, so there is no real call length to name.
   $1.67 a minute ($25.00 per 15 minutes) …") and the Payment Terms. The charge is counted to the second from the
   price for 15 minutes; the price per minute is that price rounded to the cent.
 
+## Part 6: a booked call's page and a receipt
+
+The founder's rule again: no fixed 15 minutes. The builder's wordings, shown in the same pictures; **his yes is
+still to come**:
+
+- The page of a booked call, where the customer confirms his card: **"$80.00 for 30 minutes."** (today: "This
+  call costs $40.00 per 15 minutes, up to $80.00 in total."). The line under the title keeps "up to $80.00", and
+  the points under it keep saying that he pays for the time the host is in the call.
+- A receipt: **"Price: $50.00 for 30 minutes"**, the call he booked (today: "Price: $25.00 per 15 minutes"). For
+  a call that started right now: "Price: $1.67 a minute".
+- A payment that did not go through keeps its own sentence until it is looked at ("… at $20.00 per 15 minutes").
+
 ## How it is built, and in which order
 
-Five pull requests, one per part in the order 1, 3, 2, 4, 5, each with its tests, the older check scripts that name the changed screens, Astra's look
+Six pull requests, one per part in the order 1, 3, 2, 4, 5, 6, each with its tests, the older check scripts that name the changed screens, Astra's look
 at the code, and CodeRabbit.
 
 1. **Part 1 (cards).** One function gives the card's price line from her price and her lengths; `cardPrice` in
@@ -220,8 +245,6 @@ that pins a changed sentence is changed and run in the same pull request.
 ## What is not built, and why (kept up to date)
 
 - **Everything.** This is a plan. The founder has not yet said "build it".
-- **A receipt and the page of a booked call** still say "per 15 minutes" to the customer ("Price: $20.00 per 15
-  minutes"; "This call costs $20.00 per 15 minutes, up to $40.00 in total."). Found while planning, not asked yet.
 - **The Payment Terms** keep "the host's price for each 15 minutes". That is still true (it is what is stored and
   what a charge is counted from), and customers are not shown an hourly price.
 - **Translations.** A changed sentence shows in English in every language until the founder says "translate"
@@ -229,7 +252,7 @@ that pins a changed sentence is changed and run in the same pull request.
   English, never stand as the old "per 15 minutes" in another language beside an hourly number.
 - **Phone apps built before part 2** would show the server's new label over the old box. Nobody uses the apps
   yet; the test phones get a new build with part 2.
-- **A member's other lines** (part 4, "Still to show him") keep "per 15 minutes" until he has seen them.
+- **Parts 4 (a member's other lines) and 6** wait for the founder's yes to the wordings he was shown.
 
 ## Astra's check of this plan (30 December 2026)
 
