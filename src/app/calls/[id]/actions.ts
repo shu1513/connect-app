@@ -16,7 +16,12 @@ import { cancelCallWith, CancelChangedError } from "@/lib/payments/cancel";
 import { MoneyError, OutcomeUnknownError } from "@/lib/payments/operations";
 import { invite } from "@/lib/membership/join";
 import { MembershipError } from "@/lib/membership/rules";
-import { hostRefusalSaid, hostSaidIn } from "@/lib/membership/host-said";
+import { hostRefusalSaid, hostSaidIn, hostWhySaid } from "@/lib/membership/host-said";
+import { gatherOfferChange } from "@/lib/membership/host-page";
+import { saveMembership } from "@/lib/membership/host-steps";
+import { afterCallMembership, membershipRow, membershipTyped } from "@/lib/membership/row-address";
+import { touchesNobody } from "@/lib/membership/touches-nobody";
+import { WHOLE_CENTS } from "@/lib/home/membership-total";
 import { rateCall, RatingError } from "@/lib/ratings/ratings";
 import { giveMoneyBack } from "@/lib/refunds/give-back";
 import { answerRequest, askForRefund, closeRequest, customerOf, declineRequest, RequestError, typedCents } from "@/lib/refunds/requests";
@@ -278,4 +283,52 @@ export async function closeRequestAction(formData: FormData) {
     notice = requestProblem(error, ENGLISH);
   }
   redirect(`${withNotice(`/calls/${callId}/results`, notice)}#refund`);
+}
+
+/**
+ * "Create membership" in the box on the page after a call (plans/199-first-membership-after-a-call.md): a host who
+ * has no membership makes her first one, there. It is the Hosting row's own saving (src/app/host/membership-actions.ts):
+ * the same reading says what the change would do, and the same step saves it and checks everything again.
+ *
+ * Only a FIRST membership is saved from here, and only at once: anything else (she made one in another tab
+ * meanwhile, or her price was typed with more than two decimals and is taken as another one) goes to the Membership
+ * row of Hosting, which shows it first. A refusal is said in the box, with what she typed still in its fields.
+ * Saved, she is back on this page with the question before an invitation open.
+ */
+export async function createMembershipAfterCallAction(formData: FormData) {
+  const user = await requireActiveUser();
+  const callId = String(formData.get("callId") ?? "");
+  const access = await callForParticipant(callId, user.id);
+  if (!access || access.role !== "host") redirect("/");
+  const here = `/calls/${access.call.id}/results`;
+  // A tab left open while someone else signed in in this browser saves nothing to that other account.
+  if (formData.get("owner") !== user.id) redirect(here);
+  const language = await viewerLanguage();
+  const said = hostSaidIn(language);
+  const typed = membershipTyped(formData.get("price"), formData.get("minutes"));
+  const inBox = (problem: string) => withNotice(afterCallMembership(access.call.id, typed, "open"), problem);
+  const page = await gatherOfferChange(user.id, { on: true, price: typed.price, minutes: typed.minutes });
+  let to: string;
+  if (page.kind === "cannot_save") {
+    to = inBox(page.why ? hostWhySaid(page.why, language) : (page.problem ?? said.enterPriceAndTime));
+  } else if (page.what !== "first_offer" || !touchesNobody(page) || !WHOLE_CENTS.test(typed.price)) {
+    to = membershipRow(typed, "ask-on");
+  } else {
+    try {
+      await saveMembership({ hostId: user.id, offer: { on: true, pricePer15Cents: page.save.priceCents, includedMinutes: page.save.minutes }, mark: page.save.mark, language });
+      to = `${here}?invite=1`;
+    } catch (error) {
+      if (!(error instanceof MembershipError)) console.error("[membership] could not make a first membership after a call", error);
+      to = inBox(error instanceof MembershipError ? hostRefusalSaid(error, language) : said.wrong);
+    }
+  }
+  redirect(to);
+}
+
+/** "Add members-only hours" in that box: the page again, with her calendar over it and what she typed still in the fields. Nothing is saved. */
+export async function openMemberHoursAfterCallAction(formData: FormData) {
+  const user = await requireActiveUser();
+  const access = await callForParticipant(String(formData.get("callId") ?? ""), user.id);
+  if (!access || access.role !== "host") redirect("/");
+  redirect(afterCallMembership(access.call.id, membershipTyped(formData.get("price"), formData.get("minutes")), "hours"));
 }

@@ -1,3 +1,4 @@
+import { FirstMembership } from "@/memberships/first-membership";
 import { InviteAsk } from "@/memberships/invite-ask";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
@@ -393,6 +394,22 @@ function Results({ id, plain, fresh, sent }: { id: string; plain: boolean; fresh
         </Card>
       ) : null}
 
+
+      {/* For a host who has no membership yet, after a good call: one button, which opens the form of her first
+          membership where it stands (plans/199-first-membership-after-a-call.md). Made, the screen is read again and
+          the question before an invitation stands open in this box's place. */}
+      {page.createMembership ? (
+        <Card>
+          <FirstMembership
+            said={page.createMembership}
+            disabled={busy !== null}
+            onCreated={() => {
+              setAsking(true);
+              void load();
+            }}
+          />
+        </Card>
+      ) : null}
 
       {/* For the host, right after a call: inviting this customer to her membership while the call is fresh (plans/124). */}
       {page.invite || said?.about === "invite" ? (

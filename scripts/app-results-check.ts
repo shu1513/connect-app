@@ -665,6 +665,72 @@ async function main() {
       check("nothing of the month's own payment, the fee or her share is in the member's answer", keys(his.body) === PARTS && !/fee|share|payout|collect/i.test(noIds(his.reply.text)) && nothingForbidden(his.reply.text) && nothingForbidden(hers.reply.text));
       check("the website's page says the same sentence", words(await page(id, member.jar)).includes(his.body?.receipts[0]?.headline ?? "no receipt"));
     }
+
+    // ----------------------------------------------------------------------
+    console.log("\n10. A host who has no membership yet: the way to her first one, after a good call (plans/199)");
+    {
+      // A second host, able to offer a membership (a page with a price, paid out, her ID confirmed, memberships open
+      // for her) who has never made one.
+      const fresh = await newPerson("fresh");
+      const freshHandle = `rs${RUN}fresh`;
+      await db.insert(schema.hostProfiles).values({ userId: fresh.id, handle: freshHandle, handleKey: freshHandle, displayName: `Nora New ${RUN}`, pricePer15Cents: 2000, status: "approved", usConfirmedAt: now });
+      await db.insert(schema.hostSettings).values({ userId: fresh.id, payoutsReady: true }).onConflictDoUpdate({ target: schema.hostSettings.userId, set: { payoutsReady: true } });
+      await db.insert(schema.hostCalendars).values({ userId: fresh.id, timeZone: "America/New_York", lengths: "30", noticeHours: 24, noticeMinutes: 1440, horizonWeeks: 2, breakMinutes: 5 });
+      await db.insert(schema.weeklyHours).values([1, 2, 3, 4, 5].map((weekday) => ({ hostId: fresh.id, weekday, startMinute: 540, endMinute: 1020 })));
+      await db.insert(schema.identityChecks).values({ userId: fresh.id, stripeSessionId: `vs_appresults_${RUN}`, status: "verified", adult: true, checkedAt: now });
+      await setSwitches({ membershipsHosts: [...new Set([...(await switches()).membershipsHosts, fresh.id])] });
+      const call = await pastCall(fresh, cust, { price: 2000 });
+      await charged(call, 4000);
+      const web = async (query = "") => (await asBrowser(`/calls/${call.id}/results${query}`, { jar: fresh.jar })).text;
+      const first = async () => (await results(call.id, fresh.jar)).body?.createMembership ?? null;
+      const WITH_FIRST = [...HOST_PARTS.split(","), "createMembership"].sort().join(",");
+
+      check("before she rates there is nothing about a membership, in the app's answer or on the website's page", (await first()) === null && keys((await results(call.id, fresh.jar)).body) === HOST_PARTS && !(await web()).includes("data-invite-after-call="));
+      check("she gives 5 stars", (await rate(call.id, fresh.jar, 5)).status === 200);
+      const shown = await results(call.id, fresh.jar);
+      check('then her answer has the one button "Offer … a membership", the form\'s heading and "Not now", and no invitation', JSON.stringify(shown.body?.createMembership) === JSON.stringify({ button: `Offer ${cust.name} a membership`, title: "My membership", notNow: "Not now" }) && shown.body?.invite === null && keys(shown.body) === WITH_FIRST, JSON.stringify(shown.body?.createMembership));
+      check("the customer's answer and page hold nothing of it", !("createMembership" in ((await results(call.id, cust.jar)).body ?? {})) && !(await page(call.id, cust.jar)).includes("data-invite-after-call="));
+      const closed = await web();
+      check("the website's page has the same one button, and the form is not drawn until it is asked for", closed.includes('data-invite-after-call="create"') && closed.includes("data-create-ask") && closed.includes(`>Offer ${cust.name} a membership<`) && !closed.includes("data-create-membership"));
+      const opened = await web("?member=open");
+      check('asked for, the form stands in the box: "My membership", her regular price per hour in the field, "Add members-only hours", "Create membership" and "Not now"', opened.includes("data-create-membership") && opened.includes(">My membership<") && opened.includes('name="price"') && opened.includes('value="80.00"') && opened.includes(">Add members-only hours<") && opened.includes(">Create membership<") && opened.includes("data-create-not-now"));
+
+      check("3 stars take it away, and 5 bring it back", (await rate(call.id, fresh.jar, 3)).status === 200 && (await first()) === null && !(await web()).includes("data-invite-after-call=") && (await rate(call.id, fresh.jar, 5)).status === 200 && (await first()) !== null);
+      await setSwitches({ appMemberships: "off" });
+      const appOff = await first();
+      await setSwitches({ appMemberships: "on" });
+      check("with memberships off for the apps her answer has none; the website's page still has it", appOff === null && (await web()).includes('data-invite-after-call="create"'));
+      await db.update(schema.user).set({ pausedAt: now }).where(eq(schema.user.id, cust.id));
+      const custPaused = await first();
+      await db.update(schema.user).set({ pausedAt: null }).where(eq(schema.user.id, cust.id));
+      check("not for a customer whose account is paused: she could not invite them afterwards", custPaused === null && (await first()) !== null);
+
+      // Three times, then never again: counted by her other calls with 4 or 5 stars for the customer.
+      const others = [await pastCall(fresh, second, { endedMinutesAgo: 2 * 24 * 60 }), await pastCall(fresh, member, { endedMinutesAgo: 3 * 24 * 60 }), await pastCall(fresh, stranger, { endedMinutesAgo: 4 * 24 * 60 })];
+      const asCustomer = await pastCall(host, fresh, { endedMinutesAgo: 5 * 24 * 60 });
+      await db.insert(schema.ratings).values([
+        { callId: others[0].id, raterId: fresh.id, ratedId: second.id, ratedAs: "customer", stars: 5 },
+        { callId: others[1].id, raterId: fresh.id, ratedId: member.id, ratedAs: "customer", stars: 4 },
+        // 3 stars is no good call, and stars she gave as a customer are not hers as a host.
+        { callId: others[2].id, raterId: fresh.id, ratedId: stranger.id, ratedAs: "customer", stars: 3 },
+        { callId: asCustomer.id, raterId: fresh.id, ratedId: host.id, ratedAs: "host", stars: 5 },
+      ]);
+      check("after two other good calls it is still there (3 stars, and stars she gave as a customer, do not count)", (await first()) !== null);
+      await db.update(schema.ratings).set({ stars: 4 }).where(and(eq(schema.ratings.callId, others[2].id), eq(schema.ratings.raterId, fresh.id)));
+      check("after three other good calls it is gone, in the app's answer and on the website's page", (await first()) === null && !(await web()).includes("data-invite-after-call="));
+      await db.update(schema.ratings).set({ stars: 3 }).where(and(eq(schema.ratings.callId, others[2].id), eq(schema.ratings.raterId, fresh.id)));
+
+      // She makes it, the way the app's box does: the Membership screen's own two steps.
+      const asked = await asApp("/api/app/host/membership/change?on=1&price=60&minutes=60", { jar: fresh.jar });
+      const change = asked.json as { kind?: string; atOnce?: boolean; save?: { on: boolean; priceCents: number; minutes: number; mark: string } } | null;
+      const saved = change?.save ? await asApp("/api/app/host/membership/change", { jar: fresh.jar, body: { on: change.save.on, priceCents: change.save.priceCents, minutes: change.save.minutes, mark: change.save.mark } }) : null;
+      const [made1] = await db.select().from(schema.membershipOffers).where(eq(schema.membershipOffers.hostId, fresh.id));
+      check("a first membership touches nobody: the server says it may be saved at once, and it is", change?.kind === "ok" && change.atOnce === true && saved?.status === 200 && made1?.on === true && made1.pricePer15Cents === 1500 && made1.includedMinutes === 60, `${asked.status} ${saved?.status} ${saved?.text.slice(0, 120)}`);
+      const after = await results(call.id, fresh.jar);
+      check("then the box is gone and the ordinary invitation stands in its place, with its question", !("createMembership" in (after.body ?? {})) && after.body?.invite?.kind === "invite" && Boolean(after.body.invite.ask) && keys(after.body) === HOST_PARTS, JSON.stringify(after.body?.invite).slice(0, 200));
+      const invitePage = await web("?invite=1");
+      check("the website's page, come back from \"Create membership\", has the invitation's box and no form of a first membership", invitePage.includes('data-invite-after-call="invite"') && !invitePage.includes("data-create-ask") && !invitePage.includes("data-create-membership"));
+    }
   } finally {
     // The founder's switches go back first, whatever becomes of the rest.
     await setSwitches({ memberships: before.memberships, membershipsHosts: before.membershipsHosts, appMemberships: before.appMemberships }).catch(() => {
@@ -731,6 +797,7 @@ async function main() {
     }
     await quietly(db.delete(schema.stripeCustomers).where(inArray(schema.stripeCustomers.userId, ids)));
     await quietly(db.delete(schema.membershipOffers).where(inArray(schema.membershipOffers.hostId, ids)));
+    await quietly(db.delete(schema.identityChecks).where(inArray(schema.identityChecks.userId, ids)));
     await quietly(db.delete(schema.weeklyHours).where(inArray(schema.weeklyHours.hostId, ids)));
     await quietly(db.delete(schema.hostCalendars).where(inArray(schema.hostCalendars.userId, ids)));
     await quietly(db.delete(schema.hostSettings).where(inArray(schema.hostSettings.userId, ids)));

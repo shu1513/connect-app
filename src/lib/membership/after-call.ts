@@ -12,6 +12,9 @@
  *
  * Both only read. Inviting itself is `invite` (join.ts), which checks everything again.
  *
+ * And, for a host who has NO membership (plans/199-first-membership-after-a-call.md): `inviteAfterCall` answers
+ * "create" where she is to be shown the way to make one, right there ("Offer Sam a membership").
+ *
  * And `weekNeededToInvite`, for both places she invites from (plans/163-add-time-then-invite.md): whether one more
  * member fits her hours now, and if not, what her week must hold before one does.
  */
@@ -23,6 +26,7 @@ import { CLOSE_LATE_SECONDS, OPEN_EARLY_SECONDS } from "@/lib/calls";
 import { membershipStanding, type MembershipStanding } from "@/lib/people/people-words";
 import { isBlockedEitherWay } from "@/lib/safety/block-check";
 import { hostForMember, invitingFor } from "./access";
+import { firstMembershipFacts } from "./first-membership";
 import { offerOfHost } from "./offers";
 import { WHOLE_WEEK_MINUTES, weekNeededFor } from "@/lib/home/invite-hours";
 import { hostMinutes, promisedMinutes } from "./room";
@@ -35,7 +39,21 @@ export const LOW_STARS = 3;
  * `week` (plans/163): null when one more member fits her hours now, and the button invites at once. Otherwise what
  * her week must hold in all, in minutes, before one does: the button then opens the calendar of her hours first.
  */
-export type InviteAfterCall = { kind: "invite"; week: number | null } | { kind: "invited"; expiresAt: Date };
+export type InviteAfterCall = { kind: "invite"; week: number | null } | { kind: "invited"; expiresAt: Date } | { kind: "create" };
+
+/** A host with no membership is shown the way to make one while she has rated fewer than this many OTHER calls 4 or 5 stars (plans/199, rule 3): three times, then never again. */
+export const FIRST_GOOD_CALLS = 3;
+
+/**
+ * Whether a host with no membership is shown "Offer Sam a membership" on the page of this call (plans/199), from
+ * the facts. Plain, so it can be tested on its own. Only after she gave 4 or 5 stars: before she rates there is
+ * nothing. `able`, `personOpen`, `otherGoodCalls`: what `firstMembershipFacts` said.
+ */
+export function createAfterCallOf(input: { tookPlace: boolean; oldStop: boolean; blocked: boolean; myStars: number | null; able: boolean; personOpen: boolean; otherGoodCalls: number }): boolean {
+  if (!input.tookPlace || input.oldStop || input.blocked) return false;
+  if (input.myStars === null || input.myStars <= LOW_STARS) return false;
+  return input.able && input.personOpen && input.otherGoodCalls < FIRST_GOOD_CALLS;
+}
 
 /**
  * What the host is shown, from the facts. Plain, so it can be tested on its own.
@@ -79,14 +97,19 @@ export async function inviteAskFacts(hostId: string): Promise<{ monthlyCents: nu
 }
 
 /** For the host of a call, on its page afterwards. `joined`: the accounts that joined the call's room. */
-export async function inviteAfterCall(input: { hostId: string; customerId: string; startsAt: Date; cancelled: boolean; joined: ReadonlySet<string>; oldStop: boolean; myStars: number | null; now: Date }): Promise<InviteAfterCall | null> {
+export async function inviteAfterCall(input: { hostId: string; customerId: string; /** The call whose page this is: her other good calls are counted without it. */ callId: string; startsAt: Date; cancelled: boolean; joined: ReadonlySet<string>; oldStop: boolean; myStars: number | null; now: Date }): Promise<InviteAfterCall | null> {
   const { hostId, customerId, now } = input;
   const tookPlace = !input.cancelled && input.startsAt <= now && input.joined.has(hostId) && input.joined.has(customerId);
   if (!tookPlace || input.oldStop) return null;
   const [{ canInvite, byCustomer }, blocked] = await Promise.all([invitingFor(hostId), isBlockedEitherWay(hostId, customerId)]);
   const standing = membershipStanding(byCustomer.get(customerId) ?? null, canInvite, now);
   const week = standing?.kind === "invite" ? await weekNeededToInvite(hostId, now) : null;
-  return inviteAfterCallOf({ standing, tookPlace, oldStop: input.oldStop, blocked, week, myStars: input.myStars });
+  const answer = inviteAfterCallOf({ standing, tookPlace, oldStop: input.oldStop, blocked, week, myStars: input.myStars });
+  // Nothing to say about a membership she has. For a host who has none: the way to make one, after a good call
+  // (plans/199). Asked only where the cheap facts allow it: its reading is her whole Hosting row.
+  if (answer || standing || canInvite || blocked || input.myStars === null || input.myStars <= LOW_STARS) return answer;
+  const facts = await firstMembershipFacts({ hostId, customerId, callId: input.callId, now });
+  return createAfterCallOf({ tookPlace, oldStop: input.oldStop, blocked, myStars: input.myStars, ...facts }) ? { kind: "create" } : null;
 }
 
 /** An open invitation as the invited person is shown it in the box: who invites, what a month costs and holds, and until when. */

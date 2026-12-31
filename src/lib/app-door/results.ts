@@ -183,13 +183,19 @@ export async function resultsFor(person: { id: string; paused?: boolean }, callI
     // In the asker's language (plans/171, part 4, piece 4d: the area "host-membership"). A customer without a name
     // is called by the stand-in of the language the button's sentence is said in.
     invite:
-      results.invite && mayInApp(switches.memberships, "host_sell")
+      results.invite && results.invite.kind !== "create" && mayInApp(switches.memberships, "host_sell")
         ? results.invite.kind === "invited"
           ? { kind: "invited", words: hostSaidIn(language).invitedOpen(results.invite.expiresAt) }
           : person.paused
             ? null
             : { kind: "invite", button: hostSaidIn(language).invite((inside) => named(otherName, "customer", inside).inWords), hours: results.invite.week === null ? null : { week: results.invite.week, name: named(otherName, "customer", language).inWords }, ask: inviteFacts ? { ...hostSaidIn(language, inviteFacts.currency).inviteAsk((inside) => named(otherName, "customer", inside).inWords, inviteFacts.monthlyCents, inviteFacts.minutes), max: INVITE_MESSAGE_MAX } : null }
         : null,
+    // For a host who has no membership yet, after a good call: the button that opens the form of her first one in
+    // place (plans/199-first-membership-after-a-call.md). A part of its own, sent only where there is such a box: an
+    // app from before it reads nothing of it. Where she may sell in the apps, and never to a paused host.
+    ...(results.invite?.kind === "create" && !person.paused && mayInApp(switches.memberships, "host_sell")
+      ? { createMembership: { button: hostSaidIn(language).offerAfterCall((inside) => named(otherName, "customer", inside).inWords), title: hostSaidIn(language).myMembership, notNow: words(language, "app").notNow } }
+      : {}),
     // (Nothing while the follow that comes by itself is still to come: "Unfollow" on her page is the way out. The founder, 21 December 2026.)
     follow:
       follow && follow.box !== "to-come" && hostProfile

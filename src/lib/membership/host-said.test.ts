@@ -59,7 +59,7 @@ describe("a host's membership: four areas, each sentence written whole (plans/17
     const names = Object.keys(AREAS);
     const mine = ["host-membership", "host-membership-terms", "host-membership-web", "host-membership-refusals", "host-membership-app", "insights-members", "insights-web"];
     expect(names.slice(names.indexOf("host-membership"), names.indexOf("host-membership") + mine.length)).toEqual(mine);
-    expect([HOST_MEMBERSHIP_WORDS, HOST_MEMBERSHIP_TERMS, HOST_MEMBERSHIP_WEB_WORDS, HOST_MEMBERSHIP_REFUSALS, HOST_MEMBERSHIP_APP_WORDS].map((area) => sentencesOf(area).length)).toEqual([85, 47, 1, 3, 4]);
+    expect([HOST_MEMBERSHIP_WORDS, HOST_MEMBERSHIP_TERMS, HOST_MEMBERSHIP_WEB_WORDS, HOST_MEMBERSHIP_REFUSALS, HOST_MEMBERSHIP_APP_WORDS].map((area) => sentencesOf(area).length)).toEqual([87, 47, 1, 3, 4]);
   });
 
   it("holds sentences only: no function, and every plural with `one` and `other`", () => {
@@ -121,7 +121,9 @@ describe("a host's membership: four areas, each sentence written whole (plans/17
     const twice = mine.flatMap((area) => sentencesOf(AREAS[area]).map((one) => one.english)).filter((english) => elsewhere.has(english));
     // And "Manage membership": a host's button on her list of people here, a member's own link on a host's page
     // there (piece 4c): two different things, each said by its own piece.
-    expect(twice).toEqual(["Membership", "Manage membership"]);
+    // And "My membership": the heading of the form of a host's first membership here (plans/199), a member's own
+    // page there: the membership she offers and the one he has are two things too.
+    expect(twice).toEqual(["Membership", "Manage membership", "My membership"]);
     expect(elsewhere.get("Membership")).toBe("membership-web");
     expect(elsewhere.get("Manage membership")).toBe("member-time");
     // And no sentence stands twice among the four.
@@ -248,7 +250,7 @@ describe("what a host's step is refused with", () => {
 describe("what the phone apps may be sent, and what they carry", () => {
   it("no sentence of a host's membership is about a project, a contribution, a diary or a tip; and none adds \"free\" beside a call", () => {
     const said = [HOST_MEMBERSHIP_WORDS, HOST_MEMBERSHIP_TERMS, HOST_MEMBERSHIP_WEB_WORDS, HOST_MEMBERSHIP_REFUSALS, HOST_MEMBERSHIP_APP_WORDS].flatMap((area) => sentencesOf(area).map((one) => one.english));
-    expect(said.length).toBe(140);
+    expect(said.length).toBe(142);
     for (const sentence of said) expect(sentence).not.toMatch(/project|contribut|diary|\btips?\b|gift|donat/i);
     // "free" stands only where a place is free again: never for a call.
     expect(said.filter((sentence) => /\bfree\b/i.test(sentence))).toEqual(["The invitation was taken back. Its place is free again, and they were told."]);
@@ -279,7 +281,8 @@ describe("what the phone apps may be sent, and what they carry", () => {
   it("the website's pages say everything from the areas", () => {
     const part = here("../../app/host/membership.tsx");
     expect(part).toContain("const said = hostSaidIn(language);");
-    expect(part).toContain('said={{ words: words(language, "membership-total"), language }}');
+    // (Her price, the time and the line about a month are a piece of their own, shared with the page after a call: plans/199.)
+    expect(here("../../app/host/membership-fields.tsx")).toContain('said={{ words: words(language, "membership-total"), language }}');
     expect(part).toContain('<HostIdNeeded stand={page.idNeeded} line="toUse" next="/host#membership" />');
     expect(part).toContain('{words(language, "host-membership-web").inviteSomeone}');
     expect(part).not.toMatch(/HOST_WORDS|CONTACTS_WORDS|HOST_ID_WORDS|timeWords\(/);

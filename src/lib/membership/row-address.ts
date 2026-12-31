@@ -31,6 +31,22 @@ export function membershipRow(typed: MembershipTyped | null, step: MembershipRow
   return `${notice ? `${withNotice("/host", notice)}&` : "/host?"}${asked}#membership`;
 }
 
+/**
+ * The address of the page after a call with the box of a first membership open (plans/199-first-membership-after-a-call.md):
+ * "open", the form in place; "hours", her calendar over it too. What she typed travels in it, as in the row's.
+ * `callId` is the caller's to have checked.
+ */
+export type AfterCallMemberStep = "open" | "hours";
+
+export function afterCallMembership(callId: string, typed: MembershipTyped | null, step: AfterCallMemberStep): string {
+  return `/calls/${callId}/results?member=${step}${typed ? `&memberPrice=${encodeURIComponent(typed.price)}&memberMinutes=${encodeURIComponent(typed.minutes)}` : ""}`;
+}
+
+/** The step such an address names, or null. */
+export function afterCallMemberStep(value: unknown): AfterCallMemberStep | null {
+  return value === "open" || value === "hours" ? value : null;
+}
+
 /** The step a page address names, or null. */
 export function membershipRowStep(value: unknown): MembershipRowStep | null {
   return value === "hours" || value === "ask-on" || value === "ask-off" ? value : null;

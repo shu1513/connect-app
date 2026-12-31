@@ -24,8 +24,8 @@ function Send({ label }: { label: string }) {
  * "Invite" sends the form to `action`, with `fields` and what she wrote as "message"; "Not now" puts the button
  * back, and nothing was sent. `max`: the longest message, in characters (the server counts again).
  */
-export function InviteAsk({ action, fields, said, max, buttonClass }: { action: (formData: FormData) => void | Promise<void>; fields: Record<string, string>; said: InviteAskSaid; max: number; buttonClass: string }) {
-  const [open, setOpen] = useState(false);
+export function InviteAsk({ action, fields, said, max, buttonClass, startOpen = false }: { action: (formData: FormData) => void | Promise<void>; fields: Record<string, string>; said: InviteAskSaid; max: number; buttonClass: string; /** The question stands open when the page comes: she has just made her first membership for this very person (plans/199). */ startOpen?: boolean }) {
+  const [open, setOpen] = useState(startOpen);
   const title = useRef<HTMLHeadingElement>(null);
   const button = useRef<HTMLButtonElement>(null);
   const wasOpen = useRef(false);

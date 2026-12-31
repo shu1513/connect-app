@@ -318,6 +318,9 @@ export function hostSaid(set: HostSet, language: Language, currency: string = "u
      * the language their name stands in: that of this sentence, so that a sentence that waits is English whole.
      */
     invite: (name: (inside: Language) => string) => say(W.invite, { name: name(sentenceLanguage(W.invite, EW.invite, language)) }, language),
+    /** "Offer Sam a membership", for a host who has none yet, and the heading of the form it opens (plans/199). `name`: as for "Invite …". */
+    offerAfterCall: (name: (inside: Language) => string) => say(W.offerAfterCall, { name: name(sentenceLanguage(W.offerAfterCall, EW.offerAfterCall, language)) }, language),
+    myMembership: W.myMembership,
     /**
      * What that button asks before anything is sent (plans/195-invite-with-a-message.md): its heading, what her
      * members pay and get, the hint in the box for a few words, and its two buttons.

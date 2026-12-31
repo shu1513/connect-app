@@ -1,0 +1,157 @@
+# Plan 199: a new host is shown memberships right after a good call
+
+Decided by the founder on 31 December 2026, over several rounds of pictures of the page after a call. This file
+records what he chose, what is the builder's, and what is not built.
+
+## The problem, in his words
+
+> "if this is the first call the host ever had, after just signing up, the host wouldn't have know about this
+> membership feature, therefore wouldn't have turned on the membership. so the host won't even see the option to
+> offer this customer memberships. I wonder if there is something we can do here to ease the host into it, like a
+> tutorial on video games."
+
+Today the page after a call shows "Invite Sam Lee to my membership" only to a host who has a membership that is
+on. A host who has never made one sees nothing there, and learns of memberships only if she opens the Membership
+row of her Hosting page by herself.
+
+## What he chose
+
+Astra and the builder each drew a box. He: "I like your design better" (the builder's: one button, no "Not now" on
+the closed box, no pop-up, no tour). Then, on the two ways to go on from the button (through the Hosting page, or
+everything on the call page): "Draw it" for the second, and after its pictures "do the plan flow. then build it".
+
+His own points on the pictures:
+
+- The button of the opened box reads **"Create membership"**, not "Offer membership", and the line under the
+  fields reads **"Members pay $100.00 a month and get 1 hour of talk time with me."** Both are also the words of
+  the Membership row of Hosting (merged before this plan, pull request 804; plan 193's last section).
+- **"Add members-only hours" stands in the box too** ("shouldn't there be 'Add members-only hours' there too?").
+- **No grey line under the first button** ("the button is enough right? we don't need 'Sam Lee pays me monthly
+  for call time' text right?"). The opened box says what a membership is.
+
+## What she sees
+
+Maya Chen has just had a call with Sam Lee. She has never made a membership.
+
+1. She gives Sam Lee 4 or 5 stars. Under the stars a box appears with one button: **"Offer Sam Lee a membership"**.
+2. She presses it. The box opens where it stands, with the heading **"My membership"** and the fields of her
+   Hosting page: "Member price", with the money's sign and "per hour", started at her regular price; "Time
+   included each month", started at 1 hour; the line "Members pay $100.00 a month and get 1 hour of talk time with
+   me.", which follows what she types; "Add members-only hours"; and the buttons **"Create membership"** and
+   **"Not now"**.
+3. She presses "Create membership". Her membership is saved and is on. The box turns into the question that is
+   there today: "Invite Sam Lee to be my member?", with room for a message, "Invite" and "Not now" (plan 195).
+4. She presses "Invite". Sam Lee is invited, as today.
+
+"Not now" in step 2 closes the box back to its one button. Nothing was saved. "Not now" in step 3 leaves her with a
+membership and the ordinary button "Invite Sam Lee to my membership".
+
+"Add members-only hours" opens her calendar over the call page, as on Hosting (plan 193), with what she paints set
+to members only. Closing or saving it brings her back to the open box, with what she typed still in its fields.
+
+## The rules (the builder's, unless marked)
+
+1. **Who is shown the box.** The host of a call that took place (both joined, not cancelled), who:
+   - has no membership at all, on or off. A host who made one and switched it off knows memberships: she gets
+     nothing here, as today;
+   - could make one now on her Hosting page: memberships are open to her (the founder's switch), her page is
+     approved and has a price, her payout account is ready, her ID is confirmed, and her account is not paused;
+   - could invite this customer afterwards, as far as the plain reasons go: no block either way, the customer's
+     account is not paused or closed, and she is not paused for missed calls or on hold. (Rarer reasons, such as
+     "only people with a confirmed ID" for a customer who has none, are said when she presses "Invite", as today.)
+2. **Only after 4 or 5 stars** (told to him: "this one button appears after rating the customer"). Before she
+   rates, and after 3 stars or fewer, there is no box. The box that invites to an existing membership keeps its own
+   rule (shown before she rates too, gone at 3 stars or fewer, plan 124).
+3. **Three times, then never again.** The box is shown while she has given 4 or 5 stars to a customer on fewer
+   than three OTHER calls. Once she has rated a fourth call that well, it is gone from every page. Nothing is
+   stored for this: it is counted from her own ratings of customers (never from ratings she gave as a customer),
+   in whatever order she rated. So the closed box needs no "Not now", and a host who does not want memberships is
+   left alone after three good calls. (Astra had "Not now" and one retry after a repeat customer; he chose the
+   builder's.)
+4. **Saving is the Hosting row's own saving.** The same reading and the same step as "Create membership" there
+   (`gatherOfferChange`, `saveMembership`): the lowest price, "not above your regular price", room in her hours,
+   and every other refusal are the server's and are said in the box, in red, with what she typed still in the
+   fields. A first membership touches nobody, so it is saved at once. The box saves only a FIRST membership: if
+   the reading says anything else (she made one in another tab meanwhile), or the price she typed is taken as
+   another one (the website: more than two decimals; the apps: also $29.99, taken as $30.00), she is sent to the
+   Membership row of Hosting, or in the apps to the screen of the change's points, which show it first, as they
+   do today.
+5. **After saving she stays on the call page**, and the invitation question stands open at once. Where her hours
+   have no room for one more member, the ordinary button is there instead, which opens her calendar first (plan
+   163). No sentence "Your membership was saved." on this page: the box turning into the question says it.
+6. **No explaining text.** The closed box is one button. The opened box holds only what the Hosting row holds,
+   under the heading "My membership" (a heading that names the thing and tells her nothing to do).
+7. **Words.** New: "Offer {name} a membership" and "My membership". Everything else is already there ("Create
+   membership", "Not now", the fields' labels, the line, "Add members-only hours"). English only until he says
+   "translate".
+
+## The phone apps
+
+The same four steps on the app's screen after a call.
+
+- The server tells the app that the box is to be shown, with its two new sentences. The app then asks for her
+  membership form the way its Membership screen does (the same address), and draws the same fields in the box:
+  price, time with "Less time" / "More time", the line, "Add members-only hours", "Create membership", "Not now".
+- "Create membership" asks the server what the change would do and saves at once where it touches nobody, exactly
+  as the Membership screen's button. Then the screen is read again and the invitation question opens.
+- "Add members-only hours" opens the app's calendar screen with "Members only" chosen, as from the Membership
+  screen. Coming back, the box is still open with what she typed.
+- The new part is a field of its own in the server's answer, beside the invitation's, and only where selling
+  memberships is on for the apps. An app built before this change does not read it and shows nothing, as today.
+- Whether a change may be saved at once is the server's word in the apps, as on the Membership screen ("touches
+  nobody"). The website's box asks in addition that it is a first membership; the app's does not see that, and
+  needs not: what it would save over is a membership she made herself a moment ago, with the values she sees.
+
+## How it is built
+
+- The rule: `inviteAfterCall` in `src/lib/membership/after-call.ts` gains a third answer, "create", beside
+  "invite" and "invited", from plain facts (`inviteAfterCallOf`), so it can be tested alone.
+- The website: the fields of the Hosting row and its calendar box become two small shared pieces, used by the row
+  and by the call page. The call page gets one small piece that opens and closes the box in place (as the
+  invitation question does), and two actions: "Create membership" and "Add members-only hours".
+- The apps: the door of the page after a call (`src/lib/app-door/results.ts`) sends the new part; the fields of the
+  Membership screen become a shared piece, used by that screen and by the box.
+- Checks: tests of the rule; `scripts/app-results-check.ts` gains the box for the website and the app's door; a
+  real walk of the four steps in a browser and in the Android app.
+
+## What was built, and how it was looked at
+
+- The rule: `createAfterCallOf` and the answer "create" of `inviteAfterCall` (`src/lib/membership/after-call.ts`),
+  with its facts in `src/lib/membership/first-membership.ts`.
+- The website: `src/components/create-membership-ask.tsx` (the button and the form's frame),
+  `src/app/host/membership-fields.tsx` and `src/components/member-hours-box.tsx` (the fields and the calendar box,
+  shared with the Membership row of Hosting), the actions `createMembershipAfterCallAction` and
+  `openMemberHoursAfterCallAction` (`src/app/calls/[id]/actions.ts`), and the page
+  `src/app/calls/[id]/results/page.tsx`. The invitation question takes `startOpen`.
+- The apps: `createMembership` in the answer of `src/lib/app-door/results.ts`;
+  `mobile/src/memberships/first-membership.tsx` (the box) and `mobile/src/memberships/offer-fields.tsx` (the fields,
+  shared with the Membership screen); `mobile/src/app/results.tsx`.
+- Looked at for real (31 December 2026): the website at phone width in a hidden Chrome, all four steps, plus "Not
+  now", a price above her regular price (refused in the box, her figure still in the field), and the calendar box
+  and back with the typed price kept; the Android app on the test phone, all four steps, plus "More time" and the
+  calendar screen and back. `scripts/app-results-check.ts` has a part 10 for the box (who sees it, three stars,
+  the apps' switch, a paused customer, the count of three, making it, the invitation after).
+- Not looked at: the iPhone app (the simulator was left to another session; the screen is the same code).
+
+## What is not built, and why (kept up to date)
+
+- **The same box on her list of people** ("People I have talked to"). The idea is about the moment after a call.
+- **Remembering "Not now" across devices, or whether she ever opened the Membership row.** The count of three good
+  calls does the job without storing anything.
+- **Teaching other features the same way** (Astra's idea: notes after a repeat call, members-only hours when the
+  first member joins). Not asked for.
+- **A change that touches somebody, or a price taken as another one, shown inside the box.** The first cannot
+  happen for a first membership and the second is rare; both go to where they are shown today.
+- **Translations** of the two new sentences: they wait for his "translate".
+- **Before launch:** nothing is kept for app builds from before this change; no app is in a store yet.
+
+## Astra's check of this plan (31 December 2026)
+
+Eight points; six taken, two were in the plan already and are now said plainly.
+
+- Taken: the box saves only a first membership (never over one made meanwhile); an approved page is asked for;
+  no box where this customer plainly could not be invited; the count of three goes by her ratings of customers
+  only and does not depend on the order she rated in; a price taken as another one is shown first, as today.
+- Already there, now explicit: the apps get the new part as a field of its own; after saving, both the website
+  and the apps are told to open the invitation question.
+
