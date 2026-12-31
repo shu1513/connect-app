@@ -171,8 +171,12 @@ pictures on 30 December; **his yes is still to come**:
 
 - Time left: "2 hours left this month, until Jan 30." ("Your price is $7.50 per 15 minutes." goes; the same on
   Maya's page.)
-- Next payment: "$60.00 for 2 hours is held on your card when this month ends."
-- Before cancelling: "Your $60.00 a month for 2 hours is yours while your membership goes on."
+- Next payment: under the heading "My next payment" only **"$60.00 on Jan 30."** The founder found "is held on your
+  card when this month ends" "very confusing" ("most people don't know about holding for credit cards") and asked
+  whether the line is needed at all. The builder's answer: one short line, so he sees how much and when. Not yet
+  confirmed by him.
+- Before cancelling: only **"If you cancel and come back later, you get Maya's membership rate at that time."**
+  (the founder's words). The sentence before it goes ("this whole sentence says nothing").
 - A month's receipt: "2 hours of talk time: $60.00."
 - The invitation email: "Maya invites you to become a member: 2 hours of talk time each month for $60.00 a
   month." (No picture: an email.)
@@ -202,6 +206,12 @@ still to come**:
 - The page of a booked call, where the customer confirms his card: **"$80.00 for 30 minutes."** (today: "This
   call costs $40.00 per 15 minutes, up to $80.00 in total."). The line under the title keeps "up to $80.00", and
   the points under it keep saying that he pays for the time the host is in the call.
+- More than 2 days before the call, the same page says **"$80.00 will be held on your card 2 days before the
+  call starts. Nothing is charged until after the call."** (the founder's words) in place of "You can confirm your
+  card for this call from Dec 30, 12:00 AM. That is 2 days before it starts." It is also truer: the card he gave
+  when he booked is held by itself at that moment, as the booking email already says.
+- The blue button reads **"Confirm the call"** (the founder), in place of "Hold $80.00 and confirm the call". The
+  amount stands in the line over it. The word "held" stays (his own sentence uses it).
 - A receipt: **"Price: $50.00 for 30 minutes"**, the call he booked (today: "Price: $25.00 per 15 minutes"). For
   a call that started right now: "Price: $1.67 a minute".
 - A payment that did not go through keeps its own sentence until it is looked at ("… at $20.00 per 15 minutes").

@@ -9472,4 +9472,7 @@ Customers would not be shown an hourly price: a host's card would say the price 
    for 15 minutes ("2 hours left this month", "$60.00 for 2 hours is held on your card when this month ends").
    A charge is still counted by the time in the call from the price for 15 minutes. Must a receipt show that
    rate, or is the price of the booked call with the time together and the total enough?
+8. **The button that places the hold** would read "Confirm the call" in place of "Hold $80.00 and confirm the
+   call". The amount stands in the line above it ("$80.00 is held on your card now. …"). Is a button without the
+   amount enough for the customer's agreement to the hold?
 
