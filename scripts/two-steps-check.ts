@@ -235,6 +235,8 @@ async function main() {
       const wrong = await press("/start", ['name="handle"'], maya.jar, { ...typed, length });
       check(`a form with ${what} makes nothing: no profile, and she is back on "My price", told why`, wrong.status === 303 && new URL(wrong.to, BASE).searchParams.has("notice") && new URL(wrong.to, BASE).searchParams.get("at") === "price" && !(await profileOf()), `${wrong.status} ${wrong.to.slice(0, 160)}`);
     }
+    const refusedWhole = await press("/start", ['name="handle"'], maya.jar, { ...typed, sellerKind: "", length: ["45"] });
+    check("a form refused for another reason (no answer to \"How do you offer paid calls?\") writes no call lengths either", refusedWhole.status === 303 && new URL(refusedWhole.to, BASE).searchParams.has("notice") && !(await profileOf()) && (await lengthsOf()) === "none", `${refusedWhole.status} ${await lengthsOf()}`);
     const sentIn = await press("/start", ['name="handle"'], maya.jar, { ...typed, length: ["45", "20", ""] });
     check("her call lengths are saved with her profile, as she typed them, an empty box left out", (await lengthsOf()) === "20,45", await lengthsOf());
     const profile = await profileOf();
@@ -250,12 +252,14 @@ async function main() {
     {
       // A form from before the rows were there sends no length: her lengths stay. One with rows changes them.
       const kept = { displayName: "Maya Check", about: "", languages: "en", price: "80", sellerKind: "private" };
-      const without = await press("/start?at=profile", ['data-start-form="save"'], maya.jar, kept);
-      check("a saved form with no length boxes leaves her call lengths as they are", without.status === 303 && (await lengthsOf()) === "20,45", `${without.status} ${await lengthsOf()}`);
+      const without = await press("/start?at=profile", ['data-start-form="save"'], maya.jar, { ...kept, price: "84" });
+      check("a saved form with no length boxes is taken (her new price is saved) and leaves her call lengths as they are", sentOn(without, "/start") && (await profileOf())?.pricePer15Cents === 2100 && (await lengthsOf()) === "20,45", `${without.status} ${without.to} ${await lengthsOf()}`);
       const wrong = await press("/start?at=profile", ['data-start-form="save"'], maya.jar, { ...kept, displayName: "Maya Other", length: ["400"] });
       check("a wrong length on the way back saves nothing, not her name either", wrong.status === 303 && new URL(wrong.to, BASE).searchParams.has("notice") && (await lengthsOf()) === "20,45" && (await profileOf())?.displayName === "Maya Check", `${wrong.status} ${wrong.to.slice(0, 140)}`);
       const changed = await press("/start?at=profile", ['data-start-form="save"'], maya.jar, { ...kept, length: ["60", "15"] });
-      check("and with other lengths typed, they are saved", changed.status === 303 && (await lengthsOf()) === "15,60", `${changed.status} ${await lengthsOf()}`);
+      check("and with other lengths typed, they are saved with the rest", sentOn(changed, "/start") && (await lengthsOf()) === "15,60" && (await profileOf())?.pricePer15Cents === 2000, `${changed.status} ${changed.to} ${await lengthsOf()}`);
+      const half = await press("/start?at=profile", ['data-start-form="save"'], maya.jar, { ...kept, languages: [], length: ["30"] });
+      check("a form refused for another reason (no language) changes none of her lengths either", half.status === 303 && new URL(half.to, BASE).searchParams.has("notice") && (await lengthsOf()) === "15,60", `${half.status} ${await lengthsOf()}`);
     }
     // A form left open while someone else signed in in this browser: Olga sends Maya's form. Nothing of hers changes, and Olga gets no profile.
     const olga = await person("olga");

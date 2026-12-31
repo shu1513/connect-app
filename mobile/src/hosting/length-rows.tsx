@@ -92,7 +92,8 @@ const lengthStyles = StyleSheet.create({
   row: { flexDirection: "row", alignItems: "center", gap: 12 },
   box: { width: 104 },
   // With the word "minutes" beside it, the box is as wide as three digits need.
-  shortBox: { width: 76 },
+  // (The number stands in the middle of its box, as on the website: plans/198.)
+  shortBox: { width: 76, textAlign: "center", paddingHorizontal: 4 },
   wordAndPrice: { flex: 1, flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: 12 },
   // (Pushed to the end of its line, also when it stands alone on the second one.)
   priceAtEnd: { marginStart: "auto" },

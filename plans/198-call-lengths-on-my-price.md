@@ -36,19 +36,17 @@ offers at least one length. "+ Add call length" adds an empty box with the curso
 
 **Saving.** The rows are fields of the same form (`length`, one per row), so "Continue" sends them with the rest:
 
-1. Her lengths are checked and written first (`saveCallLengths`), by the same rule as on her hours page (one to
-   three, 5 to 360 minutes, whole numbers, the same number twice counts once; an empty box is no length). Her
-   calendar is made for it if it is not there, and nothing else of it is touched (a change of her notice or her
-   break made elsewhere at the same moment is not put back). A refusal brings her back to "My price" with the hours
-   page's own sentence, and nothing is made.
-2. Her profile is made (`createHostProfile`), as before.
+Her profile and her lengths are written in one database step: both are saved, or neither
+(`createHostProfile` and `updateHostProfile` take what else is to be written in their step; `saveCallLengthsIn`
+writes her lengths there). The lengths are checked by the same rule as on her hours page (one to three, 5 to 360
+minutes, whole numbers, the same number twice counts once; an empty box is no length). Her calendar is made for it
+if it is not there, and nothing else of it is touched (a change of her notice or her break made elsewhere at the
+same moment is not put back). A refused length brings her back to "My price" with the hours page's own sentence,
+and no profile is made. A form refused for any other reason (a taken address, no language) writes no lengths.
 
-The lengths come first so that no profile can stand there with lengths she did not choose (Astra's check of the
-plan, 31 December 2026: written after, a failure of the second step would have left her profile with 15, 30 and 60
-while she believed hers were saved, and on the phone the screen would even have said "done"). If her profile is
-refused after her lengths were written (a taken address, say), her calendar keeps what she typed and the form she
-comes back to shows it. Someone who is a host already and sends this form again from a page left open is refused as
-before, and her lengths are not touched.
+Why one step (Astra's two checks, 31 December 2026): written after her profile, a failure in between would have
+left her profile with 15, 30 and 60 while she believed hers were saved; written before it, a refused profile left
+lengths behind that the form did not show, and two presses at the same moment could mix them up.
 
 A form that sends no `length` field at all (a page that was open while this went live) changes nothing: she gets
 15, 30 and 60 as before. A host who comes back to "My price" with "Back" sees the lengths she saved, and "Continue"
@@ -75,10 +73,10 @@ filled in.
 - The server's answer for the form carries the rows for someone who is applying (`lengths`: the label, the word
   "minutes", the words of the two buttons, the limits, 15, 30 and 60). An app installed before this does not read
   it and shows no rows; a server from before this sends none and the new app shows no rows.
-- The app sends her lengths with the form (`lengths: [15, 30, 60]`) once she changed a box, and an empty list when
-  she cleared them all, which is refused. `POST /api/app/hosting/apply` writes them before her profile is made, as
-  the website does, and says a refused length with the hours screen's own sentence. An app that sends none changes
-  nothing.
+- The app sends her lengths with the form as the boxes show them (`lengths: [15, 30, 60]`), and an empty list when
+  she cleared them all, which is refused. `POST /api/app/hosting/apply` writes them in the same step as her
+  profile, as the website does, and says a refused length with the hours screen's own sentence. An app from before
+  sends none, and she gets 15, 30 and 60.
 - The rows are the hours screen's own (`LengthRows`), moved to a file both screens use. There too the × loses its
   line, and the length in words stays only over 60 minutes. "+ Add call length" comes from the server's words.
 
@@ -101,6 +99,9 @@ filled in.
   33 cents, less than the 50 cents a card payment must be, so nobody could book it. This was already so on her
   hours page and is not new here. Not built: it needs the founder's word on what she should be told (a red line
   under that length, or a higher lowest length). Before launch.
+- **A form left open while she changed her lengths elsewhere** (Astra's check of the code): a host who opens "My
+  price" with "Back", changes her lengths on her hours page in another tab, and then presses "Continue" on the old
+  form gets the old form's lengths. Every field of an old form behaves so (her price too). Not built.
 - **`scripts/booking-check.ts` was not run:** it needs a host with finished Stripe payouts in the database, which
   the private check database of this build did not have. The saving of her choices it covers is also walked by
   `scripts/app-calendar-check.ts`, which was run.

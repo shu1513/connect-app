@@ -181,7 +181,7 @@ const BESIDE_AT_MOST = 16;
 /** The narrowest screen, at usual text, on which "As a business" still stands on one line in its half. */
 const BESIDE_FROM_WIDTH = 360;
 
-export type ProfileForm = { displayName: string; handle: string; about: string; price: string; /** The money the price field is in (plans/182, part 4): it is sent with the price. Null with a server from before that plan, and then nothing about it is sent. */ priceCurrency: string | null; country: string; languages: string[]; /** Her call lengths while she applies, one text per box (plans/198-call-lengths-on-my-price.md). Not there until she changes a box (the server's 15, 30 and 60 stand in the boxes then), and never with a server that sent no rows. */ lengths?: string[]; sellerKind: string | null; agreed: boolean };
+export type ProfileForm = { displayName: string; handle: string; about: string; price: string; /** The money the price field is in (plans/182, part 4): it is sent with the price. Null with a server from before that plan, and then nothing about it is sent. */ priceCurrency: string | null; country: string; languages: string[]; /** Her call lengths while she applies, one text per box (plans/198-call-lengths-on-my-price.md). Not there until she changes a box: the server's 15, 30 and 60 stand in the boxes then, and the screen sends those (`applyLengthsOf`). Never sent with a server that sent no rows. */ lengths?: string[]; sellerKind: string | null; agreed: boolean };
 
 /**
  * The money the price field is in (plans/182, part 4). She is never asked for one (the founder, 28 December 2026:

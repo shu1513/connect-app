@@ -92,14 +92,18 @@ export function checkedLengths(typed: readonly number[]): number[] {
 }
 
 /**
- * Her call lengths alone, as she set them where she set her price (plans/198-call-lengths-on-my-price.md): her
- * calendar is made if it is not there yet, and nothing else of it is written, so a change of her notice or her
- * break made at the same moment elsewhere is never put back.
+ * Her call lengths, written inside the step that makes or changes her profile on "My price"
+ * (plans/198-call-lengths-on-my-price.md): both are saved, or neither (Astra's check of the code, 31 December
+ * 2026: written apart, a refused profile left other lengths behind than the form showed). Her calendar is made
+ * for it if it is not there, as `calendarOf` makes it, and nothing else of it is touched: a change of her notice
+ * or her break made elsewhere at the same moment is not put back. Checked as her hours page checks them.
  */
-export async function saveCallLengths(userId: string, fallbackZone: string | null, typed: readonly number[]): Promise<void> {
-  const lengths = checkedLengths(typed);
-  await calendarOf(userId, fallbackZone);
-  await db.update(schema.hostCalendars).set({ lengths: lengths.join(","), updatedAt: new Date() }).where(eq(schema.hostCalendars.userId, userId));
+export async function saveCallLengthsIn(tx: Tx, userId: string, fallbackZone: string | null, typed: readonly number[]): Promise<void> {
+  const lengths = checkedLengths(typed).join(",");
+  await tx
+    .insert(schema.hostCalendars)
+    .values({ userId, timeZone: fallbackZone && isCalendarZone(fallbackZone) ? fallbackZone : "America/New_York", lengths })
+    .onConflictDoUpdate({ target: schema.hostCalendars.userId, set: { lengths, updatedAt: new Date() } });
 }
 
 export async function saveCalendarChoices(

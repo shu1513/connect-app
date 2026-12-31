@@ -234,11 +234,12 @@ export default function HostProfileScreen() {
     // reading put on the screen while the question was open (the server refuses a version that is not current).
     const { form: typed, page: shown } = latest.current;
     if (busy.current || !typed || !shown) return;
+    // (Her call lengths go as the boxes show them, also when she changed none: what she sees is what is saved.)
     busy.current = true;
     setSending(true);
     setSaid(null);
     // Where the line above the button stood and no tick, pressing the button is the yes (plans/181, part 2).
-    const answer = await ask<AppHostingDone>(`/api/app/hosting/${applying ? "apply" : "profile"}`, { body: applying ? applyBody(pressed?.byButton ? { ...typed, agreed: true } : typed, pressed?.agreements ?? shown.agreements) : changeBody(typed) });
+    const answer = await ask<AppHostingDone>(`/api/app/hosting/${applying ? "apply" : "profile"}`, { body: applying ? applyBody({ ...typed, lengths: applyLengthsOf(shown, typed, false)?.rows, ...(pressed?.byButton ? { agreed: true } : {}) }, pressed?.agreements ?? shown.agreements) : changeBody(typed) });
     if (answer.ok && typeof answer.data?.said === "string") {
       // A profile's state decides what the rest of the app offers: someone who has just applied is a host from now on.
       void askOpening();

@@ -4,7 +4,7 @@ import { shownFrom } from "@/lib/app-door/shown";
 import { switchesForApps } from "@/lib/app-door/start";
 import type { AppAddressStand, AppHostingDone } from "@/lib/app-door/types";
 import { setVerifiedOnly } from "@/lib/booking/bookings";
-import { CalendarError, saveCallLengths } from "@/lib/booking/calendar";
+import { CalendarError, saveCallLengthsIn } from "@/lib/booking/calendar";
 import { refusedFor } from "@/lib/booking/hours-refused";
 import { isCancelChoice, priceCents, saveCancelRuleFor } from "@/lib/profiles/hosting-steps";
 import { hostProfileSaidIn } from "@/lib/profiles/host-profile-said";
@@ -67,16 +67,14 @@ export async function POST(request: Request, context: { params: Promise<{ step: 
       const pricePer15Cents = priceCents(price);
       // Her call lengths, from an app that drew the rows under her price (plans/198-call-lengths-on-my-price.md): a
       // list of numbers, empty when she cleared every box (which is refused where they are saved). An app from
-      // before sends none, and her lengths stay as they are.
-      const lengths = step === "apply" && sent.lengths !== undefined ? sent.lengths : null;
-      if (lengths !== null && !(Array.isArray(lengths) && lengths.every((one) => typeof one === "number"))) return mineRefused(refusals.somethingMissing);
+      // before sends none, and she gets 15, 30 and 60. (Anything else that is sent, a null too, is refused.)
+      const lengths = step === "apply" ? sent.lengths : undefined;
+      if (lengths !== undefined && !(Array.isArray(lengths) && lengths.every((one) => typeof one === "number"))) return mineRefused(refusals.somethingMissing);
       // (`details` carries the money of her price where the app drew the choice: plans/182, part 4.)
       if (step === "apply") {
-        // Written before her profile is made, as on the website (src/app/start/actions.ts, `createFromStart`): a
-        // wrong length makes nothing. Not for someone who is a host already: applying again is refused below, and
-        // must not have changed her lengths first.
-        if (lengths !== null && !(await hasProfile(me.id))) await saveCallLengths(me.id, me.timeZone ?? null, lengths as number[]);
-        await createHostProfile(me.id, { ...details, handle, country, pricePer15Cents, agreements });
+        // (Her lengths are written in the same database step as her profile, as on the website: src/app/start/
+        // actions.ts, `createFromStart`. A wrong length makes no profile, a refused profile leaves no lengths.)
+        await createHostProfile(me.id, { ...details, handle, country, pricePer15Cents, agreements }, lengths === undefined ? undefined : (tx) => saveCallLengthsIn(tx, me.id, me.timeZone ?? null, lengths as number[]));
         // Applying and the box answer in the asker's language (plans/171, piece 3c). The short sentence for everyone
         // (the founder, 27 December 2026): the three steps on the Hosting screen say what her page still waits for.
         return done(words(asked.language, "hosting").appliedLive);

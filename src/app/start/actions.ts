@@ -1,7 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { calendarOf, CalendarError, saveCallLengths, saveCalendarZone } from "@/lib/booking/calendar";
+import { calendarOf, CalendarError, saveCallLengthsIn, saveCalendarZone } from "@/lib/booking/calendar";
 import { refusedFor } from "@/lib/booking/hours-refused";
 import { lengthsTyped } from "@/lib/booking/rules";
 import type { Language } from "@/lib/home/languages";
@@ -107,12 +107,8 @@ export async function createFromStart(formData: FormData) {
   }
   const lengths = lengthsOf(formData);
   try {
-    // Her call lengths are written first (plans/198, Astra's check of the plan): a wrong one makes nothing, and no
-    // profile can stand there with lengths she did not choose because the second write failed. If her profile is
-    // refused after this, her calendar keeps what she typed, which the form she comes back to shows as well.
-    // (Not for someone who is a host already, from a form left open: making her profile again is refused below, and
-    // must not have changed her lengths first.)
-    if (lengths && !(await isHost(user.id))) await saveCallLengths(user.id, user.timeZone, lengths);
+    // Her call lengths are written in the same database step as her profile (plans/198; Astra's two checks): a
+    // wrong length makes no profile, and a refused profile leaves no lengths behind.
     await createHostProfile(user.id, {
       handle: typed(formData.get("handle")),
       displayName: typed(formData.get("displayName")),
@@ -126,7 +122,7 @@ export async function createFromStart(formData: FormData) {
       // The Host Agreement as the form showed it, right above the button she pressed: pressing it is her yes
       // (no box is ticked; the founder, 26 December 2026). A form that showed another version is refused.
       agreements: readShown(formData.get("shown")),
-    });
+    }, lengths ? (tx) => saveCallLengthsIn(tx, user.id, user.timeZone, lengths) : undefined);
   } catch (error) {
     // She is back on the form, which still holds what she typed (the browser tab kept it): on the part that
     // has the field to put right. (An address someone took a moment ago is on the first part.)
@@ -144,13 +140,12 @@ export async function saveFromStart(formData: FormData) {
   const changed = { displayName: typed(formData.get("displayName")), about: typed(formData.get("about")), languages: formData.getAll("languages").map(typed) };
   const lengths = lengthsOf(formData);
   try {
-    if (lengths) await saveCallLengths(user.id, user.timeZone, lengths);
     await updateHostProfile(user.id, {
       ...changed,
       pricePer15Cents: priceCents(formData.get("price")),
       priceCurrency: formData.has("priceCurrency") ? typed(formData.get("priceCurrency")) : undefined,
       sellerKind: typed(formData.get("sellerKind")),
-    });
+    }, lengths ? (tx) => saveCallLengthsIn(tx, user.id, user.timeZone, lengths) : undefined);
   } catch (error) {
     // Back on the part that has the field to put right: a refused name, text or language on the first, anything
     // else (her price, which staff may have capped meanwhile) on the second.

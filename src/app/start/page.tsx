@@ -152,10 +152,9 @@ export default async function StartPage(props: PageProps<"/start">) {
       feeLines: fees.countryLinesOwnMoney(),
     };
     // Her call lengths (plans/198-call-lengths-on-my-price.md): 15, 30 and 60 minutes to begin with; a host who came
-    // back here with "Back" sees the ones she saved, and so does someone whose form was refused after her lengths
-    // were written. (Read only: her calendar is made where something is written.)
+    // back here with "Back" sees the ones she saved. (Read only: her calendar is made where something is written.)
     const hours = words(language, "hours");
-    const [ownCalendar] = await db.select({ lengths: schema.hostCalendars.lengths }).from(schema.hostCalendars).where(eq(schema.hostCalendars.userId, user.id));
+    const [ownCalendar] = profile ? await db.select({ lengths: schema.hostCalendars.lengths }).from(schema.hostCalendars).where(eq(schema.hostCalendars.userId, user.id)) : [];
     const savedLengths = ownCalendar ? readLengths(ownCalendar.lengths) : [];
     const lengths = (savedLengths.length > 0 ? savedLengths : DEFAULT_LENGTHS).map(String);
     const start = profile

@@ -282,6 +282,8 @@ export async function sellerLine(
 export async function createHostProfile(
   userId: string,
   input: { handle: string; displayName: string; about: string; pricePer15Cents: number; /** The money the form showed for her price (plans/182): the money of the country she picked, which the form names by itself. Not given (a form from before): US dollars. */ priceCurrency?: string; country: string; languages: readonly string[]; sellerKind: string; /** The Host Agreement as the form showed it. Null only from a phone app whose box was not ticked: the website has no box, its button is the yes (plans/181, part 2). */ agreements: Shown | null },
+  /** More to write in the same database step, after her profile is there: her call lengths from "My price" (plans/198), so that both are saved or neither. */
+  alsoInStep?: (tx: Tx) => Promise<void>,
 ): Promise<{ live: boolean }> {
   // The money of her price: the one the form showed for the country she picked (plans/182, part 4). She is never
   // asked: the form names it by itself. What she typed is only ever read in the money she saw.
@@ -324,6 +326,7 @@ export async function createHostProfile(
       await tx.insert(schema.hostProfiles).values({ userId, handle, handleKey: handleKey(handle), ...details, country, sellerKind, usConfirmedAt: now });
       // From now on the date of her last sign of life is kept (plans/79-silent-host-is-sent-her-earnings.md): it starts today.
       await noteHostActive(userId, now, tx);
+      await alsoInStep?.(tx);
       // Someone who connected an account as a customer has what a page needs already: it goes live in this step
       // (plans/129-customers-connect-accounts.md, rule 6).
       return { live: await approveIfReadyIn(tx, userId) };
@@ -351,6 +354,8 @@ export async function createHostProfile(
 export async function updateHostProfile(
   userId: string,
   input: { displayName: string; about: string; pricePer15Cents: number; /** The money the form showed for her price (plans/182): it is never changed here, and a form that shows another one than her price is in is refused. */ priceCurrency?: string; languages: readonly string[]; /** Business or private, when the form asks it. Left as it is when not given. */ sellerKind?: string },
+  /** More to write in the same database step, after her profile is changed: her call lengths from "My price" (plans/198). */
+  alsoInStep?: (tx: Tx) => Promise<void>,
 ): Promise<void> {
   await db.transaction(async (tx) => {
     // The host's calendar lock first: a membership month is written down under the same lock while it
@@ -380,6 +385,7 @@ export async function updateHostProfile(
     const now = new Date();
     await tx.update(schema.hostProfiles).set({ ...details, updatedAt: now }).where(eq(schema.hostProfiles.userId, userId));
     await notePriceChangeInStep(tx, { hostId: userId, wasPer15Cents: profile.pricePer15Cents, nowPer15Cents: details.pricePer15Cents, at: now, currency });
+    await alsoInStep?.(tx);
   });
 }
 
