@@ -55,7 +55,7 @@ import { homeSetup, requestGroups, requestPriceShort } from "./requests";
 import { acceptNeedsOf } from "@/lib/profiles/accept-needs";
 import { mayInApp } from "./rules";
 import type { AppCall, AppHome, AppReminder, AppSwitches } from "./types";
-import { cardPrice } from "@/lib/home/host-card-words";
+import { cardPriceLine } from "@/lib/profiles/card-line";
 import { ENGLISH, type Language } from "@/lib/home/languages";
 import { followersSaid } from "@/lib/home/people-words";
 import { words } from "@/words/areas";
@@ -374,7 +374,7 @@ export async function homeFor(person: { id: string; name: string; paused: boolea
             handle: host.handle,
             name: host.displayName,
             heading: hostHeading(host.displayName, host.firstAccount),
-            price: cardPrice(words(language, "host-card"), host.pricePer15Cents, language, host.priceCurrency),
+            price: cardPriceLine(host, language),
             languages: languageNames(host.languages),
             seen: host.seen,
             rating: host.rating ? { average: host.rating.average, count: host.rating.count } : null,

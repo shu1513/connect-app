@@ -33,7 +33,7 @@ describe("the card's picture (plans/71, choices E and H)", () => {
     const asked = blockTheNetwork();
     const photo = await sharp({ create: { width: 512, height: 512, channels: 3, background: "#0ea5e9" } }).jpeg().toBuffer();
     for (const [displayName, bytes] of [["Maya", photo], ["마야", null], ["Maya ✨", photo]] as const) {
-      const picture = await drawPreview(previewLines({ displayName, pricePer15Cents: 2000, socials: [{ label: "YouTube", name: "mayacooks" }] }), bytes);
+      const picture = await drawPreview(previewLines({ displayName, pricePer15Cents: 2000, lengths: "30,60", socials: [{ label: "YouTube", name: "mayacooks" }] }), bytes);
       const { format, width, height } = await sharp(picture).metadata();
       expect({ format, width, height }).toEqual({ format: "jpeg", width: 1200, height: 630 });
       expect(picture.length).toBeLessThan(300_000);

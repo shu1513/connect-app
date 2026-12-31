@@ -5,14 +5,25 @@
  */
 import { createHash } from "node:crypto";
 import { headingInOneLine, hostHeading } from "./heading";
-import { priceWords } from "./host-page-words";
+import { cardCallOf } from "@/lib/booking/card-call";
+import { lengthWords } from "@/lib/booking/rules";
 import { APP_NAME } from "@/lib/home/app-name";
+import { moneyText } from "@/lib/home/money";
 
 /** The picture's size: the one every app accepts as a large card (choice E). */
 export const PREVIEW_SIZE = { width: 1200, height: 630 } as const;
 
 /** What the card is made from: only what anyone may see of the host. */
-type Shown = { displayName: string; pricePer15Cents: number; /** The money of her price; US dollars when left out. */ priceCurrency?: string; socials: Array<{ label: string; name: string }> };
+type Shown = { displayName: string; pricePer15Cents: number; /** The money of her price; US dollars when left out. */ priceCurrency?: string; /** Her call lengths as stored ("15,30,60"); null before she has saved a calendar. */ lengths: string | null; socials: Array<{ label: string; name: string }> };
+
+/**
+ * Her price as the card says it: her shortest call and what it costs, "$80.00 for 30 minutes" (plans/194, part 1),
+ * as a host's card in the search does. English on purpose: a chat app that reads her link names no language.
+ */
+export function previewPrice(profile: Shown): string {
+  const call = cardCallOf(profile);
+  return call.cents === 0 ? "Free private video call" : `${moneyText(call.cents, profile.priceCurrency)} for ${lengthWords(call.minutes)}`;
+}
 
 /**
  * "Maya (YouTube @mayacooks)", or "Maya" for a host with no confirmed account to show (choice A; her name first
@@ -23,9 +34,9 @@ export function previewTitle(profile: Shown): string {
   return headingInOneLine(hostHeading(profile.displayName, profile.socials[0]));
 }
 
-/** "Book a video call with Maya. $20.00 per 15 minutes." The price part is the page's own words (choice B). */
+/** "Book a video call with Maya. $40.00 for 30 minutes." The price part is her card's own words (choice B; plans/194, part 1). */
 export function previewDescription(profile: Shown): string {
-  return `Book a video call with ${profile.displayName}. ${priceWords(profile.pricePer15Cents, profile.priceCurrency)}.`;
+  return `Book a video call with ${profile.displayName}. ${previewPrice(profile)}.`;
 }
 
 /**
@@ -89,22 +100,24 @@ export function previewLines(profile: Shown): PreviewLines {
     letter: drawn((Array.from(name)[0] ?? "").toUpperCase()),
     main: lines[0] ?? null,
     below: lines[1] ?? null,
-    price: priceWords(profile.pricePer15Cents, profile.priceCurrency),
+    price: previewPrice(profile),
     call: canBeDrawn(name) ? `Book a video call with ${name}.` : "Book a video call.",
   };
 }
 
 /**
  * The short code in the picture's address (choice J), made from everything the picture shows: the photo, the
- * price and the names, the app's own among them. When one of them changes the address changes, so an app that reads her page again
+ * price line and the names, the app's own among them. When one of them changes the address changes, so an app that reads her page again
  * fetches the new picture instead of reusing its old copy. It keeps nothing secret and is never checked.
  */
 export function previewCode(profile: Shown & { photoId: string | null }): string {
   const first = profile.socials[0];
   return createHash("sha256")
     // "name first": the order of the picture's lines (15 December 2026). A picture drawn in the old order has another code, so no app keeps showing it.
-    // The money of her price is in the picture too (plans/182, part 5): named here only when it is not US dollars, so every picture of today keeps its code.
-    .update(JSON.stringify([profile.photoId, profile.pricePer15Cents, profile.displayName, first?.label ?? null, first?.name ?? null, APP_NAME, "name first", ...((profile.priceCurrency ?? "usd") === "usd" ? [] : [profile.priceCurrency])]))
+    // The money of her price is in the picture too (plans/182, part 5): named here only when it is not US dollars.
+    // The picture says her shortest call and its price (plans/194, part 1): the price line itself is in the code, so
+    // a change of her lengths draws a new picture as a change of her price does.
+    .update(JSON.stringify([profile.photoId, profile.pricePer15Cents, profile.displayName, first?.label ?? null, first?.name ?? null, APP_NAME, "name first", ...((profile.priceCurrency ?? "usd") === "usd" ? [] : [profile.priceCurrency]), previewPrice(profile)]))
     .digest("hex")
     .slice(0, 12);
 }

@@ -310,6 +310,12 @@ that pins a changed sentence is changed and run in the same pull request.
 - **Everything.** This is a plan. The founder has not yet said "build it".
 - **The Payment Terms** keep "the host's price for each 15 minutes". That is still true (it is what is stored and
   what a charge is counted from), and customers are not shown an hourly price.
+- **Found while building part 1, left as it is:** the booking page's own price line writes its length in the
+  reader's language while the sentence still waits in English ("$50.00 for 30 Minuten" for a German reader). The
+  card does it right (English until the sentence is translated). No language but English can be chosen today.
+- **Two older check scripts fail for reasons this change does not touch** (not run on main to compare), and were
+  left alone: `link-preview-check.ts` ("she cannot be
+  paid yet: no invitation, no offers") and `phone-size-check.ts` (the menu's "Hosting" link now leads to /start).
 - **Translations.** A changed sentence shows in English in every language until the founder says "translate"
   (plan 171). All 24 languages are closed today. To check when building: a changed sentence must wait in
   English, never stand as the old "per 15 minutes" in another language beside an hourly number.

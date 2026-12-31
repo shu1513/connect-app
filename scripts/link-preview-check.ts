@@ -225,7 +225,7 @@ async function main() {
     console.log("\n1. Maya's page, as each app's reader names itself");
     const maya = await host("maya", `Maya ${RUN}`, { photo: true });
     const title = `${maya.displayName} (YouTube @${maya.account})`;
-    const description = `Book a video call with ${maya.displayName}. $20.00 per 15 minutes.`;
+    const description = `Book a video call with ${maya.displayName}. $20.00 for 15 minutes.`;
     // The page's plain description is the line for search engines (plans/165, rules 7 and 8), no longer the card's
     // sentence. Maya has no open hours here, so it does not invite to book and names no price.
     const foundLine = `${title} on ${APP_NAME}, for private one-on-one video calls.`;
@@ -279,7 +279,7 @@ async function main() {
         check(`${kind}, read by ${reader}: not found, and nothing of a card anywhere in the page`, reply.status === 404 && !hasCard(reply.text), `${reply.status} ${pageTitle} ${reply.text.match(/.{0,40}(?<![a-z])(?:og|twitter):[a-z].{0,40}/i)?.[0] ?? ""}`);
         check(`${kind}, read by ${reader}: tells a search engine not to list it, and carries no facts for machines`, /noindex/.test(tagsOf(reply.text).get("robots") ?? "") && factsOf(reply.text) === null, tagsOf(reply.text).get("robots"));
         // Nothing of the host anywhere, whichever tag it might sit in: not her name, not her account, not a price.
-        const given = [one?.displayName, one?.account, "per 15 minutes"].filter((fact) => fact && reply.text.includes(fact));
+        const given = [one?.displayName, one?.account, "for 15 minutes"].filter((fact) => fact && reply.text.includes(fact));
         check(`${kind}, read by ${reader}: a title that names nobody, the site's general description, and nothing of the host in the page`, pageTitle !== "" && tagsOf(reply.text).get("description") === GENERAL_DESCRIPTION && given.length === 0, { title: pageTitle, description: tagsOf(reply.text).get("description"), given });
       }
       const picture = await send(`/@${handle}/preview`);
@@ -353,7 +353,7 @@ async function main() {
       // That the recording door works: a Korean text handed straight to the drawing tool is caught (and refused, so nothing leaves).
       asked.length = 0;
       console.error = () => undefined;
-      await drawPreview({ letter: null, main: null, below: null, price: "$20.00 per 15 minutes", call: "마야" }, null).catch(() => undefined);
+      await drawPreview({ letter: null, main: null, below: null, price: "$20.00 for 15 minutes", call: "마야" }, null).catch(() => undefined);
       check("the recording door itself: a Korean text given straight to the drawing tool is caught", asked.some((address) => address.includes("fonts.googleapis.com")), asked);
     } finally {
       globalThis.fetch = realFetch;
@@ -363,16 +363,26 @@ async function main() {
       const reply = await page(one.handle, { agent: READERS.Facebook });
       const tags = tagsOf(headOf(reply.text));
       const picture = await isCardPicture(await pictureAt(tags.get("og:image") ?? `/@${one.handle}/preview`));
-      check(`${label}: the text under the picture still has the full name, and the running app makes the picture`, tags.get("og:title") === `${one.displayName} (YouTube @${one.account})` && tags.get("og:description") === `Book a video call with ${one.displayName}. $20.00 per 15 minutes.` && picture.ok, { title: tags.get("og:title"), picture: picture.seen });
+      check(`${label}: the text under the picture still has the full name, and the running app makes the picture`, tags.get("og:title") === `${one.displayName} (YouTube @${one.account})` && tags.get("og:description") === `Book a video call with ${one.displayName}. $20.00 for 15 minutes.` && picture.ok, { title: tags.get("og:title"), picture: picture.seen });
     }
 
     console.log("\n9. Maya changes her price");
     const before = tagsOf(headOf((await page(maya.handle, { agent: READERS.Facebook })).text));
     await db.update(schema.hostProfiles).set({ pricePer15Cents: 2500 }).where(eq(schema.hostProfiles.userId, maya.id));
     const after = tagsOf(headOf((await page(maya.handle, { agent: READERS.Facebook })).text));
-    check("the description says the new price", after.get("og:description") === `Book a video call with ${maya.displayName}. $25.00 per 15 minutes.` && after.get("twitter:description") === after.get("og:description"), after.get("og:description"));
+    check("the description says the new price", after.get("og:description") === `Book a video call with ${maya.displayName}. $25.00 for 15 minutes.` && after.get("twitter:description") === after.get("og:description"), after.get("og:description"));
     check("the picture's code changed, and nothing else in its address", Boolean(after.get("og:image")) && after.get("og:image") !== before.get("og:image") && after.get("og:image")?.split("?")[0] === before.get("og:image")?.split("?")[0], { before: before.get("og:image"), after: after.get("og:image") });
     check("the title did not change", after.get("og:title") === title);
+
+    // Her card names her shortest real call and what it costs (plans/194, part 1). Until here she had saved no
+    // calendar, so the lengths a new one starts with stood in: 15 minutes.
+    await db
+      .insert(schema.hostCalendars)
+      .values({ userId: maya.id, timeZone: "America/New_York", lengths: "30,60", noticeHours: 24, noticeMinutes: 1440, horizonWeeks: 2, breakMinutes: 5 })
+      .onConflictDoUpdate({ target: schema.hostCalendars.userId, set: { lengths: "30,60" } });
+    const longer = tagsOf(headOf((await page(maya.handle, { agent: READERS.Facebook })).text));
+    check("Maya offers 30 minutes and 1 hour only: the description names the call of 30 minutes and its price, never 15 minutes", longer.get("og:description") === `Book a video call with ${maya.displayName}. $50.00 for 30 minutes.`, longer.get("og:description"));
+    check("and the picture's code changed with her shortest length", Boolean(longer.get("og:image")) && longer.get("og:image") !== after.get("og:image"), { after: after.get("og:image"), longer: longer.get("og:image") });
 
     console.log("\n10. Found by Google and by AI (plans/165): Nora, who can be asked for a call");
     // Pretended: a host with a channel number from her sign-in, open hours every day, two lengths, and payouts ready.
@@ -400,7 +410,7 @@ async function main() {
       check(`${reader}: the page opens, with the title that invites to book in its head`, reply.status === 200 && titleOf(head) === norasTitle, `${reply.status} head: "${titleOf(head)}" page: "${titleOf(reply.text)}"`);
       check(`${reader}: the line in the head invites, says the price of her first length, begins her about text on one line, and is 160 characters at most`, line.startsWith(norasStart) && !line.includes("\n") && Array.from(line).length <= 160 && line.endsWith("…"), line);
       check(`${reader}: the main address in the head is her page on the public address, and no "do not list"`, mainAddressOf(head) === norasAddress && !tags.has("robots"), { main: mainAddressOf(head), robots: tags.get("robots") });
-      check(`${reader}: the card keeps its own title and sentence`, tags.get("og:title") === norasName && tags.get("og:description") === `Book a video call with ${nora.displayName}. $20.00 per 15 minutes.` && tags.get("twitter:title") === norasName, { title: tags.get("og:title"), description: tags.get("og:description") });
+      check(`${reader}: the card keeps its own title and sentence`, tags.get("og:title") === norasName && tags.get("og:description") === `Book a video call with ${nora.displayName}. $20.00 for 15 minutes.` && tags.get("twitter:title") === norasName, { title: tags.get("og:title"), description: tags.get("og:description") });
     }
     const norasPage = await page(nora.handle, { agent: FINDERS.GPTBot });
     const [profilePage, service] = factsOf(norasPage.text)?.["@graph"] ?? [];
