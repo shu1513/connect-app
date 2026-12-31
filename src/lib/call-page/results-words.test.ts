@@ -34,6 +34,9 @@ const charged = {
   transferDueAt: new Date("2026-11-22T12:00:00.000Z"),
   transferCents: null,
   payoutFeeCents: null,
+  // The 30 minutes it was booked for (plans/194, part 6: a receipt names what the payment was booked for).
+  coversFrom: new Date("2026-11-21T16:00:00.000Z"),
+  coversUntil: new Date("2026-11-21T16:30:00.000Z"),
 } as unknown as Payment;
 
 const input = (over: Partial<ReceiptInput> = {}, payment: Partial<Payment> = {}): ReceiptInput => ({
@@ -462,5 +465,32 @@ describe("the one line about a call's money (plans/153)", () => {
   it("never says $0.00", () => {
     const cases = [one({ refundedCents: 4000 }, 0), one({ status: "closed_uncharged", chargedCents: null }, 0), one({ status: "held", chargedCents: null }, 0), one({ kind: "member_call", originalFeeCents: 0, originalHostShareCents: 0 }, 0)];
     for (const role of ["host", "customer"] as const) for (const payment of cases) expect(line(role, payment)?.words).not.toContain("$0.00");
+  });
+});
+
+describe("the receipt's price row names what the payment was booked for (plans/194, part 6; the founder, 30 December 2026)", () => {
+  const priceOf = (words: ReturnType<typeof receiptWords>) => words.rows.find((row) => row.label === "Price")?.value;
+
+  it("the call's own payment: its booked price and its length, never a price for 15 minutes", () => {
+    expect(priceOf(receiptWords(input({}, {})))).toEqual(["$40.00 for 30 minutes"]);
+    expect(priceOf(receiptWords(input({ role: "host" }, {})))).toEqual(["$40.00 for 30 minutes"]);
+    // An hour is said as an hour, as on the booking page; and in the payment's own money.
+    const hour = { bookedCents: 10_000, chargedCents: 10_000, pricePer15Cents: 2500, currency: "aud", coversFrom: new Date("2026-11-21T16:00:00.000Z"), coversUntil: new Date("2026-11-21T17:00:00.000Z") } as Partial<Payment>;
+    expect(priceOf(receiptWords(input({}, hour)))).toEqual(["A$100.00 for 1 hour"]);
+  });
+
+  it("time added during the call: what that time was booked for", () => {
+    const added = { bookedCents: 2000, chargedCents: 2000, coversFrom: new Date("2026-11-21T16:30:00.000Z"), coversUntil: new Date("2026-11-21T16:45:00.000Z") } as Partial<Payment>;
+    expect(priceOf(receiptWords(input({ addedMinutes: 15 }, added)))).toEqual(["$20.00 for 15 minutes"]);
+  });
+
+  it("a call that started right now has no length: its price by the minute", () => {
+    const part = { payAfter: true, bookedCents: 2000, chargedCents: 1333, coversFrom: new Date("2026-12-06T10:00:00.000Z"), coversUntil: new Date("2026-12-06T10:15:00.000Z"), unpaidAt: null } as Partial<Payment>;
+    expect(priceOf(receiptWords(input({ billing: "together" }, part)))).toEqual(["$1.33 a minute"]);
+  });
+
+  it("a payment that covers no time keeps the price as it is stored", () => {
+    const at = new Date("2026-11-21T16:00:00.000Z");
+    expect(priceOf(receiptWords(input({}, { coversFrom: at, coversUntil: at })))).toEqual(["$20.00 per 15 minutes"]);
   });
 });

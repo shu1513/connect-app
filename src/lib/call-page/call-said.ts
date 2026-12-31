@@ -15,5 +15,5 @@ import { words } from "@/words/areas";
 import type { CallSaid } from "./words";
 
 export function callSaid(language: Language): CallSaid {
-  return { call: words(language, "call"), small: words(language, "small"), endNow: words(language, "card-terms").endNow, member: memberTimeSaid(language), language };
+  return { call: words(language, "call"), small: words(language, "small"), endNow: words(language, "card-terms").endNow, member: memberTimeSaid(language), lengths: words(language, "lengths"), language };
 }

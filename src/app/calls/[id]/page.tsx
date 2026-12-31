@@ -15,7 +15,7 @@ import { calendarFilePage, googleCalendarLink, outlookCalendarLink } from "@/lib
 import { callSaid } from "@/lib/call-page/call-said";
 import { moreTimeSaid } from "@/lib/extend/more-time-said";
 import { gatherCallPage } from "@/lib/call-page/gather";
-import { callTitle, cancelRuleSentence, cancelWords, heldSaid, hostCancelMemberWords, inCalendarSaid, owedForHostSaid, owedPoints, paidHowWords, payPoints } from "@/lib/call-page/words";
+import { callTitle, cancelRuleSentence, cancelWords, heldSaid, hostCancelMemberWords, inCalendarSaid, owedForHostSaid, owedPoints, paidHowWords, payPoints, tooEarlyWords } from "@/lib/call-page/words";
 import { roomOpensAt } from "@/lib/calls";
 import { testBoxSaid } from "@/lib/connection/words";
 import { say } from "@/lib/home/say";
@@ -220,8 +220,8 @@ export default async function CallPage(props: PageProps<"/calls/[id]">) {
           {page.follows && <RefreshWhenPaid callId={call.id} paymentStatus={payment.status} until={call.endsAt.toISOString()} />}
           {state === "too_early" ? (
             <section className="mt-10">
-              <p className="text-lg">{withMoment(sentenceParts(W.tooEarly, {}, { when: payOpensAt(call.startsAt).toISOString() }, language))}</p>
-              <p className="mt-2 text-sm opacity-70">{W.tooEarlySmall}</p>
+              <p className="text-lg">{withMoment(tooEarlyWords(said, { opensAt: payOpensAt(call.startsAt), bookedPrice, cardOnFile: page.cardOnFile }).words)}</p>
+              {!(page.cardOnFile && bookedPrice) && <p className="mt-2 text-sm opacity-70">{W.tooEarlySmall}</p>}
             </section>
           ) : state === "pay" && page.payOver ? (
             <section className="mt-10">
@@ -233,7 +233,7 @@ export default async function CallPage(props: PageProps<"/calls/[id]">) {
             <PayPanel
               callId={call.id}
               title={W.payTitle}
-              points={payPoints(said, { pricePer15: page.pricePer15!, bookedPrice: bookedPrice!, cancelRule: cancelRuleSentence(said, call.freeCancelMinutes, bookedPrice!), wholeBookingSaid: page.wholeBookingSaid, cardKept: page.cardKept, payBy: page.payBy, memberMinutes: page.memberMinutes })}
+              points={payPoints(said, { minutes: page.callMinutes, bookedPrice: bookedPrice!, cancelRule: cancelRuleSentence(said, call.freeCancelMinutes, bookedPrice!), wholeBookingSaid: page.wholeBookingSaid, cardKept: page.cardKept, payBy: page.payBy, memberMinutes: page.memberMinutes })}
               button={say(W.payButton, { price: bookedPrice! }, language)}
               busyWords={W.payBusy}
               notHeld={W.payNotHeld}

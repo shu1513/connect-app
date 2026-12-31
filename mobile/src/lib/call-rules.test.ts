@@ -23,7 +23,7 @@ const page = {
   refreshSeconds: 30,
   notice: null,
 };
-const pay = { title: "Confirm my card", points: [["This call costs $20.00 per 15 minutes, up to ", { bold: "$40.00" }, " in total."]], button: "Hold $40.00 and confirm the call", givenUp: "a", notHeld: "b", notConfirmed: "c", checkAgain: "Check again" };
+const pay = { title: "Confirm my card", points: [[{ bold: "$40.00" }, " for 30 minutes."]], button: "Confirm the call", givenUp: "a", notHeld: "b", notConfirmed: "c", checkAgain: "Check again" };
 
 describe("a call's page", () => {
   it("takes each kind of page", () => {

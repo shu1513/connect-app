@@ -82,6 +82,8 @@ export const RECEIPT_WORDS = {
   amountLater: "The amount is shown here a few minutes after the call, once its record is final.",
 
   // The rows of a payment that was charged: a label, and a figure beside it.
+  /** Beside "Price", for a call that started right now and has no length (plans/194, part 6). `perMinute`: "$1.67". */
+  priceByMinute: "{perMinute} a minute",
   why: "Why this amount",
   whyLateCancel: "Cancelled after the free period: the booked price",
   whyReview: "Decided after a review",

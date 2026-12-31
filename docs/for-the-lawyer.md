@@ -9436,7 +9436,8 @@ her shortest call length ("$80.00 for 30 minutes"); and the host's price box ask
 section 6.1, and names the higher top price per hour, US $10,000.00); and the membership screens are built
 (questions 5, 6, 9, 10 and 12 are about what is built now: the same draft says in section 10.1 that the member
 price is set per hour); and a call that starts right now shows the customer only the price by the minute
-(question 4 is about what is built now). Questions 7, 8 and 11 are about what is not built yet.
+(question 4 is about what is built now); and the page of a booked call and the receipt are built (questions 7,
+8 and 11 are about what is built now). The whole plan is built.
 
 **What is planned.** The box where a host sets her price would ask for a **price per hour** ("Price per hour, in
 US dollars"), and show her the price per minute under it. The app would go on storing a quarter of that as her
@@ -9477,13 +9478,14 @@ Customers would not be shown an hourly price: a host's card says the price of he
    announcing a price reduction that such a line must follow, for a service, in the countries we open in?
 6. **The host's member price** would be typed per hour as well, and stored as a quarter of it. The Host Agreement,
    section 10.1, says "a member price for each 15 minutes": the same question as point 1.
-7. **A receipt and the page of a booked call** would name the price of the call that was booked ("$50.00 for 30
-   minutes") in place of the price for 15 minutes, and a member's own lines would no longer name the member price
+7. **A receipt and the page of a booked call** (built 31 December 2026) name the price of the call that was
+   booked ("$50.00 for 30 minutes"; for time added during a call "$25.00 for 15 minutes"; for a call that started
+   right now "$1.67 a minute") in place of the price for 15 minutes, and a member's own lines would no longer name the member price
    for 15 minutes ("2 hours left this month", "$60.00 for 2 hours is held on your card when this month ends").
    A charge is still counted by the time in the call from the price for 15 minutes. Must a receipt show that
    rate, or is the price of the booked call with the time together and the total enough?
-8. **The button that places the hold** would read "Confirm the call" in place of "Hold $80.00 and confirm the
-   call". The amount stands in the line above it ("$80.00 is held on your card now. …"). Is a button without the
+8. **The button that places the hold** (built 31 December 2026) reads "Confirm the call" in place of "Hold
+   $80.00 and confirm the call". The amount stands in the line above it ("$80.00 is held on your card now. …"). Is a button without the
    amount enough for the customer's agreement to the hold?
 9. **"You do not need approval to book calls with Maya"** (the invitation, the founder's words) is true for a
    call booked from member time. One call does need her answer: when the member's time left is shorter than her
@@ -9491,8 +9493,10 @@ Customers would not be shown an hourly price: a host's card says the price of he
    the line say so, or is it enough that the request's own screen does?
 10. **"My next payment: $60.00 on Jan 30."** names the day the amount is held on the card. It is taken at the
     member's first booking of that month or 72 hours later. Is the day of the hold the right day to name?
-11. **"Nothing is charged until after the call"** stands on the booked call's page (today already, and in the new
-    sentence for more than 2 days ahead). A late cancellation is charged at the moment of cancelling, which can be
+11. **"Nothing is charged until after the call"** stands on the booked call's page (before already, and since 31
+    December 2026 in the sentence for more than 2 days ahead: "$80.00 will be held on your card 2 days before the
+    call starts. Nothing is charged until after the call." The line for a call sooner than that lost its end,
+    ", and you are never charged more than that."). A late cancellation is charged at the moment of cancelling, which can be
     before the call's start; the cancelling rule stands beside the sentence. Is that enough?
 12. **What a member no longer reads** (built, 31 December 2026). An invitation, the member's own page, a month's
     receipt and the invitation email no longer name the member price per 15 minutes: only what a month costs and

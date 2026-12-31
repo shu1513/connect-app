@@ -111,6 +111,10 @@ export type CallPage = {
    * Whoever shows the page says the sentence in the reader's language (`heldSaid` in ./words.ts).
    */
   heldNow: boolean;
+  /** The booking has a card on file, which the app holds by itself 2 days before the start (plans/194, part 6). */
+  cardOnFile: boolean;
+  /** The call's length, in minutes. */
+  callMinutes: number;
   /**
    * A call now that is paid for after the call (plans/85-call-now-pay-after.md): it has no length, and its price is
    * shown by the minute ("$1.33"). Null for every other call.
@@ -193,7 +197,7 @@ export async function gatherCallPage(userId: string, callId: string, now: Date, 
   const bookedPrice = payment ? money(payment.bookedCents) : null;
   // The booking's total grows when time is added during the call; the call's own payment (the figure above, used
   // for paying and cancelling before the call) does not.
-  const [booking] = payment ? await db.select({ totalCents: schema.bookings.totalCents, memberMinutes: schema.bookings.memberMinutes, cardConsentVersion: schema.bookings.cardConsentVersion, payBy: schema.bookings.payBy, source: schema.bookings.source }).from(schema.bookings).where(eq(schema.bookings.callId, call.id)) : [];
+  const [booking] = payment ? await db.select({ totalCents: schema.bookings.totalCents, memberMinutes: schema.bookings.memberMinutes, cardConsentVersion: schema.bookings.cardConsentVersion, payBy: schema.bookings.payBy, source: schema.bookings.source, stripePaymentMethodId: schema.bookings.stripePaymentMethodId }).from(schema.bookings).where(eq(schema.bookings.callId, call.id)) : [];
 
   // The very question the step that cancels asks, so the page never says one thing and the cancelling does another:
   // free also past the free period when the call's two people may no longer act.
@@ -258,6 +262,8 @@ export async function gatherCallPage(userId: string, callId: string, now: Date, 
     cancel,
     wholeBookingSaid: wholeBookingSaid(booking?.cardConsentVersion),
     cardKept: cardKeptForTheCall(booking?.cardConsentVersion),
+    cardOnFile: Boolean(booking?.stripePaymentMethodId),
+    callMinutes: Math.round((call.endsAt.getTime() - call.startsAt.getTime()) / 60_000),
     memberFrozen,
     hostMemberCancel,
     state,

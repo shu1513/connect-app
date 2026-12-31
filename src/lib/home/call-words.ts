@@ -67,6 +67,11 @@ export const CALL_WORDS = {
   /** The customer, more than 2 days before the start. */
   tooEarly: "You can confirm your card for this call from <when></when>.",
   tooEarlySmall: "That is 2 days before it starts.",
+  /**
+   * In place of the two above where the booking has a card on file, which the app holds by itself at that moment
+   * (the founder's words, 30 December 2026; plans/194, part 6). `price`: the booked price, "$80.00".
+   */
+  willBeHeld: "{price} will be held on your card 2 days before the call starts. Nothing is charged until after the call.",
   /** The host, while the customer's card is not confirmed. */
   hostWaits: "Waiting for {name} to confirm their card.",
   hostWaitsSmall: "The call can only start once {price} is held on their card.",
@@ -87,8 +92,9 @@ export const CALL_WORDS = {
   payTitle: "Confirm my card",
   /** Until when the card can be confirmed: said first. */
   payBy: "Confirm your card by <when></when>. After that this call is cancelled at no cost to you.",
-  costs: "This call costs {per15} per 15 minutes, up to <b>{price}</b> in total.",
-  heldNow: "{price} is held on your card now. Nothing is charged until after the call, and you are never charged more than that.",
+  /** The call that was booked, as the booking page said it (plans/194, part 6): "$80.00 for 30 minutes." `length`: "30 minutes", "1 hour". */
+  costs: "<b>{price}</b> for {length}.",
+  heldNow: "{price} is held on your card now. Nothing is charged until after the call.",
   payFor: "You pay for the time the host is in the call during the booked time. <b>That includes time the host spends waiting if you are late or do not join.</b>",
   hostLate: "If the host is late, leaves early or does not show up, you do not pay for that time.",
   /** The host's rule for cancelling, as the customer reads it before the card is held. */
@@ -98,7 +104,8 @@ export const CALL_WORDS = {
   cardKept: "The card you enter here is kept for this call only: if you ask for more time during the call, the price of that time is held on it. The card is removed once the call is over.",
   /** Once the time to confirm the card is over. Not "is cancelled" outright: a card confirmed in the last seconds may not be written down yet. */
   payOver: "The time to confirm your card for this call has passed. If your card was not confirmed in time, the call is cancelled at no cost to you.",
-  payButton: "Hold {price} and confirm the call",
+  /** (The amount stands in the line over it: the founder, 30 December 2026.) */
+  payButton: "Confirm the call",
   payBusy: "Placing the hold…",
   payNotHeld: "Your card could not be held. Please try another card.",
   /** On the website, and in the phone apps. */

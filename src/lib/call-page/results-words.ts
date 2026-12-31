@@ -63,7 +63,9 @@ import { BOOKING_WORDS } from "@/lib/home/booking-words";
 import { CALL_WORDS } from "@/lib/home/call-words";
 import { countryNameSaid } from "@/lib/home/country-names";
 import { sentenceLanguage } from "@/lib/home/day-names";
-import { HOST_CARD_WORDS } from "@/lib/home/host-card-words";
+import { cardPrice, HOST_CARD_WORDS, type CardPriceSaid } from "@/lib/home/host-card-words";
+import { LENGTH_WORDS } from "@/lib/home/length-words";
+import { perMinuteCents } from "@/lib/booking/now-rules";
 import { ENGLISH, type Language } from "@/lib/home/languages";
 import { RECEIPT_WORDS, type ReceiptSentences } from "@/lib/home/receipt-words";
 import { saidAgain } from "@/lib/home/said-again";
@@ -181,10 +183,10 @@ export const RESULTS_WORDS = {
  * call" is looked into, and after it (the area "report-terms"; part 4, piece 4g). `receiptSaid` in
  * ./receipt-said.ts reads them for a language; this file reads nothing.
  */
-export type ReceiptSaid = { receipt: ReceiptSentences; host: HostReceiptWords; title: string; price: string; per15: string; /** Why a call the customer ended costs its whole booked time: the area "ended". */ ended: Pick<EndedWords, "whyWholeYou" | "whyWholeCustomer">; /** The receipt of member time (the area "member-receipt"; plans/171, part 4, piece 4c). Without it such a receipt is English, whole. */ member?: MemberTimeSaid; standIn: StandInSaid["standIn"]; language: Language };
+export type ReceiptSaid = { receipt: ReceiptSentences; host: HostReceiptWords; title: string; price: string; per15: string; /** "$50.00 for 30 minutes": the booking page's sentence, with a length in words (plans/194, part 6). */ priceFor: CardPriceSaid; /** Why a call the customer ended costs its whole booked time: the area "ended". */ ended: Pick<EndedWords, "whyWholeYou" | "whyWholeCustomer">; /** The receipt of member time (the area "member-receipt"; plans/171, part 4, piece 4c). Without it such a receipt is English, whole. */ member?: MemberTimeSaid; standIn: StandInSaid["standIn"]; language: Language };
 
 /** The same in English: for the founder's own view, the refund box, logs and checks. */
-export const ENGLISH_RECEIPT: ReceiptSaid = { receipt: RECEIPT_WORDS, host: HOST_RECEIPT_WORDS, title: CALL_WORDS.headPayment, price: BOOKING_WORDS.priceLabel, per15: HOST_CARD_WORDS.pricePer15, ended: ENDED_WORDS, member: ENGLISH_MEMBER_TIME, standIn: REPORT_TERMS.standIn, language: ENGLISH };
+export const ENGLISH_RECEIPT: ReceiptSaid = { receipt: RECEIPT_WORDS, host: HOST_RECEIPT_WORDS, title: CALL_WORDS.headPayment, price: BOOKING_WORDS.priceLabel, per15: HOST_CARD_WORDS.pricePer15, priceFor: { card: HOST_CARD_WORDS, book: BOOKING_WORDS, lengths: LENGTH_WORDS }, ended: ENDED_WORDS, member: ENGLISH_MEMBER_TIME, standIn: REPORT_TERMS.standIn, language: ENGLISH };
 
 /** What was paid in the end for one payment: what was charged, less what was given back. */
 export const paidCents = (payment: Pick<Payment, "chargedCents" | "refundedCents">) => (payment.chargedCents ?? 0) - payment.refundedCents;
@@ -449,8 +451,20 @@ export function receiptWords(input: ReceiptInput, given: ReceiptSaid = ENGLISH_R
   const rows: ReceiptWords["rows"] = [];
   const row = (label: string, ...value: Part[]) => rows.push({ label, value });
   if (payment.status === "charged") {
-    // ("Price" and "$20.00 per 15 minutes" stand in the areas "booking" and "host-card": read from there.)
-    row(said.price, say(said.per15, { price: money(payment.pricePer15Cents) }, language));
+    // What this payment was booked for, and the time it covers (plans/194, part 6; the founder, 30 December 2026: no
+    // fixed 15 minutes): "$50.00 for 30 minutes" for the call, "$25.00 for 15 minutes" for time added to it, the
+    // card's minutes alone for a call partly from member time. A call that started right now has no length: its
+    // price by the minute. ("Price" and "{price} for {length}" stand in the area "booking": read from there.)
+    const coveredMinutes = Math.round((payment.coversUntil.getTime() - payment.coversFrom.getTime()) / 60_000);
+    row(
+      said.price,
+      part
+        ? say(W.priceByMinute, { perMinute: money(perMinuteCents(payment.pricePer15Cents)) }, language)
+        : coveredMinutes > 0 && payment.bookedCents > 0
+          ? cardPrice(said.priceFor, { minutes: coveredMinutes, cents: payment.bookedCents }, language, payment.currency)
+          : // (A payment that covers no time: the price as it is stored.)
+            say(said.per15, { price: money(payment.pricePer15Cents) }, language),
+    );
     // "Why this amount" is said to the two people only when the charge is not the ordinary one by the time in the
     // call: a late cancelling, a review, a call the customer ended. For an ordinary call the line told them nothing
     // (the founder, 21 December 2026: "I don't think that we need" it). The founder's own view always has it.

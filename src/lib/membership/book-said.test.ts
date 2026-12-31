@@ -287,9 +287,9 @@ describe("member time on the screens it shares (plans/171, part 4, piece 4c)", (
     expect(paidHowWords(said, { kind: "member_call", role: "customer", pricePer15: null, upTo: "$40.00" })).toBe("bis zu $40.00, aus deiner Mitgliedschaft bezahlt");
     expect(paidHowWords(ENGLISH_CALL, { kind: "member_call", role: "host", pricePer15: null, upTo: "$40.00" })).toBe("paid from the customer's membership, up to $40.00");
     expect(paidHowWords(ENGLISH_CALL, { kind: "card", role: "customer", pricePer15: "$20.00", upTo: "$6.67", memberMinutes: 10 })).toBe("10 min member time + up to $6.67");
-    const points = payPoints(said, { pricePer15: "$20.00", bookedPrice: "$6.67", cancelRule: "…", memberMinutes: 10 }).map(plain);
+    const points = payPoints(said, { minutes: 15, bookedPrice: "$6.67", cancelRule: "…", memberMinutes: 10 }).map(plain);
     expect(points).toContain("10 Minuten davon sind Mitgliedszeit. Der Rest kostet *$6.67* per Karte.");
-    expect(payPoints(ENGLISH_CALL, { pricePer15: "$20.00", bookedPrice: "$6.67", cancelRule: "…", memberMinutes: 10 }).map(plain)).toEqual(
+    expect(payPoints(ENGLISH_CALL, { minutes: 15, bookedPrice: "$6.67", cancelRule: "…", memberMinutes: 10 }).map(plain)).toEqual(
       expect.arrayContaining(["10 minutes of this call are from your member time. The rest costs *$6.67* by card.", "A late cancellation also uses your 10 minutes of member time."]),
     );
     expect(cancelWords(said, { member: true, outcome: "late_charge", bookedPrice: "$40.00" })).toBe("($40.00) Die ganze gebuchte Mitgliedszeit wird genutzt.");
@@ -303,7 +303,7 @@ describe("member time on the screens it shares (plans/171, part 4, piece 4c)", (
   });
 
   it("the receipt of a call paid with member time", () => {
-    const payment = { id: "p1", kind: "member_call", status: "charged", needsReview: false, reviewReason: null, flaggedAfterCharge: false, disputeOpen: false, pricePer15Cents: 2000, bookedCents: 4000, chargedCents: 2500, chargeReason: "attendance", refundedCents: 0, recordCents: null, loweredBy: null, frozenHostSeconds: 1800, frozenTogetherSeconds: 1500, transferStatus: "due", transferDueAt: later, unpaidAt: null, originalFeeCents: 196, originalHostShareCents: 2304, payAfter: false } as unknown as Payment;
+    const payment = { id: "p1", kind: "member_call", status: "charged", needsReview: false, reviewReason: null, flaggedAfterCharge: false, disputeOpen: false, pricePer15Cents: 2000, bookedCents: 4000, chargedCents: 2500, chargeReason: "attendance", refundedCents: 0, recordCents: null, loweredBy: null, frozenHostSeconds: 1800, frozenTogetherSeconds: 1500, transferStatus: "due", transferDueAt: later, unpaidAt: null, originalFeeCents: 196, originalHostShareCents: 2304, payAfter: false, coversFrom: new Date("2026-11-21T16:00:00.000Z"), coversUntil: new Date("2026-11-21T16:30:00.000Z") } as unknown as Payment;
     const input = (over: Partial<ReceiptInput> = {}, pay: Partial<Payment> = {}): ReceiptInput => ({ payment: { ...payment, ...pay } as Payment, role: "customer", refunds: [], toCard: [], monthFrozen: false, memberCall: true, billing: "host", addedMinutes: null, waiting: null, split: { feeCents: 196, hostShareCents: 2304 }, ...over });
     const said: ReceiptSaid = { ...ENGLISH_RECEIPT, member: germanTime, language: "de" };
     const rowOf = (words: ReturnType<typeof receiptWords>, label: string) => plain(words.rows.find((row) => row.label === label)?.value ?? []);
