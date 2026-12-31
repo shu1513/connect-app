@@ -356,6 +356,11 @@ that pins a changed sentence is changed and run in the same pull request.
   names the new price per 15 minutes: it says what a month would cost.
 - **Part 4, the Payment Terms** (what a customer agrees to) still speak of the member price for each 15 minutes.
   That is how member time is counted; the lawyer is asked (point 12).
+- **My own review of the four pull requests CodeRabbit did not read** (31 December; its limit is one review an
+  hour): one point, taken. The page for people who want to host still answered "Can I choose my own price?" with
+  "Yes, from $1.00 for 15 minutes, in US dollars."; it now says "Yes, from $4.00 per hour, in US dollars.", as her
+  price box does. Left as they are: the founder's own request pages name a call that starts right now "per 15
+  minutes", and the file sent to a bank in a dispute names the stored price for 15 minutes.
 - **Part 2, an installed phone app** shows the new label and the fee sentence for an hour at once (both are the
   server's), and what she types is read per hour. It does not draw "$1.67 per minute", "Taken as …" or the red
   line until it is updated, and its fee sentence is worked out for the price as typed, not as taken ($99.99, not
