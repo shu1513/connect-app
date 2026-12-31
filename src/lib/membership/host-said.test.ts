@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 
 // The money formatter lives beside code that reads the database; nothing here reads anything.
@@ -59,7 +59,7 @@ describe("a host's membership: four areas, each sentence written whole (plans/17
     const names = Object.keys(AREAS);
     const mine = ["host-membership", "host-membership-terms", "host-membership-web", "host-membership-refusals", "host-membership-app", "insights-members", "insights-web"];
     expect(names.slice(names.indexOf("host-membership"), names.indexOf("host-membership") + mine.length)).toEqual(mine);
-    expect([HOST_MEMBERSHIP_WORDS, HOST_MEMBERSHIP_TERMS, HOST_MEMBERSHIP_WEB_WORDS, HOST_MEMBERSHIP_REFUSALS, HOST_MEMBERSHIP_APP_WORDS].map((area) => sentencesOf(area).length)).toEqual([76, 47, 3, 3, 4]);
+    expect([HOST_MEMBERSHIP_WORDS, HOST_MEMBERSHIP_TERMS, HOST_MEMBERSHIP_WEB_WORDS, HOST_MEMBERSHIP_REFUSALS, HOST_MEMBERSHIP_APP_WORDS].map((area) => sentencesOf(area).length)).toEqual([80, 47, 1, 3, 4]);
   });
 
   it("holds sentences only: no function, and every plural with `one` and `other`", () => {
@@ -78,7 +78,8 @@ describe("a host's membership: four areas, each sentence written whole (plans/17
   });
 
   it("the website's own lines, the app's own lines and the three refusals, to the letter", () => {
-    expect(HOST_MEMBERSHIP_WEB_WORDS).toEqual({ inviteSomeone: "Invite someone I have had a call with", backToHosting: "← Hosting, Membership", changeTab: "My membership: what this change does" });
+    // (The page "what this change does" is gone, with its two lines: everything is done in the row, plans/193.)
+    expect(HOST_MEMBERSHIP_WEB_WORDS).toEqual({ inviteSomeone: "Invite someone I have had a call with" });
     expect(HOST_MEMBERSHIP_APP_WORDS).toEqual({ nothingHere: "There is nothing here for this account.", noChange: "There is no change to show here.", lessTime: "Less time", moreTime: "More time" });
     expect(HOST_MEMBERSHIP_REFUSALS).toEqual({
       confirmFirst: "Nothing was ended. Press \"End membership\" and answer the question first.",
@@ -150,7 +151,7 @@ describe("in a reader's language", () => {
     expect(G.offered(90)).toBe("You offered them 1 hour 30 minutes a month instead. They have not answered yet.");
     expect(G.moreOffered(180, 120)).toBe("You offered them 3 hours a month instead of 2 hours. They have not answered yet.");
     expect(G.ownTerms(120, 750)).toBe("2 hours a month at $7.50 per 15 minutes.");
-    expect(G.memberHoursNow(150)).toBe("You have 2 hours 30 minutes a week just for members.");
+    expect(G.memberHoursNow(150)).toBe("Now: 2 hours 30 minutes a week.");
     expect(plain(G.timeLeft(90, at, "stopped"))).toBe(`1 hour 30 minutes left this month. The month ends on ${T}, and does not renew.`);
     expect(plain(G.offerOn(6000, 120, 750, null))).toBe("*Your membership is on.* Members pay $60.00 a month for 2 hours ($7.50 per 15 minutes).");
     // A time drawn alone, in the form's list, follows the reader.
@@ -247,7 +248,7 @@ describe("what a host's step is refused with", () => {
 describe("what the phone apps may be sent, and what they carry", () => {
   it("no sentence of a host's membership is about a project, a contribution, a diary or a tip; and none adds \"free\" beside a call", () => {
     const said = [HOST_MEMBERSHIP_WORDS, HOST_MEMBERSHIP_TERMS, HOST_MEMBERSHIP_WEB_WORDS, HOST_MEMBERSHIP_REFUSALS, HOST_MEMBERSHIP_APP_WORDS].flatMap((area) => sentencesOf(area).map((one) => one.english));
-    expect(said.length).toBe(133);
+    expect(said.length).toBe(135);
     for (const sentence of said) expect(sentence).not.toMatch(/project|contribut|diary|\btips?\b|gift|donat/i);
     // "free" stands only where a place is free again: never for a call.
     expect(said.filter((sentence) => /\bfree\b/i.test(sentence))).toEqual(["The invitation was taken back. Its place is free again, and they were told."]);
@@ -282,11 +283,9 @@ describe("what the phone apps may be sent, and what they carry", () => {
     expect(part).toContain('<HostIdNeeded stand={page.idNeeded} line="toUse" next="/host#membership" />');
     expect(part).toContain('{words(language, "host-membership-web").inviteSomeone}');
     expect(part).not.toMatch(/HOST_WORDS|CONTACTS_WORDS|HOST_ID_WORDS|timeWords\(/);
-    const change = here("../../app/host/membership/page.tsx");
-    expect(change).toContain('return { title: words(await viewerLanguage(), "host-membership-web").changeTab };');
-    expect(change).toContain('{words(language, "host-membership-web").backToHosting}');
-    expect(change).toContain("page.why ? hostWhySaid(page.why, language) : (page.problem ?? said.enterPriceAndTime)");
-    expect(change).not.toContain("HOST_WORDS");
+    // What a change would do is said in the row itself (plans/193): there is no second page.
+    expect(part).toContain("asked.why ? hostWhySaid(asked.why, language) : (asked.problem ?? said.enterPriceAndTime)");
+    expect(existsSync(new URL("../../app/host/membership/page.tsx", import.meta.url))).toBe(false);
     // (The Hosting page's row of links to its parts, where this area's title stood too, is gone: the founder, 25 December 2026.)
     expect(here("../../app/host/page.tsx")).not.toContain('words(language, "host-membership").title');
   });

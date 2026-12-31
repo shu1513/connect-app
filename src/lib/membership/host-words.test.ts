@@ -59,13 +59,16 @@ describe("the \"Membership\" part of Hosting, word for word as the website's pag
     expect(HOST_WORDS.formPrice(null)).toBe("Member price per 15 minutes, in US dollars");
     expect(HOST_WORDS.formPrice(0)).toBe("Member price per 15 minutes, in US dollars");
     expect(HOST_WORDS.formTime).toBe("Time included each month");
-    expect(HOST_WORDS.formButton).toBe("See what this changes");
+    // One button and no page between (plans/193): "Offer membership" until her membership is on, "Save" for a change of it.
+    expect([HOST_WORDS.formOffer, HOST_WORDS.formSave]).toEqual(["Offer membership", "Save"]);
+    expect([HOST_WORDS.formPriceShort, HOST_WORDS.formPer, HOST_WORDS.switchOffRow]).toEqual(["Member price", "per 15 minutes", "Switch off membership"]);
   });
 
   it("the way to hours for members only, under the two fields (plans/123)", () => {
-    expect(HOST_WORDS.memberHoursAdd).toBe("Add hours just for members");
-    expect(HOST_WORDS.memberHoursNow(120)).toBe("You have 2 hours a week just for members.");
-    expect(HOST_WORDS.memberHoursNow(90)).toBe("You have 1 hour 30 minutes a week just for members.");
+    // (The founder's words for the button, 30 December 2026.)
+    expect([HOST_WORDS.memberHoursAdd, HOST_WORDS.memberHoursTitle]).toEqual(["Add members-only hours", "Members-only hours"]);
+    expect(HOST_WORDS.memberHoursNow(120)).toBe("Now: 2 hours a week.");
+    expect(HOST_WORDS.memberHoursNow(90)).toBe("Now: 1 hour 30 minutes a week.");
   });
 
   it("her open invitations, counted", () => {

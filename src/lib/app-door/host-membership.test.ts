@@ -58,19 +58,25 @@ describe("a host's membership for the phone app, in 'on'", () => {
       on: { label: "Offer a membership", value: true },
       // "Switch off" is offered only while her membership is on, as here.
       switchOff: "Switch off",
-      price: { label: "Member price per 15 minutes, in US dollars (your regular price is $10.00; it cannot be more)", value: "7.50" },
+      // No question before "Switch off" where no reading of it was handed in (the answer is built without one here).
+      switchOffAsk: null,
+      // The whole label for an older app and a screen reader; the short one, the money's sign and "per 15 minutes" stand around the field (plans/193).
+      price: { label: "Member price per 15 minutes, in US dollars (your regular price is $10.00; it cannot be more)", value: "7.50", short: "Member price", sign: "$", per: "per 15 minutes" },
       time: { label: "Time included each month", value: 120, choices: [{ minutes: 30, words: "30 minutes" }, { minutes: 60, words: "1 hour" }, { minutes: 90, words: "1 hour 30 minutes" }, { minutes: 120, words: "2 hours" }] },
       regularPricePer15Cents: 1000,
       // The two sentences of the line that says what a month costs a member, for the app to fill while she types (plans/171, piece 4d).
       total: { words: { membersPay: "Members pay {amount} a month.", membersPayRegular: "Members pay {amount} a month. Your regular price for {time} is {regular}." }, language: "en" },
-      button: "See what this changes",
+      // Her membership is on: the one button changes it. Until then it reads "Offer membership".
+      button: "Save",
       small: "",
     });
+    expect(answerIn("on", page([busy], { offer: null })).change?.button).toBe("Offer membership");
+    expect(answerIn("on", page([busy], { offer: null })).change?.switchOffAsk).toBeNull();
   });
 
   it("has the way to hours for members only, with how many her usual week has (plans/123)", () => {
-    expect(answer.memberHours).toEqual({ button: "Add hours just for members", line: "You have 2 hours a week just for members." });
-    expect(answerIn("on", page([busy], { memberHours: { weeklyMinutes: 0 } })).memberHours).toEqual({ button: "Add hours just for members", line: null });
+    expect(answer.memberHours).toEqual({ button: "Add members-only hours", line: "Now: 2 hours a week." });
+    expect(answerIn("on", page([busy], { memberHours: { weeklyMinutes: 0 } })).memberHours).toEqual({ button: "Add members-only hours", line: null });
     // Not for a host who may not keep such hours, nor while the form is greyed out for the identity check.
     expect(answerIn("on", page([busy], { memberHours: null })).memberHours).toBeNull();
     expect(answerIn("on", page([busy], { offer: null, idNeeded: "to_do" })).memberHours).toBeNull();
@@ -287,6 +293,10 @@ describe("what a change would do, for the phone app", () => {
     expect(answer.kind === "ok" && answer.points.map(plain)).toEqual(HOST_WORDS.changePoints(ok).map(plain));
     expect(answer.kind === "ok" && answer.save).toEqual({ on: true, priceCents: 750, minutes: 120, mark: "a-made-up-mark", button: "Save this change" });
     expect(answer.kind === "ok" && answer.back).toBe("Do not change anything");
+    // One member's price would go down for good: the points are shown first. A change that touches nobody is saved at once (plans/193).
+    expect(answer.kind === "ok" && answer.atOnce).toBe(false);
+    const nobody = offerChangeAnswer({ ...ok, lowered: 0, loweredFromPer15Cents: null }, "7.50");
+    expect(nobody.kind === "ok" && nobody.atOnce).toBe(true);
     const off = offerChangeAnswer({ ...ok, what: "switch_off", save: { ...ok.save, on: false }, renewalsStopping: 1 }, "7.505");
     expect(off.kind === "ok" && off.title).toBe("Switch your membership off?");
     expect(off.kind === "ok" && off.points.map(plain)).toEqual(HOST_WORDS.offPoints({ invitationsTakenBack: 0, renewalsStopping: 1, pausedAtOnce: 0 }).map(plain));

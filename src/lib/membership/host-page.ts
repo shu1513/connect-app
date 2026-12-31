@@ -216,7 +216,8 @@ export async function gatherHostMembership(input: { hostId: string; regularPrice
     // (The field starts on her member price only while that is in the money of her price: a number from another
     // money is never carried into the form, plans/182, part 11. Then it starts as for a first membership.)
     form: !cannotOffer && (open || offer) ? { on: offer?.on ?? true, price: (((offer && offer.currency === currency ? offer.pricePer15Cents : null) ?? regular ?? worthIn(MEMBERSHIP.minPricePer15Cents, currency)) / 100).toFixed(2), minutes: offer?.includedMinutes ?? MEMBERSHIP.startMinutes } : null,
-    memberHours: keepsMemberHours ? { weeklyMinutes: memberBlocks.reduce((sum, block) => sum + block.endMinute - block.startMinute, 0) } : null,
+    // (Also before she has offered it, for a host who is able to: she chooses her hours for members first. The save's rule is `mayPaintMemberHours`.)
+    memberHours: keepsMemberHours || (open && !cannotOffer) ? { weeklyMinutes: memberBlocks.reduce((sum, block) => sum + block.endMinute - block.startMinute, 0) } : null,
     invitations: invitations.length,
     // The member list is for a host who has, or has had, a membership: with memberships on for every host, someone who has not set one up yet is not shown an empty list.
     // (More or less time is offered only in one money, plans/182, part 11: for a member whose own price is in another

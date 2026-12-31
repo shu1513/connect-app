@@ -10,14 +10,13 @@
  */
 import { CARDS_WORDS } from "@/lib/home/cards-words";
 import { HOME_CALENDAR_WORDS } from "@/lib/home/home-calendar-words";
-import { GRID_ENGLISH, gridZoneWords, HOURS_GRID_WORDS, type HoursGridWords } from "@/lib/home/hours-grid-words";
+import { HOURS_GRID_WORDS, type HoursGridWords } from "@/lib/home/hours-grid-words";
 import { HOURS_WORDS, type HoursWords } from "@/lib/home/hours-words";
 import { ENGLISH, type Language } from "@/lib/home/languages";
 import { LIST_WORDS, type ListSentences } from "@/lib/home/list-words";
 import { NOTIFY_WORDS } from "@/lib/home/notify-words";
 import { SIGN_IN_WORDS } from "@/lib/home/sign-in-words";
 import { TIME_WORDS, type TimeWords } from "@/lib/home/time-words";
-import { ZONE_WORDS } from "@/lib/home/zone-list";
 import { HOURS_TERMS } from "./hours-terms";
 
 /** The labels the calendar says from the area "hours", where the page "Available hours" says them too. */
@@ -38,8 +37,6 @@ export type HoursGridSaid = {
   /** Under "Who can book", once "Members only" is chosen for hours of every week. */
   membersHint: string;
   time: Pick<TimeWords, "midnight">;
-  /** "Times are in your calendar's time zone (…)." */
-  zone: string;
   today: string;
   weekBefore: string;
   weekAfter: string;
@@ -52,21 +49,19 @@ export type HoursGridSaid = {
   list: Pick<ListSentences, "start" | "middle">;
 };
 
-/** The same from each area's sentences as a reader gets them. `timeZone`: the clock her calendar runs on. */
+/** The same from each area's sentences as a reader gets them. */
 export function hoursGridSaidOf(
   areas: {
     grid: HoursGridWords;
     hours: HoursGridLabels;
     terms: Pick<typeof HOURS_TERMS, "membersHint">;
     time: Pick<TimeWords, "midnight">;
-    zones: typeof ZONE_WORDS;
     calendar: Pick<typeof HOME_CALENDAR_WORDS, "today" | "weekBefore" | "weekAfter" | "threeBefore" | "threeAfter" | "close">;
     signIn: Pick<typeof SIGN_IN_WORDS, "saving">;
     notify: Pick<typeof NOTIFY_WORDS, "cancel">;
     cards: Pick<typeof CARDS_WORDS, "remove">;
     lists: Pick<ListSentences, "start" | "middle">;
   },
-  timeZone: string,
   language: Language,
 ): HoursGridSaid {
   return {
@@ -75,7 +70,6 @@ export function hoursGridSaidOf(
     hours: areas.hours,
     membersHint: areas.terms.membersHint,
     time: areas.time,
-    zone: gridZoneWords(timeZone, areas.zones, { ...GRID_ENGLISH, words: areas.grid, time: areas.time, language }),
     today: areas.calendar.today,
     weekBefore: areas.calendar.weekBefore,
     weekAfter: areas.calendar.weekAfter,
@@ -90,6 +84,6 @@ export function hoursGridSaidOf(
 }
 
 /** English: what the calendar said before there were languages. Every page hands the calendar its words now (`hoursGridSaid`); the tests hold the English against this. */
-export function hoursGridEnglish(timeZone: string): HoursGridSaid {
-  return hoursGridSaidOf({ grid: HOURS_GRID_WORDS, hours: HOURS_WORDS, terms: HOURS_TERMS, time: TIME_WORDS, zones: ZONE_WORDS, calendar: HOME_CALENDAR_WORDS, signIn: SIGN_IN_WORDS, notify: NOTIFY_WORDS, cards: CARDS_WORDS, lists: LIST_WORDS }, timeZone, ENGLISH);
+export function hoursGridEnglish(): HoursGridSaid {
+  return hoursGridSaidOf({ grid: HOURS_GRID_WORDS, hours: HOURS_WORDS, terms: HOURS_TERMS, time: TIME_WORDS, calendar: HOME_CALENDAR_WORDS, signIn: SIGN_IN_WORDS, notify: NOTIFY_WORDS, cards: CARDS_WORDS, lists: LIST_WORDS }, ENGLISH);
 }

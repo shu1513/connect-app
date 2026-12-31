@@ -19,6 +19,7 @@
  * (the area "membership-refusals"); a member's own sentences (member-words.ts: its reasons for a pause say "you
  * cancelled it", and are never a host's); and the website's own ways around (the area "host-membership-web").
  */
+import { ACCOUNT_WORDS } from "@/lib/account/account-words";
 import type { Part } from "@/lib/booking/book-words";
 import { FEWER_HOURS_WORDS, type FewerHoursWords } from "@/lib/booking/fewer-hours-words";
 import { CALL_WORDS } from "@/lib/home/call-words";
@@ -65,6 +66,7 @@ export type HostSet = {
   notYet: string;
   nowSaved: string;
   close: string;
+  save: string;
   wentWrong: string;
 };
 
@@ -79,6 +81,7 @@ export const ENGLISH_HOST: HostSet = {
   notYet: HOST_PROFILE_WORDS.notYet,
   nowSaved: NOTIFY_WORDS.nowSaved,
   close: HOME_CALENDAR_WORDS.close,
+  save: ACCOUNT_WORDS.save,
   wentWrong: CALL_WORDS.wentWrong,
 };
 
@@ -155,7 +158,13 @@ export function hostSaid(set: HostSet, language: Language, currency: string = "u
     /** Under the two fields: the way to her calendar, where the box for new hours opens with "Members only" chosen (the founder, 14 December 2026). */
     memberHoursAdd: W.memberHoursAdd,
     memberHoursNow: (weeklyMinutes: number) => say(W.memberHoursNow, { time: length(weeklyMinutes, W.memberHoursNow, EW.memberHoursNow) }, language),
-    formButton: W.formButton,
+    formOffer: W.formOffer,
+    /** The same button while her membership is on: a change of its price or its time. ("Save" stands in the area "account".) */
+    formSave: set.save,
+    memberHoursTitle: W.memberHoursTitle,
+    formPriceShort: W.formPriceShort,
+    formPer: W.formPer,
+    switchOffRow: W.switchOffRow,
 
     // ---- Her open invitations, counted, and the way to her list of people, where they are seen and taken back.
     invitations: (n: number) => say(W.invitations, { count: n }, language),

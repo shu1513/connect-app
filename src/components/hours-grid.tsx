@@ -119,8 +119,11 @@ export function HoursGrid({
   invite,
   save,
   then,
+  boxed = false,
   said: sentences,
 }: {
+  /** The calendar stands in a box over a page ("Hours just for members" on Hosting): its buttons stay in sight at the box's lower edge, as in the box "Invite Sam". */
+  boxed?: boolean;
   /**
    * Where a save that went through leads, when not back to this very page: the hours screen of `/start`
    * (plans/181), whose saved hours lead on to her next screen.
@@ -248,7 +251,7 @@ export function HoursGrid({
       {/* Kept while the step for her members is shown, so what she painted is still there when she comes back. Drawn anew (the `key`) only when the server holds other hours: after a save. */}
       {/* While a save is on its way nothing here answers: a block painted then was not sent, and would be gone when the saved hours are drawn. */}
       <div hidden={asked !== null} inert={pending}>
-        <Painter key={stamp} sentences={sentences} invite={invite} waiting={waiting} taken={taken} land={land} landedRef={landed} booking={booking} saved={saved} timeZone={timeZone} today={today} forMembers={forMembers} startMembers={openForMembers} shown={shown} onShow={setShown} scrolledRef={scrolledTo} pending={pending} said={asked ? null : said} onTouched={() => setSaid(null)} onSave={(set) => send(set)} />
+        <Painter key={stamp} sentences={sentences} invite={invite} boxed={boxed || Boolean(invite)} waiting={waiting} taken={taken} land={land} landedRef={landed} booking={booking} saved={saved} timeZone={timeZone} today={today} forMembers={forMembers} startMembers={openForMembers} shown={shown} onShow={setShown} scrolledRef={scrolledTo} pending={pending} said={asked ? null : said} onTouched={() => setSaid(null)} onSave={(set) => send(set)} />
       </div>
     </div>
   );
@@ -296,6 +299,7 @@ const moments = (list: Array<{ startsAt: string; endsAt: string }>) => list.map(
 function Painter({
   sentences,
   invite,
+  boxed,
   waiting,
   taken,
   land,
@@ -317,6 +321,8 @@ function Painter({
   /** What the calendar says, as the page handed it. */
   sentences: HoursGridSaid;
   invite?: { name: string; week: number; said: InviteHoursSaid };
+  /** The calendar stands in a box over a page: its buttons stay in sight at the box's lower edge. */
+  boxed: boolean;
   waiting: Record<number, number>;
   taken: Array<{ startsAt: string; endsAt: string }>;
   land: boolean;
@@ -652,9 +658,14 @@ function Painter({
         )
       ) : (
         <>
-          {/* Not on the hours screen of `/start` (plans/181), where her time zone stands right above the calendar, to choose. */}
-          {sentences.zone && <p className="mt-2 text-sm text-[#57534e]">{sentences.zone}</p>}
-          <p className="mt-1 text-sm text-[#57534e]">{sentences.words.how}</p>
+          {/* (No sentence names her time zone: it stands right above the calendar, to choose. The founder, 30 December 2026.) */}
+          {/* How hours are set: only for a host who has no hours saved yet. Once she has saved some she knows, and the line is gone (the founder, 31 December 2026). One sentence for a mouse, another for a screen that is touched. */}
+          {saved.weekly.length === 0 && Object.keys(saved.dates).length === 0 && (
+            <p className="mt-1 text-sm text-[#57534e]" data-hours-how>
+              <span className="[@media(pointer:coarse)]:hidden">{sentences.words.how}</span>
+              <span className="hidden [@media(pointer:coarse)]:inline">{sentences.words.howTouch}</span>
+            </p>
+          )}
         </>
       )}
       {/* She came to add hours for her members: what she paints now is theirs, in their colour. */}
@@ -860,7 +871,7 @@ function Painter({
       </p>
 
       {/* In the box "Invite Sam" the buttons stay in sight at the box's lower edge while the calendar scrolls under them. */}
-      <div className={`mt-4 flex flex-wrap items-center gap-3 ${invite ? "sticky bottom-0 z-20 -mx-5 border-t border-stone-200 bg-white px-5 py-3" : ""}`}>
+      <div className={`mt-4 flex flex-wrap items-center gap-3 ${boxed ? "sticky bottom-0 z-20 -mx-5 border-t border-stone-200 bg-white px-5 py-3" : ""}`}>
         {/* In the box "Invite Sam" the one button saves and invites: always there, grey until she has painted enough. */}
         {invite && (
           <button type="button" className={`${warm.button} disabled:opacity-40`} disabled={pending || missing > 0} onClick={() => onSave(setOf(saved, draft))} data-invite-hours-send>

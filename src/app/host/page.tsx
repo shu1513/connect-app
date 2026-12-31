@@ -98,6 +98,7 @@ import { Earnings } from "./earnings";
 import { CountryChangeFields } from "./country-change-fields";
 import { LanguagePicker } from "./language-picker";
 import { MembershipPart } from "./membership";
+import { membershipRowStep } from "@/lib/membership/row-address";
 import { UnlinkButton } from "./unlink-button";
 import { ShowPart } from "@/components/show-part";
 import { ownPhotoState } from "@/lib/profiles/photo";
@@ -848,7 +849,7 @@ export default async function HostPage(props: PageProps<"/host">) {
         )}
       </FoldPart>
 
-      <MembershipPart hostId={user.id} regularPricePer15Cents={profile?.pricePer15Cents ?? null} payoutsReady={Boolean(settings.payoutsReady) && stripeConfigured()} now={now} open={open("membership")} notice={saidIn("membership")} />
+      <MembershipPart hostId={user.id} regularPricePer15Cents={profile?.pricePer15Cents ?? null} payoutsReady={Boolean(settings.payoutsReady) && stripeConfigured()} now={now} open={open("membership")} notice={saidIn("membership")} typed={at === "membership" && typeof query.memberPrice === "string" && typeof query.memberMinutes === "string" ? { price: query.memberPrice, minutes: query.memberMinutes } : null} step={at === "membership" ? membershipRowStep(query.step) : null} timeZone={user.timeZone} />
 
       {projectsOn && <ProjectPart hostId={user.id} language={language} open={open("project")} notice={saidIn("project")} />}
       </div>

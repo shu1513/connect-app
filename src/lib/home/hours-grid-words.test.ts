@@ -8,7 +8,6 @@ import {
   everyWords,
   GRID_ENGLISH,
   type GridSaid,
-  gridZoneWords,
   HOURS_GRID_WORDS,
   type HoursGridWords,
   listedWords,
@@ -29,7 +28,6 @@ import { SIGN_IN_WORDS } from "./sign-in-words";
 import { TIME_WORDS } from "./time-words";
 import { markedEnglish } from "./translated";
 import { WAIT_WORDS } from "./wait-hours";
-import { ZONE_WORDS } from "./zone-list";
 
 const block = (startMinute: number, endMinute: number) => ({ startMinute, endMinute });
 /** "midnight" as a made-up translation hands it out. */
@@ -77,15 +75,6 @@ describe("the calendar a host paints her hours on, in words (plans/171, part 3, 
     expect(overlapWords({ day: DAY })).toBe("Those hours overlap hours you already have on Monday, December 21.");
     expect(tooManyWords({ weekday: 1 })).toBe("That is a lot of separate hours for Monday. Remove some first.");
     expect(tooManyWords({ day: DAY })).toBe("That is a lot of separate hours for Monday, December 21. Remove some first.");
-  });
-
-  it("the line that names her calendar's clock: English shows the zone's key as it always did, another language its plain name", () => {
-    expect(gridZoneWords("America/Los_Angeles")).toBe("Times are in your calendar's time zone (America/Los Angeles).");
-    expect(gridZoneWords("America/Argentina/Buenos_Aires")).toBe("Times are in your calendar's time zone (America/Argentina/Buenos Aires).");
-    const german: GridSaid = { ...GRID_ENGLISH, words: { ...HOURS_GRID_WORDS, zone: "Die Zeiten gelten in der Zeitzone ({zone}) deines Kalenders." } as unknown as HoursGridWords, language: "de" };
-    expect(gridZoneWords("America/Los_Angeles", ZONE_WORDS, german)).toBe("Die Zeiten gelten in der Zeitzone (Pacific Time (Los Angeles)) deines Kalenders.");
-    // A reader of another language whose sentence still waits in English gets the plain name too, never the key.
-    expect(gridZoneWords("America/Los_Angeles", ZONE_WORDS, { ...GRID_ENGLISH, language: "de" })).toBe("Times are in your calendar's time zone (Pacific Time (Los Angeles)).");
   });
 
   it("what an hour's number of waiting people says aloud: one whole sentence for each thing that stands there", () => {

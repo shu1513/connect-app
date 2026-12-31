@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Fragment } from "react";
-import { TimeZoneSelect } from "@/components/time-zone-select";
 import { CallLengthsField } from "@/components/call-lengths-field";
 import { HoursGrid } from "@/components/hours-grid";
 import { eq } from "drizzle-orm";
@@ -21,7 +20,8 @@ import { keepWeekFor, keptTimesOfHost, peopleToKeepFor } from "@/lib/booking/kep
 import { readNotice } from "@/lib/notice";
 import { requireUser } from "@/lib/session";
 import { timeZones } from "@/lib/time-zones";
-import { saveChoices } from "./actions";
+import { saveChoices, saveZoneAction } from "./actions";
+import { CalendarZone } from "@/components/calendar-zone";
 import { KeptPart } from "./kept-part";
 import { SitePage } from "@/components/site-page";
 import { waitNumbersOf } from "@/lib/waits/numbers";
@@ -92,9 +92,11 @@ export default async function HostCalendarPage(props: PageProps<"/host/calendar"
 
       {/* Her hours, set on a calendar she paints on (plans/94): the old "Add hours" form and the list of weekly hours are both this. */}
       {!anyHours && <p className="mt-4 text-sm">{said.noHours}</p>}
+      {/* Her time zone, to choose right over the calendar its times are in (the founder, 30 December 2026). */}
+      <CalendarZone zones={timeZones()} saved={calendar.timeZone} owner={user.id} words={words(language, "zones")} label={said.zoneLabel} save={said.save} action={saveZoneAction.bind(null, "/host/calendar")} />
       <HoursGrid
         // What the calendar says, in the reader's language (plans/171, part 3, piece 3m).
-        said={await hoursGridSaid(calendar.timeZone)}
+        said={await hoursGridSaid()}
         owner={user.id}
         timeZone={calendar.timeZone}
         today={today}
@@ -140,10 +142,6 @@ export default async function HostCalendarPage(props: PageProps<"/host/calendar"
       <section className="mt-10">
         <h2 className="text-lg font-semibold">{said.choicesTitle}</h2>
         <form action={saveChoices} className="mt-3 max-w-md space-y-4 text-sm">
-          <label className="block">
-            {said.zoneLabel}
-            <TimeZoneSelect zones={timeZones()} saved={calendar.timeZone} words={words(language, "zones")} />
-          </label>
           {/* (The key: when her saved lengths change the rows are drawn afresh, shortest first; after a refused save, or a save of something else on this page, what she typed stays.) */}
           <CallLengthsField
             key={lengths.join(",")}

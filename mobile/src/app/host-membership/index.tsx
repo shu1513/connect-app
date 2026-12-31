@@ -1,25 +1,27 @@
 import { router, useFocusEffect } from "expo-router";
 import { Fragment, useCallback, useRef, useState } from "react";
 import { AppState, StyleSheet, View } from "react-native";
-import type { AppHostMembership } from "../../../../src/lib/app-door/types";
+import type { AppHostMembership, AppHostOfferChange } from "../../../../src/lib/app-door/types";
 import { ask, unreachable } from "@/lib/api";
 import { plainWords } from "@/lib/book-rules";
 import { localTime } from "@/lib/home-rules";
 import { monthTotalWords } from "../../../../src/lib/home/membership-total";
-import { formKey, isHostMembership, timeBeside, timeChosen, timeSaid, totalCurrencyOf, totalSaidOf, typedFrom, type Typed } from "@/lib/host-membership-rules";
+import { afterStep, changePath, formKey, isHostMembership, isHostOfferChange, staysAfter, timeBeside, timeChosen, timeSaid, totalCurrencyOf, totalSaidOf, typedFrom, type StepOutcome, type Typed } from "@/lib/host-membership-rules";
 import { useWords } from "@/lib/language";
 import { MemberRow } from "@/memberships/member-row";
 import { useMemberSteps } from "@/memberships/member-steps";
 import { useOpening } from "@/lib/opening";
 import { IdNeeded } from "@/requests/id-needed";
+import { askAt } from "@/ui/ask-box";
 import { BackLink, Button, Card, Field, Heading, Loading, NotFound, Notice, Page, Problem, QuietLink, TextLink, Tick, Title, Words } from "@/ui/pieces";
 import { Sentence } from "@/ui/sentence";
 
 const PATH = "/api/app/host/membership";
+const CHANGE = "/api/app/host/membership/change";
 
 /**
  * A host's own membership and her members (plans/45-phone-apps/13b-a-hosts-memberships.md): how
- * her offer stands, the form that asks what a change would do, and each member with where they
+ * her offer stands, the form with its one button, and each member with where they
  * stand and the buttons the server sends for them, and no others. Every sentence, figure and
  * button is the server's, the same as on the website's Hosting page; the app adds nothing up and
  * holds no rule about money or time. What is there depends on what is switched on for the apps:
@@ -31,6 +33,11 @@ const PATH = "/api/app/host/membership";
  * shows what the server says happened: done, refused in the server's own words, or "not known",
  * which is said as exactly that. After "not known" the screen only reads how things stand; it
  * never sends the step a second time by itself.
+ *
+ * The form's one button, "Offer membership" or "Save" (plans/193-membership-row-in-place.md; the founder, 30 December
+ * 2026: no screen between): the server is asked what the change would do, and where it answers that the change
+ * touches nobody, it is saved at once. A change that touches somebody is shown first, on the screen of its points.
+ * "Switch off membership" is a small word at the foot of the screen, and asks first, in the server's sentences.
  *
  * What the screen says by itself is the area "host-membership-app", in the reader's language (plans/171, part 4,
  * piece 4d): the line under "Not found", and the two buttons that move along the server's list of times.
@@ -46,6 +53,8 @@ export default function HostMembershipScreen() {
   /** What became of the last step is not known: said as that, with "Look again". */
   const [unsure, setUnsure] = useState(false);
   const [pulling, setPulling] = useState(false);
+  /** A step of her own offer that is on its way: the form's button, or "Switch off". */
+  const [working, setWorking] = useState<"offer" | "off" | null>(null);
   /** What she has typed into the form, and what the server's form stood at when she began (host-membership-rules.ts, formKey). */
   const [typed, setTyped] = useState<Typed | null>(null);
   const typedFor = useRef<string | null>(null);
@@ -146,11 +155,89 @@ export default function HostMembershipScreen() {
     },
   });
 
+  /** What became of saving her offer, shown as every step here is: done, refused in the server's sentence, or "not known", which is never sent again. */
+  function settle(outcome: StepOutcome) {
+    if (outcome.kind === "done") {
+      show(outcome.page);
+      setSaid(outcome.page.notice);
+    } else if (outcome.kind === "refused") {
+      if (staysAfter(outcome.code)) {
+        setSaid(outcome.message);
+        void read();
+      } else {
+        setPage(null);
+        setProblem(outcome.message);
+        void askOpening();
+      }
+    } else {
+      // No answer, or one that cannot be read (a question is no answer to a save either): it may have been saved.
+      setUnsure(true);
+      void read(true);
+    }
+  }
+
+  /** Sends one save of her offer, with the values and the mark a reading gave, as they came. Once. */
+  async function save(body: { on: boolean; priceCents: number; minutes: number; mark: string }) {
+    const outcome = afterStep(await ask<unknown>(CHANGE, { body }));
+    acting.current = false;
+    setWorking(null);
+    settle(outcome);
+  }
+
+  /**
+   * The form's one button. The server is asked what the change would do. Where it says the change touches nobody,
+   * it is saved at once; why it cannot be saved, or that nothing changes, is said here. Everything else goes to the
+   * screen of that change, which shows its points with "Save this change".
+   */
+  async function offer(params: { on: string; price: string; minutes: string }) {
+    const toPoints = () => router.push({ pathname: "/host-membership/change", params });
+    const path = changePath(params);
+    if (!path) return toPoints();
+    if (acting.current) return;
+    acting.current = true;
+    ++newest.current;
+    setWorking("offer");
+    setSaid(null);
+    setUnsure(false);
+    const answer = await ask<AppHostOfferChange>(path);
+    const found = answer.ok && isHostOfferChange(answer.data) ? answer.data : null;
+    if (found?.kind === "ok" && found.atOnce === true && found.save.on) {
+      const { on, priceCents, minutes, mark } = found.save;
+      return save({ on, priceCents, minutes, mark });
+    }
+    acting.current = false;
+    setWorking(null);
+    if (found?.kind === "cannot_save") setSaid(found.problem);
+    else if (found?.kind === "nothing") setSaid(found.words);
+    else toPoints();
+  }
+
+  /** "Switch off membership": the server's question first, and its "yes" sends what the question came with. */
+  function switchOff(asking: NonNullable<NonNullable<AppHostMembership["change"]>["switchOffAsk"]>) {
+    askAt(asking.sure.title, plainWords(asking.sure.words, (iso) => localTime(iso)), [
+      { text: asking.sure.no, style: "cancel" },
+      {
+        text: asking.sure.yes,
+        style: "destructive",
+        onPress: () => {
+          if (acting.current) return;
+          acting.current = true;
+          ++newest.current;
+          setWorking("off");
+          setSaid(null);
+          setUnsure(false);
+          void save(asking.save);
+        },
+      },
+    ]);
+  }
+
   const back = () => (router.canGoBack() ? router.back() : router.replace("/"));
   if (gone) return <NotFound words={own.nothingHere} onBack={back} />;
   if (!page) return problem ? <Problem words={problem} onRetry={() => void read()} onBack={back} /> : <Loading />;
   const { change, members } = page;
-  const idle = steps.busy === null;
+  const idle = steps.busy === null && working === null;
+  const offAsk = change?.switchOffAsk ?? null;
   // What a month costs a member, said while she types (plans/123). Shown only: the next screen is the server's own figures.
   // Not with the tick off: switching off keeps the price and the time she has, whatever the fields hold.
   // Its two sentences come with the form, as said to her (the area "membership-total" is not one the apps carry).
@@ -189,7 +276,9 @@ export default function HostMembershipScreen() {
         <Card>
           {older ? <Tick label={change.on.label} checked={typed.on} onChange={(on) => setTyped({ ...typed, on })} /> : null}
           {/* The price as she types it. Nothing here judges it: the next screen says what the server makes of it. */}
-          <Field label={change.price.label} value={typed.price} onChangeText={(price) => setTyped({ ...typed, price })} keyboardType="decimal-pad" maxLength={12} autoCorrect={false} />
+          {/* "Member price" over the field, the money's sign in it, and "per 15 minutes" under it (the founder, 30 December 2026). A server from before sends the whole label alone. */}
+          <Field label={change.price.short ?? change.price.label} accessibilityLabel={change.price.label} start={change.price.sign} value={typed.price} onChangeText={(price) => setTyped({ ...typed, price })} keyboardType="decimal-pad" maxLength={12} autoCorrect={false} />
+          {change.price.per ? <Words soft>{change.price.per}</Words> : null}
           <Words>{change.time.label}</Words>
           <Heading>{timeChosen(change.time.choices, typed.minutes) ?? timeSaid(change.time.choices[0])}</Heading>
           {/* The time is chosen from the server's list, one place along it at a time. */}
@@ -202,19 +291,17 @@ export default function HostMembershipScreen() {
               <Words>{total}</Words>
             </View>
           ) : null}
-          {/* The way to hours for members only: her calendar, with the box for new hours open and "Members only" chosen. */}
+          {/* The way to hours for members only, before she offers too (the founder, 30 December 2026): her calendar, with the box for new hours open and "Members only" chosen. What she typed here stays while she is there. */}
           {page.memberHours ? (
             <>
               <Button label={page.memberHours.button} kind="plain" disabled={!idle} onPress={() => router.push({ pathname: "/hosting/calendar", params: { members: "1" } })} />
               {page.memberHours.line ? <Words soft>{page.memberHours.line}</Words> : null}
             </>
           ) : null}
-          <Button label={change.button} disabled={!idle || page.idNeeded !== null} onPress={() => router.push({ pathname: "/host-membership/change", params: { on: !older || typed.on ? "1" : "0", price: typed.price, minutes: String(typed.minutes) } })} />
+          <Button label={change.button} busy={working === "offer"} disabled={!idle || page.idNeeded !== null} onPress={() => void offer({ on: !older || typed.on ? "1" : "0", price: typed.price, minutes: String(typed.minutes) })} />
           <Words soft>{change.small}</Words>
-          {/* No tick box (the founder, 30 December 2026: a ticked one read as "already offered"): the button above always
-              offers it, and switching off is its own small word, only while it is on. It leads to the same screen that
-              says what this changes, with the price and the time as they are saved. */}
-          {change.switchOff ? <QuietLink label={change.switchOff} disabled={!idle} onPress={() => router.push({ pathname: "/host-membership/change", params: { on: "0", price: change.price.value, minutes: String(change.time.value) } })} /> : null}
+          {/* From a server before plans/193: "Switch off" under the form, leading to the screen that says what it changes. */}
+          {change.switchOff && !change.switchOffAsk ? <QuietLink label={change.switchOff} disabled={!idle} onPress={() => router.push({ pathname: "/host-membership/change", params: { on: "0", price: change.price.value, minutes: String(change.time.value) } })} /> : null}
         </Card>
         </View>
       ) : null}
@@ -232,6 +319,8 @@ export default function HostMembershipScreen() {
           {members.small ? <Words soft>{members.small}</Words> : null}
         </>
       ) : null}
+      {/* Switching off, tucked away at the foot of the screen (the founder, 30 December 2026): a small word, and a question first. */}
+      {offAsk ? <QuietLink label={offAsk.button} busy={working === "off"} disabled={!idle} onPress={() => switchOff(offAsk)} /> : null}
     </Page>
   );
 }

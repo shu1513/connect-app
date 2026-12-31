@@ -298,7 +298,7 @@ export default async function StartPage(props: PageProps<"/start">) {
     const today = todayIn(calendar.timeZone, now);
     const ownDays = await ownDaysOf(db, user.id);
     const keepWeek = await keepWeekFor(user.id, now);
-    const gridSaid = await hoursGridSaid(calendar.timeZone);
+    const gridSaid = await hoursGridSaid();
     card = (
       <>
         {top(said.screens.hours)}
@@ -308,7 +308,7 @@ export default async function StartPage(props: PageProps<"/start">) {
         </div>
         <HoursGrid
           // The calendar's own button reads "Continue" here: saving her hours is what leads on.
-          said={{ ...gridSaid, zone: "", words: { ...gridSaid.words, save: goOn as typeof gridSaid.words.save } }}
+          said={{ ...gridSaid, words: { ...gridSaid.words, save: goOn as typeof gridSaid.words.save } }}
           owner={user.id}
           timeZone={calendar.timeZone}
           today={today}

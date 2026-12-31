@@ -19,7 +19,7 @@
  * starts "mjourney-"). The founder's page is skipped with a note if the test admin's login is not
  * set up (npx tsx scripts/secure-test-admin.ts).
  *
- * Usage: npx tsx scripts/membership-journey-check.ts
+ * Usage: npx tsx scripts/membership-journey-check.ts [--app=http://localhost:3000]
  */
 import { config } from "dotenv";
 config({ path: ".env.local", quiet: true });
@@ -33,7 +33,7 @@ import { staleMembershipsSwitch } from "./stale-switch";
 import { totpCode } from "./totp";
 import { APP_NAME } from "../src/lib/home/app-name";
 
-const BASE = "http://localhost:3000";
+const BASE = process.argv.find((arg) => arg.startsWith("--app="))?.slice("--app=".length).replace(/\/$/, "") ?? "http://localhost:3000";
 const RUN = randomUUID().slice(0, 8);
 const MIN = 60_000;
 const DAY = 24 * 60 * MIN;
@@ -326,13 +326,13 @@ async function main() {
     const hostName = `Jo Journey ${RUN}`;
 
     check("with the founder's switch off, her Hosting page only says memberships are not open", (await page("/host", host)).words.includes("Memberships are not open yet."));
-    check("and saving a membership is refused", /not open|cannot be saved/i.test((await page("/host/membership?on=1&price=7.50&minutes=120", host)).words));
+    check("and saving a membership is refused", /not open|cannot be saved/i.test((await page("/host?at=membership&memberPrice=7.50&memberMinutes=120&step=ask-on", host)).words));
     await setSwitches({ memberships: "named", membershipsHosts: [host.id] });
 
-    const preview = await page("/host/membership?on=1&price=7.50&minutes=120", host);
-    check("the page before saving shows the monthly amount, and what the same time costs at her regular price", preview.words.includes("Members pay $60.00 a month for 2 hours") && preview.words.includes("$80.00"), preview.words.slice(0, 400));
-    check("opening that page saved nothing", (await db.select().from(schema.membershipOffers).where(eq(schema.membershipOffers.hostId, host.id))).length === 0);
-    const saved = await press(host, "/host/membership?on=1&price=7.50&minutes=120", "Save this change");
+    const preview = await page("/host?at=membership&memberPrice=7.50&memberMinutes=120&step=ask-on", host);
+    check("the Membership row shows, before saving, the monthly amount, and what the same time costs at her regular price", preview.words.includes("Members pay $60.00 a month for 2 hours") && preview.words.includes("$80.00"), preview.words.slice(0, 400));
+    check("opening the row that way saved nothing", (await db.select().from(schema.membershipOffers).where(eq(schema.membershipOffers.hostId, host.id))).length === 0);
+    const saved = await press(host, "/host?at=membership&memberPrice=7.50&memberMinutes=120&step=ask-on", "Save this change");
     check("\"Save this change\" saves it and sends her back to the Membership part", saved.found && saved.location.startsWith("/host?") && saved.location.endsWith("#membership"), `${saved.status} ${saved.location}`);
     const hosting = await page("/host", host);
     check("her Hosting page says the membership is on, and how much room her hours leave", hosting.words.includes("Your membership is on.") && hosting.words.includes("Your weekly hours offer 12 hours a month.") && hosting.words.includes("Room for 6 more members."), hosting.words.match(/Your weekly hours[^.]*\.[^.]*\.[^.]*\./)?.[0]);
@@ -613,9 +613,9 @@ async function main() {
     const renamed = await membershipReminderProblem(bobMonth2.id, bobSecond);
     await db.update(schema.hostProfiles).set({ displayName: hostName }).where(eq(schema.hostProfiles.userId, host.id));
     check("a host who changes her name does not lose her member the reminder: what it says about the payment is unchanged", renamed === null, renamed);
-    const lower = await page("/host/membership?on=1&price=6.00&minutes=120", host);
+    const lower = await page("/host?at=membership&memberPrice=6.00&memberMinutes=120&step=ask-on", host);
     check("before she saves a lower price, the host is shown who pays less and what it costs her", lower.words.includes("1 member pays $7.50 per 15 minutes now") && lower.words.includes("Together they will pay $12.00 less a month"), lower.words.slice(0, 600));
-    const lowered = await press(host, "/host/membership?on=1&price=6.00&minutes=120", "Save this change");
+    const lowered = await press(host, "/host?at=membership&memberPrice=6.00&memberMinutes=120&step=ask-on", "Save this change");
     check("she saves it", lowered.found && (await db.select().from(schema.membershipOffers).where(eq(schema.membershipOffers.hostId, host.id)))[0].pricePer15Cents === 600, noticeOf(lowered));
     const bobAfter = await page(`/memberships/${bob.membershipId}`, bob.person);
     check("the member who was paying more pays the lower price from his next month, and is told", (await MS(bob.membershipId)).ownPricePer15Cents === 600 && bobAfter.words.includes("$48.00 for 2 hours") && Boolean(await emailTo(bob.person.email, "will cost less")), bobAfter.words.match(/My next payment[^.]*\./)?.[0]);

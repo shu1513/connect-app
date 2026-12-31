@@ -30,6 +30,7 @@ export function hostSetIn(language: Language): HostSet {
     notYet: words(language, "host-profile").notYet,
     nowSaved: words(language, "notify").nowSaved,
     close: words(language, "home-calendar").close,
+    save: words(language, "account").save,
     wentWrong: words(language, "call").wentWrong,
   };
 }
