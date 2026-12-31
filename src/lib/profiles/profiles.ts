@@ -384,8 +384,10 @@ export async function updateHostProfile(
     }
     const now = new Date();
     await tx.update(schema.hostProfiles).set({ ...details, updatedAt: now }).where(eq(schema.hostProfiles.userId, userId));
-    await notePriceChangeInStep(tx, { hostId: userId, wasPer15Cents: profile.pricePer15Cents, nowPer15Cents: details.pricePer15Cents, at: now, currency });
+    // (Before her price change is noted: the note keeps the call length a customer sees first, which must be the
+    // one she saves with this very form. CodeRabbit's read of plans/198.)
     await alsoInStep?.(tx);
+    await notePriceChangeInStep(tx, { hostId: userId, wasPer15Cents: profile.pricePer15Cents, nowPer15Cents: details.pricePer15Cents, at: now, currency });
   });
 }
 
