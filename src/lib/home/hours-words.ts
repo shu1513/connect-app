@@ -62,9 +62,15 @@ export const HOURS_WORDS = {
    * Her call lengths (plans/146-three-typed-call-lengths.md): one to three, each typed as minutes, with the price of
    * such a call beside it. `shortest` and `longest` are the labels of two lists in a phone app installed before
    * 18 December 2026.
+   *
+   * Each row reads "[15] minutes … $25.00", as a customer reads the same row when booking (plans/194, part 3; the
+   * founder, 30 December 2026): `lengthsMinutesWord` stands beside the box. `lengthsMinutes` is what a screen
+   * reader says for the box. It and `lengthsPrice` were the two small headings over the rows, which only a phone app
+   * installed before part 3 still draws.
    */
-  lengthsLabel: "Call lengths",
+  lengthsLabel: "Call lengths I offer",
   lengthsMinutes: "Minutes",
+  lengthsMinutesWord: "minutes",
   lengthsPrice: "Price",
   addLength: "Add length",
   removeLength: "Remove this length",

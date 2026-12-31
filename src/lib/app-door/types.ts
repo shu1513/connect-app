@@ -3811,6 +3811,8 @@ export type AppCalendar = {
       currency?: string;
       minutesLabel?: string;
       priceLabel?: string;
+      /** The word beside each box, "minutes" (plans/194, part 3); a server from before it sends none, and the two labels above are drawn as headings. */
+      minutesWord?: string;
       add?: string;
       remove?: string;
       shortestLabel: string;

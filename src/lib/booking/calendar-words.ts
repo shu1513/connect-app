@@ -69,6 +69,7 @@ export const CALENDAR_WORDS = {
   zoneLabel: HOURS_WORDS.zoneLabel,
   lengthsLabel: HOURS_WORDS.lengthsLabel,
   lengthsMinutes: HOURS_WORDS.lengthsMinutes,
+  lengthsMinutesWord: HOURS_WORDS.lengthsMinutesWord,
   lengthsPrice: HOURS_WORDS.lengthsPrice,
   addLength: HOURS_WORDS.addLength,
   removeLength: HOURS_WORDS.removeLength,

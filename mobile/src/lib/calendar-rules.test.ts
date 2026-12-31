@@ -75,6 +75,9 @@ describe("her call lengths, typed (plans/146-three-typed-call-lengths.md)", () =
     }
     // The grey sentences under the headings are sent empty since 18 December 2026: the answer is still taken.
     expect(isCalendar({ ...typed, own: null, choices: { ...typed.choices, zone: { ...typed.choices.zone, hint: "" }, notice: { ...typed.choices.notice, hint: "" }, break: { ...typed.choices.break, hint: "" } } })).toBe(true);
+    // The word beside each box, "minutes" (plans/194, part 3): taken when it is a word, and a server from before it sends none.
+    expect(isCalendar({ ...typed, choices: { ...typed.choices, lengths: { ...typed.choices.lengths, minutesWord: "minutes" } } })).toBe(true);
+    expect(isCalendar({ ...typed, choices: { ...typed.choices, lengths: { ...typed.choices.lengths, minutesWord: 15 } } })).toBe(false);
     // A server from before sends none of them: the two lists are shown.
     expect(isCalendar(calendar)).toBe(true);
     expect(lengthRowsOf(calendar as never)).toBeNull();

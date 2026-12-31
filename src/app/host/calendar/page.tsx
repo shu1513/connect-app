@@ -151,7 +151,7 @@ export default async function HostCalendarPage(props: PageProps<"/host/calendar"
             pricePer15Cents={ownPrice}
             currency={ownProfile?.priceCurrency}
             className={field}
-            words={{ lengthsLabel: said.lengthsLabel, lengthsMinutes: said.lengthsMinutes, lengthsPrice: said.lengthsPrice, addLength: said.addLength, removeLength: said.removeLength }}
+            words={{ lengthsLabel: said.lengthsLabel, lengthsMinutes: said.lengthsMinutes, lengthsMinutesWord: said.lengthsMinutesWord, addLength: said.addLength, removeLength: said.removeLength }}
             lengths={lengthsSaid}
           />
           <label className="block">
