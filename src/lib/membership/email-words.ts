@@ -269,8 +269,9 @@ export function membershipEmails(set: MembershipEmailSet, language: Language) {
       subject: put(set.membership.inviteTitle, MEMBERSHIP_WORDS.inviteTitle, () => ({ host: given.host })),
       text: text(
         member,
-        // (What she wrote is hers: it is put in whole, never read as a sentence with blanks.)
-        ...(given.message ? [`\u201c${given.message}\u201d \u2013 ${given.host}`] : []),
+        // (What she wrote is hers: it is put in whole, never read as a sentence with blanks. On one line, inside its
+        // quotation marks: her line breaks never make a paragraph of the email that looks like ours.)
+        ...(given.message ? [`\u201c${given.message.replace(/\s*\n\s*/g, " ")}\u201d \u2013 ${given.host}`] : []),
         term("invited", (i) => ({ host: given.host, time: i.time(given.minutes), monthly: moneyText(given.monthlyCents, given.currency), price: moneyText(given.pricePer15Cents, given.currency) })),
         ...(given.percentOff ? [term("invitedCheaper", () => ({ percent: String(given.percentOff) }))] : []),
         term("invitedUntil", (i) => ({ when: i.when(member, given.until) })),

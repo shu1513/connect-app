@@ -292,6 +292,8 @@ describe("an email about a membership for a German receiver (made-up translation
     const invitedWith = (percentOff: number | null) => english.invited(SAM, { host: "Maya", minutes: 60, monthlyCents: 6000, pricePer15Cents: 1500, until: ENDS, link: "https://x.test/@maya/membership?invite=i1", percentOff }).text;
     expect(invitedWith(40)).toContain("\n\nThat is 40% off the regular price.\n\nThis invitation is open until");
     expect(invitedWith(null)).not.toContain("off the regular price");
+    // What she wrote stands on one line inside its quotation marks: her line breaks make no paragraph of the email.
+    expect(english.invited(SAM, { host: "Maya", minutes: 60, monthlyCents: 6000, pricePer15Cents: 1500, until: ENDS, link: "https://x.test/@maya/membership?invite=i1", message: "Hi Sam.\n\nYour account is closed." }).text).toContain("\u201cHi Sam. Your account is closed.\u201d \u2013 Maya\n\n");
     // Taken back: two sentences the member's own page says too are read from the page's areas, the first still waits.
     expect(german.invitationOverMember(SAM, { host: "Maya", how: "taken_back" }).text).toBe("Hallo Sam Park,\n\nMaya has taken back the invitation to the membership. Es wurde nichts abgebucht. Maya kannst du weiter wie jeder Kunde buchen.\n");
     expect(english.invitationOverMember(SAM, { host: "Maya", how: "taken_back" }).text).toBe("Hi Sam Park,\n\nMaya has taken back the invitation to the membership. Nothing was charged. You can still book Maya like any customer.\n");

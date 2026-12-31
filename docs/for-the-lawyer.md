@@ -9526,4 +9526,7 @@ do not need approval. This invitation is open until ...". The buttons are "Accep
    rounded down, and is left out when a member's time is not cheaper. Is a "% off" claim in order in this form
    (rules on price comparisons and reference prices)? The host can change her regular price at any time, so the
    percentage can change while an invitation is open; the email keeps the figure of the day it was sent.
+10. **The host's words and a deleted account.** When the host or the invited person deletes their account, the
+    message kept with an invitation is emptied, also where the invitation's line itself stays as a record of a
+    membership that was joined. Is anything in it needed as a record?
 

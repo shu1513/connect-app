@@ -91,6 +91,8 @@ export const MEMBERSHIP_REFUSALS = {
   /** The few words she may send with an invitation (./invite-message.ts). Nothing was sent. */
   inviteMessageTooLong: "The invitation was not sent. Please keep your message under {max} characters.",
   inviteMessageNotAllowed: "The invitation was not sent. Your message has words that {app} does not allow. Please take them out and invite again.",
+  /** The founder's switch "No messages between hosts and customers" is on: her own words do not go either. */
+  inviteMessageOff: "The invitation was not sent. Messages are switched off for the moment. Please invite again without a message.",
   invitationNotFound: "Invitation not found.",
   invitationAnswered: "This invitation was already accepted, or is no longer open.",
 

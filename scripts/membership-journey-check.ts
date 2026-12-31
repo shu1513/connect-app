@@ -357,6 +357,11 @@ async function main() {
     // What the button asks first (plans/195-invite-with-a-message.md) is drawn by the page's script; the form under it is the same one, sent here with a few words.
     const rude = await press(host, `/contacts/${alice.id}`, `Invite ${alice.name} to my membership`, { message: "you are a whore" });
     check("a message with a word that is not allowed sends no invitation, and she is told why", rude.found && noticeOf(rude).startsWith("The invitation was not sent.") && (await membershipOf(alice, host)) === undefined, noticeOf(rude));
+    // The founder's switch "No messages between hosts and customers": her own words do not go either.
+    await db.update(schema.siteSwitches).set({ conversationsOff: true });
+    const whileOff = await press(host, `/contacts/${alice.id}`, `Invite ${alice.name} to my membership`, { message: "Alice, I loved our talk." });
+    await db.update(schema.siteSwitches).set({ conversationsOff: false });
+    check("while messages between hosts and customers are switched off, an invitation with a message is not sent, and she is told", whileOff.found && noticeOf(whileOff).startsWith("The invitation was not sent. Messages are switched off") && (await membershipOf(alice, host)) === undefined, noticeOf(whileOff));
     const invitedReply = await press(host, `/contacts/${alice.id}`, `Invite ${alice.name} to my membership`, { message: "  Alice, I loved our talk.  " });
     const invitation = await emailTo(alice.email, "personally invited you to become a member");
     const [sentLine] = await db.select().from(schema.membershipInvitations).where(eq(schema.membershipInvitations.customerId, alice.id));

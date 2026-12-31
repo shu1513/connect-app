@@ -127,6 +127,23 @@ No hole about money or about who may read or end an invitation. Eight points; th
   did. A "Decline" that did not reach the server closes the box all the same, and the row on Home is still there
   to press again. The browser counts some signs (emoji) double toward the 300, so it stops a little early.
 
+## A safety review of the commit (31 December 2026)
+
+An automated review of the pushed commit raised three points about the host's own words. All three hold; two are
+closed, one is closed in part.
+
+1. **A deleted account kept the words.** On the lines of an invitation that stay (a membership that was joined), the
+   message is now emptied when either of the two people is wiped (`src/lib/profiles/wiping.ts`). Not played by a
+   check script: no script wipes an account with a joined membership and a message.
+2. **The founder's switch "No messages between hosts and customers" did not cover them.** With the switch on, an
+   invitation with a message is refused ("The invitation was not sent. Messages are switched off for the moment.
+   Please invite again without a message."); without a message it goes as before. The message field itself is still
+   drawn while the switch is on: it is an emergency switch, and hiding the field would touch four screens.
+3. **Her words stand in an email that we send.** They are now put on one line inside their quotation marks, so her
+   line breaks cannot make a paragraph that looks like ours. **Before launch:** a web address she types is still
+   there, and a mail program may make it a link. Messages in the app have no rule about links either. The founder
+   can have her words left out of the email (they stand on the site), or have web addresses refused.
+
 ## Where it is
 
 - Asking and sending: `src/components/invite-ask.tsx`, `src/lib/membership/invite-message.ts`,

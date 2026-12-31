@@ -19,7 +19,7 @@ import { canBePaidIn } from "@/lib/payments/pay-way";
 import { stripeConfigured } from "@/lib/payments/stripe";
 import { isBlockedEitherWay } from "@/lib/safety/block-check";
 import { identityState } from "@/lib/safety/identity";
-import { membershipsOnFor } from "@/lib/safety/switches";
+import { membershipsOnFor, switches } from "@/lib/safety/switches";
 import { writeDownMonth } from "./charge";
 import { ACCOUNT_PAUSE, queueInvitationOverEmail, queueInvitedEmail } from "./emails";
 import { inviteMessageOf } from "./invite-message";
@@ -149,13 +149,17 @@ export async function endInvitation(tx: Tx, membership: Membership, how: "taken_
  * invitation makes a new one: the old link stops working.
  *
  * `message`: the few words she sends with it, as she typed them (./invite-message.ts). One that is too long or
- * holds a word messages do not allow refuses the invitation whole, before anything is locked.
+ * holds a word messages do not allow refuses the invitation whole, before anything is locked; so does any message
+ * while messages between hosts and customers are switched off.
  */
 export async function invite(input: { hostId: string; customerId: string; now: Date; message?: unknown }): Promise<{ membershipId: string; inviteId: string; expiresAt: Date }> {
   const { hostId, customerId, now } = input;
   if (hostId === customerId) throw new MembershipError(NO.inviteYourself);
   const message = inviteMessageOf(input.message);
   return db.transaction(async (tx) => {
+    // Her own words are a message from a host to a customer: with the founder's switch "No messages between hosts
+    // and customers" on, they do not go. The invitation itself still can, without them.
+    if (message !== null && (await switches(tx)).conversationsOff) throw new MembershipError(NO.inviteMessageOff);
     await lockCalendar(tx, hostId);
     const offer = await mustBeOpen(tx, hostId, customerId, { forTheHost: true, begins: true });
     if (!(await hadACall(tx, hostId, customerId, now))) throw new MembershipError(NO.inviteAfterCall);
