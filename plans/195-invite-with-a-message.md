@@ -145,6 +145,23 @@ closed, one is closed in part.
    whether her words should stay in the email, the founder said "Keep them" (31 December 2026): they stay, and web
    addresses are not refused. To look at again before launch.
 
+## My own review, in place of CodeRabbit (31 December 2026)
+
+CodeRabbit had used up its reviews, and the founder asked the sessions to settle who gets it: the pricing work
+(plan 194) changes how prices are worked out, so it went there. Pull request 796 was merged on green checks, after
+Astra's check and the safety review above. Then I read the whole merged change line by line, as a reviewer would.
+Nothing about money or about who may do what. Six small things, all fixed in a follow-up:
+
+1. "the invitation was declined" is saved as the reason a membership row ended, but was missing from the list of
+   reasons a person can be shown (`reason-words.ts`), which is meant to hold every saved reason.
+2. On the phone, the question stayed "open" in the screen's memory after an invitation went out: had the button come
+   back later (declined, run out), the question would have stood open by itself. It is closed once the invitation is sent.
+3. Two comments had been cut off from the code they describe by my new lines (`delivery.ts`, the app's `home.ts`).
+4. One comment still spoke of "Decline" on the Home row, which is gone; one said "DRAFT".
+
+Looked at and left: the phone's Home row after "Decline" in the box leaves by itself (Home reads itself again while
+it is in front); an old invitation link after "Decline" says the invitation is no longer open, as for one taken back.
+
 ## Where it is
 
 - Asking and sending: `src/components/invite-ask.tsx`, `src/lib/membership/invite-message.ts`,

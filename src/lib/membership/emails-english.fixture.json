@@ -958,6 +958,27 @@
   ],
   "notices": []
  },
+ "ended: the invitation was declined": {
+  "emails": [
+   {
+    "to": "sam@example.test",
+    "key": "membership-ended:m1:member",
+    "subject": "Your membership with Maya Lopez has ended",
+    "body": "Hi Sam Park,\n\nYour membership with Maya Lopez has ended: the invitation was declined.\n\nYou will not be charged for it again. Member calls that were still to come are cancelled. Membership time you had not used is paid back to your card; you get an email when that has gone through. (If your bank is disputing a payment, that month's money stays where it is until the bank has decided.)\n\nhttps://app.example.test/memberships/m1\n",
+    "expiresAt": null,
+    "facts": null
+   },
+   {
+    "to": "maya@example.test",
+    "key": "membership-ended:m1:host",
+    "subject": "Sam Park's membership has ended",
+    "body": "Hi Maya L.,\n\nSam Park's membership with you has ended: the invitation was declined.\n\nMember calls with them that were still to come are cancelled, and membership time they had not used is paid back to them.\n\nhttps://app.example.test/host#membership\n",
+    "expiresAt": null,
+    "facts": null
+   }
+  ],
+  "notices": []
+ },
  "ended: the invitation ran out before joining was finished": {
   "emails": [
    {

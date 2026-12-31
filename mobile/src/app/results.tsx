@@ -227,6 +227,8 @@ function Results({ id, plain, fresh, sent }: { id: string; plain: boolean; fresh
     if (what === "block") forgetKeptFeed();
     const answer: Answer<T> = await ask<T>(address, { body });
     const heard = answer.ok ? words(answer.data) : answer.message;
+    // The invitation went out: its question is closed, so it does not stand open by itself if the button comes back later.
+    if (answer.ok && what === "invite") setAsking(false);
     setSaid({ about, words: heard ?? unreachable() });
     // Something is wrong with the sign-in or this copy of the app: the opening question says what.
     if (!answer.ok && answer.code !== "not_valid" && answer.code !== "unreachable" && answer.code !== "paused" && answer.code !== "not_found") void askOpening();
