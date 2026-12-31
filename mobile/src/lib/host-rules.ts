@@ -83,6 +83,12 @@ export function isHostPage(data: unknown): data is AppHostPage {
   if (!isThing(membership) || !(membership.invitedUntil === null || isMoment(membership.invitedUntil))) return false;
   // The invitation's own two sentences (plans/171, part 4, piece 4c): a server from before it sends none.
   if (membership.invite !== undefined && !(isThing(membership.invite) && isText(membership.invite.title) && isSentence(membership.invite.words))) return false;
+  // The card as the website draws it (plans/195-invite-with-a-message.md): each of its new parts is left out by an older server.
+  if (isThing(membership.invite)) {
+    const { message, inviteId, accept, decline } = membership.invite;
+    if (!(message === undefined || message === null || (isThing(message) && isText(message.words) && isText(message.from)))) return false;
+    if (![inviteId, accept, decline].every((one) => one === undefined || isText(one))) return false;
+  }
   // The way to the membership's own screen: its id as the server writes ids, what the app calls it, and the words of the way.
   if (!isText(membership.id) || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(membership.id) || !isText(membership.title) || !isText(membership.open) || membership.open === "") return false;
   if (membership.state !== null && !(isThing(membership.state) && isText(membership.state.status) && isText(membership.state.words))) return false;
@@ -104,9 +110,15 @@ type Membership = NonNullable<AppHostPage["membership"]>;
  * The invitation's card: its heading and the sentence under it, with the moment the invitation is open until for
  * the phone to write. Null where nobody is invited.
  */
-export function inviteSaid(membership: Membership, hostName: string): { title: string; words: AppPart[] } | null {
+/** The invitation's two buttons on her page (plans/195-invite-with-a-message.md): only when the server sent both, with the invitation they are about. */
+export function inviteAnswers(invite: NonNullable<Membership["invite"]>): { inviteId: string; accept: string; decline: string } | null {
+  const { inviteId, accept, decline } = invite;
+  return inviteId && accept && decline ? { inviteId, accept, decline } : null;
+}
+
+export function inviteSaid(membership: Membership, hostName: string): NonNullable<Membership["invite"]> | null {
   if (!membership.invitedUntil) return null;
-  return membership.invite ?? { title: `You are invited to join ${hostName}'s inner circle`, words: [`A fixed amount each month, as talk time with ${hostName} at a lower price. The invitation is open until `, { time: membership.invitedUntil }, ". Nothing is charged unless you join."] };
+  return membership.invite ?? { title: `${hostName} personally invited you to become a member`, words: [`A fixed amount each month, as talk time with ${hostName} at a lower price. This invitation is open until `, { time: membership.invitedUntil }, "."] };
 }
 
 /**

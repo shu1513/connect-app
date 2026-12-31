@@ -264,12 +264,16 @@ export function membershipEmails(set: MembershipEmailSet, language: Language) {
     // ---- How a membership comes to exist.
 
     /** The host invites someone. `link`: the address that carries this invitation. */
-    invited: (member: Receiver, given: { host: string; minutes: number; monthlyCents: number; pricePer15Cents: number; /** The money of the amounts; US dollars when it is not said. */ currency?: string; until: Date; link: string }): Written => ({
+    invited: (member: Receiver, given: { host: string; minutes: number; monthlyCents: number; pricePer15Cents: number; /** The money of the amounts; US dollars when it is not said. */ currency?: string; until: Date; link: string; /** How much less a member's time costs than her regular price, in whole percent; left out or null when it is not cheaper. */ percentOff?: number | null; /** The few words she sent with it: they stand first, signed with her name. */ message?: string | null }): Written => ({
       // The heading of the invitation's own page.
       subject: put(set.membership.inviteTitle, MEMBERSHIP_WORDS.inviteTitle, () => ({ host: given.host })),
       text: text(
         member,
+        // (What she wrote is hers: it is put in whole, never read as a sentence with blanks. On one line, inside its
+        // quotation marks: her line breaks never make a paragraph of the email that looks like ours.)
+        ...(given.message ? [`\u201c${given.message.replace(/\s*\n\s*/g, " ")}\u201d \u2013 ${given.host}`] : []),
         term("invited", (i) => ({ host: given.host, time: i.time(given.minutes), monthly: moneyText(given.monthlyCents, given.currency), price: moneyText(given.pricePer15Cents, given.currency) })),
+        ...(given.percentOff ? [term("invitedCheaper", () => ({ percent: String(given.percentOff) }))] : []),
         term("invitedUntil", (i) => ({ when: i.when(member, given.until) })),
         given.link,
       ),

@@ -19,10 +19,13 @@ const isPart = (value: unknown): value is AppPart => isText(value) || (isThing(v
  */
 export function invitationIn(data: unknown): Invitation | null {
   if (!isThing(data) || !isThing(data.invitation)) return null;
-  const { inviteId, membershipId, title, words, see, notNow } = data.invitation;
-  if (!isId(inviteId) || !isId(membershipId) || !said(title) || !said(see) || !said(notNow)) return null;
+  const { inviteId, membershipId, title, message, words, accept, decline } = data.invitation;
+  if (!isId(inviteId) || !isId(membershipId) || !said(title) || !said(accept) || !said(decline)) return null;
   if (!Array.isArray(words) || words.length === 0 || !words.every(isPart)) return null;
-  return { inviteId, membershipId, title, words, see, notNow };
+  // What the host wrote with it (plans/195-invite-with-a-message.md): whole, with the name it is signed with, or none.
+  const wrote = isThing(message) && said(message.words) && said(message.from) ? { words: message.words, from: message.from } : null;
+  if (message !== null && message !== undefined && !wrote) return null;
+  return { inviteId, membershipId, title, message: wrote, words, accept, decline };
 }
 
 /** How many shown invitations the phone remembers: an invitation is open for 24 hours, so the last few are enough. */

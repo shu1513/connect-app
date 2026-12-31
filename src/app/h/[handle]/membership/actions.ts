@@ -7,12 +7,12 @@ import type { Language } from "@/lib/home/languages";
 import { viewerLanguage } from "@/lib/language";
 import { membershipFor } from "@/lib/membership/access";
 import { payNow } from "@/lib/membership/charge";
-import { join, resume } from "@/lib/membership/join";
+import { declineInvitation, join, resume } from "@/lib/membership/join";
 import { payCurrentMonth } from "@/lib/membership/member-steps";
 import { MembershipError } from "@/lib/membership/rules";
 import { withNotice } from "@/lib/notice";
 import { handleShapeProblem, tidyHandle } from "@/lib/profiles/handles";
-import { requireActiveUser } from "@/lib/session";
+import { getUser, requireActiveUser } from "@/lib/session";
 import { words } from "@/words/areas";
 import { refusalSaid } from "@/words/said";
 
@@ -113,4 +113,31 @@ export async function payNowAction(formData: FormData) {
     to = withNotice(back, problem(error, await viewerLanguage()));
   }
   redirect(to);
+}
+
+/**
+ * "Decline" (plans/195-invite-with-a-message.md): the invited person ends an invitation that is theirs. Whose it is,
+ * and that it is still the open one, is decided in `declineInvitation`. One that is already over has nothing left
+ * to end, and nothing is said about it. Also for someone whose account is paused: saying no starts nothing.
+ */
+async function decline(invite: unknown): Promise<void> {
+  const user = await getUser();
+  if (!user) return;
+  try {
+    await declineInvitation({ customerId: user.id, inviteId: String(invite ?? ""), now: new Date() });
+  } catch (error) {
+    if (!(error instanceof MembershipError)) console.error("[membership] could not decline an invitation", error);
+  }
+}
+
+/** From the box that shows an invitation once: it closes itself and reads the page under it again. */
+export async function declineInvitationAction(inviteId: string): Promise<void> {
+  await decline(inviteId);
+}
+
+/** From the invitation as the host's own page draws it: back to that page, which no longer has it. (A handle that cannot be one: back to Home.) */
+export async function declineOnPageAction(formData: FormData) {
+  await decline(formData.get("invite"));
+  const handle = tidyHandle(String(formData.get("handle") ?? ""));
+  redirect(handleShapeProblem(handle) ? "/" : `/@${handle}`);
 }

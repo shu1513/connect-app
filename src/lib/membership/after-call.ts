@@ -26,7 +26,7 @@ import { hostForMember, invitingFor } from "./access";
 import { offerOfHost } from "./offers";
 import { WHOLE_WEEK_MINUTES, weekNeededFor } from "@/lib/home/invite-hours";
 import { hostMinutes, promisedMinutes } from "./room";
-import { monthTotalCents } from "./rules";
+import { monthTotalCents, percentOffOf } from "./rules";
 
 /** A host who gave the customer this many stars or fewer is not shown the button after that call. (She can still invite from her list of people.) */
 export const LOW_STARS = 3;
@@ -69,6 +69,15 @@ export async function weekNeededToInvite(hostId: string, now: Date): Promise<num
   return week > WHOLE_WEEK_MINUTES ? null : week;
 }
 
+/**
+ * What the question before an invitation says her members pay and get (plans/195-invite-with-a-message.md): her offer
+ * as it stands, which is what `invite` sends. Null for a host with no membership.
+ */
+export async function inviteAskFacts(hostId: string): Promise<{ monthlyCents: number; minutes: number; currency: string } | null> {
+  const offer = await offerOfHost(db, hostId);
+  return offer ? { monthlyCents: monthTotalCents(offer.pricePer15Cents, offer.includedMinutes), minutes: offer.includedMinutes, currency: offer.currency } : null;
+}
+
 /** For the host of a call, on its page afterwards. `joined`: the accounts that joined the call's room. */
 export async function inviteAfterCall(input: { hostId: string; customerId: string; startsAt: Date; cancelled: boolean; joined: ReadonlySet<string>; oldStop: boolean; myStars: number | null; now: Date }): Promise<InviteAfterCall | null> {
   const { hostId, customerId, now } = input;
@@ -81,7 +90,7 @@ export async function inviteAfterCall(input: { hostId: string; customerId: strin
 }
 
 /** An open invitation as the invited person is shown it in the box: who invites, what a month costs and holds, and until when. */
-export type InvitationToShow = { membershipId: string; inviteId: string; hostName: string; handle: string; monthlyCents: number; /** The money of that amount: her offer's (plans/182, part 7). */ currency: string; minutes: number; until: Date };
+export type InvitationToShow = { membershipId: string; inviteId: string; /** For her picture on the home row. */ hostId: string; hostName: string; handle: string; monthlyCents: number; /** The money of that amount: her offer's (plans/182, part 7). */ currency: string; minutes: number; until: Date; /** The few words the host sent with it, or null (plans/195-invite-with-a-message.md). */ message: string | null; /** How much less a member's time costs than her regular price, in whole percent; null when it is not cheaper. */ percentOff: number | null };
 
 /**
  * Whether this person is in a call right now, as far as the video service has told us. The box never comes up
@@ -113,16 +122,20 @@ async function inACallNow(userId: string, now: Date): Promise<boolean> {
  * The newest open invitation of this person, or null. Never one whose host's page they may not
  * open (a closed or paused account), and never across a block: `hostForMember` and the block
  * check say so, as for the invitation's own page. And never while they are in a call.
+ *
+ * `onPageOf`: the same invitation drawn on its host's own page (plans/195-invite-with-a-message.md): only that host's,
+ * and also during a call (it is no box that comes up by itself).
  */
-export async function invitationToShow(customerId: string, now: Date): Promise<InvitationToShow | null> {
+export async function invitationToShow(customerId: string, now: Date, onPageOf?: { hostId: string }): Promise<InvitationToShow | null> {
   const [open] = await db
     .select({ id: schema.memberships.id, hostId: schema.memberships.hostId, inviteId: schema.memberships.inviteId, until: schema.memberships.inviteExpiresAt })
     .from(schema.memberships)
-    .where(and(eq(schema.memberships.customerId, customerId), eq(schema.memberships.status, "invited"), gt(schema.memberships.inviteExpiresAt, now)))
+    .where(and(eq(schema.memberships.customerId, customerId), eq(schema.memberships.status, "invited"), gt(schema.memberships.inviteExpiresAt, now), onPageOf ? eq(schema.memberships.hostId, onPageOf.hostId) : undefined))
     .orderBy(desc(schema.memberships.invitedAt))
     .limit(1);
   if (!open?.inviteId || !open.until) return null;
   const [host, offer, blocked] = await Promise.all([hostForMember(customerId, open.hostId, now), offerOfHost(db, open.hostId), isBlockedEitherWay(customerId, open.hostId)]);
-  if (!host || !offer?.on || blocked || (await inACallNow(customerId, now))) return null;
-  return { membershipId: open.id, inviteId: open.inviteId, hostName: host.displayName, handle: host.handle, monthlyCents: monthTotalCents(offer.pricePer15Cents, offer.includedMinutes), currency: offer.currency, minutes: offer.includedMinutes, until: open.until };
+  if (!host || !offer?.on || blocked || (!onPageOf && (await inACallNow(customerId, now)))) return null;
+  const [sent] = await db.select({ message: schema.membershipInvitations.message }).from(schema.membershipInvitations).where(eq(schema.membershipInvitations.inviteId, open.inviteId));
+  return { message: sent?.message ?? null, membershipId: open.id, hostId: open.hostId, inviteId: open.inviteId, hostName: host.displayName, handle: host.handle, monthlyCents: monthTotalCents(offer.pricePer15Cents, offer.includedMinutes), currency: offer.currency, minutes: offer.includedMinutes, until: open.until, percentOff: host.priceCurrency === offer.currency ? percentOffOf(offer.pricePer15Cents, host.pricePer15Cents) : null };
 }

@@ -21,6 +21,8 @@
  */
 import { hourOf } from "@/lib/home/hourly-price";
 import { ACCOUNT_WORDS } from "@/lib/account/account-words";
+import { APP_WORDS } from "@/lib/home/app-words";
+import { INVITE_PAGE_WORDS } from "@/lib/home/invite-words";
 import type { Part } from "@/lib/booking/book-words";
 import { FEWER_HOURS_WORDS, type FewerHoursWords } from "@/lib/booking/fewer-hours-words";
 import { CALL_WORDS } from "@/lib/home/call-words";
@@ -69,6 +71,9 @@ export type HostSet = {
   close: string;
   save: string;
   wentWrong: string;
+  /** "Not now" (the area "app") and "Invite" (the area "invite"): the two buttons of what "Invite Sam to my membership" asks first. */
+  notNow: string;
+  invite: string;
 };
 
 /** The same in English, as it is written in the code. */
@@ -84,6 +89,8 @@ export const ENGLISH_HOST: HostSet = {
   close: HOME_CALENDAR_WORDS.close,
   save: ACCOUNT_WORDS.save,
   wentWrong: CALL_WORDS.wentWrong,
+  notNow: APP_WORDS.notNow,
+  invite: INVITE_PAGE_WORDS.button,
 };
 
 /**
@@ -308,6 +315,17 @@ export function hostSaid(set: HostSet, language: Language, currency: string = "u
      * the language their name stands in: that of this sentence, so that a sentence that waits is English whole.
      */
     invite: (name: (inside: Language) => string) => say(W.invite, { name: name(sentenceLanguage(W.invite, EW.invite, language)) }, language),
+    /**
+     * What that button asks before anything is sent (plans/195-invite-with-a-message.md): its heading, what her
+     * members pay and get, the hint in the box for a few words, and its two buttons.
+     */
+    inviteAsk: (name: (inside: Language) => string, monthlyCents: number, minutes: number) => ({
+      title: say(W.inviteAsk, { name: name(sentenceLanguage(W.inviteAsk, EW.inviteAsk, language)) }, language),
+      what: say(W.inviteAskWhat, { amount: money(monthlyCents), time: length(minutes, W.inviteAskWhat, EW.inviteAskWhat) }, language),
+      hint: say(W.inviteMessageHint, { name: name(sentenceLanguage(W.inviteMessageHint, EW.inviteMessageHint, language)) }, language),
+      yes: set.invite,
+      notNow: set.notNow,
+    }),
     /** What the two buttons answer. */
     invited: W.invited,
     invitationTakenBack: W.invitationTakenBack,

@@ -23,7 +23,8 @@ import { CalendarError } from "@/lib/booking/calendar";
 import { CALENDAR_WORDS } from "@/lib/booking/calendar-words";
 import { invitingFor } from "@/lib/membership/access";
 import { addTimeThenInvite } from "@/lib/membership/add-time-invite";
-import { weekNeededToInvite } from "@/lib/membership/after-call";
+import { inviteAskFacts, weekNeededToInvite } from "@/lib/membership/after-call";
+import { INVITE_MESSAGE_MAX } from "@/lib/membership/invite-message";
 import { hostSaidIn } from "@/lib/membership/host-said";
 import type { HostSaid } from "@/lib/membership/host-words";
 import { invite } from "@/lib/membership/join";
@@ -146,6 +147,8 @@ export async function contactsFor(person: Asker, position: AppMemberships, now: 
   const sells = mayInApp(position, "host_sell");
   // Whether one more member fits her hours now (null), or what her week must hold before one does (plans/163).
   const week = inviting?.canInvite && sells && !person.paused ? await weekNeededToInvite(person.id, now) : null;
+  // What "Invite" asks first, in place (plans/195-invite-with-a-message.md): what her members pay and get.
+  const askFacts = inviting?.canInvite && sells && !person.paused ? await inviteAskFacts(person.id) : null;
   // Her members' rows, as her own membership screen is sent them, for "Manage membership" (plans/138, part 2). Read only when she has someone beyond an invitation.
   const customers = new Map(contacts.filter((contact) => contact.wasMyCustomer).map((contact) => [contact.userId, contact.name]));
   const rows = inviting && [...inviting.byCustomer.values()].some((link) => link.status !== "invited") ? await memberRowsByPerson(person, position, now, (customerId) => customers.get(customerId) ?? null, language) : new Map<string, AppHostMember>();
@@ -215,6 +218,10 @@ export async function contactsFor(person: Asker, position: AppMemberships, now: 
         manage: row ? { button: hers.manage, close: hers.manageClose, row } : null,
         invite: standing?.kind === "invite" && sells && !person.paused ? hers.invite((inside) => named(contact.name, "customer", inside).inWords) : null,
         inviteHours: standing?.kind === "invite" && sells && !person.paused && week !== null ? { week, name: shown.inWords } : null,
+        inviteAsk:
+          standing?.kind === "invite" && sells && !person.paused && askFacts
+            ? { ...hostSaidIn(language, askFacts.currency).inviteAsk((inside) => named(contact.name, "customer", inside).inWords, askFacts.monthlyCents, askFacts.minutes), max: INVITE_MESSAGE_MAX }
+            : null,
         // "Write to …", for a host beside someone who was her customer, as on the website's page (plans/45-phone-apps/17b).
         // The app hands this person's mark to POST /api/app/conversations.
         write: write && contact.wasMyCustomer ? messageToSaid(message, inMessage, language) : null,
@@ -402,7 +409,8 @@ export function readChoices(sent: unknown, language: Language = ENGLISH): { give
 export async function inviteFor(person: { id: string; timeZone: string | null; paused: boolean }, position: AppMemberships, customerId: string, sent: unknown, now: Date): Promise<void> {
   const hours = sent !== null && typeof sent === "object" ? (sent as { hours?: unknown }).hours : undefined;
   if (hours === undefined || hours === null) {
-    await invite({ hostId: person.id, customerId, now });
+    // With the few words she wrote in the question the button asks first (plans/195-invite-with-a-message.md): `invite` decides whether they may go.
+    await invite({ hostId: person.id, customerId, now, message: sent !== null && typeof sent === "object" ? (sent as { message?: unknown }).message : undefined });
     return;
   }
   if (typeof hours !== "object") throw new CalendarError(CALENDAR_WORDS.wentWrong);

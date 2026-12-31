@@ -53,6 +53,7 @@ import { dueSaid } from "@/lib/home/reminder-words";
 import { reminderSaidIn } from "@/lib/people/reminder-said";
 import { homeSetup, requestGroups, requestPriceShort } from "./requests";
 import { acceptNeedsOf } from "@/lib/profiles/accept-needs";
+import { invitationRowFor } from "./membership";
 import { mayInApp } from "./rules";
 import type { AppCall, AppHome, AppReminder, AppSwitches } from "./types";
 import { cardPriceLine } from "@/lib/profiles/card-line";
@@ -295,6 +296,8 @@ export async function homeFor(person: { id: string; name: string; paused: boolea
     },
     // A time a host set aside for this person: a row of its own near the top (the founder, 24 December 2026), in the website's words.
     setAside: home.requestChoices.flatMap((choice) => (choice.kind === "kept" && choice.startsAt && choice.handle ? [{ id: choice.id, handle: choice.handle, name: choice.name, at: choice.startsAt, ...setAsideSaid(said, choice.name, choice.startsAt, language) }] : [])),
+    // Their newest open invitation to a host's membership (plans/195-invite-with-a-message.md): only where the apps may show an invitation at all.
+    invitation: home.invitationRow && mayInApp(switches.memberships, "invitation") ? invitationRowFor(home.invitationRow, language) : null,
     // "Maya Chen has new openings" (plans/191, rule 3): only where the app itself can resume.
     roomBack: mayInApp(switches.memberships, "resume") ? home.roomBackRows.map((row) => ({ membershipId: row.membershipId, said: sentenceParts(said.roomBack, { name: row.name }, {}, language), resume: said.roomBackResume, away: said.roomBackAway })) : [],
     toAnswer: {

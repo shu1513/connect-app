@@ -1,3 +1,4 @@
+import { InvitationMessage } from "@/components/invitation-message";
 import { randomUUID } from "node:crypto";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -9,7 +10,6 @@ import { warm } from "@/components/warm-ui";
 import type { MembershipOffer } from "@/db/schema";
 import type { Part } from "@/lib/booking/book-words";
 import { viewerLanguage } from "@/lib/language";
-import { openTimesForInvited } from "@/lib/membership/book";
 import { hostForMemberByHandle, invitationFor, membershipFor, oldInvitationFor, ownMembershipByHandle, type HostForMember } from "@/lib/membership/access";
 import { secretToPay } from "@/lib/membership/charge";
 import { cardStepOver, resumeView } from "@/lib/membership/member-page";
@@ -68,7 +68,7 @@ export default async function MembershipJoinPage(props: PageProps<"/h/[handle]/m
   if (invite) {
     const invited = await invitationFor(user.id, invite, now);
     if (invited && invited.host.handle === handle.toLowerCase()) {
-      return <Invitation said={said} invite={invite} host={invited.host} offer={invited.offer} minutes={invited.membership.inviteMinutes ?? invited.offer.includedMinutes} expiresAt={invited.membership.inviteExpiresAt} expired={invited.expired} notice={notice} now={now} />;
+      return <Invitation said={said} invite={invite} host={invited.host} offer={invited.offer} minutes={invited.membership.inviteMinutes ?? invited.offer.includedMinutes} expiresAt={invited.membership.inviteExpiresAt} expired={invited.expired} notice={notice} now={now} message={invited.message} />;
     }
   }
 
@@ -274,8 +274,8 @@ function Agree({ hostName, language }: { hostName: string; language: Language })
   );
 }
 
-async function Invitation(props: { said: MemberSaid; invite: string; host: HostForMember; offer: MembershipOffer; minutes: number; expiresAt: Date | null; expired: boolean; notice: string | null; now: Date }) {
-  const { said, host, offer, minutes, now } = props;
+async function Invitation(props: { said: MemberSaid; invite: string; host: HostForMember; offer: MembershipOffer; minutes: number; expiresAt: Date | null; expired: boolean; notice: string | null; now: Date; /** What the host wrote with it, or null. */ message: string | null }) {
+  const { said, host, offer, minutes } = props;
   if (props.expired) {
     return (
       <Frame title={said.inviteRanOutTitle}>
@@ -283,31 +283,16 @@ async function Invitation(props: { said: MemberSaid; invite: string; host: HostF
       </Frame>
     );
   }
-  // The host's open times for the coming weeks, as a member would find them (general hours and hours for members only).
-  const times = host.canBook ? await openTimesForInvited(host.userId, now) : [];
   return (
     <Frame title={said.inviteTitle(host.displayName)} back={{ href: `/@${host.handle}`, text: `${backArrow(await viewerLanguage())} ${host.displayName}` }}>
       {props.notice && <Notice text={props.notice} />}
+      {props.message && <InvitationMessage message={props.message} from={host.displayName} />}
       {props.expiresAt && (
         <p className="mt-4 text-sm">
           <Parts parts={said.inviteWhat(props.expiresAt)} />
         </p>
       )}
       <Terms said={said} host={host} offer={offer} minutes={minutes} />
-      <section className="mt-5 text-sm">
-        <h2 className="font-semibold">{said.openTimesTitle(host.displayName)}</h2>
-        {times.length === 0 ? (
-          <p className="mt-1 opacity-70">{said.noOpenTimes(host.displayName, host.canBook, host.notTakingCalls)}</p>
-        ) : (
-          <ul className="mt-1 list-disc space-y-1 ps-5">
-            {times.map((time) => (
-              <li key={time.toISOString()}>
-                <LocalTime iso={time.toISOString()} />
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
       <form action={joinAction} className="mt-6 text-sm">
         <input type="hidden" name="handle" value={host.handle} />
         <input type="hidden" name="invite" value={props.invite} />

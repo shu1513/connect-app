@@ -958,6 +958,27 @@
   ],
   "notices": []
  },
+ "ended: the invitation was declined": {
+  "emails": [
+   {
+    "to": "sam@example.test",
+    "key": "membership-ended:m1:member",
+    "subject": "Your membership with Maya Lopez has ended",
+    "body": "Hi Sam Park,\n\nYour membership with Maya Lopez has ended: the invitation was declined.\n\nYou will not be charged for it again. Member calls that were still to come are cancelled. Membership time you had not used is paid back to your card; you get an email when that has gone through. (If your bank is disputing a payment, that month's money stays where it is until the bank has decided.)\n\nhttps://app.example.test/memberships/m1\n",
+    "expiresAt": null,
+    "facts": null
+   },
+   {
+    "to": "maya@example.test",
+    "key": "membership-ended:m1:host",
+    "subject": "Sam Park's membership has ended",
+    "body": "Hi Maya L.,\n\nSam Park's membership with you has ended: the invitation was declined.\n\nMember calls with them that were still to come are cancelled, and membership time they had not used is paid back to them.\n\nhttps://app.example.test/host#membership\n",
+    "expiresAt": null,
+    "facts": null
+   }
+  ],
+  "notices": []
+ },
  "ended: the invitation ran out before joining was finished": {
   "emails": [
    {
@@ -1357,8 +1378,8 @@
    {
     "to": "sam@example.test",
     "key": "membership-invited:inv1",
-    "subject": "You are invited to join Maya Lopez's inner circle",
-    "body": "Hi Sam Park,\n\nMaya Lopez invites you to become a member: 1 hour 30 minutes of talk time each month for $90.00 a month. As a member you book without waiting for an answer, also in times kept for members.\n\nThe invitation is open until Monday, January 4 at 6:15 PM PST. Nothing is charged unless you join.\n\nhttps://app.example.test/@maya/membership?invite=inv1\n",
+    "subject": "Maya Lopez personally invited you to become a member",
+    "body": "Hi Sam Park,\n\nMaya Lopez invites you to become a member: 1 hour 30 minutes of talk time each month for $90.00 a month. As a member you book without waiting for an answer, also in times kept for members.\n\nThis invitation is open until Monday, January 4 at 6:15 PM PST.\n\nhttps://app.example.test/@maya/membership?invite=inv1\n",
     "expiresAt": "2027-01-05T02:15:00.000Z",
     "facts": null
    }

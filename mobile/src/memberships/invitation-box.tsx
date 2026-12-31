@@ -10,6 +10,7 @@ import { askAside, AskArea } from "@/ui/ask-box";
 import { Button, Heading } from "@/ui/pieces";
 import { Sentence } from "@/ui/sentence";
 import { useColors } from "@/ui/theme";
+import { InvitationMessage } from "./invitation-message";
 
 /** How often the app asks, while it is at the front, whether its person has been invited. */
 const ASK_MS = 15_000;
@@ -33,9 +34,11 @@ async function shownOnThisPhone(): Promise<string[]> {
  * while it is at the front.
  *
  * The box never comes up during a call: an invitation that arrives then waits until the call's
- * screen is left. "See the invitation" opens the invitation's own screen; "Not now" and Android's
- * back button close the box. Either way it does not come back on this phone: the invitation stays
- * on the host's page and in the list of memberships, as before. Every word in it is the server's.
+ * screen is left. Its two buttons (the founder, 30 December 2026; plans/195-invite-with-a-message.md): "Accept" opens
+ * the invitation's own screen, with the terms and "Join"; "Decline" ends the invitation. Android's back button and a
+ * touch beside the box only close it. Closed either way, it does not come back on this phone: an invitation that
+ * was not declined stays on the home screen, on the host's page and in the list of memberships. What the host wrote
+ * with it stands first, signed with her name. Every word in it is the server's.
  *
  * It is made anew for each person who signs in (the frame gives it a key), so nobody is shown
  * someone else's invitation.
@@ -89,6 +92,15 @@ export function InvitationBox() {
   }, [found, where]);
 
   const close = () => setFound(null);
+  const [declining, setDeclining] = useState(false);
+  /** "Decline": the invitation ends. The box closes whatever the server answers: one that could not be ended stays on the home screen. */
+  const decline = async () => {
+    if (!found || declining) return;
+    setDeclining(true);
+    await ask<unknown>(`/api/app/memberships/${found.membershipId}/decline-invitation`, { body: { invite: found.inviteId } });
+    setDeclining(false);
+    setFound(null);
+  };
   const see = () => {
     if (!found) return;
     const id = found.membershipId;
@@ -102,16 +114,17 @@ export function InvitationBox() {
       {/* (A notice that comes while this box is up is drawn inside it: the phone lays this box over everything else.) */}
       <AskArea>
       <SafeAreaView edges={["top", "bottom"]} style={styles.around}>
-        {/* Nothing is greyed out, so the screen looks as it is: a touch on it closes the box, as "Not now" does. (Not read out: "Not now" is.) */}
+        {/* Nothing is greyed out, so the screen looks as it is: a touch on it closes the box, and declines nothing. (Not read out.) */}
         <Pressable style={StyleSheet.absoluteFill} onPress={close} accessible={false} importantForAccessibility="no" />
         <View accessibilityViewIsModal style={[styles.box, styles.lift, { backgroundColor: colors.page, borderColor: colors.line }]}>
           {/* (With very large text on a small phone the box is taller than the screen: what is in it then scrolls.) */}
           {found ? (
             <ScrollView contentContainerStyle={styles.inside}>
               <Heading>{found.title}</Heading>
+              {found.message ? <InvitationMessage words={found.message.words} from={found.message.from} /> : null}
               <Sentence parts={found.words} />
-              <Button label={found.see} onPress={see} />
-              <Button label={found.notNow} kind="plain" onPress={close} />
+              <Button label={found.accept} disabled={declining} onPress={see} />
+              <Button label={found.decline} kind="plain" busy={declining} onPress={() => void decline()} />
             </ScrollView>
           ) : null}
         </View>

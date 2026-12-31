@@ -33,6 +33,8 @@ export const MEMBERSHIP_REASONS = {
     // An invitation that ended without a joining (./join.ts, ./state.ts).
     invitationRanOut: "the invitation ran out",
     invitationTakenBack: "the invitation was taken back",
+    /** The invited person pressed "Decline" (plans/195-invite-with-a-message.md). */
+    invitationDeclined: "the invitation was declined",
     joiningNotFinished: "the invitation ran out before joining was finished",
     // What ends every membership of an account, or of two people (./state.ts, src/lib/profiles/closing.ts,
     // src/lib/profiles/profiles.ts, src/lib/safety/blocks.ts).

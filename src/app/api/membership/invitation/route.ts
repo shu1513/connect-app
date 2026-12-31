@@ -3,8 +3,13 @@ import { invitationToShow } from "@/lib/membership/after-call";
 import { memberSaidIn } from "@/lib/membership/member-said";
 import { getUser } from "@/lib/session";
 
-/** What the website's box is sent: the invitation's own id (so it is shown once), and its words. */
-export type InvitationPop = { inviteId: string; title: string; words: Array<string | { time: string } | { bold: string }>; see: { label: string; href: string }; notNow: string };
+/**
+ * What the website's box is sent: the invitation's own id (so it is shown once), and its words. `message`: the few
+ * words the host sent with it, and the name they are signed with (plans/195-invite-with-a-message.md); null when she
+ * wrote nothing. `accept` leads to the page with the terms and "Join"; `decline` is the word of the button that ends
+ * the invitation.
+ */
+export type InvitationPop = { inviteId: string; title: string; message: { words: string; from: string } | null; words: Array<string | { time: string } | { bold: string }>; accept: { label: string; href: string }; decline: string };
 
 /**
  * GET /api/membership/invitation: the newest open invitation to a membership of the person who is
@@ -31,9 +36,10 @@ export async function GET(request: Request) {
       ? {
           inviteId: open.inviteId,
           title: said.inviteTitle(open.hostName),
-          words: said.popWhat(open.hostName, open.monthlyCents, open.minutes, open.until),
-          see: { label: said.seeInvitation, href: `/@${open.handle}/membership?invite=${open.inviteId}` },
-          notNow: said.popNotNow,
+          message: open.message ? { words: open.message, from: open.hostName } : null,
+          words: said.popWhat(open.monthlyCents, open.minutes, open.until, open.percentOff),
+          accept: { label: said.acceptInvitation, href: `/@${open.handle}/membership?invite=${open.inviteId}` },
+          decline: said.declineInvitation,
         }
       : null;
   return Response.json({ invitation }, { headers });

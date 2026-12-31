@@ -574,6 +574,14 @@ export type AppRefundRow = { callId: string; lead: string; callAt: string; call:
  * POST /api/app/refund-notices { shown: [callId, …] }.
  */
 export type AppRoomBackRow = { membershipId: string; said: AppPart[]; resume: string; away: string };
+
+/**
+ * "Maya Brooks personally invited you to become a member" (plans/195-invite-with-a-message.md): the newest open
+ * invitation to a host's membership, as a row of the home screen until it is answered or runs out. `accept` opens
+ * the screen memberships/[id]; `decline` ends the invitation (POST /api/app/memberships/[id]/decline-invitation with
+ * { invite: inviteId }). `photoId`: her picture, where anyone may see it.
+ */
+export type AppInvitationRow = { inviteId: string; membershipId: string; /** Her page, which the row's button opens: the invitation stands there whole, with "Accept" and "Decline". */ handle: string; name: string; photoId: string | null; title: string; open: string };
 export type AppAutoRefundRow = { callId: string; lead: string; callAt: string; call: string; callSaid: AppPart[]; away: string };
 
 export type AppHome = {
@@ -672,6 +680,8 @@ export type AppHome = {
    * screen reader says of the "×". Only where the apps may resume a membership; a server from before sends none.
    */
   roomBack?: AppRoomBackRow[];
+  /** Their newest open invitation to a host's membership (plans/195-invite-with-a-message.md): the row under the card of a call that is about to start. Only where the apps may show an invitation; a server from before sends none. */
+  invitation?: AppInvitationRow | null;
   /**
    * Requests waiting for this person's answer as a host. Since plans/143-home-rows-say-what-they-are.md (rule B):
    * `groups`, the first few times asked for exactly as her list of requests has them (`AppRequests`), each request
@@ -945,7 +955,20 @@ export type AppHostPage = {
     /** She has invited this viewer: until when the invitation is open. */
     invitedUntil: string | null;
     /** With `invitedUntil` (plans/171, part 4, piece 4c): the invitation's heading, and the sentence under it in parts, with the moment it is open until for the phone to write. An app that knows it draws the invitation's card from it. */
-    invite?: { title: string; words: AppPart[] };
+    invite?: {
+      title: string;
+      words: AppPart[];
+      /**
+       * The card as the website's page draws it (plans/195-invite-with-a-message.md): what the host wrote with the
+       * invitation (signed with her name), and its two buttons. "Accept" opens the membership's own screen; "Decline"
+       * ends the invitation: POST /api/app/memberships/[id]/decline-invitation with `inviteId`. Left out by an older
+       * server, and while the invitation cannot be read whole: the card then keeps its one button, `open`.
+       */
+      message?: { words: string; from: string } | null;
+      inviteId?: string;
+      accept?: string;
+      decline?: string;
+    };
     /** A membership that is not (or not yet) running, in words. */
     state: { status: "joining" | "unpaid" | "paused"; words: string } | null;
     /** A running membership: the time left, and the times that can be booked with it. */
@@ -2231,7 +2254,7 @@ export type AppResults = {
    * `hours` (plans/163-add-time-then-invite.md): her hours have no room for one more member, so the button opens the
    * screen "Invite Sam" with the calendar of her hours, which sends { hours } to the same address.
    */
-  invite?: { kind: "invite"; button: string; hours?: AppInviteHours | null } | { kind: "invited"; words: AppPart[] } | null;
+  invite?: { kind: "invite"; button: string; hours?: AppInviteHours | null; /** What the button asks before anything is sent (plans/195-invite-with-a-message.md). Left out by an older server, and where her offer could not be read: the button then invites at once. */ ask?: AppInviteAsk | null } | { kind: "invited"; words: AppPart[] } | null;
   /**
    * For the customer: the follow box. `handle` names the host at the addresses for following
    * (/api/app/hosts/[handle]/follow, unfollow, choices). "following": `standing` says so and `button` unfollows;
@@ -2316,6 +2339,13 @@ export type AppRated = { notice: string };
  */
 export type AppInviteHours = { week: number; name: string };
 
+/**
+ * What "Invite Sam to my membership" asks, in place, before anything is sent (plans/195-invite-with-a-message.md):
+ * its heading, what her members pay and get, the hint in the box for a few words to this person, its two buttons,
+ * and the longest message in characters. The app sends what she wrote as `message` with the step "invite".
+ */
+export type AppInviteAsk = { title: string; what: string; hint: string; yes: string; notNow: string; max: number };
+
 /** The answer of POST /api/app/calls/[id]/invite: the customer of the call was invited to the host's membership. */
 export type AppInvitedAfterCall = { notice: string };
 
@@ -2323,9 +2353,13 @@ export type AppInvitedAfterCall = { notice: string };
  * The newest open invitation to a host's membership (plans/124-invite-after-a-call.md), which the app shows once in
  * a box over whatever screen is in front. It comes with the list of memberships (GET /api/app/memberships), which
  * the app asks while it is at the front. `inviteId` is what the phone remembers having shown; `membershipId` is
- * what "See the invitation" opens (the screen memberships/[id]).
+ * what "Accept" opens (the screen memberships/[id], with the terms and "Join").
+ *
+ * `message`: the few words the host sent with it and the name they are signed with, or null
+ * (plans/195-invite-with-a-message.md). `decline` ends the invitation: POST /api/app/memberships/[id]/decline-invitation
+ * with { invite }.
  */
-export type AppInvitationPop = { inviteId: string; membershipId: string; title: string; words: AppPart[]; see: string; notNow: string };
+export type AppInvitationPop = { inviteId: string; membershipId: string; title: string; message: { words: string; from: string } | null; words: AppPart[]; accept: string; decline: string };
 
 /**
  * The record of a call's connection, as the website's results page shows it with a refund request
@@ -2561,8 +2595,8 @@ export type AppMembership = {
   pay: { title: string | null; lines: AppPart[][]; small: string; button: string; month: string; givenUp: string; failed: string; notConfirmed: string; checkAgain: string } | null;
   /** A payment whose time is over, while the bank is being asked what became of it: the button that asks again (POST …/pay-check). */
   check: { button: string; month: string } | null;
-  /** An open invitation: what the person agrees to, and the host's next open times. `invite` goes back with "Join". */
-  join: (AppMembershipAgree & { invite: string; times: { title: string; none: string | null; starts: string[] } }) | null;
+  /** An open invitation: what the person agrees to. `invite` goes back with "Join". (Her next open times came with it until plans/195-invite-with-a-message.md; they stand on her page.) */
+  join: (AppMembershipAgree & { invite: string }) | null;
   /** A paused membership that can be resumed. The offer's version and the terms shown go back with "Resume", exactly as given. */
   resume: (AppMembershipAgree & { offerVersion: number; shown: { price: number; minutes: number } }) | null;
   /** The monthly receipts, the newest first, each with what goes back to the card. */
@@ -3294,6 +3328,8 @@ export type AppContact = {
   invite: string | null;
   /** With `invite`, where her hours have no room for one more member (plans/163): the button opens the screen "Invite Sam" first. Left out by an older server. */
   inviteHours?: AppInviteHours | null;
+  /** With `invite` (plans/195-invite-with-a-message.md): what the button asks before anything is sent. Left out by an older server. */
+  inviteAsk?: AppInviteAsk | null;
   /** "Write to Ben", for a host beside someone who was her customer, while messages are on: the app names this person by `key` to POST /api/app/conversations. Null otherwise. */
   write: string | null;
   note: { title: string; hint: string; text: string | null; max: number; save: string; notSaved: string } | null;

@@ -327,12 +327,12 @@ describe("every email about a membership is written in the language of the perso
 
   it("a German member and an English host: every email to the member is German whole, every email to the host is the English one", async () => {
     // Of the 160 emails the cases write, 114 are for the member.
-    expect(await oneReadsGerman(SAM)).toBe(114);
+    expect(await oneReadsGerman(SAM)).toBe(115);
   });
 
   it("a German host and an English member: every email to the host is German whole, every email to the member is the English one", async () => {
     // And 46 for the host.
-    expect(await oneReadsGerman(MAYA)).toBe(46);
+    expect(await oneReadsGerman(MAYA)).toBe(47);
   });
 
   it("a moment is written in the receiver's own time zone and language: the member's in Los Angeles, the host's in Berlin", async () => {
