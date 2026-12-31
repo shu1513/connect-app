@@ -9433,8 +9433,9 @@ and her promise that the check is her own.
 From `plans/194-price-of-a-real-call-and-an-hourly-price-box.md`. **Built so far:** a host's card says the price of
 her shortest call length ("$80.00 for 30 minutes"); and the host's price box asks for a price per hour (questions
 1 to 3 are about what is built now: the Host Agreement's draft of 30 December, which was never online, says it in
-section 6.1, and names the higher top price per hour, US $10,000.00). Questions 4 to 11 are about what is not
-built yet.
+section 6.1, and names the higher top price per hour, US $10,000.00); and the membership screens are built
+(questions 5, 6, 9, 10 and 12 are about what is built now: the same draft says in section 10.1 that the member
+price is set per hour). Questions 4, 7, 8 and 11 are about what is not built yet.
 
 **What is planned.** The box where a host sets her price would ask for a **price per hour** ("Price per hour, in
 US dollars"), and show her the price per minute under it. The app would go on storing a quarter of that as her
@@ -9489,4 +9490,12 @@ Customers would not be shown an hourly price: a host's card says the price of he
 11. **"Nothing is charged until after the call"** stands on the booked call's page (today already, and in the new
     sentence for more than 2 days ahead). A late cancellation is charged at the moment of cancelling, which can be
     before the call's start; the cancelling rule stands beside the sentence. Is that enough?
+12. **What a member no longer reads** (built, 31 December 2026). An invitation, the member's own page, a month's
+    receipt and the invitation email no longer name the member price per 15 minutes: only what a month costs and
+    the time it gives ("$60.00 a month for 2 hours of talk time with Maya", "2 hours of talk time: $60.00."). The
+    email that tells a member the host lowered the member price says "has lowered the member price", without the
+    amount per 15 minutes, and then what a month will cost. The Payment Terms still describe the member price
+    for each 15 minutes, which is how every call from member time is counted, and the sentences a person agrees
+    to when joining are unchanged. Must a member be shown the price per unit of time anywhere before joining, or
+    is the monthly amount with the included time enough?
 

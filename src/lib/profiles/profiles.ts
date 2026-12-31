@@ -375,7 +375,7 @@ export async function updateHostProfile(
     // (Only her members' months in the money of this price hold it up: plans/182, part 11.)
     const floor = await memberPriceFloor(tx, userId, currency);
     if (floor > 0 && details.pricePer15Cents < floor) {
-      throw new ProfileError(HOST_PROFILE_REFUSALS.priceUnderMembers, { amount: moneyText(floor, currency) });
+      throw new ProfileError(HOST_PROFILE_REFUSALS.priceUnderMembers, { amount: moneyText(hourOf(floor), currency) });
     }
     const now = new Date();
     await tx.update(schema.hostProfiles).set({ ...details, updatedAt: now }).where(eq(schema.hostProfiles.userId, userId));

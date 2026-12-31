@@ -567,7 +567,7 @@ async function main() {
       get("memberships/[id]", `memberships/${joined.membershipId}`, "Ben's membership"),
       get("hosts/[handle]/member-book", `hosts/${mayaPage.handle}/member-book?length=30&start=${encodeURIComponent(memberTime)}`, "booking as a member"),
       get("host/membership", "host/membership"),
-      get("host/membership/change", "host/membership/change?on=1&price=7.50&minutes=120", "a change to her membership"),
+      get("host/membership/change", "host/membership/change?on=1&price=30.00&minutes=120", "a change to her membership"),
       get("hosting", "hosting"),
       get("hosting/payouts", "hosting/payouts"),
       get("hosting/calendar", "hosting/calendar"),

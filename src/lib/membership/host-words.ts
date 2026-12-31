@@ -19,6 +19,7 @@
  * (the area "membership-refusals"); a member's own sentences (member-words.ts: its reasons for a pause say "you
  * cancelled it", and are never a host's); and the website's own ways around (the area "host-membership-web").
  */
+import { hourOf } from "@/lib/home/hourly-price";
 import { ACCOUNT_WORDS } from "@/lib/account/account-words";
 import type { Part } from "@/lib/booking/book-words";
 import { FEWER_HOURS_WORDS, type FewerHoursWords } from "@/lib/booking/fewer-hours-words";
@@ -125,8 +126,8 @@ export function hostSaid(set: HostSet, language: Language, currency: string = "u
     /** `of`: the money her offer is written in. (Her regular price is beside it only while it is in the same money: host-page.ts.) */
     offerOn: (monthlyCents: number, minutes: number, pricePer15Cents: number, regularMonthCents: number | null, of?: string): Part[] =>
       regularMonthCents === null
-        ? parts(T.offerOn, { amount: money(monthlyCents, of), time: length(minutes, T.offerOn, ET.offerOn), price: money(pricePer15Cents, of) })
-        : parts(T.offerOnRegular, { amount: money(monthlyCents, of), time: length(minutes, T.offerOnRegular, ET.offerOnRegular), price: money(pricePer15Cents, of), regular: money(regularMonthCents, of) }),
+        ? parts(T.offerOn, { amount: money(monthlyCents, of), time: length(minutes, T.offerOn, ET.offerOn), price: money(hourOf(pricePer15Cents), of) })
+        : parts(T.offerOnRegular, { amount: money(monthlyCents, of), time: length(minutes, T.offerOnRegular, ET.offerOnRegular), price: money(hourOf(pricePer15Cents), of), regular: money(regularMonthCents, of) }),
     offerOff: W.offerOff,
     /** On the closed row: "Not offered", "On" or "Off". */
     rowNotOffered: W.rowNotOffered,
@@ -150,7 +151,7 @@ export function hostSaid(set: HostSet, language: Language, currency: string = "u
     formPrice: (regularPricePer15Cents: number | null, of?: string) => {
       const own = (of ?? currency) !== "usd";
       if (!regularPricePer15Cents) return own ? W.formPriceOwn : W.formPrice;
-      return say(own ? W.formPriceRegularOwn : W.formPriceRegular, { price: money(regularPricePer15Cents, of) }, language);
+      return say(own ? W.formPriceRegularOwn : W.formPriceRegular, { price: money(hourOf(regularPricePer15Cents), of) }, language);
     },
     formTime: W.formTime,
     /** One time of the form's list, drawn alone: written the reader's way at once. */
@@ -179,7 +180,7 @@ export function hostSaid(set: HostSet, language: Language, currency: string = "u
     /** Drawn as the day alone, without the hour, on the website and in the apps (the founder, 16 December 2026). */
     memberSince: (since: Date): Part[] => parts(W.memberSince, {}, { when: since }),
     /** The member's own time and price, which may be an older one than her offer's. */
-    ownTerms: (minutes: number, pricePer15Cents: number, of?: string) => say(T.ownTerms, { time: length(minutes, T.ownTerms, ET.ownTerms), price: money(pricePer15Cents, of) }, language),
+    ownTerms: (minutes: number, pricePer15Cents: number, of?: string) => say(T.ownTerms, { time: length(minutes, T.ownTerms, ET.ownTerms), price: money(hourOf(pricePer15Cents), of) }, language),
     /** Paused. With an account: never which of the two, and never why. For every other pause the host is given no reason. */
     memberPaused: (withAccount: boolean) => (withAccount ? T.memberPausedAccount : T.memberPaused),
     atCardStep: W.atCardStep,
@@ -257,16 +258,16 @@ export function hostSaid(set: HostSet, language: Language, currency: string = "u
       paying: number;
     }): Part[][] => [
       input.regularMonthCents === null
-        ? parts(T.changePay, { amount: money(input.monthlyCents), time: length(input.minutes, T.changePay, ET.changePay), price: money(input.pricePer15Cents) })
-        : parts(T.changePayRegular, { amount: money(input.monthlyCents), time: length(input.minutes, T.changePayRegular, ET.changePayRegular), price: money(input.pricePer15Cents), regular: money(input.regularMonthCents) }),
+        ? parts(T.changePay, { amount: money(input.monthlyCents), time: length(input.minutes, T.changePay, ET.changePay), price: money(hourOf(input.pricePer15Cents)) })
+        : parts(T.changePayRegular, { amount: money(input.monthlyCents), time: length(input.minutes, T.changePayRegular, ET.changePayRegular), price: money(hourOf(input.pricePer15Cents)), regular: money(input.regularMonthCents) }),
       ...(input.newInvitations ? [[T.changeNewInvitations]] : []),
       ...(input.invitationsTakenBack > 0 ? [[say(T.changeInvitations, { count: input.invitationsTakenBack }, language)]] : []),
       ...(input.lowered > 0
         ? [
             [
               input.loweredFromPer15Cents !== null
-                ? say(T.changeLowered, { count: input.lowered, from: money(input.loweredFromPer15Cents), price: money(input.pricePer15Cents), less: money(input.lessPerMonthCents), lessForHost: money(input.lessForHostCents) }, language)
-                : say(T.changeLoweredMixed, { count: input.lowered, price: money(input.pricePer15Cents), less: money(input.lessPerMonthCents), lessForHost: money(input.lessForHostCents) }, language),
+                ? say(T.changeLowered, { count: input.lowered, from: money(hourOf(input.loweredFromPer15Cents)), price: money(hourOf(input.pricePer15Cents)), less: money(input.lessPerMonthCents), lessForHost: money(input.lessForHostCents) }, language)
+                : say(T.changeLoweredMixed, { count: input.lowered, price: money(hourOf(input.pricePer15Cents)), less: money(input.lessPerMonthCents), lessForHost: money(input.lessForHostCents) }, language),
             ],
           ]
         : []),
@@ -357,7 +358,7 @@ export function hostSaid(set: HostSet, language: Language, currency: string = "u
 
       // ---- The page that shows a change before it is saved.
       /** What was typed is not a price in whole cents: what it was taken as, said before anything is saved. */
-      priceTakenAs: (pricePer15Cents: number) => say(T.priceTakenAs, { price: money(pricePer15Cents) }, language),
+      priceTakenAs: (pricePer15Cents: number) => say(T.priceTakenAs, { price: money(hourOf(pricePer15Cents)) }, language),
     },
   };
 }

@@ -186,7 +186,7 @@ export function memberSaid(set: MemberSet, language: Language, currency: string 
 
     // ---- A month that has started.
     troubled: (endsAt: Date): Part[] => parts(T.troubled, {}, { when: endsAt }),
-    timeLeft: (minutesLeft: number, endsAt: Date, pricePer15Cents: number): Part[] => parts(W.timeLeft, { time: length(minutesLeft, W.timeLeft, MEMBERSHIP_WORDS.timeLeft), price: money(pricePer15Cents) }, { when: endsAt }),
+    timeLeft: (minutesLeft: number, endsAt: Date): Part[] => parts(W.timeLeft, { time: length(minutesLeft, W.timeLeft, MEMBERSHIP_WORDS.timeLeft) }, { when: endsAt }),
     frozen: T.frozen,
     held: (totalCents: number, takenBy: Date | null): Part[] => (takenBy ? parts(T.heldUntil, { amount: money(totalCents) }, { when: takenBy }) : parts(T.held, { amount: money(totalCents) })),
     cannotBook: (hostName: string) => say(W.cannotBook, { host: hostName }, language),
@@ -201,8 +201,8 @@ export function memberSaid(set: MemberSet, language: Language, currency: string 
     nextTitle: (stopped: boolean) => (stopped ? W.notRenewingTitle : W.nextTitle),
     notRenewing: T.notRenewing,
     renewsIfAccepted: (hostName: string) => say(T.renewsIfAccepted, { host: hostName }, language),
-    /** `minutes`: the member's time a month. `price`: their price per 15 minutes, as money. */
-    nextPayment: (nextCents: number, minutes: number, price: string) => say(T.nextPayment, { amount: money(nextCents), time: length(minutes, T.nextPayment, MEMBER_TERMS.nextPayment), price }, language),
+    /** `on`: the moment this month ends, which is when the next month's amount is held on the card. The page writes it as a day. */
+    nextPayment: (nextCents: number, on: Date): Part[] => parts(T.nextPayment, { amount: money(nextCents) }, { when: on }),
     /** "You cancelled. Your membership **ends on <the day>** and is then paused. …": the stressed words and the day belong together. */
     youCancelled: (endsAt: Date): Part[] => parts(T.youCancelled, {}, { when: endsAt }),
     /**
@@ -225,7 +225,7 @@ export function memberSaid(set: MemberSet, language: Language, currency: string 
 
     // ---- Cancelling.
     cancelTitle: W.cancelTitle,
-    cancelIntro: (price: string, minutes: number, hostName: string) => say(T.cancelIntro, { price, time: length(minutes, T.cancelIntro, MEMBER_TERMS.cancelIntro), host: hostName }, language),
+    cancelIntro: (hostName: string) => say(T.cancelIntro, { host: hostName }, language),
     cancelAtEnd: W.cancelAtEnd,
     cancelNow: T.cancelNow,
     cancelAtEndWhat: (endsAt: Date, held: boolean): Part[] => parts(held ? T.cancelAtEndWhatHeld : T.cancelAtEndWhat, {}, { when: endsAt }),
@@ -329,7 +329,7 @@ export function memberSaid(set: MemberSet, language: Language, currency: string 
       const paid = month.takenCents ?? 0;
       // (A month is written in its own money: plans/182, part 7.)
       const of = month.currency;
-      const what = say(T.receiptWhat, { time: length(month.includedMinutes, T.receiptWhat, MEMBER_TERMS.receiptWhat), price: money(month.pricePer15Cents, of), total: money(month.totalCents, of) }, language);
+      const what = say(T.receiptWhat, { time: length(month.includedMinutes, T.receiptWhat, MEMBER_TERMS.receiptWhat), total: money(month.totalCents, of) }, language);
       if (month.problem) return [`${what} ${paid > 0 ? say(T.receiptProblemTaken, { taken: money(paid, of) }, language) : T.receiptProblem}`];
       // Why nothing was charged, by how the month ended as the database keeps it; a way that has no sentence is not said.
       if (month.status === "given_up" || (month.status === "to_pay" && month.endedHow)) return [`${what} ${month.endedHow && Object.hasOwn(T.notCharged, month.endedHow) ? T.notCharged[month.endedHow as keyof MemberTerms["notCharged"]] : T.nothingCharged}`];
@@ -384,7 +384,8 @@ export function memberSaid(set: MemberSet, language: Language, currency: string 
     // ---- The invitation's own page.
     /** "Inner circle" (the founder, 14 December 2026): the person is let in. Written without "her" or "his": the app does not know which a host is. */
     inviteTitle: (hostName: string) => say(W.inviteTitle, { host: hostName }, language),
-    inviteWhat: (hostName: string, until: Date | null): Part[] => (until ? parts(T.inviteWhatOpen, { host: hostName }, { when: until }) : parts(T.inviteWhat, { host: hostName })),
+    /** Nothing where the invitation has no end to name. */
+    inviteWhat: (until: Date | null): Part[] => (until ? parts(T.inviteWhatOpen, {}, { when: until }) : []),
     inviteRanOutTitle: W.inviteRanOutTitle,
     inviteRanOut: (hostName: string) => say(T.inviteRanOut, { host: hostName }, language),
     openTimesTitle: (hostName: string) => say(W.openTimesTitle, { host: hostName }, language),
@@ -393,8 +394,12 @@ export function memberSaid(set: MemberSet, language: Language, currency: string 
     joinSmall: T.joinSmall,
 
     // ---- What the membership is, beside the sentences a person agrees to (wording.ts).
-    terms: (monthlyCents: number, minutes: number) => say(T.terms, { amount: money(monthlyCents), time: length(minutes, T.terms, MEMBER_TERMS.terms) }, language),
-    termsPrices: (pricePer15Cents: number, hostName: string, regularPer15Cents: number, regularMonthCents: number) => say(T.termsPrices, { price: money(pricePer15Cents), host: hostName, regular: money(regularPer15Cents), regularMonth: money(regularMonthCents) }, language),
+    terms: (monthlyCents: number, minutes: number, hostName: string) => say(T.terms, { amount: money(monthlyCents), time: length(minutes, T.terms, MEMBER_TERMS.terms), host: hostName }, language),
+    /** How much less a member pays than her regular price, as a whole percentage rounded down; without it where that is nothing (plans/194, part 4). */
+    termsPrices: (pricePer15Cents: number, hostName: string, regularPer15Cents: number) => {
+      const percent = regularPer15Cents > 0 && pricePer15Cents < regularPer15Cents ? Math.floor(((regularPer15Cents - pricePer15Cents) * 100) / regularPer15Cents) : 0;
+      return percent > 0 ? say(T.termsOff, { percent: String(percent), host: hostName }, language) : say(T.termsNoOff, { host: hostName }, language);
+    },
 
     // ---- The card step of a first month.
     cardTitle: (hostName: string) => say(W.cardTitle, { host: hostName }, language),

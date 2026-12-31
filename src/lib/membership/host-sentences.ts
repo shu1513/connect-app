@@ -58,12 +58,12 @@ export const HOST_MEMBERSHIP_WORDS = {
 
   // ---- The form that asks what a change would do.
   formOn: "Offer a membership",
-  formPrice: "Member price per 15 minutes, in US dollars",
-  /** The same where her regular price is known. `{price}`: that price, "$10.00". */
-  formPriceRegular: "Member price per 15 minutes, in US dollars (your regular price is {price}; it cannot be more)",
+  formPrice: "Member price per hour, in US dollars",
+  /** The same where her regular price is known. `{price}`: that price per hour, "$40.00". */
+  formPriceRegular: "Member price per hour, in US dollars (your regular price is {price} per hour; it cannot be more)",
   /** The two labels for a host whose price is in another money (plans/182, part 7): her regular price says which. */
-  formPriceOwn: "Member price per 15 minutes",
-  formPriceRegularOwn: "Member price per 15 minutes (your regular price is {price}; it cannot be more)",
+  formPriceOwn: "Member price per hour",
+  formPriceRegularOwn: "Member price per hour (your regular price is {price} per hour; it cannot be more)",
   formTime: "Time included each month",
   /** Under the two fields: the way to her calendar, where the box for new hours opens with "Members only" chosen. */
   memberHoursAdd: "Add members-only hours",
@@ -72,9 +72,9 @@ export const HOST_MEMBERSHIP_WORDS = {
   formOffer: "Offer membership",
   /** The title of the box with her calendar, where what she paints is for members only. */
   memberHoursTitle: "Members-only hours",
-  /** The price field's short label, with the money's sign in front of the field and "per 15 minutes" behind it (the founder, 30 December 2026). */
+  /** The price field's short label, with the money's sign in front of the field and "per hour" behind it (the founder, 30 December 2026; per hour since plans/194, part 4: she types 30, and a quarter of it is stored). */
   formPriceShort: "Member price",
-  formPer: "per 15 minutes",
+  formPer: "per hour",
   /** The small word at the foot of the row, tucked away: the way to the box that asks before her membership is switched off. */
   switchOffRow: "Switch off membership",
 
@@ -178,12 +178,12 @@ export type HostMembershipWords = typeof HOST_MEMBERSHIP_WORDS;
  */
 export const HOST_MEMBERSHIP_TERMS = {
   // ---- How her offer stands, and a member's own time and price.
-  /** `{amount}`: what a month costs a member. `{time}`: the time included. `{price}`: the member price per 15 minutes. */
-  offerOn: "<b>Your membership is on.</b> Members pay {amount} a month for {time} ({price} per 15 minutes).",
+  /** `{amount}`: what a month costs a member. `{time}`: the time included. `{price}`: the member price per hour (plans/194, part 4). */
+  offerOn: "<b>Your membership is on.</b> Members pay {amount} a month for {time} ({price} per hour).",
   /** The same where she has a regular price. `{regular}`: what that time costs at her regular price. */
-  offerOnRegular: "<b>Your membership is on.</b> Members pay {amount} a month for {time} ({price} per 15 minutes). Your regular price for {time} is {regular}.",
+  offerOnRegular: "<b>Your membership is on.</b> Members pay {amount} a month for {time} ({price} per hour). Your regular price for {time} is {regular}.",
   /** The member's own time and price, which may be an older one than her offer's. */
-  ownTerms: "{time} a month at {price} per 15 minutes.",
+  ownTerms: "{time} a month at {price} per hour.",
 
   // ---- A paused member. With an account: never which of the two, and never why. For every other pause the host is given no reason.
   memberPaused: "Paused: they pay nothing and have no member time. They can resume by themselves when there is room. If you do not want them to come back, end the membership.",
@@ -208,14 +208,14 @@ export const HOST_MEMBERSHIP_TERMS = {
   offOnAgain: "Switching it on again later charges nobody by itself: a member whose month is still running can choose to keep their membership, and a paused member can resume.",
 
   // ---- What offering the membership, or changing its price or time, does, point by point.
-  changePay: "<b>Members pay {amount} a month for {time}</b> ({price} per 15 minutes).",
-  changePayRegular: "<b>Members pay {amount} a month for {time}</b> ({price} per 15 minutes). Your regular price for {time} is {regular}.",
+  changePay: "<b>Members pay {amount} a month for {time}</b> ({price} per hour).",
+  changePayRegular: "<b>Members pay {amount} a month for {time}</b> ({price} per hour). Your regular price for {time} is {regular}.",
   changeNewInvitations: "New invitations get this price and time.",
   changeInvitations: "{count, plural, one {# open invitation is} other {# open invitations are}} taken back, because they were for the membership as it was, and the people are told. You can invite those people again.",
   /** Members whose own price goes down for good. `{from}`: the price they pay now, when it is the same for all of them. `{price}`: the new price. `{less}`: what they together pay less a month. `{lessForHost}`: about how much of that is less for her, after our fee. */
-  changeLowered: "{count, plural, one {# member pays} other {# members pay}} {from} per 15 minutes now. From their next month they will pay {price}, like new members, for good. Together they will pay {less} less a month. After our fee that is about {lessForHost} less for you. They are told by email.",
+  changeLowered: "{count, plural, one {# member pays} other {# members pay}} {from} per hour now. From their next month they will pay {price}, like new members, for good. Together they will pay {less} less a month. After our fee that is about {lessForHost} less for you. They are told by email.",
   /** The same where they do not all pay the same price now. */
-  changeLoweredMixed: "{count, plural, one {# member pays} other {# members pay}} more than this per 15 minutes now. From their next month they will pay {price}, like new members, for good. Together they will pay {less} less a month. After our fee that is about {lessForHost} less for you. They are told by email.",
+  changeLoweredMixed: "{count, plural, one {# member pays} other {# members pay}} more than this per hour now. From their next month they will pay {price}, like new members, for good. Together they will pay {less} less a month. After our fee that is about {lessForHost} less for you. They are told by email.",
   changeNothingForMembers: "Nothing changes for the people who are already members: they keep their time, and their price only ever goes down.",
   changeNothingForOthers: "Nothing changes for your other members: they keep their time, and their price only ever goes down.",
   changeRunningMonth: "A month that is already running, held or being paid for never changes.",
@@ -252,7 +252,7 @@ export const HOST_MEMBERSHIP_TERMS = {
   appTookBackKept: "The offer was taken back. They go on with the time they had.",
   appTookBackPaused: "The offer was taken back. They are paused when this month ends.",
   /** What was typed is not a price in whole cents: what it was taken as, said before anything is saved. */
-  priceTakenAs: "The price you typed is taken as {price} per 15 minutes.",
+  priceTakenAs: "The price you typed is taken as {price} per hour.",
 } as const;
 export type HostMembershipTerms = typeof HOST_MEMBERSHIP_TERMS;
 

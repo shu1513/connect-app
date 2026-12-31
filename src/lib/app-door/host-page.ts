@@ -309,7 +309,7 @@ export async function hostPageFor(
                   price: `${formatMoney(member.month.pricePer15Cents, member.month.currency)} per 15 minutes`,
                   line: sentenceParts(
                     memberWords.words.pageLeft,
-                    { time: memberTimeIn(memberWords, member.minutesLeft, memberWords.words.pageLeft, MEMBER_TIME_WORDS.pageLeft), price: formatMoney(member.month.pricePer15Cents, member.month.currency) },
+                    { time: memberTimeIn(memberWords, member.minutesLeft, memberWords.words.pageLeft, MEMBER_TIME_WORDS.pageLeft) },
                     { when: member.monthEndsAt.toISOString() },
                     language,
                   ),

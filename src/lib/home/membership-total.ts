@@ -1,7 +1,7 @@
 /**
  * What a month of a membership costs a member, said while the host is still typing its price
  * (plans/123-members-hours-and-month-total.md): "Members pay $160.00 a month. Your regular price
- * for 2 hours is $200.00."
+ * for 2 hours is $200.00." The price she types is per hour (plans/194, part 4).
  *
  * It is only shown, never saved: the page after it works the same amount out again on the server
  * and asks her to confirm. It lives in this folder because the phone app's bundler reads only
@@ -13,6 +13,7 @@
  * them it is English.
  */
 import { sentenceLanguage } from "./day-names";
+import { quarterOf } from "./hourly-price";
 import { ENGLISH, type Language } from "./languages";
 import { LENGTH_WORDS, lengthSaid } from "./length-words";
 import { moneyText } from "./money";
@@ -46,7 +47,8 @@ export const WHOLE_CENTS = /^\d+([.,]\d{1,2})?$/;
 export function monthTotalWords(input: { typedPrice: string; minutes: number; timeWords: string; regularPricePer15Cents: number | null; currency?: string }, said: MonthTotalWords = MEMBERSHIP_TOTAL_WORDS, language: Language = ENGLISH): string | null {
   const typed = input.typedPrice.trim();
   if (!WHOLE_CENTS.test(typed) || !Number.isInteger(input.minutes) || input.minutes <= 0) return null;
-  const pricePer15Cents = Math.round(Number(typed.replace(",", ".")) * 100);
+  // What she types is her member price per hour (plans/194, part 4); a quarter of it, to the nearest cent, is the price that is stored and counted with.
+  const pricePer15Cents = quarterOf(Math.round(Number(typed.replace(",", ".")) * 100));
   if (pricePer15Cents <= 0) return null;
   const month = (pricePer15Cents * input.minutes) / 15;
   const regular = input.regularPricePer15Cents ? (input.regularPricePer15Cents * input.minutes) / 15 : null;

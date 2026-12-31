@@ -50,7 +50,7 @@ describe("a host's membership for the phone app, in 'on'", () => {
     expect(answer.closed).toBeNull();
     // No paragraph in front since 21 December 2026 (less to read).
     expect(linesOf(answer)).toEqual([
-      "Your membership is on. Members pay $60.00 a month for 2 hours ($7.50 per 15 minutes). Your regular price for 2 hours is $80.00.",
+      "Your membership is on. Members pay $60.00 a month for 2 hours ($30.00 per hour). Your regular price for 2 hours is $80.00.",
       "Your weekly hours offer 10 hours a month. Your members and invitations use 4 hours. Room for 3 more members.",
       "2 open invitations.",
     ]);
@@ -60,8 +60,8 @@ describe("a host's membership for the phone app, in 'on'", () => {
       switchOff: "Switch off",
       // No question before "Switch off" where no reading of it was handed in (the answer is built without one here).
       switchOffAsk: null,
-      // The whole label for an older app and a screen reader; the short one, the money's sign and "per 15 minutes" stand around the field (plans/193).
-      price: { label: "Member price per 15 minutes, in US dollars (your regular price is $10.00; it cannot be more)", value: "7.50", short: "Member price", sign: "$", per: "per 15 minutes" },
+      // The whole label for an older app and a screen reader; the short one, the money's sign and "per hour" stand around the field (plans/193; per hour since plans/194, part 4).
+      price: { label: "Member price per hour, in US dollars (your regular price is $40.00 per hour; it cannot be more)", value: "7.50", short: "Member price", sign: "$", per: "per hour" },
       time: { label: "Time included each month", value: 120, choices: [{ minutes: 30, words: "30 minutes" }, { minutes: 60, words: "1 hour" }, { minutes: 90, words: "1 hour 30 minutes" }, { minutes: 120, words: "2 hours" }] },
       regularPricePer15Cents: 1000,
       // The two sentences of the line that says what a month costs a member, for the app to fill while she types (plans/171, piece 4d).
@@ -94,7 +94,7 @@ describe("a host's membership for the phone app, in 'on'", () => {
     const [row] = answer.members!.rows;
     expect(row.id).toBe(ID);
     expect(row.name).toBe("Ben Carter");
-    expect(plain(row.terms!)).toBe("Member since <2026-10-01T10:00:00.000Z>. 2 hours a month at $7.50 per 15 minutes.");
+    expect(plain(row.terms!)).toBe("Member since <2026-10-01T10:00:00.000Z>. 2 hours a month at $30.00 per hour.");
     expect(row.lines.map(plain)).toEqual([
       "1 hour 30 minutes left this month. The month ends on <2026-12-31T10:00:00.000Z>. It renews then only if they accept the smaller time you offered; otherwise it is paused.",
       "You chose \"Pause after this month\".",
@@ -160,7 +160,7 @@ describe("where the apps offer nothing ('use only' and 'off')", () => {
     });
 
     it(`${position}: what is so stays on the row: the member's own terms, her own pause, and the offer she made`, () => {
-      expect(plain(row.terms!)).toContain("2 hours a month at $7.50 per 15 minutes.");
+      expect(plain(row.terms!)).toContain("2 hours a month at $30.00 per hour.");
       expect(row.lines.map(plain)).toContain("You chose \"Pause after this month\".");
       expect(row.lines.map(plain)).toContain("You offered them 1 hour a month instead. They have not answered yet.");
     });
@@ -300,10 +300,10 @@ describe("what a change would do, for the phone app", () => {
     expect(answer.kind === "ok" && answer.back).toBe("Do not change anything");
     // One member's price would go down for good: the points are shown first. A change that touches nobody is saved at once (plans/193).
     expect(answer.kind === "ok" && answer.atOnce).toBe(false);
-    const nobody = offerChangeAnswer({ ...ok, lowered: 0, loweredFromPer15Cents: null }, "7.50");
+    const nobody = offerChangeAnswer({ ...ok, lowered: 0, loweredFromPer15Cents: null }, "30.00");
     expect(nobody.kind === "ok" && nobody.atOnce).toBe(true);
     // A price that was taken as another one is shown first, also when the change touches nobody.
-    const rounded = offerChangeAnswer({ ...ok, lowered: 0, loweredFromPer15Cents: null }, "7.509");
+    const rounded = offerChangeAnswer({ ...ok, lowered: 0, loweredFromPer15Cents: null }, "30.009");
     expect(rounded.kind === "ok" && rounded.takenAs !== null && rounded.atOnce).toBe(false);
     const off = offerChangeAnswer({ ...ok, what: "switch_off", save: { ...ok.save, on: false }, renewalsStopping: 1 }, "7.505");
     expect(off.kind === "ok" && off.title).toBe("Switch your membership off?");
@@ -311,12 +311,13 @@ describe("what a change would do, for the phone app", () => {
   });
 
   it("a price that was not typed in whole cents is said as what it was taken as, before anything is saved", () => {
-    for (const typed of ["7.505", "7.5049", "7,505", "7.50 ", "$7.50", "1e1", ""]) {
+    // (She types her price per hour, plans/194, part 4: "30.00" is the $7.50 for 15 minutes that is saved. "29.99" is in whole cents and still taken as another price.)
+    for (const typed of ["30.005", "30.0049", "30,005", "30.00 ", "$30.00", "1e1", "", "29.99", "30.01"]) {
       const answer = offerChangeAnswer(ok, typed);
-      expect(answer.kind === "ok" && answer.takenAs, `"${typed}"`).toBe(typed.trim() === "7.50" ? null : "The price you typed is taken as $7.50 per 15 minutes.");
+      expect(answer.kind === "ok" && answer.takenAs, `"${typed}"`).toBe(typed.trim() === "30.00" ? null : "The price you typed is taken as $30.00 per hour.");
     }
     // (A comma is the decimal point of a phone that has no dot key.)
-    for (const typed of ["7.50", "7.5", "7", "07.50", " 7,50", "7,5"]) {
+    for (const typed of ["30.00", "30.0", "30", "030.00", " 30,00", "30,0"]) {
       const answer = offerChangeAnswer(ok, typed);
       expect(answer.kind === "ok" && answer.takenAs, typed).toBeNull();
     }
@@ -366,8 +367,8 @@ describe("a host whose price is in another money, for the phone app (plans/182-a
 
   it("her offer, her form and the line of what a month costs are in the money of her price", () => {
     const answer = answerIn("on", page([], { currency: "aud", offer: audOffer }));
-    expect(linesOf(answer)[0]).toBe("Your membership is on. Members pay A$60.00 a month for 2 hours (A$7.50 per 15 minutes). Your regular price for 2 hours is A$80.00.");
-    expect(answer.change?.price.label).toContain("your regular price is A$10.00");
+    expect(linesOf(answer)[0]).toBe("Your membership is on. Members pay A$60.00 a month for 2 hours (A$30.00 per hour). Your regular price for 2 hours is A$80.00.");
+    expect(answer.change?.price.label).toContain("your regular price is A$40.00 per hour");
     // The app writes "Members pay … a month" itself while she types: it is sent the money for it.
     expect(answer.change?.total).toEqual({ words: { membersPay: "Members pay {amount} a month.", membersPayRegular: "Members pay {amount} a month. Your regular price for {time} is {regular}." }, language: "en", currency: "aud" });
     // US dollars: nothing more is sent than before.
@@ -378,10 +379,10 @@ describe("a host whose price is in another money, for the phone app (plans/182-a
     const inAud = member({ currency: "aud", moreTimes: choices, lessTimes: choices });
     const inUsd = member({ moreTimes: choices, lessTimes: choices }, { id: "another-made-up-membership" });
     const rows = answerIn("on", page([inAud, inUsd], { currency: "aud", offer: audOffer })).members?.rows ?? [];
-    expect(JSON.stringify(rows[0])).toContain("A$7.50 per 15 minutes");
+    expect(JSON.stringify(rows[0])).toContain("A$30.00 per hour");
     expect(JSON.stringify(rows[0])).toContain("A$75.00 a month");
     expect(JSON.stringify(rows[0])).not.toMatch(NO_PLAIN_DOLLAR);
-    expect(JSON.stringify(rows[1])).toContain("$7.50 per 15 minutes");
+    expect(JSON.stringify(rows[1])).toContain("$30.00 per hour");
     expect(JSON.stringify(rows[1])).not.toContain("A$");
     // And a US-dollar row reads the same whatever the page's money is.
     expect(rows[1]).toEqual(answerIn("on", page([inUsd])).members?.rows[0]);
@@ -389,9 +390,9 @@ describe("a host whose price is in another money, for the phone app (plans/182-a
 
   it("what a change would do is said in the money of her price", () => {
     const ok: Extract<OfferChangePage, { kind: "ok" }> = { kind: "ok", what: "change", nothingChanges: false, save: { on: true, priceCents: 750, minutes: 120, mark: "a-made-up-mark" }, currency: "aud", pricePer15Cents: 750, minutes: 120, monthlyCents: 6000, regularMonthCents: 8000, newInvitations: true, invitationsTakenBack: 0, renewalsStopping: 0, pausedAtOnce: 0, lowered: 1, loweredFromPer15Cents: 800, lessPerMonthCents: 400, lessForHostCents: 380, paying: 2 };
-    const answer = offerChangeAnswer(ok, "7.505");
+    const answer = offerChangeAnswer(ok, "30.005");
     const said = answer.kind === "ok" ? [...answer.points.map(plain), answer.takenAs ?? ""].join(" ") : "";
-    for (const amount of ["A$60.00", "A$7.50", "A$80.00", "A$8.00", "A$4.00", "A$3.80"]) expect(said, amount).toContain(amount);
+    for (const amount of ["A$60.00", "A$30.00", "A$80.00", "A$32.00", "A$4.00", "A$3.80"]) expect(said, amount).toContain(amount);
     expect(said).not.toMatch(NO_PLAIN_DOLLAR);
     const usd = offerChangeAnswer({ ...ok, currency: "usd" }, "7.505");
     expect(said.replaceAll("A$", "$")).toBe(usd.kind === "ok" ? [...usd.points.map(plain), usd.takenAs ?? ""].join(" ") : "");

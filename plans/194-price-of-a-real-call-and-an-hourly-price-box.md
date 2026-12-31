@@ -1,6 +1,6 @@
 # Plan 194: a card says the price of a real call, and a host types her price per hour
 
-**Built so far: part 1 (a host's card), part 3 ("Call lengths I offer") and part 2 (the host types her price per hour).** The founder said "build it" on 30 December 2026: piece by piece, in the
+**Built so far: part 1 (a host's card), part 3 ("Call lengths I offer"), part 2 (the host types her price per hour) and part 4 (memberships).** The founder said "build it" on 30 December 2026: piece by piece, in the
 build flow, the whole plan. It was written that day, after he looked at pictures of the real screens with the new
 wordings laid over them.
 
@@ -308,7 +308,22 @@ that pins a changed sentence is changed and run in the same pull request.
 
 ## What is not built, and why (kept up to date)
 
-- **Parts 4, 5 and 6**, until each one's pull request is merged. Parts 1, 3 and 2 are built.
+- **Parts 5 and 6**, until each one's pull request is merged. Parts 1, 3, 2 and 4 are built.
+- **Part 4, "at a lower price"** went from the invitation box on her page for every invitation, not only where
+  there is no discount: that box does not know the two prices, and the invitation's own page says the percentage.
+- **Part 4, the invitation email** keeps its second sentence ("As a member you book without waiting for an
+  answer, also in times kept for members."). The founder gave the first sentence only; he is told.
+- **Part 4, the phone apps** write the next payment's moment their own way, with its hour ("$60.00 on Jan 30,
+  11:37 PM."); the website writes the day alone. An app built before plans/171, piece 4c, still draws "Your price
+  is $7.50 per 15 minutes" on her page from a field the server keeps sending for it.
+- **Part 4, the member price box in a browser** is no longer held back by the browser for a price under the
+  lowest or above her regular price: the server says so in words on the same row, for the price as it is taken
+  ($29.99 as $30.00). Under the box stands "Taken as $30.00 per hour." as she types; the phone app says it on the
+  next screen, as before.
+- **Part 4, the email "Your membership will cost less"** where an offer of less time is still open no longer
+  names the new price per 15 minutes: it says what a month would cost.
+- **Part 4, the Payment Terms** (what a customer agrees to) still speak of the member price for each 15 minutes.
+  That is how member time is counted; the lawyer is asked (point 12).
 - **Part 2, an installed phone app** shows the new label and the fee sentence for an hour at once (both are the
   server's), and what she types is read per hour. It does not draw "$1.67 per minute", "Taken as …" or the red
   line until it is updated, and its fee sentence is worked out for the price as typed, not as taken ($99.99, not

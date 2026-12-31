@@ -327,13 +327,13 @@ async function main() {
     const hostName = `Jo Journey ${RUN}`;
 
     check("with the founder's switch off, her Hosting page only says memberships are not open", (await page("/host", host)).words.includes("Memberships are not open yet."));
-    check("and saving a membership is refused", /not open|cannot be saved/i.test((await page("/host?at=membership&memberPrice=7.50&memberMinutes=120&step=ask-on", host)).words));
+    check("and saving a membership is refused", /not open|cannot be saved/i.test((await page("/host?at=membership&memberPrice=30.00&memberMinutes=120&step=ask-on", host)).words));
     await setSwitches({ memberships: "named", membershipsHosts: [host.id] });
 
-    const preview = await page("/host?at=membership&memberPrice=7.50&memberMinutes=120&step=ask-on", host);
+    const preview = await page("/host?at=membership&memberPrice=30.00&memberMinutes=120&step=ask-on", host);
     check("the Membership row shows, before saving, the monthly amount, and what the same time costs at her regular price", preview.words.includes("Members pay $60.00 a month for 2 hours") && preview.words.includes("$80.00"), preview.words.slice(0, 400));
     check("opening the row that way saved nothing", (await db.select().from(schema.membershipOffers).where(eq(schema.membershipOffers.hostId, host.id))).length === 0);
-    const saved = await press(host, "/host?at=membership&memberPrice=7.50&memberMinutes=120&step=ask-on", "Save this change");
+    const saved = await press(host, "/host?at=membership&memberPrice=30.00&memberMinutes=120&step=ask-on", "Save this change");
     check("\"Save this change\" saves it and sends her back to the Membership part", saved.found && saved.location.startsWith("/host?") && saved.location.endsWith("#membership"), `${saved.status} ${saved.location}`);
     const hosting = await page("/host", host);
     check("her Hosting page says the membership is on, and how much room her hours leave", hosting.words.includes("Your membership is on.") && hosting.words.includes("Your weekly hours offer 12 hours a month.") && hosting.words.includes("Room for 6 more members."), hosting.words.match(/Your weekly hours[^.]*\.[^.]*\.[^.]*\./)?.[0]);
@@ -369,7 +369,7 @@ async function main() {
     check("a stranger and another host who open the link see \"not found\"", (await page(inviteLink, stranger)).status === 404 && (await page(inviteLink, otherHost)).status === 404 && (await page(inviteLink, host)).status === 404);
     const invitationPage = await page(inviteLink, alice);
     const sentences = agreementSentences({ hostName, monthlyCents: 6000, includedMinutes: 120 });
-    check("the invited person sees the amount, the time, both prices, and every sentence they agree to", invitationPage.status === 200 && invitationPage.words.includes("$60.00 a month for 2 hours of calls") && invitationPage.words.includes("$7.50 per 15 minutes") && invitationPage.words.includes("$10.00 per 15 minutes") && sentences.every((sentence) => invitationPage.words.includes(sentence)), String(invitationPage.status));
+    check("the invited person sees the amount, the time, how much less it is than her regular price, and every sentence they agree to", invitationPage.status === 200 && invitationPage.words.includes("$60.00 a month for 2 hours of talk time with ") && invitationPage.words.includes("25% off ") && invitationPage.words.includes("you do not need approval to book calls with ") && !invitationPage.words.includes("per 15 minutes") && sentences.every((sentence) => invitationPage.words.includes(sentence)), String(invitationPage.status));
     check("the host's own page shows the invited person a box with a link to the invitation", (await page(`/@${handle}`, alice)).text.includes(`/@${handle}/membership?invite=${invitedRow.inviteId}`));
     check("opening the invitation started nothing", (await MS(invitedRow.id)).status === "invited" && (await monthsOf(invitedRow.id)).length === 0);
 
@@ -531,7 +531,7 @@ async function main() {
     check("a reminder from before the facts were kept (it has none) is still asked by its English words, and is true", (await membershipReminderProblem(month1.id, { ...reminder!, facts: null })) === null);
 
     const cancelPage = await page(`/memberships/${aliceId}`, alice);
-    check("before she confirms, the page says what cancelling gives up", cancelPage.words.includes("Your price of $7.50 per 15 minutes and your 2 hours a month are yours while your membership goes on."));
+    check("before she confirms, the page says what cancelling gives up", cancelPage.words.includes("If you cancel and come back later, you get ") && cancelPage.words.includes("'s membership rate at that time."));
     const cancelled = await press(alice, `/memberships/${aliceId}`, "Cancel at the end of the month");
     const afterCancel = await page(`/memberships/${aliceId}`, alice);
     check("\"Cancel at the end of the month\" stops the renewal: the page says when it ends, and offers \"Keep my membership\"", cancelled.found && (await MS(aliceId)).memberStoppedAt !== null && afterCancel.words.includes("You cancelled.") && afterCancel.words.includes("Keep my membership") && afterCancel.words.includes("It does not renew"), noticeOf(cancelled));
@@ -544,7 +544,7 @@ async function main() {
     check("the host is told, and sees that it does not renew", Boolean(await emailTo(host.email, "has cancelled their membership")) && (await page("/host", host)).words.includes("They cancelled: their membership is paused when this month ends."));
     const kept = await press(alice, `/memberships/${aliceId}`, "Keep my membership");
     const afterKeep = await page(`/memberships/${aliceId}`, alice);
-    check("\"Keep my membership\" brings the renewal back and charges nothing; the page shows the next payment", kept.found && (await MS(aliceId)).memberStoppedAt === null && afterKeep.words.includes("My next payment") && afterKeep.words.includes("$60.00 for 2 hours") && (await monthsOf(aliceId)).length === 1, noticeOf(kept));
+    check("\"Keep my membership\" brings the renewal back and charges nothing; the page shows the next payment", kept.found && (await MS(aliceId)).memberStoppedAt === null && afterKeep.words.includes("My next payment") && /My next payment\s*\$60\.00 on /.test(afterKeep.words) && (await monthsOf(aliceId)).length === 1, noticeOf(kept));
 
     // ----------------------------------------------------------------------
     console.log("\n8. The renewal, and \"Cancel now\" in the new month");
@@ -606,7 +606,7 @@ async function main() {
     // ----------------------------------------------------------------------
     console.log("\n10. The host lowers her price; a paused member resumes on the membership as it is now");
     const resumeOld = await page(`/@${handle}/membership`, alice);
-    check("a paused member's resume page shows the membership as it is now, with the sentences and the tick box", resumeOld.status === 200 && resumeOld.words.includes("$60.00 a month for 2 hours of calls") && formsOf(resumeOld.text).some((f) => f.buttons.includes("Resume membership")));
+    check("a paused member's resume page shows the membership as it is now, with the sentences and the tick box", resumeOld.status === 200 && resumeOld.words.includes("$60.00 a month for 2 hours of talk time with ") && formsOf(resumeOld.text).some((f) => f.buttons.includes("Resume membership")));
     await writeMembershipReminders(new Date((await M(bobMonth2.id)).endsAt!.getTime() - 2 * DAY));
     const [bobSecond] = await db.select().from(schema.emailOutbox).where(eq(schema.emailOutbox.dedupeKey, `month-reminder:${bobMonth2.id}`));
     check("a reminder for his second month is waiting, and says $60.00", Boolean(bobSecond?.body.includes("Your next payment: $60.00 for 2 hours")) && (await membershipReminderProblem(bobMonth2.id, bobSecond)) === null);
@@ -614,17 +614,17 @@ async function main() {
     const renamed = await membershipReminderProblem(bobMonth2.id, bobSecond);
     await db.update(schema.hostProfiles).set({ displayName: hostName }).where(eq(schema.hostProfiles.userId, host.id));
     check("a host who changes her name does not lose her member the reminder: what it says about the payment is unchanged", renamed === null, renamed);
-    const lower = await page("/host?at=membership&memberPrice=6.00&memberMinutes=120&step=ask-on", host);
-    check("before she saves a lower price, the host is shown who pays less and what it costs her", lower.words.includes("1 member pays $7.50 per 15 minutes now") && lower.words.includes("Together they will pay $12.00 less a month"), lower.words.slice(0, 600));
-    const lowered = await press(host, "/host?at=membership&memberPrice=6.00&memberMinutes=120&step=ask-on", "Save this change");
+    const lower = await page("/host?at=membership&memberPrice=24.00&memberMinutes=120&step=ask-on", host);
+    check("before she saves a lower price, the host is shown who pays less and what it costs her", lower.words.includes("1 member pays $30.00 per hour now") && lower.words.includes("Together they will pay $12.00 less a month"), lower.words.slice(0, 600));
+    const lowered = await press(host, "/host?at=membership&memberPrice=24.00&memberMinutes=120&step=ask-on", "Save this change");
     check("she saves it", lowered.found && (await db.select().from(schema.membershipOffers).where(eq(schema.membershipOffers.hostId, host.id)))[0].pricePer15Cents === 600, noticeOf(lowered));
     const bobAfter = await page(`/memberships/${bob.membershipId}`, bob.person);
-    check("the member who was paying more pays the lower price from his next month, and is told", (await MS(bob.membershipId)).ownPricePer15Cents === 600 && bobAfter.words.includes("$48.00 for 2 hours") && Boolean(await emailTo(bob.person.email, "will cost less")), bobAfter.words.match(/My next payment[^.]*\./)?.[0]);
+    check("the member who was paying more pays the lower price from his next month, and is told", (await MS(bob.membershipId)).ownPricePer15Cents === 600 && /My next payment\s*\$48\.00 on /.test(bobAfter.words) && Boolean(await emailTo(bob.person.email, "will cost less")), bobAfter.words.match(/My next payment[^.]*\./)?.[0]);
     check("the waiting reminder that still says $60.00 is no longer true, and would be dropped", /no longer so/.test((await membershipReminderProblem(bobMonth2.id, bobSecond)) ?? "") && /no longer so/.test((await membershipReminderProblem(bobMonth2.id, { ...bobSecond, facts: null })) ?? ""));
     const stale = await press(alice, `/@${handle}/membership`, "Resume membership", { agreed: "on" }, { drawn: resumeOld.text });
     check("a resume form drawn before the change is refused: nobody agrees to terms they did not see", stale.found && /changed the membership while this page was open/.test(noticeOf(stale)) && (await MS(aliceId)).status === "paused", noticeOf(stale));
     const resumeNew = await page(`/@${handle}/membership`, alice);
-    check("the page now shows the new terms", resumeNew.words.includes("$48.00 a month for 2 hours of calls"));
+    check("the page now shows the new terms", resumeNew.words.includes("$48.00 a month for 2 hours of talk time with "));
     const resumed = await press(alice, `/@${handle}/membership`, "Resume membership", { agreed: "on" });
     const month3 = (await monthsOf(aliceId))[2];
     check("\"Resume membership\" leads to the card step for a new month at the new price", resumed.location === `/@${handle}/membership` && (await MS(aliceId)).status === "joining" && month3?.totalCents === 4800 && Boolean(month3.stripePaymentIntentId), `${resumed.location} ${noticeOf(resumed)}`);
@@ -678,7 +678,7 @@ async function main() {
     const offerPage = await page(offerMail?.link ?? `/memberships/${carol.membershipId}`, carol.person);
     check("her page shows the offer with its numbers and both buttons", offerPage.words.includes("1 hour a month for $24.00, instead of 2 hours for $48.00, from your next month. This month does not change.") && offerPage.words.includes("Accept 1 hour a month") && offerPage.words.includes("No thanks"), offerPage.words.match(/offers you less time[^.]*\.[^.]*\./)?.[0]);
     const accepted = await press(carol.person, `/memberships/${carol.membershipId}`, "Accept 1 hour a month");
-    check("she accepts: from her next month she has 1 hour for $24.00, and nothing is charged today", accepted.found && (await MS(carol.membershipId)).ownMinutes === 60 && (await MS(carol.membershipId)).offerId === null && (await page(`/memberships/${carol.membershipId}`, carol.person)).words.includes("$24.00 for 1 hour") && (await monthsOf(carol.membershipId)).length === 1, noticeOf(accepted));
+    check("she accepts: from her next month she has 1 hour for $24.00, and nothing is charged today", accepted.found && (await MS(carol.membershipId)).ownMinutes === 60 && (await MS(carol.membershipId)).offerId === null && /My next payment\s*\$24\.00 on /.test((await page(`/memberships/${carol.membershipId}`, carol.person)).words) && (await monthsOf(carol.membershipId)).length === 1, noticeOf(accepted));
     check("the link of the answered offer now says it is no longer open", (await page(`/memberships/${carol.membershipId}?offer=${carolOffer}`, carol.person)).words.includes("is no longer open"));
     const daveDrawn = await page(`/memberships/${dave.membershipId}`, dave.person);
     const declined = await press(dave.person, `/memberships/${dave.membershipId}`, "No thanks");

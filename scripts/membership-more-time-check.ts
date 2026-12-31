@@ -275,7 +275,7 @@ async function main() {
     await db.insert(schema.hostCalendars).values({ userId: maya.id, timeZone: "America/New_York", lengths: "30", noticeHours: 24, noticeMinutes: 1440, horizonWeeks: 2, breakMinutes: 5 });
     await db.insert(schema.weeklyHours).values({ hostId: maya.id, weekday: 1, startMinute: 540, endMinute: 630 });
     await setSwitches({ memberships: "named", membershipsHosts: [maya.id] });
-    const saved = await press(maya, "/host?at=membership&memberPrice=7.50&memberMinutes=120&step=ask-on", "Save this change");
+    const saved = await press(maya, "/host?at=membership&memberPrice=30.00&memberMinutes=120&step=ask-on", "Save this change");
     check("she offers a membership: $7.50 per 15 minutes, 2 hours a month", saved.found && (await page("/host", maya)).words.includes("Your membership is on."), noticeOf(saved));
 
     const sam = await memberOf(maya, "Sam");
@@ -314,7 +314,7 @@ async function main() {
     console.log("\n3. Sam sees the offer; \"No thanks\" changes nothing");
     const withOffer = await page(samPage, sam.person);
     check("his page shows the offer: the times, both amounts, and that nothing changes unless he accepts", withOffer.words.includes(`Maya ${RUN} offers you more time`) && withOffer.words.includes("4 hours a month for $120.00, instead of 2 hours for $60.00. It would start with your next month, on") && withOffer.words.includes("Nothing changes unless you accept."), withOffer.words.slice(0, 600));
-    check("\"Accept\" asks once more with the amount, and his next payment still says $60.00 for 2 hours", withOffer.words.includes("you pay $120.00 a month for 4 hours with") && withOffer.words.includes("on the card saved for this membership") && withOffer.words.includes("$60.00 for 2 hours"));
+    check("\"Accept\" asks once more with the amount, and his next payment still says $60.00", withOffer.words.includes("you pay $120.00 a month for 4 hours with") && withOffer.words.includes("on the card saved for this membership") && /My next payment\s*\$60\.00 on /.test(withOffer.words));
     const firstOfferPage = withOffer.text;
     const no = await press(sam.person, samPage, "No thanks");
     const afterNo = await MS(sam.membershipId);
@@ -383,8 +383,8 @@ async function main() {
     const confirmation = await emailTo(sam.person.email, "4 hours a month from your next month");
     check("Sam gets a confirmation with the new amount, and Maya is told", Boolean(confirmation?.body.includes("you pay $120.00 a month") && confirmation.body.includes("Nothing is charged today")) && Boolean(await emailTo(maya.email, "accepted more time")), confirmation?.body);
     const afterYes = await page(samPage, sam.person);
-    check("his page shows the next payment as $120.00 for 4 hours, and this month's time as it was", afterYes.words.includes("$120.00 for 4 hours") && !afterYes.words.includes("offers you more time"), afterYes.words.match(/My next payment[^.]*\./)?.[0]);
-    check("her page shows his 4 hours, and her hours are full", (await page("/host", maya)).words.includes("4 hours a month at $7.50 per 15 minutes.") && (await R.roomLeft(db, maya.id, new Date())) === 0);
+    check("his page shows the next payment as $120.00, and this month's time as it was", /My next payment\s*\$120\.00 on /.test(afterYes.words) && !afterYes.words.includes("offers you more time"), afterYes.words.match(/My next payment[^.]*\./)?.[0]);
+    check("her page shows his 4 hours, and her hours are full", (await page("/host", maya)).words.includes("4 hours a month at $30.00 per hour.") && (await R.roomLeft(db, maya.id, new Date())) === 0);
 
     // ----------------------------------------------------------------------
     console.log("\n7. \"Keep my membership\" carries the amount");
@@ -486,9 +486,9 @@ async function main() {
     check("Ben accepts 3 hours a month", (await MS(ben.membershipId)).ownMinutes === 180, (await MS(ben.membershipId)).ownMinutes);
     const benOffered = await press(maya, "/host", "Yes, offer", { minutes: "120" }, { where: ofMember(ben.membershipId) });
     check("now he has more than her membership's time, and she offers him 2 hours again", benOffered.found && (await MS(ben.membershipId)).offeredMinutes === 120, noticeOf(benOffered));
-    const lower = await press(maya, "/host?at=membership&memberPrice=7.00&memberMinutes=120&step=ask-on", "Save this change");
+    const lower = await press(maya, "/host?at=membership&memberPrice=28.00&memberMinutes=120&step=ask-on", "Save this change");
     const priceMail = await emailTo(ben.person.email, "will cost less");
-    check("she lowers her price: his email says the offer still needs his answer and what he would pay if he accepts ($56.00), and promises no month for the same 3 hours", lower.found && (await MS(ben.membershipId)).ownPricePer15Cents === 700 && Boolean(priceMail?.body.includes("has lowered the member price to $7.00 per 15 minutes") && priceMail.body.includes("offer of 2 hours a month still needs your answer. If you accept, you pay $56.00 a month from your next month. If you say no, or do not answer in time, your membership is paused when this month ends.") && !/You do not have to do anything|for the same|\$84\.00/.test(priceMail.body)), priceMail?.body ?? noticeOf(lower));
+    check("she lowers her price: his email says the offer still needs his answer and what he would pay if he accepts ($56.00), and promises no month for the same 3 hours", lower.found && (await MS(ben.membershipId)).ownPricePer15Cents === 700 && Boolean(priceMail?.body.includes("has lowered the member price. ") && priceMail.body.includes("offer of 2 hours a month still needs your answer. If you accept, you pay $56.00 a month from your next month. If you say no, or do not answer in time, your membership is paused when this month ends.") && !/You do not have to do anything|for the same|\$84\.00/.test(priceMail.body)), priceMail?.body ?? noticeOf(lower));
     await C.takeNow(benMonth2.id, new Date());
     await closeMonth(benMonth2.id, (await M(benMonth2.id)).endsAt!);
     const benEnd = await MS(ben.membershipId);
@@ -496,7 +496,7 @@ async function main() {
 
     // ----------------------------------------------------------------------
     console.log("\n13. Resuming after such a pause: the price they had, though she has raised hers (the founder, 15 December 2026)");
-    const raised = await press(maya, "/host?at=membership&memberPrice=9.00&memberMinutes=120&step=ask-on", "Save this change");
+    const raised = await press(maya, "/host?at=membership&memberPrice=36.00&memberMinutes=120&step=ask-on", "Save this change");
     const [hers] = await db.select().from(schema.membershipOffers).where(eq(schema.membershipOffers.hostId, maya.id));
     check("she raises her member price to $9.00; the paused members' own prices stay", raised.found && hers.pricePer15Cents === 900 && (await MS(sam.membershipId)).ownPricePer15Cents === 750 && (await MS(ben.membershipId)).ownPricePer15Cents === 700, noticeOf(raised));
     const pausedPage = await page(`/memberships/${sam.membershipId}`, sam.person);
@@ -525,11 +525,11 @@ async function main() {
     await E.stopRenewal({ membershipId: dan.membershipId, by: "member", actorId: dan.person.id, now: new Date() });
     for (const one of [cleo, dan]) await closeMonth(one.monthId, (await M(one.monthId)).endsAt!);
     check("Maya pauses Cleo after her month; Dan cancels his own: both are paused when the month ends, each with its reason", (await MS(cleo.membershipId)).status === "paused" && (await MS(cleo.membershipId)).pausedReason === "host" && (await MS(dan.membershipId)).status === "paused" && (await MS(dan.membershipId)).pausedReason === "member", `${(await MS(cleo.membershipId)).pausedReason} ${(await MS(dan.membershipId)).pausedReason}`);
-    const raisedAgain = await press(maya, "/host?at=membership&memberPrice=10.00&memberMinutes=120&step=ask-on", "Save this change");
+    const raisedAgain = await press(maya, "/host?at=membership&memberPrice=40.00&memberMinutes=120&step=ask-on", "Save this change");
     const [hersNow] = await db.select().from(schema.membershipOffers).where(eq(schema.membershipOffers.hostId, maya.id));
     check("she raises her member price to $10.00", raisedAgain.found && hersNow.pricePer15Cents === 1000, noticeOf(raisedAgain));
     const cleoResume = await page(`/@${handle}/membership`, cleo.person);
-    check("Cleo's resume page: at the price she had, $72.00 a month, not $80.00", cleoResume.words.includes("at the price you had") && cleoResume.words.includes("$72.00 a month for 2 hours") && cleoResume.words.includes("Your member price is $9.00") && !cleoResume.words.includes("$80.00 a month"), cleoResume.words.slice(300, 1100));
+    check("Cleo's resume page: at the price she had, $72.00 a month, not $80.00", cleoResume.words.includes("at the price you had") && cleoResume.words.includes("$72.00 a month for 2 hours") && cleoResume.words.includes("10% off ") && !cleoResume.words.includes("$80.00 a month"), cleoResume.words.slice(300, 1100));
     const danResume = await page(`/@${handle}/membership`, dan.person);
     check("Dan's resume page: like joining again, $80.00 a month", danResume.words.includes("Resuming is like joining again") && danResume.words.includes("$80.00 a month for 2 hours") && !danResume.words.includes("$72.00"), danResume.words.slice(300, 1100));
     const resumeNow = (who: { person: Person; membershipId: string }, shown: { pricePer15Cents: number; includedMinutes: number }) => J.resume({ customerId: who.person.id, membershipId: who.membershipId, requestId: randomUUID(), agreed: true, wordingVersion: WORDING, offerVersion: hersNow.version, shown, now: new Date() });

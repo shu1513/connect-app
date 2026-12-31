@@ -106,7 +106,7 @@ function agreement(language: Language, currency: string, hostName: string, regul
   const said = memberSaidIn(language, currency);
   const monthly = monthTotalCents(pricePer15Cents, minutes);
   return {
-    terms: { headline: said.terms(monthly, minutes), prices: said.termsPrices(pricePer15Cents, hostName, regularPer15Cents, monthTotalCents(regularPer15Cents, minutes)) },
+    terms: { headline: said.terms(monthly, minutes, hostName), prices: said.termsPrices(pricePer15Cents, hostName, regularPer15Cents) },
     // The sentences a person agrees to and the box's line (wording.ts, the area "membership-terms"), said to this
     // reader. What is recorded with a joining is the wording's version, never the text.
     sentences: agreementSentences({ hostName, monthlyCents: monthly, currency, includedMinutes: minutes }, said.language),
@@ -197,7 +197,7 @@ export async function membershipPageFor(person: { id: string; paused: boolean },
     const invited = membership.inviteId ? await invitationFor(person.id, membership.inviteId, now) : null;
     if (invited && !invited.expired && membership.inviteExpiresAt) {
       const minutes = membership.inviteMinutes ?? invited.offer.includedMinutes;
-      lines.push({ words: said.inviteWhat(hostName, membership.inviteExpiresAt) });
+      lines.push({ words: said.inviteWhat(membership.inviteExpiresAt) });
       if (mayStart("join")) {
         // The host's open times for the coming weeks, as a member would find them (general hours and hours for members only).
         const times = invited.host.canBook ? await openTimesForInvited(invited.host.userId, now) : [];
@@ -236,7 +236,7 @@ export async function membershipPageFor(person: { id: string; paused: boolean },
   if (running) {
     const { month, endsAt } = running;
     if (running.troubled) lines.push({ words: said.troubled(endsAt), alert: true });
-    else lines.push({ words: said.timeLeft(running.minutesLeft, endsAt, month.pricePer15Cents) });
+    else lines.push({ words: said.timeLeft(running.minutesLeft, endsAt) });
     if (running.frozen) lines.push({ words: [said.frozen], alert: true });
     // A request to cancel within 14 days that is on record, and that a rule stops for now (the payment problem or
     // the bank's question said just above): the screen says so, with no button. Pressing would only be refused.
@@ -252,7 +252,8 @@ export async function membershipPageFor(person: { id: string; paused: boolean },
     if (month.hostCallsPausedAt && !host?.notTakingCalls) lines.push({ words: said.unusedGoesBack(hostName, endsAt) });
 
     const renews: AppPart[][] = [];
-    if (!running.stopped) renews.push([host?.notTakingCalls ? said.noNextWhileNotTaking(hostName) : !open ? said.notRenewing : membership.offerId ? said.renewsIfAccepted(hostName) : said.nextPayment(nextCents, running.minutes, running.price)]);
+    // ("$60.00 on <the moment this month ends>.": the app writes the moment its own way, plans/194, part 4.)
+    if (!running.stopped) renews.push(host?.notTakingCalls ? [said.noNextWhileNotTaking(hostName)] : !open ? [said.notRenewing] : membership.offerId ? [said.renewsIfAccepted(hostName)] : said.nextPayment(nextCents, endsAt));
     if (membership.memberStoppedAt) renews.push(said.youCancelled(endsAt));
     // (To a member whose price is in another money than her membership of today, without the half about "Keep my membership", as on the website: plans/182, part 14.)
     if (membership.offerStoppedAt) renews.push([said.offerSwitchedOff(hostName, page.otherMoney)]);
@@ -274,7 +275,7 @@ export async function membershipPageFor(person: { id: string; paused: boolean },
     if (!membership.memberStoppedAt || running.canCancelNow || fourteen) {
       cancel = {
         title: said.cancelTitle,
-        intro: said.cancelIntro(running.price, running.minutes, hostName),
+        intro: said.cancelIntro(hostName),
         atEnd: membership.memberStoppedAt ? null : { button: said.cancelAtEnd, words: said.cancelAtEndWhat(endsAt, running.held), sure: sureFor(page, "cancel", language) },
         now: running.canCancelNow && running.cancelNowUntil ? { button: said.cancelNow, words: said.cancelNowWhat(running.cancelNowUntil), month: month.id, sure: sureFor(page, "cancel-now", language)! } : null,
         // For the month the screen shows, the first month of a new membership: its id goes back with the press.

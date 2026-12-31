@@ -354,7 +354,7 @@ async function main() {
       const join = invited?.join ?? null;
       const sentences = agreementSentences({ hostName, monthlyCents: 6000, includedMinutes: MINUTES });
       check("the invitation is shown under the app's name for a membership", invited?.title === `Membership: monthly talk time with ${hostName}` && invited.status === "invited" && join?.title === MEMBER_WORDS.inviteTitle(hostName), `${invited?.title} / ${invited?.status}`);
-      check("the agreement is the server's text, word for word, with its box and its wording's version", JSON.stringify(join?.sentences) === JSON.stringify(sentences) && join?.box === agreementBox(hostName) && join.wording === MEMBERSHIP_WORDING_VERSION && join.terms.headline === "$60.00 a month for 2 hours of calls" && join.terms.prices.includes("$7.50 per 15 minutes") && join.terms.prices.includes("$10.00 per 15 minutes"), `${join?.wording} / ${join?.terms.headline}`);
+      check("the agreement is the server's text, word for word, with its box and its wording's version", JSON.stringify(join?.sentences) === JSON.stringify(sentences) && join?.box === agreementBox(hostName) && join.wording === MEMBERSHIP_WORDING_VERSION && join.terms.headline === `$60.00 a month for 2 hours of talk time with ${hostName}` && join.terms.prices === `25% off ${hostName}'s regular price and you do not need approval to book calls with ${hostName}.`, `${join?.wording} / ${join?.terms.headline}`);
       check("the host's next open times come with it, and her page in the app leads to the invitation", (join?.times.starts.length ?? 0) > 0 && (await hostPage(handle, alice.jar))?.membership?.id === invitedAlice.membershipId);
       check("a stranger, and another member of the same host, get nothing of her invitation", refusal((await screen(invitedAlice.membershipId, stranger.jar)).reply) === "not_found" && refusal((await screen(invitedAlice.membershipId, bob.jar)).reply) === "not_found" && refusal(await to(invitedAlice.membershipId, "join", bob.jar, { invite: invitedAlice.inviteId, requestId: randomUUID(), agreed: true, wording: MEMBERSHIP_WORDING_VERSION })) === "not_found");
       const body = { invite: invitedAlice.inviteId, requestId: join?.requestId ?? randomUUID(), wording: join?.wording };
@@ -446,7 +446,7 @@ async function main() {
         onlyWay === null ? "no way to cancel was sent" : `${onlyWay.atEnd ? "at the end" : "-"} / ${onlyWay.now ? "now" : "-"} / ${onlyWay.fourteen ? "within 14 days" : "-"}`,
       );
       const kept = pageOf(await to(id, "keep", alice.jar));
-      check("\"Keep my membership\" takes it back, and nothing is charged", kept?.notice === MEMBER_WORDS.kept && (await membershipOf(id)).memberStoppedAt === null && kept.renewal?.title === "My next payment" && said(kept.renewal.lines[0]).startsWith("$60.00 for 2 hours, at $7.50 per 15 minutes"), kept?.notice ?? "");
+      check("\"Keep my membership\" takes it back, and nothing is charged", kept?.notice === MEMBER_WORDS.kept && (await membershipOf(id)).memberStoppedAt === null && kept.renewal?.title === "My next payment" && said(kept.renewal.lines[0]).startsWith("$60.00 on "), kept?.notice ?? "");
 
       // An offer of less time, as the step that cuts a host's hours writes it (written straight into the database here).
       const offered = async () => {
@@ -503,7 +503,7 @@ async function main() {
       const acceptedReply = await to(id, "accept-more", alice.jar, { offer: second, amount: 12000, sure: true });
       const accepted = pageOf(acceptedReply);
       const mine = await membershipOf(id);
-      check("accepted with the amount shown: 4 hours from the next month, one new agreement, nothing charged today", accepted?.notice === MEMBER_WORDS.moreAccepted && mine.ownMinutes === 240 && mine.moreOfferId === null && (await agreementsOf(id)).filter((agreement) => agreement.kind === "more_time").length === 1 && said(accepted.renewal?.lines[0]).startsWith("$120.00 for 4 hours"), told(acceptedReply));
+      check("accepted with the amount shown: 4 hours from the next month, one new agreement, nothing charged today", accepted?.notice === MEMBER_WORDS.moreAccepted && mine.ownMinutes === 240 && mine.moreOfferId === null && (await agreementsOf(id)).filter((agreement) => agreement.kind === "more_time").length === 1 && said(accepted.renewal?.lines[0]).startsWith("$120.00 on "), told(acceptedReply));
 
       await to(id, "cancel", alice.jar);
       const cancelled = (await screen(id, alice.jar)).body;
@@ -590,7 +590,7 @@ async function main() {
       await db.update(schema.membershipOffers).set({ pricePer15Cents: 900, version: sql`${schema.membershipOffers.version} + 1` }).where(eq(schema.membershipOffers.hostId, host.id));
       const back = (await screen(id, alice.jar)).body;
       const resume = back?.resume ?? null;
-      check("resuming shows the terms the server gives: the time she had, at the lower of her old price and the host's price today", resume?.shown.price === MEMBER_PRICE && resume.shown.minutes === MINUTES && resume.terms.headline === "$60.00 a month for 2 hours of calls" && said(resume.lines[0]).startsWith("Your membership was paused because one of the two accounts was paused, so you come back as you were") && resume.wording === MEMBERSHIP_WORDING_VERSION, `${resume?.shown.price} ${resume?.shown.minutes} / ${resume?.terms.headline}`);
+      check("resuming shows the terms the server gives: the time she had, at the lower of her old price and the host's price today", resume?.shown.price === MEMBER_PRICE && resume.shown.minutes === MINUTES && resume.terms.headline === `$60.00 a month for 2 hours of talk time with ${hostName}` && said(resume.lines[0]).startsWith("Your membership was paused because one of the two accounts was paused, so you come back as you were") && resume.wording === MEMBERSHIP_WORDING_VERSION, `${resume?.shown.price} ${resume?.shown.minutes} / ${resume?.terms.headline}`);
       const sending = { requestId: resume?.requestId ?? randomUUID(), agreed: true, wording: resume?.wording, offerVersion: resume?.offerVersion };
       const untrue = await to(id, "resume", alice.jar, { ...sending, requestId: randomUUID(), shown: { price: 900, minutes: MINUTES } });
       const noTerms = await to(id, "resume", alice.jar, { ...sending, requestId: randomUUID() });

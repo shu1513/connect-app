@@ -475,7 +475,7 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
           <p className="mt-1">
             {sentenceParts(
               memberWords.words.pageLeft,
-              { time: memberTimeIn(memberWords, memberView.minutesLeft, memberWords.words.pageLeft, MEMBER_TIME_WORDS.pageLeft), price: formatMoney(memberView.month.pricePer15Cents, memberView.month.currency) },
+              { time: memberTimeIn(memberWords, memberView.minutesLeft, memberWords.words.pageLeft, MEMBER_TIME_WORDS.pageLeft) },
               { when: memberView.monthEndsAt.toISOString() },
               language,
             ).map((part, index) => (typeof part === "string" ? part : "time" in part ? <LocalTime key={index} iso={part.time} /> : <strong key={index}>{part.bold}</strong>))}

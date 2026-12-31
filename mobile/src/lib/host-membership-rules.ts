@@ -72,7 +72,7 @@ export function isHostMembership(data: unknown): data is AppHostMembership {
     // ("Switch off": only while her membership is on. A server from before it sends none.)
     if (change.switchOff !== undefined && change.switchOff !== null && !isLabel(change.switchOff)) return false;
     if (!isThing(price) || !isLabel(price.label) || !isText(price.value)) return false;
-    // (The short label, the money's sign and "per 15 minutes", plans/193. A server from before sends none: the whole label is drawn.)
+    // (The short label, the money's sign and "per hour", plans/193 and plans/194. A server from before sends none: the whole label is drawn.)
     if (![price.short, price.sign, price.per].every((one) => one === undefined || isText(one))) return false;
     // ("Switch off membership", with its question and what its "yes" hands back, plans/193. A server from before sends none.)
     const off = change.switchOffAsk;

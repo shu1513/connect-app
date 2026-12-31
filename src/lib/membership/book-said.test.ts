@@ -85,7 +85,7 @@ const germanTime: MemberTimeSaid = {
   terms: {
     ...MEMBER_TIME_TERMS,
     unusedBack: "Am <when></when> geht ungenutzte Mitgliedszeit auf deine Karte zurück.",
-    partCosts: "{minutes, plural, one {# Minute davon ist Mitgliedszeit.} other {# Minuten davon sind Mitgliedszeit.}} Bis zu <b>{price}</b> per Karte, {per15} je 15 Minuten.",
+    partCosts: "{minutes, plural, one {# Minute davon ist Mitgliedszeit.} other {# Minuten davon sind Mitgliedszeit.}} Der Rest kostet <b>{price}</b> per Karte.",
     cancelLate: "({price}) Die ganze gebuchte Mitgliedszeit wird genutzt.",
     cancelledLate: { ...MEMBER_TIME_TERMS.cancelledLate, back: "Nach der kostenlosen Frist abgesagt. Die Zeit ist zurück." },
   } as unknown as MemberTimeTerms,
@@ -288,9 +288,9 @@ describe("member time on the screens it shares (plans/171, part 4, piece 4c)", (
     expect(paidHowWords(ENGLISH_CALL, { kind: "member_call", role: "host", pricePer15: null, upTo: "$40.00" })).toBe("paid from the customer's membership, up to $40.00");
     expect(paidHowWords(ENGLISH_CALL, { kind: "card", role: "customer", pricePer15: "$20.00", upTo: "$6.67", memberMinutes: 10 })).toBe("10 min member time + up to $6.67");
     const points = payPoints(said, { pricePer15: "$20.00", bookedPrice: "$6.67", cancelRule: "…", memberMinutes: 10 }).map(plain);
-    expect(points).toContain("10 Minuten davon sind Mitgliedszeit. Bis zu *$6.67* per Karte, $20.00 je 15 Minuten.");
+    expect(points).toContain("10 Minuten davon sind Mitgliedszeit. Der Rest kostet *$6.67* per Karte.");
     expect(payPoints(ENGLISH_CALL, { pricePer15: "$20.00", bookedPrice: "$6.67", cancelRule: "…", memberMinutes: 10 }).map(plain)).toEqual(
-      expect.arrayContaining(["This call costs $20.00 per 15 minutes, up to *$6.67* by card. 10 minutes of it are from your member time.", "A late cancellation also uses your 10 minutes of member time."]),
+      expect.arrayContaining(["10 minutes of this call are from your member time. The rest costs *$6.67* by card.", "A late cancellation also uses your 10 minutes of member time."]),
     );
     expect(cancelWords(said, { member: true, outcome: "late_charge", bookedPrice: "$40.00" })).toBe("($40.00) Die ganze gebuchte Mitgliedszeit wird genutzt.");
     expect(cancelWords(ENGLISH_CALL, { member: false, outcome: "late_charge", bookedPrice: "$6.67", memberMinutes: 10 })).toBe(

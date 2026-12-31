@@ -27,7 +27,7 @@ const button = "rounded border border-neutral-500 px-3 py-1.5 text-sm";
 /** A sentence given in parts, as the browser draws it: a moment is written in the viewer's own time zone. (The words are the ones the phone app is sent: src/lib/membership/member-words.ts.) */
 /** `dateOnly`: a moment is written as its day alone ("Jan 16, 2027"), where the hour would only be in the way (an offer's start). */
 /** `strongMoments`: a moment is stressed like the words before it ("**ends on Jan 16, 2:00 PM**"), where the two belong together. */
-function Parts({ parts, dateOnly = false, strongMoments = false }: { parts: Part[]; dateOnly?: boolean; strongMoments?: boolean }) {
+function Parts({ parts, dateOnly = false, dayOnly = false, strongMoments = false }: { parts: Part[]; dateOnly?: boolean; /** The day alone, "Jan 30": the next payment's line. */ dayOnly?: boolean; strongMoments?: boolean }) {
   return (
     <>
       {parts.map((part, at) =>
@@ -39,7 +39,7 @@ function Parts({ parts, dateOnly = false, strongMoments = false }: { parts: Part
               <LocalTime iso={part.time} dateOnly={dateOnly} />
             </strong>
           ) : (
-            <LocalTime key={at} iso={part.time} dateOnly={dateOnly} />
+            <LocalTime key={at} iso={part.time} dateOnly={dateOnly} dayOnly={dayOnly} />
           )
         ) : (
           <strong key={at}>{part.bold}</strong>
@@ -280,7 +280,7 @@ export default async function MembershipPage(props: PageProps<"/memberships/[id]
 /** A membership with a month that has started: the time, the hold, whether and when it renews, and the buttons. What is offered is worked out in src/lib/membership/member-page.ts (runningFacts). */
 function Running(props: { /** The page's sentences, as said to the reader. */ said: MemberSaid; membershipId: string; facts: RunningFacts; memberStopped: boolean; hostStopped: boolean; offerStopped: boolean; /** An offer of less time is open. */ offerOpen: boolean; hostName: string; hostHandle: string | null; hostCanBook: boolean; /** The host is paused for missed calls (plans/99). */ hostNotTakingCalls: boolean; open: boolean; offerOn: boolean; /** What the member agreed to is in another money than her membership of today (plans/182): "Keep my membership" never opens for them. */ otherMoney: boolean; nextCents: number; /** The last day (UTC) "Cancel within 14 days" is open for this new membership, or null when it is not. */ fourteenUntil: string | null; /** A request to cancel within 14 days that is on record and not finished: the button stays, also after the last day. */ fourteenAsked: { day: string; inWriting: boolean } | null; /** A rule that stops such a request for now: said on the page, with no button. */ fourteenBlockedBy: string | null }) {
   const { said, facts, hostName, fourteenUntil, fourteenAsked, fourteenBlockedBy } = props;
-  const { month, troubled, held, endsAt, cancelNowUntil, canCancelNow, saidNo, stopped, ownStop, price, minutes } = facts;
+  const { month, troubled, held, endsAt, cancelNowUntil, canCancelNow, saidNo, stopped, ownStop, minutes } = facts;
 
   return (
     <>
@@ -290,7 +290,7 @@ function Running(props: { /** The page's sentences, as said to the reader. */ sa
         </p>
       ) : (
         <p>
-          <Parts parts={said.timeLeft(facts.minutesLeft, endsAt, month.pricePer15Cents)} />
+          <Parts parts={said.timeLeft(facts.minutesLeft, endsAt)} />
         </p>
       )}
       {facts.frozen && (
@@ -323,7 +323,7 @@ function Running(props: { /** The page's sentences, as said to the reader. */ sa
       )}
 
       <h2 className="mt-6 text-lg font-semibold">{said.nextTitle(stopped)}</h2>
-      {!stopped && <p className="mt-1">{props.hostNotTakingCalls ? said.noNextWhileNotTaking(hostName) : !props.open ? said.notRenewing : props.offerOpen ? said.renewsIfAccepted(hostName) : said.nextPayment(props.nextCents, minutes, price)}</p>}
+      {!stopped && <p className="mt-1">{props.hostNotTakingCalls ? said.noNextWhileNotTaking(hostName) : !props.open ? said.notRenewing : props.offerOpen ? said.renewsIfAccepted(hostName) : <Parts parts={said.nextPayment(props.nextCents, endsAt)} dayOnly />}</p>}
       {props.memberStopped && (
         <p className="mt-1">
           {/* "ends on" and the day are stressed together, as before. */}
@@ -361,7 +361,7 @@ function Running(props: { /** The page's sentences, as said to the reader. */ sa
       {(!props.memberStopped || canCancelNow || fourteenUntil) && (
         <details className="mt-6">
           <summary className="cursor-pointer underline underline-offset-2">{said.cancelTitle}</summary>
-          <p className="mt-2">{said.cancelIntro(price, minutes, hostName)}</p>
+          <p className="mt-2">{said.cancelIntro(hostName)}</p>
           <div className="mt-3 flex flex-wrap items-start gap-3">
             {!props.memberStopped && (
               <form action={cancelAction}>

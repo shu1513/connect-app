@@ -24,7 +24,7 @@ describe("what a host can offer", () => {
   });
   it("refuses a member price above the regular price, or under the app's minimum", () => {
     expect(offerProblem({ ...ok, pricePer15Cents: 1001 })).toMatch(/more than your regular price/);
-    expect(offerProblem({ ...ok, pricePer15Cents: 99 })).toMatch(/at least \$1\.00/);
+    expect(offerProblem({ ...ok, pricePer15Cents: 99 })).toMatch(/at least \$4\.00 per hour/);
     expect(offerProblem({ ...ok, pricePer15Cents: 100 })).toBeNull();
   });
   it("a month costs at most $400,000, which only a host with a top price of her own can reach (plans/48)", () => {
@@ -162,9 +162,9 @@ describe("a call paid partly with member time (plans/169)", () => {
     expect(partCallOf({ ...emma, freeCents: 0 })).toBeNull();
   });
   it("is not offered when a part is under 50 cents", () => {
-    // $1.50 per 15 minutes for members: 4 minutes are 40 cents.
+    // $6.00 per hour for members: 4 minutes are 40 cents.
     expect(partCallOf({ memberPricePer15Cents: 150, regularPricePer15Cents: 2000, shortestMinutes: 15, freeCents: 40 })).toBeNull();
-    // 14 of 15 minutes from the month: the card's one minute at $5.00 per 15 minutes is 33 cents.
+    // 14 of 15 minutes from the month: the card's one minute at $20.00 per hour is 33 cents.
     expect(partCallOf({ memberPricePer15Cents: 500, regularPricePer15Cents: 500, shortestMinutes: 15, freeCents: 466 })).toBeNull();
   });
   it("works the same when the member price is the regular price", () => {
@@ -192,7 +192,7 @@ describe("what a member's call sets aside", () => {
     expect(memberCallCents(750, 60)).toBe(3000);
   });
   it("is rounded down to a whole cent, so every minute shown can be booked", () => {
-    // $5.00 per 15 minutes, 5 minutes: $1.666…
+    // $20.00 per hour, 5 minutes: $1.666…
     expect(memberCallCents(500, 5)).toBe(166);
     // Six of them fit in a $10.00 month, with 4 cents left; the usual rounding would give $1.67 and only five would fit.
     expect(6 * memberCallCents(500, 5)).toBeLessThanOrEqual(1000);
@@ -208,7 +208,7 @@ describe("what a member's call sets aside", () => {
 describe("how many minutes free money pays for", () => {
   it("is the longest length whose rounded-down price still fits", () => {
     expect(minutesCovered(4500, 750)).toBe(90);
-    // $1.66 at $5.00 per 15 minutes: 5 minutes cost $1.666…, rounded down to $1.66, so they fit.
+    // $1.66 at $20.00 per hour: 5 minutes cost $1.666…, rounded down to $1.66, so they fit.
     expect(minutesCovered(166, 500)).toBe(5);
     expect(minutesCovered(165, 500)).toBe(4);
     expect(minutesCovered(0, 750)).toBe(0);
@@ -259,7 +259,7 @@ describe("the price and the time a member comes back with", () => {
 });
 
 /**
- * Tom was a host in Sydney with a membership in Australian dollars; Mia agreed to A$20.00 per 15 minutes (2000) for
+ * Tom was a host in Sydney with a membership in Australian dollars; Mia agreed to A$80.00 per hour (2000) for
  * 2 hours a month. He moved to London, where only US dollars can be paid, and now offers US$15.00 (1500) for 1 hour
  * (plans/182-a-hosts-own-currency.md, part 11). Her 2000 and his 1500 are amounts in two moneys.
  */
@@ -422,15 +422,15 @@ describe("the limits are the same numbers in every money, written in the money o
   const high = { pricePer15Cents: 250_000, includedMinutes: 40 * 60 + 30, regularPricePer15Cents: 250_000 };
 
   it("the lowest member price and the dearest month, for an offer", () => {
-    expect(offerProblem({ ...ok, pricePer15Cents: 99, currency: "aud" })).toMatch(/at least A\$1\.00/);
+    expect(offerProblem({ ...ok, pricePer15Cents: 99, currency: "aud" })).toMatch(/at least A\$4\.00 per hour/);
     // A money whose unit is worth far less than a dollar has its own lowest price: 10 kronor, 25 koruna (plans/189).
-    expect(offerProblem({ pricePer15Cents: 999, includedMinutes: 120, regularPricePer15Cents: 20_000, currency: "sek" })).toMatch(/at least SEK 10\.00/);
+    expect(offerProblem({ pricePer15Cents: 999, includedMinutes: 120, regularPricePer15Cents: 20_000, currency: "sek" })).toMatch(/at least SEK 40\.00 per hour/);
     expect(offerProblem({ pricePer15Cents: 1000, includedMinutes: 120, regularPricePer15Cents: 20_000, currency: "sek" })).toBeNull();
-    expect(offerProblem({ pricePer15Cents: 2_499, includedMinutes: 120, regularPricePer15Cents: 50_000, currency: "czk" })).toMatch(/at least CZK 25\.00/);
+    expect(offerProblem({ pricePer15Cents: 2_499, includedMinutes: 120, regularPricePer15Cents: 50_000, currency: "czk" })).toMatch(/at least CZK 100\.00 per hour/);
     expect(offerProblem({ ...high, currency: "aud" })).toBe("A month can cost up to A$400,000.00. Choose less time, or a lower member price.");
     // US dollars, said or not said: as before.
     expect(offerProblem({ ...ok, pricePer15Cents: 99, currency: "usd" })).toBe(offerProblem({ ...ok, pricePer15Cents: 99 }));
-    expect(offerProblem({ ...ok, pricePer15Cents: 99 })).toMatch(/at least \$1\.00/);
+    expect(offerProblem({ ...ok, pricePer15Cents: 99 })).toMatch(/at least \$4\.00 per hour/);
     expect(offerProblem({ ...high, currency: "usd" })).toBe("A month can cost up to $400,000.00. Choose less time, or a lower member price.");
     // The numbers do not move with the money.
     expect(offerProblem({ ...ok, currency: "aud" })).toBeNull();

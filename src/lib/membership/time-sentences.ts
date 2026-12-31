@@ -26,7 +26,7 @@ export const MEMBER_TIME_WORDS = {
   /** The heading of the box. */
   pageTitle: "My membership",
   /** `{time}`: the member time that is left, "45 minutes". */
-  pageLeft: "<b>{time} left</b>, until <when></when>. Your price is {price} per 15 minutes.",
+  pageLeft: "<b>{time} left</b>, until <when></when>.",
   /** Where a membership stands that is not (or not yet) running: by the status the database keeps. */
   state: {
     joining: "You are at the card step: you are a member once your card is entered.",
@@ -116,7 +116,7 @@ export type MemberTimeWords = typeof MEMBER_TIME_WORDS;
 export const MEMBER_TIME_TERMS = {
   // ---- A host's page.
   /** Under the invitation's heading. */
-  inviteWhat: "A fixed amount each month, as talk time with {host} at a lower price. The invitation is open until <when></when>. Nothing is charged unless you join.",
+  inviteWhat: "A fixed amount each month, as talk time with {host}. The invitation is open until <when></when>. Nothing is charged unless you join.",
   heldFirst: "This month's {amount} is only held on your card so far. It is taken when you make your first booking of the month.",
   /** The same where the phone apps may not take a month's money. */
   heldNotInApp: "This month's {amount} is only held on your card so far. A call cannot be booked with it in the app yet.",
@@ -124,7 +124,7 @@ export const MEMBER_TIME_TERMS = {
   unusedBack: "Membership time you have not used by <when></when> goes back to your card.",
 
   // ---- The page of a call with member time and the rest by card: two of the points before the card is confirmed.
-  partCosts: "This call costs {per15} per 15 minutes, up to <b>{price}</b> by card. {minutes, plural, one {# minute of it is from your member time.} other {# minutes of it are from your member time.}}",
+  partCosts: "{minutes, plural, one {# minute of this call is from your member time.} other {# minutes of this call are from your member time.}} The rest costs <b>{price}</b> by card.",
   partLateAlso: "A late cancellation also uses your {minutes, plural, one {# minute} other {# minutes}} of member time.",
 
   // ---- What cancelling right now would mean, said above the button.

@@ -181,7 +181,7 @@ describe("an email about a membership for a German receiver (made-up translation
     // The same email for an English receiver in the same place: to the letter what it always was.
     expect(english.receipt(SAM, { host: "Maya", totalCents: 6000, minutes: 90, endsAt: ENDS, takenBy: LATER, page: PAGE })).toEqual({
       subject: "Your membership with Maya: $60.00 for this month",
-      text: `Hi Sam Park,\n\nA new month of your membership with Maya has started. It gives you 1 hour 30 minutes of calls and runs until Saturday, December 12 at 4:30 PM GMT+1. Time you have not used by then expires.\n\n$60.00 is held on your card now. It is taken when you make your first booking of this month, or on Tuesday, January 5 at 3:15 AM GMT+1, whichever comes first.\n\nIf you cancel before it is taken, nothing is charged.\n\nYour membership: ${PAGE}\n`,
+      text: `Hi Sam Park,\n\nA new month of your membership with Maya has started. It gives you 1 hour 30 minutes of talk time and runs until Saturday, December 12 at 4:30 PM GMT+1. Time you have not used by then expires.\n\n$60.00 is held on your card now. It is taken when you make your first booking of this month, or on Tuesday, January 5 at 3:15 AM GMT+1, whichever comes first.\n\nIf you cancel before it is taken, nothing is charged.\n\nYour membership: ${PAGE}\n`,
     });
   });
 
@@ -355,7 +355,7 @@ describe("the emails of a membership in another money (plans/182-a-hosts-own-cur
     const cases: Array<[name: string, write: (currency: string | undefined) => { subject: string; text: string }, amounts: string[]]> = [
       ["receipt", (currency) => english.receipt(SAM, { host: "Maya", totalCents: 6000, currency, minutes: 90, endsAt: ENDS, takenBy: LATER, page: PAGE }), ["60.00"]],
       ["paid back", (currency) => english.payBack(SAM, { host: "Maya", amountCents: 1500, currency, reason: HOST_CANCELLED_REASON, how: "by_hand", page: PAGE }), ["15.00"]],
-      ["invited", (currency) => english.invited(SAM, { host: "Maya", minutes: 60, monthlyCents: 6000, pricePer15Cents: 1500, currency, until: ENDS, link: "https://x.test/@maya/membership?invite=i1" }), ["60.00", "15.00"]],
+      ["invited", (currency) => english.invited(SAM, { host: "Maya", minutes: 60, monthlyCents: 6000, pricePer15Cents: 1500, currency, until: ENDS, link: "https://x.test/@maya/membership?invite=i1" }), ["60.00"]],
       ["reminder", (currency) => english.reminder(SAM, { host: "Maya", facts: { kind: "renewal", totalCents: 6000, minutes: 120, goesBack: false }, currency, endsAt: ENDS, minutesLeft: 30, exception: false, page: PAGE }), ["60.00"]],
     ];
     for (const [name, write, amounts] of cases) {

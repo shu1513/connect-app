@@ -44,7 +44,7 @@ export const MEMBERSHIP_WORDS = {
 
   // ---- A month that has started.
   /** `{time}`: the member time that is left, "2 hours". */
-  timeLeft: "<b>{time} left this month</b>, until <when></when>. Your price is {price} per 15 minutes.",
+  timeLeft: "<b>{time} left this month</b>, until <when></when>.",
   cannotBook: "No new bookings can be made at the moment, because {host}'s page is being checked. Your membership, your time and your receipts stay as they are.",
   book: "Book a call with my membership",
 
@@ -188,20 +188,24 @@ export const MEMBER_TERMS = {
   /** The box that shows an invitation once, on the website and in the app (plans/124-invite-after-a-call.md). */
   popWhat: "{amount} a month for {time} of talk time with {host}. The invitation is open until <when></when>. Nothing is charged unless you join.",
   invitationOver: "The invitation has run out. You are not a member, and nothing was charged.",
-  inviteWhat: "A membership is a fixed amount each month, and that money is your talk time with {host} at a lower price. Calls you book with it are booked at once.",
-  inviteWhatOpen: "A membership is a fixed amount each month, and that money is your talk time with {host} at a lower price. Calls you book with it are booked at once. This invitation is open until <when></when>. Nothing is charged unless you join.",
+  /** The one line over the invitation's card (the founder, 30 December 2026: that "is sufficient"; plans/194, part 4). */
+  inviteWhatOpen: "This invitation is open until <when></when>.",
   inviteRanOut: "An invitation is open for 24 hours. Nothing was charged. If you would still like to join, ask {host} to invite you again.",
   joinSmall: "The next page asks for your card. Nothing is held before that.",
 
   // ---- What the membership is, beside the sentences a person agrees to (wording.ts).
-  terms: "{amount} a month for {time} of calls",
-  termsPrices: "Your member price is {price} per 15 minutes. {host}'s regular price is {regular} per 15 minutes, so the same time would cost {regularMonth} the ordinary way.",
+  /** The heading of the invitation's card (the founder, 30 December 2026: "talk time", and with her name). */
+  terms: "{amount} a month for {time} of talk time with {host}",
+  /** Under it, the founder's words (30 December 2026). `{percent}`: a whole number, rounded down, so it never promises more than is true. */
+  termsOff: "{percent}% off {host}'s regular price and you do not need approval to book calls with {host}.",
+  /** The same where her member price is her regular price, or the percentage rounds down to nothing. */
+  termsNoOff: "You do not need approval to book calls with {host}.",
 
   // ---- At the card step.
   joining: "You are at the card step: you are not a member until your card is entered and the first month is held on it.",
-  cardWhat: "<b>{amount} a month for {time}</b> of calls with {host}. Enter your card: the first month's amount is then held on it, and your membership starts at that moment.",
+  cardWhat: "<b>{amount} a month for {time}</b> of talk time with {host}. Enter your card: the first month's amount is then held on it, and your membership starts at that moment.",
   /** The same once the time for the card step is over. */
-  cardWhatOver: "<b>{amount} a month for {time}</b> of calls with {host}.",
+  cardWhatOver: "<b>{amount} a month for {time}</b> of talk time with {host}.",
   cardOver:
     "The time for the card step is over. We are checking with the bank what became of your payment. If your card was held in time, your membership has started and this page shows it in a moment. If not, you are not a member and nothing is charged; a hold your bank may show is let go, though it can still be shown for a few days. You can then start again from your invitation, or from \"My account\" if you were a member before.",
   cardOpenUntil: "This step is open until <when></when>. After that your place is given up and nothing is charged.",
@@ -223,8 +227,8 @@ export const MEMBER_TERMS = {
   noNextWhileNotTaking: "No new month is charged while {host} is not taking calls. If that is still so when this month ends, your membership is paused then, and you can resume once {host} takes calls again.",
   notRenewing: "Memberships are not being renewed at the moment. If that is still so when this month ends, yours is paused then and nothing is charged.",
   renewsIfAccepted: "Your membership renews on that day only if you accept the smaller time {host} offered (below). Otherwise it is paused then.",
-  /** `{time}`: the member's time a month, "2 hours". */
-  nextPayment: "{amount} for {time}, at {price} per 15 minutes, is held on your card when this month ends.",
+  /** Under the heading "My next payment": how much, and the day this month ends (the founder, 30 December 2026: "is fine"). */
+  nextPayment: "{amount} on <when></when>.",
   /** The stressed words and the day belong together: the website writes both strong. */
   youCancelled: "You cancelled. Your membership <b>ends on</b> <when></when> and is then paused. Until then nothing changes: your bookings stay, and the time you have left can still be booked and used. No new month is charged.",
   offerSwitchedOff: "{host} switched the membership off during this month, so it does not renew. Once it is on again, \"Keep my membership\" brings your renewal back.",
@@ -246,7 +250,7 @@ export const MEMBER_TERMS = {
   keepNext: "Your next payment would be {amount} for {time}, on <when></when>. It needs room in {host}'s hours for your next month.",
 
   // ---- Cancelling.
-  cancelIntro: "Your price of {price} per 15 minutes and your {time} a month are yours while your membership goes on. If you cancel and come back later, you get {host}'s membership as it is then.",
+  cancelIntro: "If you cancel and come back later, you get {host}'s membership rate at that time.",
   cancelNow: "Cancel now, nothing is charged",
   cancelAtEndWhat: "\"Cancel at the end of the month\" stops the renewal. Until <when></when> nothing changes; that day your membership is paused.",
   /** The same while this month's amount is only held so far. */
@@ -327,7 +331,7 @@ export const MEMBER_TERMS = {
   // ---- The monthly receipts.
   noReceipts: "Nothing has been charged.",
   /** What the month was. One of the sentences below follows it: what became of its money. */
-  receiptWhat: "{time} at {price} per 15 minutes: {total}.",
+  receiptWhat: "{time} of talk time: {total}.",
   receiptProblem: "This month's payment has a problem that we are looking into.",
   receiptProblemTaken: "This month's payment has a problem that we are looking into; {taken} was taken so far.",
   nothingCharged: "Nothing was charged.",
@@ -393,9 +397,9 @@ export const MEMBER_TERMS = {
   // ---- Paying a month that did not go through.
   payOver:
     "The time to pay for this month is over. We are checking with the bank what became of your payment. If your card was held in time, your membership goes on and this page shows it in a moment. If not, your membership is paused and nothing is charged; you can resume it from its page.",
-  payWhat: "<b>{amount} for {time}</b> of calls with {host}: your next month. The payment did not go through. Until it does you have no member time.",
+  payWhat: "<b>{amount} for {time}</b> of talk time with {host}: your next month. The payment did not go through. Until it does you have no member time.",
   /** The same when the member's bank wants an approval. */
-  payWhatApprove: "<b>{amount} for {time}</b> of calls with {host}: your next month. Your bank wants you to approve this payment yourself. Until it does you have no member time.",
+  payWhatApprove: "<b>{amount} for {time}</b> of talk time with {host}: your next month. Your bank wants you to approve this payment yourself. Until it does you have no member time.",
   payUntil: "You can pay until <when></when>. After that your membership is paused, and nothing is charged.",
   payButton: "Hold {amount} for this month",
   paySmall: "The amount is only held at first. It is taken when you make your first booking of the month, or after 72 hours, whichever comes first. The card you use here is kept for the monthly payment from now on.",
