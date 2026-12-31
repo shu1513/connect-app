@@ -193,7 +193,7 @@ export default async function ResultsPage(props: PageProps<"/calls/[id]/results"
   // "Details" stands open where something is not as usual (a bank dispute, a review, a record that changed after the
   // charge), while a refund request stands (its words point to "the payment below"), and in the founder's own view.
   const detailsOpen = founder || role === "admin" || Boolean(money?.open) || refund.request !== null;
-  // DRAFT: her offer, for the question before an invitation.
+  // Her offer, for the question the button asks before an invitation (plans/195-invite-with-a-message.md).
   const inviteFacts = invite?.kind === "invite" ? await inviteAskFacts(user.id) : null;
   // (Not rounded: a call now ends at the second it was ended, and a rounded length can put the end a minute late.)
   const minutes = Math.max(1 / 60, (call.endsAt.getTime() - call.startsAt.getTime()) / 60_000);

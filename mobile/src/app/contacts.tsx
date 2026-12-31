@@ -241,6 +241,8 @@ export default function ContactsScreen() {
       setPage(answer.data);
       setProblem(null);
       setUnsure(false);
+      // The invitation went out: its question is closed, so it does not stand open by itself if the button comes back later.
+      if (name === "invite") setAsking(null);
       if (still()) setSaid(answer.data.said);
     } else if (!shutOut(answer)) {
       // A refusal is the server's own sentence. No answer, or one that cannot be read, is "not known": the two buttons

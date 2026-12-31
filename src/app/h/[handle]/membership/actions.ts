@@ -135,7 +135,7 @@ export async function declineInvitationAction(inviteId: string): Promise<void> {
   await decline(inviteId);
 }
 
-/** From the invitation as the host's own page draws it: back to that page, which no longer has it. From the row on Home, which names no host: back to Home. */
+/** From the invitation as the host's own page draws it: back to that page, which no longer has it. (A handle that cannot be one: back to Home.) */
 export async function declineOnPageAction(formData: FormData) {
   await decline(formData.get("invite"));
   const handle = tidyHandle(String(formData.get("handle") ?? ""));
