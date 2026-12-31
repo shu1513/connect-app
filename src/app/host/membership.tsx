@@ -11,6 +11,8 @@ import { hoursGridSaid } from "@/lib/hours-grid-said";
 import { HoursGrid } from "@/components/hours-grid";
 import { InviteHoursBox } from "@/components/invite-hours-box";
 import { CalendarZone } from "@/components/calendar-zone";
+import { APP_NAME } from "@/lib/home/app-name";
+import { say } from "@/lib/home/say";
 import { timeZones } from "@/lib/time-zones";
 import { moneyMark } from "@/lib/home/money";
 import { saveZoneAction } from "./calendar/actions";
@@ -81,7 +83,7 @@ export async function MembershipPart(props: {
   const stands = offer?.on ? said.rowOn : offer ? said.rowOff : said.rowNotOffered;
   // What stands in the two fields: what she typed, while the row is drawn again for a step of hers, else what is saved.
   const typedMinutes = Number(props.typed?.minutes);
-  const fields = form ? { price: props.typed?.price || form.price, minutes: MEMBERSHIP_TIMES.includes(typedMinutes) ? typedMinutes : form.minutes } : null;
+  const fields = form ? { price: props.typed?.price ?? form.price, minutes: MEMBERSHIP_TIMES.includes(typedMinutes) ? typedMinutes : form.minutes } : null;
   const kept: MembershipTyped | null = fields ? { price: fields.price, minutes: String(fields.minutes) } : null;
   // What a change that touches somebody would do, shown here in the row before it is saved (the founder, 30 December 2026: never on another page).
   const asked = kept && (props.step === "ask-on" || props.step === "ask-off") ? await gatherOfferChange(props.hostId, { on: props.step === "ask-on", price: kept.price, minutes: kept.minutes }) : null;
@@ -155,6 +157,8 @@ export async function MembershipPart(props: {
           <form action={proposeMembershipAction} className={`mt-4 flex flex-wrap items-end gap-3 text-sm${page.idNeeded ? " opacity-40" : ""}`} data-membership-locked={page.idNeeded ?? undefined}>
             <input type="hidden" name="owner" value={props.hostId} />
             <fieldset disabled={Boolean(page.idNeeded)} className="contents">
+            {/* The Enter key in the price field presses a form's first button. That is this one, which no eye and no screen reader meets: it sends the form as "Offer membership" / "Save" does, and not as "Add members-only hours", which stands before that button. */}
+            <button type="submit" tabIndex={-1} aria-hidden className="sr-only" data-membership-enter />
             {/* No tick "Offer a membership" (the founder, 30 December 2026: a ticked box reads as "already offered"): this form always asks for a membership that is on. */}
             {/* The money's sign in front of the field and "per 15 minutes" behind it (the founder, 30 December 2026). */}
             <label className="basis-full">
@@ -197,7 +201,7 @@ export async function MembershipPart(props: {
           )}
           {hoursBox && kept && (
             <InviteHoursBox title={said.memberHoursTitle} close={words(language, "home-calendar").close} closeTo={membershipRow(kept)}>
-              <CalendarZone zones={timeZones()} saved={hoursBox.timeZone} owner={props.hostId} words={words(language, "zones")} label={words(language, "hours").zoneLabel} save={said.formSave} action={saveZoneAction.bind(null, membershipRow(kept, "hours"))} />
+              <CalendarZone zones={timeZones()} saved={hoursBox.timeZone} owner={props.hostId} words={words(language, "zones")} label={words(language, "hours").zoneLabel} save={said.formSave} notSent={say(words(language, "app").unreachable, { app: APP_NAME }, language)} action={saveZoneAction} />
               <HoursGrid {...hoursBox} forMembers boxed said={await hoursGridSaid()} startMembers then={membershipRow(kept)} />
             </InviteHoursBox>
           )}

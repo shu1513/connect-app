@@ -182,11 +182,11 @@ export async function saveHoursAction(owner: string, set: HoursSet, choices?: { 
 /**
  * Her time zone, right over her calendar (the founder, 30 December 2026): saved as soon as she picks one. The page is
  * then drawn again where it stands (`refresh`), not opened anew: hours she has painted and not saved yet stay on the
- * calendar, and the box "Members-only hours" stays open. Only a refusal leads somewhere, with its sentence: to where
- * the calendar stands (`backTo`: the Membership row of Hosting, or, for anything else, her hours page).
+ * calendar, and the box "Members-only hours" stays open. A refusal is answered with its sentence, for the list to say
+ * beside itself: it leads nowhere, so nothing she painted or typed is lost by it.
  * A tab left open while someone else signed in saves nothing to that other account.
  */
-export async function saveZoneAction(backTo: string, formData: FormData) {
+export async function saveZoneAction(formData: FormData): Promise<{ refused: string } | undefined> {
   const user = await requireActiveUser();
   const language = await viewerLanguage();
   try {
@@ -194,8 +194,7 @@ export async function saveZoneAction(backTo: string, formData: FormData) {
     await calendarOf(user.id, user.timeZone);
     await saveCalendarZone(user.id, String(formData.get("timeZone") ?? ""));
   } catch (error) {
-    const said = problem(error, language);
-    redirect(backTo.startsWith("/host?at=membership&") ? `${withNotice("/host", said)}&at=membership#membership` : withNotice("/host/calendar", said));
+    return { refused: problem(error, language) };
   }
   refresh();
 }

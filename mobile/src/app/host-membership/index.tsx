@@ -7,6 +7,7 @@ import { plainWords } from "@/lib/book-rules";
 import { localTime } from "@/lib/home-rules";
 import { monthTotalWords } from "../../../../src/lib/home/membership-total";
 import { afterStep, changePath, formKey, isHostMembership, isHostOfferChange, staysAfter, timeBeside, timeChosen, timeSaid, totalCurrencyOf, totalSaidOf, typedFrom, type StepOutcome, type Typed } from "@/lib/host-membership-rules";
+import { useWatch } from "@/lib/here";
 import { useWords } from "@/lib/language";
 import { MemberRow } from "@/memberships/member-row";
 import { useMemberSteps } from "@/memberships/member-steps";
@@ -189,6 +190,7 @@ export default function HostMembershipScreen() {
    * it is saved at once; why it cannot be saved, or that nothing changes, is said here. Everything else goes to the
    * screen of that change, which shows its points with "Save this change".
    */
+  const watch = useWatch();
   async function offer(params: { on: string; price: string; minutes: string }) {
     const toPoints = () => router.push({ pathname: "/host-membership/change", params });
     const path = changePath(params);
@@ -199,6 +201,8 @@ export default function HostMembershipScreen() {
     setWorking("offer");
     setSaid(null);
     setUnsure(false);
+    // (She may leave while the server is asked: the screen of points is then not opened over wherever she went.)
+    const here = watch();
     const answer = await ask<AppHostOfferChange>(path);
     const found = answer.ok && isHostOfferChange(answer.data) ? answer.data : null;
     if (found?.kind === "ok" && found.atOnce === true && found.save.on) {
@@ -209,7 +213,7 @@ export default function HostMembershipScreen() {
     setWorking(null);
     if (found?.kind === "cannot_save") setSaid(found.problem);
     else if (found?.kind === "nothing") setSaid(found.words);
-    else toPoints();
+    else if (here()) toPoints();
   }
 
   /** "Switch off membership": the server's question first, and its "yes" sends what the question came with. */
@@ -277,16 +281,16 @@ export default function HostMembershipScreen() {
         <View style={page.idNeeded ? styles.locked : null} pointerEvents={page.idNeeded ? "none" : "auto"} accessibilityElementsHidden={page.idNeeded !== null} importantForAccessibility={page.idNeeded ? "no-hide-descendants" : "auto"}>
         <Card>
           {older ? <Tick label={change.on.label} checked={typed.on} onChange={(on) => setTyped({ ...typed, on })} /> : null}
-          {/* The price as she types it. Nothing here judges it: the next screen says what the server makes of it. */}
+          {/* The price as she types it. (Not while her offer is being sent: the answer would put the fields back to what was sent, over what she typed since.) Nothing here judges it: the next screen says what the server makes of it. */}
           {/* "Member price" over the field, the money's sign in it, and "per 15 minutes" under it (the founder, 30 December 2026). A server from before sends the whole label alone. */}
-          <Field label={change.price.short ?? change.price.label} accessibilityLabel={change.price.label} start={change.price.sign} value={typed.price} onChangeText={(price) => setTyped({ ...typed, price })} keyboardType="decimal-pad" maxLength={12} autoCorrect={false} />
+          <Field label={change.price.short ?? change.price.label} accessibilityLabel={change.price.label} start={change.price.sign} value={typed.price} onChangeText={(price) => setTyped({ ...typed, price })} editable={working === null} keyboardType="decimal-pad" maxLength={12} autoCorrect={false} />
           {change.price.per ? <Words soft>{change.price.per}</Words> : null}
           <Words>{change.time.label}</Words>
           <Heading>{timeChosen(change.time.choices, typed.minutes) ?? timeSaid(change.time.choices[0])}</Heading>
           {/* The time is chosen from the server's list, one place along it at a time. */}
           <View style={styles.row}>
-            <Button label={own.lessTime} kind="plain" onPress={() => setTyped({ ...typed, minutes: timeBeside(change.time.choices, typed.minutes, -1) })} />
-            <Button label={own.moreTime} kind="plain" onPress={() => setTyped({ ...typed, minutes: timeBeside(change.time.choices, typed.minutes, 1) })} />
+            <Button label={own.lessTime} kind="plain" disabled={working !== null} onPress={() => setTyped({ ...typed, minutes: timeBeside(change.time.choices, typed.minutes, -1) })} />
+            <Button label={own.moreTime} kind="plain" disabled={working !== null} onPress={() => setTyped({ ...typed, minutes: timeBeside(change.time.choices, typed.minutes, 1) })} />
           </View>
           {total ? (
             <View accessibilityLiveRegion="polite">

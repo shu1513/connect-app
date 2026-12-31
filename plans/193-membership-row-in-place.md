@@ -119,6 +119,15 @@ Left as they are, and why:
   membership; nobody but a member can book such hours. Changing it touches the rule every booking reads, so it is
   not part of this change.
 
+## CodeRabbit's reading
+
+Nine small points; seven fixed. The Enter key in the price field opened the calendar in place of offering (a
+form's first button is the one Enter presses): it offers now. A time zone that is refused, or that never arrives,
+is said under the list and moves nothing else, so painted hours and the typed price stay. A price cleared or not
+plain digits is no longer swapped for the saved one. In the app, the fields are not typed in while her offer is
+being sent, and the screen of points is not opened over wherever she has gone meanwhile. The two points about a
+time zone change that moves "today" are the one left above.
+
 ## How it is built
 
 - The row: `src/app/host/membership.tsx`, its steps in `src/app/host/membership-actions.ts`

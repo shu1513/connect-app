@@ -167,7 +167,8 @@ async function main() {
     const mail = await emailTo(person.email, "Confirm your email");
     if (!mail) throw new Error(`No confirmation email for ${person.email}`);
     const link = (await db.select().from(schema.emailOutbox).where(and(eq(schema.emailOutbox.to, person.email), like(schema.emailOutbox.subject, "%Confirm your email%"))))[0].body.match(/https?:\/\/\S+/)?.[0] ?? "";
-    await send(link, { jar: person.jar });
+    // The link names the app's own address; this run may reach the app at another one (`--app`).
+    await send(link.replace(/^https?:\/\/[^/]+/, ""), { jar: person.jar });
     const [row] = await db.select().from(schema.user).where(eq(schema.user.email, person.email));
     const now = new Date();
     await db.update(schema.user).set({ adultConfirmedAt: now, termsAcceptedAt: now, termsVersion: TERMS_VERSION, timeZone: "America/New_York" }).where(eq(schema.user.id, row.id));

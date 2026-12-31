@@ -22,6 +22,8 @@ import { requireUser } from "@/lib/session";
 import { timeZones } from "@/lib/time-zones";
 import { saveChoices, saveZoneAction } from "./actions";
 import { CalendarZone } from "@/components/calendar-zone";
+import { APP_NAME } from "@/lib/home/app-name";
+import { say } from "@/lib/home/say";
 import { KeptPart } from "./kept-part";
 import { SitePage } from "@/components/site-page";
 import { waitNumbersOf } from "@/lib/waits/numbers";
@@ -93,7 +95,7 @@ export default async function HostCalendarPage(props: PageProps<"/host/calendar"
       {/* Her hours, set on a calendar she paints on (plans/94): the old "Add hours" form and the list of weekly hours are both this. */}
       {!anyHours && <p className="mt-4 text-sm">{said.noHours}</p>}
       {/* Her time zone, to choose right over the calendar its times are in (the founder, 30 December 2026). */}
-      <CalendarZone zones={timeZones()} saved={calendar.timeZone} owner={user.id} words={words(language, "zones")} label={said.zoneLabel} save={said.save} action={saveZoneAction.bind(null, "/host/calendar")} />
+      <CalendarZone zones={timeZones()} saved={calendar.timeZone} owner={user.id} words={words(language, "zones")} label={said.zoneLabel} save={said.save} notSent={say(words(language, "app").unreachable, { app: APP_NAME }, language)} action={saveZoneAction} />
       <HoursGrid
         // What the calendar says, in the reader's language (plans/171, part 3, piece 3m).
         said={await hoursGridSaid()}
