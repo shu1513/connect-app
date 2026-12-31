@@ -329,7 +329,9 @@ describe("what a change would do, for the phone app", () => {
   it("a change that cannot be saved says the server's reason, and one that changes nothing says so", () => {
     expect(offerChangeAnswer({ kind: "cannot_save", problem: "The member price cannot be more than your regular price." }, "12")).toMatchObject({ kind: "cannot_save", title: "This cannot be saved", problem: "The member price cannot be more than your regular price.", small: "Nothing was changed." });
     expect(offerChangeAnswer({ kind: "cannot_save", problem: null }, null)).toMatchObject({ kind: "cannot_save", problem: "Enter a member price and choose a time." });
-    expect(offerChangeAnswer({ ...ok, nothingChanges: true }, "7.50")).toMatchObject({ kind: "nothing", title: "Change your membership?", words: HOST_WORDS.nothingToSave });
+    expect(offerChangeAnswer({ ...ok, nothingChanges: true }, "30.00")).toMatchObject({ kind: "nothing", title: "Change your membership?", words: HOST_WORDS.nothingToSave });
+    // A price that is taken as the one she has ($29.99 beside her $30.00 per hour): she is told so, and that nothing changes.
+    expect(offerChangeAnswer({ ...ok, nothingChanges: true }, "29.99")).toMatchObject({ kind: "nothing", words: `The price you typed is taken as $30.00 per hour. ${HOST_WORDS.nothingToSave}` });
   });
 
   it("is answered in the asker's language: with nothing translated yet, every sentence is English, whole (plans/171, piece 4d)", () => {
@@ -394,7 +396,7 @@ describe("a host whose price is in another money, for the phone app (plans/182-a
     const said = answer.kind === "ok" ? [...answer.points.map(plain), answer.takenAs ?? ""].join(" ") : "";
     for (const amount of ["A$60.00", "A$30.00", "A$80.00", "A$32.00", "A$4.00", "A$3.80"]) expect(said, amount).toContain(amount);
     expect(said).not.toMatch(NO_PLAIN_DOLLAR);
-    const usd = offerChangeAnswer({ ...ok, currency: "usd" }, "7.505");
+    const usd = offerChangeAnswer({ ...ok, currency: "usd" }, "30.005");
     expect(said.replaceAll("A$", "$")).toBe(usd.kind === "ok" ? [...usd.points.map(plain), usd.takenAs ?? ""].join(" ") : "");
   });
 });

@@ -270,10 +270,11 @@ export function offerChangeAnswer(page: OfferChangePage, typedPrice: string | nu
   // (The server's reason is said from the sentence it is, with a length of time in it written the asker's way.)
   if (page.kind === "cannot_save") return { ...base, kind: "cannot_save", title: said.cannotSaveTitle, problem: page.why ? hostWhySaid(page.why, language) : (page.problem ?? said.enterPriceAndTime), small: said.nothingChanged };
   const title = said.changeTitle(page.what);
-  if (page.nothingChanges) return { ...base, kind: "nothing", title, words: said.nothingToSave };
   // (Per hour since plans/194, part 4: also a price in whole cents that cannot be divided by four, "29.99" as $30.00.)
   const typedCents = WHOLE_CENTS.test((typedPrice ?? "").trim()) ? Math.round(Number((typedPrice ?? "").trim().replace(",", ".")) * 100) : null;
   const takenAs = page.save.on && typedCents !== hourOf(page.save.priceCents) ? said.app.priceTakenAs(page.save.priceCents) : null;
+  // (A price that was taken as the one she has already, $29.99 beside her $30.00: she is told what it was taken as, and then that nothing changes.)
+  if (page.nothingChanges) return { ...base, kind: "nothing", title, words: takenAs ? `${takenAs} ${said.nothingToSave}` : said.nothingToSave };
   return {
     ...base,
     kind: "ok",

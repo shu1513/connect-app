@@ -320,6 +320,12 @@ that pins a changed sentence is changed and run in the same pull request.
   lowest or above her regular price: the server says so in words on the same row, for the price as it is taken
   ($29.99 as $30.00). Under the box stands "Taken as $30.00 per hour." as she types; the phone app says it on the
   next screen, as before.
+- **Part 4, a membership screen that was open while the change went online**, and an app and a server of
+  different ages (Astra, 31 December): a member price typed under the old "per 15 minutes" would be read per
+  hour, a quarter of what she meant, and an older app counts the month's total four times too high. Nothing is
+  built against it, as for the price box of part 2: there are no hosts yet, and the unit never changes again.
+  Astra's check of part 4: four points, two taken (a price taken as the one she has is said on the phone before
+  "There is nothing to save"; one test typed a price that could not lead to its result).
 - **Part 4, the email "Your membership will cost less"** where an offer of less time is still open no longer
   names the new price per 15 minutes: it says what a month would cost.
 - **Part 4, the Payment Terms** (what a customer agrees to) still speak of the member price for each 15 minutes.
