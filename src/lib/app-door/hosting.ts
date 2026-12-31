@@ -14,6 +14,7 @@ import { db, schema } from "@/db";
 import { acceptedHostAgreementBefore, holdsHostAgreement, hostBoxAgreements, type Shown } from "@/legal/accept";
 import { agreementsToAccept } from "@/legal/versions";
 import { hasHours } from "@/lib/booking/calendar";
+import { DEFAULT_LENGTHS, LENGTHS_MOST, MAX_LENGTH_MINUTES, MIN_LENGTH_MINUTES } from "@/lib/booking/rules";
 import { EXAMPLE_PRICE_PER_15_CENTS, examplePriceOf } from "@/lib/payments/fee-parts";
 import { feeLineAt } from "@/lib/home/fee-line";
 import { hourBox, hourOf } from "@/lib/home/hourly-price";
@@ -95,6 +96,7 @@ export async function hostingFor(
   // What she agrees to and states when she applies: an area of its own, which only the server says (plans/171, part 3, rule 3).
   const terms = words(language, "host-terms");
   const mine = hostProfileSaidIn(language);
+  const hours = words(language, "hours");
   // Changing her country and a move, and the fee wording she reads (plans/171, piece 3h).
   const countrySaid = countrySaidIn(language);
   const fees = feeSaidIn(language);
@@ -278,6 +280,9 @@ export async function hostingFor(
       languages: HOST_LANGUAGES.map((language) => ({ value: language.code, label: language.name })),
       languagesMost: MAX_LANGUAGES,
       languagesNone: mine.said.languagesNone,
+      // Her call lengths under her price, for someone who applies (plans/198): 15, 30 and 60 to begin with, and the
+      // words and limits of her hours screen's own rows.
+      ...(profile ? {} : { lengths: { label: hours.lengthsLabel, offered: [...DEFAULT_LENGTHS], most: LENGTHS_MOST, min: MIN_LENGTH_MINUTES, max: MAX_LENGTH_MINUTES, minutesLabel: hours.lengthsMinutes, minutesWord: hours.lengthsMinutesWord, add: hours.addLength, remove: hours.removeLength } }),
       price: {
         // The money of her price (plans/182, part 4). `own`: for someone who applies, the money by the country she
         // picks. `choices` and `byCountry` stay, empty: no bar is drawn any more (the founder, 28 December 2026),

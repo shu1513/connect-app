@@ -90,6 +90,9 @@ describe("the apps' calendars, graphs and home rows name no left and no right (p
       // A graph: runs from the left in every language. (The bars' two upper corners are rounded alike.)
       "hosting/followers-graph.tsx": ["left:", "left:", "right:"],
       "hosting/insights-graph.tsx": ["left:", "left:", "right:", "borderTopLeftRadius:", "borderTopRightRadius:"],
+      // A price at the end of its row, on her call lengths' rows (moved here from her hours screen, plans/198): the
+      // phone turns "right" round by itself where the screen is read from the right, and a text has no "end" to name.
+      "hosting/length-rows.tsx": ['textAlign:"right"'],
       "hosting/requests-chart.tsx": ["borderTopLeftRadius:", "borderTopRightRadius:"],
       // How far the finger has moved from where it came down, in any direction.
       "hosts/wait-week.tsx": ["pageX", "pageX", "pageX", "pageX"],

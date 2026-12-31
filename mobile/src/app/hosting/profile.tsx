@@ -6,9 +6,10 @@ import { askAt } from "@/ui/ask-box";
 import type { AppChoice, AppHosting, AppHostingDone } from "../../../../src/lib/app-door/types";
 import { ask, unreachable } from "@/lib/api";
 import { useWatch } from "@/lib/here";
-import { applyBody, asksPriceFor, changeBody, countryBody, countryNoteOf, feeLineOf, moveFeeLineOf, movePriceBoxOf, ownFeeLineOf, priceBoxOf, priceNotesOf, guidedAfter, isHosting, isStripePayoutPage, moneyStartOf, priceInMoney, priceKeptOf, priceLabelOf, priceSignOf, startOf, tickLanguage, type ProfileForm, addressStandOf, worthAskingAbout } from "@/lib/hosting-rules";
+import { applyBody, applyLengthsOf, asksPriceFor, changeBody, countryBody, countryNoteOf, feeLineOf, moveFeeLineOf, movePriceBoxOf, ownFeeLineOf, priceBoxOf, priceNotesOf, guidedAfter, isHosting, isStripePayoutPage, moneyStartOf, priceInMoney, priceKeptOf, priceLabelOf, priceSignOf, startOf, tickLanguage, type ProfileForm, addressStandOf, worthAskingAbout } from "@/lib/hosting-rules";
 import { pressParts, pressSaid, readSaid, tickSaid } from "@/lib/hosting-tick";
 import { useLanguage, useWords } from "@/lib/language";
+import { LengthRows } from "@/hosting/length-rows";
 import { PressLine } from "@/hosting/press-line";
 import { SellerChoice } from "@/hosting/seller-choice";
 import { useSigns } from "@/ui/signs";
@@ -221,6 +222,8 @@ export default function HostProfileScreen() {
   // for a price that is too low or too high, which stands alone.
   const priceBox = form ? priceBoxOf(page, form.priceCurrency, form.price) : null;
   const feeLine = !form || priceBox?.red ? null : applying ? feeLineOf(page, form.country, form.priceCurrency, form.price) : ownFeeLineOf(page, form.price);
+  // Her call lengths under her price while she applies, each with the price of such a call (plans/198).
+  const lengths = form ? applyLengthsOf(page, form, Boolean(priceBox?.red)) : null;
   const pressLine = applying ? pressSaid(rules, own.create, agreements) : null;
   const pressLineParts = applying ? pressParts(rules, own.create, agreements) : null;
 
@@ -231,11 +234,12 @@ export default function HostProfileScreen() {
     // reading put on the screen while the question was open (the server refuses a version that is not current).
     const { form: typed, page: shown } = latest.current;
     if (busy.current || !typed || !shown) return;
+    // (Her call lengths go as the boxes show them, also when she changed none: what she sees is what is saved.)
     busy.current = true;
     setSending(true);
     setSaid(null);
     // Where the line above the button stood and no tick, pressing the button is the yes (plans/181, part 2).
-    const answer = await ask<AppHostingDone>(`/api/app/hosting/${applying ? "apply" : "profile"}`, { body: applying ? applyBody(pressed?.byButton ? { ...typed, agreed: true } : typed, pressed?.agreements ?? shown.agreements) : changeBody(typed) });
+    const answer = await ask<AppHostingDone>(`/api/app/hosting/${applying ? "apply" : "profile"}`, { body: applying ? applyBody({ ...typed, lengths: applyLengthsOf(shown, typed, false)?.rows, ...(pressed?.byButton ? { agreed: true } : {}) }, pressed?.agreements ?? shown.agreements) : changeBody(typed) });
     if (answer.ok && typeof answer.data?.said === "string") {
       // A profile's state decides what the rest of the app offers: someone who has just applied is a host from now on.
       void askOpening();
@@ -457,6 +461,13 @@ export default function HostProfileScreen() {
       <Field label={priceLabelOf(page, form.priceCurrency)} start={priceSignOf(page, form.priceCurrency)} value={form.price} onChangeText={(price) => change({ price })} editable={!sending} keyboardType="decimal-pad" problem={priceBox?.red ?? undefined} />
       {priceBox?.perMinute ? <Words>{priceBox.perMinute}</Words> : null}
       {priceBox?.takenAs ? <Words soft>{priceBox.takenAs}</Words> : null}
+      {/* The call lengths she offers, 15, 30 and 60 minutes to begin with (plans/198-call-lengths-on-my-price.md; the founder, 31 December 2026). */}
+      {lengths ? (
+        <>
+          <Words>{lengths.said.label}</Words>
+          <LengthRows lengths={lengths.said} rows={lengths.rows} onRows={(rows) => change({ lengths: rows })} disabled={sending} />
+        </>
+      ) : null}
       {/* Once a price stands in the field: what she gets of it, and the two cuts that explain it (the founder, 29 December 2026). */}
       {feeLine ? <Words soft>{feeLine}</Words> : null}
       {/* (Her own top price is not said twice: not while the red line says the very same sentence.) */}

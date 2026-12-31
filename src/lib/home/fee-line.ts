@@ -17,8 +17,18 @@
  *
  * In this folder, importing nothing outside it, because the phone app reads it too.
  */
-import { hourTaken } from "./hourly-price";
+import { hourTaken, quarterOf } from "./hourly-price";
 import { moneyText } from "./money";
+
+/**
+ * The price for 15 minutes that a typed price per hour is saved as (a quarter of it, home/hourly-price.ts), or null
+ * for what `typedPriceCents` reads as no price: what the price of a call of some length is counted from while she
+ * types (plans/198-call-lengths-on-my-price.md).
+ */
+export const typedPer15Cents = (typed: string): number | null => {
+  const cents = typedPriceCents(typed);
+  return cents === null ? null : quarterOf(cents);
+};
 
 /** What the server hands a form for one country. `percentBps`: the whole fee's percentage, hosting and the payment company together; `hostingBps`: the hosting part of it. */
 export type FeeLine = { text: string; percentBps: number; fixedCents: number; hostingBps: number; currency: string };

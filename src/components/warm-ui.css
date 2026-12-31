@@ -266,6 +266,22 @@
   color: #9a3412;
 }
 
+/* A button that is only its sign or its words (the × of a call length, "+ Add call length"; plans/198): no line
+   around it, nothing behind it, never a pill. It stays 44 high to press, as every button of a warm page. */
+.warm-page button[type="button"].warm-bare,
+.warm-page button[type="button"].warm-bare:hover {
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  padding: 0;
+  font-weight: 600;
+  color: #1c1917;
+}
+
+.warm-page button[type="button"].warm-bare:hover {
+  color: #9a3412;
+}
+
 /* "Follow": an outline with nothing inside, and never orange, so that the one filled button near it stands out. Used together with warm-secondary.
    Its line is darker than the other outlined buttons' (the apps' own, #8f8883): with nothing inside, the button is found by this line alone, so it keeps 3 to 1 against the page. */
 .warm-page .warm-quiet,

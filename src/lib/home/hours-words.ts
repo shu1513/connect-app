@@ -72,7 +72,7 @@ export const HOURS_WORDS = {
   lengthsMinutes: "Minutes",
   lengthsMinutesWord: "minutes",
   lengthsPrice: "Price",
-  addLength: "Add length",
+  addLength: "Add call length",
   removeLength: "Remove this length",
   shortest: "Shortest call",
   longest: "Longest call",

@@ -76,4 +76,6 @@ export const warm = {
   startChoice: "warm-startChoice",
   startShare: "warm-startShare",
   startAccept: "warm-startAccept",
+  /** A button that is only its sign or its words: the × of a call length, "+ Add call length" (plans/198). */
+  bare: "warm-bare",
 } as const;

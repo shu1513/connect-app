@@ -5,6 +5,9 @@ import { type FormEvent, type ReactNode, useEffect, useId, useLayoutEffect, useR
 import { useFormStatus } from "react-dom";
 import { CountryField } from "@/app/host/country-field";
 import { PriceField } from "@/components/price-field";
+import { CallLengthsField } from "@/components/call-lengths-field";
+import type { HoursWords } from "@/lib/home/hours-words";
+import type { LENGTH_WORDS } from "@/lib/home/length-words";
 import type { FeeLine } from "@/lib/home/fee-line";
 import type { PriceBoxLines } from "@/lib/home/price-box";
 import { warm } from "@/components/warm-ui";
@@ -29,16 +32,19 @@ export type ProfileScreensSaid = {
   sellerBusiness: string;
   /** The small "i" beside the question: its name for a screen reader, the lines it opens, and the word for its ✕. */
   sellerAbout: { label: string; lines: ReadonlyArray<string>; close: string };
+  /** Her call lengths under her price (plans/198-call-lengths-on-my-price.md): the words of her hours page's own rows. */
+  lengths: Pick<HoursWords, "lengthsLabel" | "lengthsMinutes" | "lengthsMinutesWord" | "addLength" | "removeLength">;
   goOn: string;
   back: string;
   wentWrong: string;
 };
 
 /** What the fields hold. */
-export type ProfileValues = { displayName: string; handle: string; about: string; languages: string[]; price: string; /** The money of her price (plans/182): the money of the country that is picked, "usd" where it has none of its own. */ priceCurrency: string; country: string; sellerKind: string };
+export type ProfileValues = { displayName: string; handle: string; about: string; languages: string[]; price: string; /** The money of her price (plans/182): the money of the country that is picked, "usd" where it has none of its own. */ priceCurrency: string; country: string; sellerKind: string; /** Her call lengths as the boxes hold them, one text per box (plans/198): what she typed, which may be no length yet. */ lengths: string[] };
 
 type Part = "profile" | "price";
-type Kept = ProfileValues & { part: Part };
+/** (`lengths` is missing in what a tab kept before plans/198: the page's own are shown then.) */
+type Kept = Omit<ProfileValues, "lengths"> & { lengths?: string[]; part: Part };
 
 const never = () => () => {};
 const text = (value: unknown): string => (typeof value === "string" ? value : "");
@@ -67,6 +73,7 @@ function keptIn(key: string): Kept | null {
         priceCurrency: text(was.priceCurrency) || "usd",
         country: text(was.country),
         sellerKind: text(was.sellerKind),
+        ...(Array.isArray(was.lengths) ? { lengths: was.lengths.filter((one): one is string => typeof one === "string") } : {}),
         part: was.part === "price" ? "price" : "profile",
       };
     }
@@ -134,6 +141,8 @@ export function ProfileScreens(props: {
   countryFees: Record<string, string>;
   /** The one line under her price, by country, for a price in US dollars: what she gets of what she typed, and the two cuts. */
   feeLines: Record<string, FeeLine>;
+  /** The area "lengths", for a length written in words under its box. */
+  lengthWords: typeof LENGTH_WORDS;
   children?: ReactNode;
 }) {
   // ("-2": the price in a kept form is per hour since plans/194, part 2. A form kept before that, with a price for 15 minutes, is not read back.)
@@ -144,10 +153,10 @@ export function ProfileScreens(props: {
   // list would show another country while the money and the line under the price were still the old one's.
   const kept = read && !props.countries.some((country) => country.code === read.country) ? { ...read, country: props.start.country } : read;
   // (Drawn anew once what the tab kept is known, and for another account: the fields start with what is theirs.)
-  return <Screens key={`${props.owner}:${kept ? "kept" : "given"}`} {...props} start={kept ?? props.start} part={props.forced ? props.part : (kept?.part ?? props.part)} storeKey={key} />;
+  return <Screens key={`${props.owner}:${kept ? "kept" : "given"}`} {...props} start={kept ? { ...kept, lengths: kept.lengths ?? props.start.lengths } : props.start} part={props.forced ? props.part : (kept?.part ?? props.part)} storeKey={key} />;
 }
 
-function Screens({ said, start, part: firstPart, made, owner, addressStart, limits, money, languageList, countries, countryFees, feeLines, children, storeKey }: Parameters<typeof ProfileScreens>[0] & { storeKey: string }) {
+function Screens({ said, start, part: firstPart, made, owner, addressStart, limits, money, languageList, countries, countryFees, feeLines, lengthWords, children, storeKey }: Parameters<typeof ProfileScreens>[0] & { storeKey: string }) {
   /** False until the page's script runs: until then both parts show, and the form is sent as a whole. */
   const scripted = useSyncExternalStore(never, () => true, () => false);
   const [part, setPart] = useState<Part>(firstPart);
@@ -172,6 +181,9 @@ function Screens({ said, start, part: firstPart, made, owner, addressStart, limi
   // (What the tab keeps reads the money from here, not from the form: the form's own change is told to `keep`
   // before the field is drawn anew for another country.)
   const moneyNow = useRef(currency);
+  // Her call lengths as the boxes hold them: the rows are drawn anew with the price field when another country
+  // brings another money, and start again with these.
+  const [lengthRows, setLengthRows] = useState(start.lengths);
   // The country she is in: the line under her price is her country's.
   const [country, setCountry] = useState(start.country);
   const linesNow = currency === "usd" ? feeLines : money.feeLines;
@@ -235,12 +247,13 @@ function Screens({ said, start, part: firstPart, made, owner, addressStart, limi
     };
   }, []);
 
-  function keep(next: Part = part) {
+  /** `rows`: her call lengths, where a row was added or taken away (the form does not hold the new rows yet); otherwise they are read from the form. */
+  function keep(next: Part = part, rows?: string[]) {
     if (made || !form.current) return;
     // (The price is kept only while the field on the page is the one of the money that is kept with it: right
     // after another country brought another money, the field still holds the old number until it is drawn anew.)
     const sent = new FormData(form.current);
-    const kept: Kept = { displayName: text(sent.get("displayName")), handle: text(sent.get("handle")), about: text(sent.get("about")), languages: sent.getAll("languages").map(text), price: moneyNow.current === currency ? text(sent.get("price")) : "", priceCurrency: moneyNow.current, country: text(sent.get("country")), sellerKind: text(sent.get("sellerKind")), part: next };
+    const kept: Kept = { displayName: text(sent.get("displayName")), handle: text(sent.get("handle")), about: text(sent.get("about")), languages: sent.getAll("languages").map(text), price: moneyNow.current === currency ? text(sent.get("price")) : "", priceCurrency: moneyNow.current, country: text(sent.get("country")), sellerKind: text(sent.get("sellerKind")), lengths: rows ?? sent.getAll("length").map(text), part: next };
     read = { key: storeKey, kept };
     try {
       window.sessionStorage.setItem(storeKey, JSON.stringify(kept));
@@ -400,8 +413,32 @@ function Screens({ said, start, part: firstPart, made, owner, addressStart, limi
             <CountryField choose={said.countryChoose} countries={countries} start={start.country} fees={currency === "usd" ? countryFees : {}} className="" onPick={pickCountry} />
           </label>
         )}
-        {/* Under the field, once a price stands in it: what she gets of it, and the two cuts that explain it. */}
-        <PriceField labels={money.labels} currency={currency} price={priceShown} limits={money.limits} feeLine={Object.hasOwn(linesNow, country) ? linesNow[country] : null} box={money.box} />
+        {/* Under the field, once a price stands in it: what she gets of it, and the two cuts that explain it. Between
+            the per-minute line and that sentence: the call lengths she offers, each with the price of such a call
+            (plans/198-call-lengths-on-my-price.md; the founder, 31 December 2026). They start with 15, 30 and 60. */}
+        <PriceField
+          labels={money.labels}
+          currency={currency}
+          price={priceShown}
+          limits={money.limits}
+          feeLine={Object.hasOwn(linesNow, country) ? linesNow[country] : null}
+          box={money.box}
+          between={(pricePer15Cents) => (
+            <CallLengthsField
+              saved={[]}
+              typed={lengthRows}
+              onRows={(rows) => {
+                setLengthRows(rows);
+                keep(part, rows);
+              }}
+              pricePer15Cents={pricePer15Cents}
+              currency={currency}
+              className=""
+              words={said.lengths}
+              lengths={lengthWords}
+            />
+          )}
+        />
         {/* The question alone names the two choices: the "i" and its little box stand beside it, not inside a
             legend, so a screen reader never reads them as part of the question (Astra's check). (Positioned: the
             box hangs under the question, and greys out nothing.) */}

@@ -81,15 +81,16 @@ const formsOf = (html: string) => html.match(/<form[\s\S]*?<\/form>/g) ?? [];
  * Presses a form of one of our pages the way a browser without scripts does: the page is read, the form that holds
  * every one of `marks` is found, and its hidden fields (among them the one that names the form's step) are sent back.
  */
-async function press(path: string, marks: string[], jar: Jar, fields: Record<string, string> = {}) {
+async function press(path: string, marks: string[], jar: Jar, fields: Record<string, string | readonly string[]> = {}) {
   const page = await send(path, { jar });
   const form = formsOf(page.text).find((one) => marks.every((mark) => one.includes(mark)));
   if (!form) throw new Error(`No form with ${marks.join(" and ")} on ${path} (status ${page.status}).`);
   const data = new FormData();
   // (A hidden field that is also handed in is sent as handed in: a form that says something else than the page.)
   for (const [, name, , value] of form.matchAll(/<input type="hidden" name="([^"]+)"( value="([^"]*)")?\/>/g)) if (!Object.hasOwn(fields, name)) data.append(name, (value ?? "").replace(/&amp;/g, "&").replace(/&quot;/g, '"'));
-  // What she typed or ticked herself, for a form that has more than its hidden fields.
-  for (const [name, value] of Object.entries(fields)) data.append(name, value);
+  // What she typed or ticked herself, for a form that has more than its hidden fields. (A list: a field that stands
+  // there several times, as the boxes of her call lengths do.)
+  for (const [name, value] of Object.entries(fields)) for (const one of typeof value === "string" ? [value] : value) data.append(name, one);
   return send(path, { form: data, jar });
 }
 /** A page's words as a person reads them: no tags, the few marks React writes for quotes put back. */
@@ -226,7 +227,18 @@ async function main() {
       check(`nor does a form that names ${what}`, odd.status === 303 && new URL(odd.to, BASE).searchParams.has("notice") && !(await profileOf()) && (await hostLines()).length === 0, `${odd.status} ${odd.to.slice(0, 120)}`);
     }
     check("and the screen says it", words((await send(new URL(stale.to, BASE).pathname + new URL(stale.to, BASE).search, { jar: maya.jar })).text).includes(new URL(stale.to, BASE).searchParams.get("notice") ?? "no notice"));
-    const sentIn = await press("/start", ['name="handle"'], maya.jar, typed);
+    // Her call lengths stand under her price (plans/198-call-lengths-on-my-price.md): three boxes, 15, 30 and 60.
+    const lengthBoxes = (html: string) => [...(formsOf(html).find((form) => form.includes('name="price"')) ?? "").matchAll(/<input[^>]*name="length"[^>]*>/g)].map(([box]) => box.match(/value="([^"]*)"/)?.[1] ?? "");
+    const lengthsOf = async () => (await db.select({ lengths: schema.hostCalendars.lengths }).from(schema.hostCalendars).where(eq(schema.hostCalendars.userId, maya.id)))[0]?.lengths ?? "none";
+    check("\"My price\" has her call lengths under her price: three boxes that start with 15, 30 and 60, under \"Call lengths I offer\" (three is the most, so nothing offers a fourth)", lengthBoxes(firstScreen.text).join(",") === "15,30,60" && words(firstScreen.text).includes("Call lengths I offer") && !firstScreen.text.includes("data-call-length-add"), lengthBoxes(firstScreen.text).join(","));
+    for (const [what, length] of [["a length that is too short", ["3", "30"]], ["no length at all", ["", ""]], ["four lengths", ["10", "20", "30", "40"]]] as const) {
+      const wrong = await press("/start", ['name="handle"'], maya.jar, { ...typed, length });
+      check(`a form with ${what} makes nothing: no profile, and she is back on "My price", told why`, wrong.status === 303 && new URL(wrong.to, BASE).searchParams.has("notice") && new URL(wrong.to, BASE).searchParams.get("at") === "price" && !(await profileOf()), `${wrong.status} ${wrong.to.slice(0, 160)}`);
+    }
+    const refusedWhole = await press("/start", ['name="handle"'], maya.jar, { ...typed, sellerKind: "", length: ["45"] });
+    check("a form refused for another reason (no answer to \"How do you offer paid calls?\") writes no call lengths either", refusedWhole.status === 303 && new URL(refusedWhole.to, BASE).searchParams.has("notice") && !(await profileOf()) && (await lengthsOf()) === "none", `${refusedWhole.status} ${await lengthsOf()}`);
+    const sentIn = await press("/start", ['name="handle"'], maya.jar, { ...typed, length: ["45", "20", ""] });
+    check("her call lengths are saved with her profile, as she typed them, an empty box left out", (await lengthsOf()) === "20,45", await lengthsOf());
     const profile = await profileOf();
     const yesLines = await hostLines();
     check("pressing \"Continue\" writes her yes down: one line for the Host Agreement in the version she was shown", yesLines.length === 1 && yesLines[0].version === agreementNow && yesLines[0].occasion === "host_application", yesLines.map((line) => `${line.version} ${line.occasion}`).join(", "));
@@ -236,6 +248,19 @@ async function main() {
     check("next is \"My available hours\", right after her price: her time zone to choose, the calendar to paint on, a way back to her price", nextScreen.status === 200 && screenOf(nextScreen.text) === "hours" && nextScreen.text.includes('name="timeZone"') && nextScreen.text.includes("data-hours-grid") && words(nextScreen.text).includes("My time zone") && nextScreen.text.includes('data-start-back="price"'), `${nextScreen.status} ${screenOf(nextScreen.text)}`);
     const again = await send("/start?at=profile", { jar: maya.jar });
     check("the way back shows her profile filled in, to change: no address to type any more, and no agreement to accept twice", again.status === 200 && again.text.includes('data-start-form="save"') && again.text.includes('value="Maya Check"') && !again.text.includes('id="start-handle"') && !again.text.includes('name="hostAgreement"') && !again.text.includes("data-host-agree") && !(formsOf(again.text).find((form) => form.includes('data-start-form="save"')) ?? "").includes('name="shown"'), again.status);
+    check("and her call lengths as she saved them, with \"+ Add call length\" under the two", lengthBoxes(again.text).join(",") === "20,45" && words(again.text).includes("+ Add call length"), lengthBoxes(again.text).join(","));
+    {
+      // A form from before the rows were there sends no length: her lengths stay. One with rows changes them.
+      const kept = { displayName: "Maya Check", about: "", languages: "en", price: "80", sellerKind: "private" };
+      const without = await press("/start?at=profile", ['data-start-form="save"'], maya.jar, { ...kept, price: "84" });
+      check("a saved form with no length boxes is taken (her new price is saved) and leaves her call lengths as they are", sentOn(without, "/start") && (await profileOf())?.pricePer15Cents === 2100 && (await lengthsOf()) === "20,45", `${without.status} ${without.to} ${await lengthsOf()}`);
+      const wrong = await press("/start?at=profile", ['data-start-form="save"'], maya.jar, { ...kept, displayName: "Maya Other", length: ["400"] });
+      check("a wrong length on the way back saves nothing, not her name either", wrong.status === 303 && new URL(wrong.to, BASE).searchParams.has("notice") && (await lengthsOf()) === "20,45" && (await profileOf())?.displayName === "Maya Check", `${wrong.status} ${wrong.to.slice(0, 140)}`);
+      const changed = await press("/start?at=profile", ['data-start-form="save"'], maya.jar, { ...kept, length: ["60", "15"] });
+      check("and with other lengths typed, they are saved with the rest", sentOn(changed, "/start") && (await lengthsOf()) === "15,60" && (await profileOf())?.pricePer15Cents === 2000, `${changed.status} ${changed.to} ${await lengthsOf()}`);
+      const half = await press("/start?at=profile", ['data-start-form="save"'], maya.jar, { ...kept, languages: [], length: ["30"] });
+      check("a form refused for another reason (no language) changes none of her lengths either", half.status === 303 && new URL(half.to, BASE).searchParams.has("notice") && (await lengthsOf()) === "15,60", `${half.status} ${await lengthsOf()}`);
+    }
     // A form left open while someone else signed in in this browser: Olga sends Maya's form. Nothing of hers changes, and Olga gets no profile.
     const olga = await person("olga");
     {

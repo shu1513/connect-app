@@ -3024,6 +3024,14 @@ export type AppHosting = {
     languages: AppChoice[];
     languagesMost: number;
     languagesNone: string;
+    /**
+     * For someone who is applying: the call lengths she offers, under her price, each with the price of such a call
+     * as she types (plans/198-call-lengths-on-my-price.md). `offered`: what the boxes start with, 15, 30 and 60. The
+     * rest is what her hours screen's own rows are drawn from (`AppCalendar`, `choices.lengths`). The app sends the
+     * boxes back as `lengths` with the form. Absent for a host, and from a server older than this: no rows are drawn,
+     * and the app sends no lengths.
+     */
+    lengths?: { label: string; offered: number[]; most: number; min: number; max: number; minutesLabel: string; minutesWord: string; add: string; remove: string };
     price: {
       label: string;
       /** Her price as the field starts with it. Per hour since plans/194, part 2: the label says so, and the server reads what she sends per hour. */

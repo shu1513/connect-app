@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { canMakeCalls, isOrdinaryRequest, mayBeAsked, isUuid, movedKeyPart, newRequestKey, REQUEST_KEY_LIFE_MS, requestKeyLives, requestKeyMadeAt, AFTER_CALL_MINUTES, BREAK_CHOICES_MINUTES, takenUntil, answerDeadline, canMoveBooking, cardReminderDue, DEFAULT_LENGTHS, earliestStartFor, firstLength, latestRequestAt, isLength, LENGTHS_MOST, lengthsFromEnds, MAX_LENGTH_MINUTES, MIN_LENGTH_MINUTES, threeLengths, lengthWords, readLengths } from "./rules";
+import { canMakeCalls, isOrdinaryRequest, mayBeAsked, isUuid, movedKeyPart, newRequestKey, REQUEST_KEY_LIFE_MS, requestKeyLives, requestKeyMadeAt, AFTER_CALL_MINUTES, BREAK_CHOICES_MINUTES, takenUntil, answerDeadline, canMoveBooking, cardReminderDue, DEFAULT_LENGTHS, earliestStartFor, firstLength, latestRequestAt, isLength, LENGTHS_MOST, lengthsFromEnds, MAX_LENGTH_MINUTES, MIN_LENGTH_MINUTES, threeLengths, lengthWords, lengthsTyped, readLengths } from "./rules";
 import { ANSWER_BEFORE_START_MS, KEPT, KEPT_LEAD_MINUTES, keptBookableUntil, keptStartBookable, NOTICE_CHOICES_MINUTES, noticeWords, PAY, payByAtAsking, payByAtYes, proposalExpiresAt, PROPOSAL_HOURS, SHORTEST_NOTICE_MINUTES, touches } from "./rules";
 import { OPEN_EARLY_SECONDS } from "@/lib/calls";
 import { MAX_HOLD_BEFORE_START_MS } from "@/lib/payments/rules";
@@ -190,6 +190,15 @@ describe("stages", () => {
     expect(canMoveBooking("paying", "card")).toBe(false);
     expect(canMoveBooking("card", "paying")).toBe(false);
     expect(canMoveBooking("ran_out", "paying")).toBe(false);
+  });
+});
+
+describe("lengthsTyped", () => {
+  it("reads the boxes of her call lengths as numbers, and leaves an empty box out (plans/198)", () => {
+    expect(lengthsTyped(["15", " 30 ", "", "60"])).toEqual([15, 30, 60]);
+    // Every box cleared: no length, which is refused where they are saved. A wrong one stays, to be refused there too.
+    expect(lengthsTyped(["", " "])).toEqual([]);
+    expect(lengthsTyped(["abc", "7.5"])).toEqual([NaN, 7.5]);
   });
 });
 

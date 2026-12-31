@@ -7,7 +7,7 @@
  * The app shows what it is sent, and the server says what is wrong with what was typed.
  */
 import { isHostingIntro } from "./intro-rules";
-import { feeLineTyped } from "../../../src/lib/home/fee-line";
+import { feeLineTyped, typedPer15Cents } from "../../../src/lib/home/fee-line";
 import { priceBoxRead, type PriceBoxRead } from "../../../src/lib/home/price-box";
 import type { AppAgreement, AppChoice, AppHosting, AppHostingPayouts, AppHostingPhoto, AppPart } from "../../../src/lib/app-door/types";
 import { isAcceptSetup, isIdNeeded } from "./book-rules";
@@ -181,7 +181,7 @@ const BESIDE_AT_MOST = 16;
 /** The narrowest screen, at usual text, on which "As a business" still stands on one line in its half. */
 const BESIDE_FROM_WIDTH = 360;
 
-export type ProfileForm = { displayName: string; handle: string; about: string; price: string; /** The money the price field is in (plans/182, part 4): it is sent with the price. Null with a server from before that plan, and then nothing about it is sent. */ priceCurrency: string | null; country: string; languages: string[]; sellerKind: string | null; agreed: boolean };
+export type ProfileForm = { displayName: string; handle: string; about: string; price: string; /** The money the price field is in (plans/182, part 4): it is sent with the price. Null with a server from before that plan, and then nothing about it is sent. */ priceCurrency: string | null; country: string; languages: string[]; /** Her call lengths while she applies, one text per box (plans/198-call-lengths-on-my-price.md). Not there until she changes a box: the server's 15, 30 and 60 stand in the boxes then, and the screen sends those (`applyLengthsOf`). Never sent with a server that sent no rows. */ lengths?: string[]; sellerKind: string | null; agreed: boolean };
 
 /**
  * The money the price field is in (plans/182, part 4). She is never asked for one (the founder, 28 December 2026:
@@ -341,8 +341,29 @@ export function tickLanguage(chosen: readonly string[], code: string, most: numb
 export const shownOf = (agreements: readonly AppAgreement[]) => agreements.map(({ name, version }) => ({ name, version }));
 
 /** What "Create my host profile" sends. The tick decides whether any version goes along. */
+/**
+ * The rows of her call lengths under her price while she applies (plans/198-call-lengths-on-my-price.md): what the
+ * server sent for them, with the price she is typing (none while it is wrong or missing) and its money, and the
+ * boxes as they stand: hers once she changed one, the server's 15, 30 and 60 until then. Null for a host, and with a
+ * server that sends no rows.
+ */
+export function applyLengthsOf(hosting: AppHosting, form: Pick<ProfileForm, "price" | "priceCurrency" | "lengths">, priceWrong: boolean) {
+  const rows = hosting.profile === null ? hosting.form.lengths : undefined;
+  if (!rows) return null;
+  return {
+    said: { ...rows, pricePer15Cents: priceWrong ? null : typedPer15Cents(form.price), currency: form.priceCurrency ?? hosting.form.price.money?.currency ?? "usd" },
+    rows: form.lengths ?? rows.offered.map(String),
+  };
+}
+
+/**
+ * Her call lengths as they are sent (plans/198): the boxes that hold something, as numbers. An empty list when she
+ * cleared every box, which the server refuses with its own sentence; the boxes take digits only.
+ */
+export const lengthsSent = (rows: readonly string[]): number[] => rows.filter((row) => row !== "").map(Number);
+
 export function applyBody(form: ProfileForm, agreements: readonly AppAgreement[]): Record<string, unknown> {
-  return { displayName: form.displayName, handle: form.handle, about: form.about, price: form.price, ...(form.priceCurrency ? { priceCurrency: form.priceCurrency } : {}), country: form.country, languages: form.languages, sellerKind: form.sellerKind ?? undefined, agreed: form.agreed, agreements: form.agreed ? shownOf(agreements) : [] };
+  return { displayName: form.displayName, handle: form.handle, about: form.about, price: form.price, ...(form.priceCurrency ? { priceCurrency: form.priceCurrency } : {}), country: form.country, languages: form.languages, ...(form.lengths ? { lengths: lengthsSent(form.lengths) } : {}), sellerKind: form.sellerKind ?? undefined, agreed: form.agreed, agreements: form.agreed ? shownOf(agreements) : [] };
 }
 
 /** What "Save profile" sends: never the handle, which cannot be changed, or the country, which is changed on the website (plan 83). */

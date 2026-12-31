@@ -11,13 +11,14 @@ import { HoursGrid } from "@/components/hours-grid";
 import { SitePage } from "@/components/site-page";
 import { StartSteps } from "@/components/start-steps";
 import { warm } from "@/components/warm-ui";
-import { db } from "@/db";
+import { eq } from "drizzle-orm";
+import { db, schema } from "@/db";
 import { agreementsToAccept } from "@/legal/versions";
 import { shownValue } from "@/legal/accept";
 import { calendarOf, mayKeepMemberHours, weeklyHoursOf } from "@/lib/booking/calendar";
 import { keepWeekFor } from "@/lib/booking/kept-times";
 import { ownDaysOf } from "@/lib/booking/own-days";
-import { SHORTEST_NOTICE_MINUTES } from "@/lib/booking/rules";
+import { DEFAULT_LENGTHS, readLengths, SHORTEST_NOTICE_MINUTES } from "@/lib/booking/rules";
 import { todayIn } from "@/lib/booking/slots";
 import { addDays } from "@/lib/home/calendar";
 import { needsPayouts, startPlan } from "@/lib/home/hosting-frame-words";
@@ -150,8 +151,14 @@ export default async function StartPage(props: PageProps<"/start">) {
       limits: field ? field.limits : fresh!.limits,
       feeLines: fees.countryLinesOwnMoney(),
     };
+    // Her call lengths (plans/198-call-lengths-on-my-price.md): 15, 30 and 60 minutes to begin with; a host who came
+    // back here with "Back" sees the ones she saved. (Read only: her calendar is made where something is written.)
+    const hours = words(language, "hours");
+    const [ownCalendar] = profile ? await db.select({ lengths: schema.hostCalendars.lengths }).from(schema.hostCalendars).where(eq(schema.hostCalendars.userId, user.id)) : [];
+    const savedLengths = ownCalendar ? readLengths(ownCalendar.lengths) : [];
+    const lengths = (savedLengths.length > 0 ? savedLengths : DEFAULT_LENGTHS).map(String);
     const start = profile
-      ? { displayName: profile.displayName, handle: profile.handle, about: profile.about ?? "", languages: [...profile.languages], price: hourBox(profile.pricePer15Cents), priceCurrency: field!.currency, country: profile.country, sellerKind: sellerKindOf(profile) ?? "" }
+      ? { displayName: profile.displayName, handle: profile.handle, about: profile.about ?? "", languages: [...profile.languages], price: hourBox(profile.pricePer15Cents), priceCurrency: field!.currency, country: profile.country, sellerKind: sellerKindOf(profile) ?? "", lengths }
       : {
           displayName: user.name,
           // An address made from her name that nobody has at this moment; she can type her own over it.
@@ -166,6 +173,7 @@ export default async function StartPage(props: PageProps<"/start">) {
           // Her own country first, as far as it can be guessed from her time zone or her network (profiles/country-guess.ts).
           country: guessed,
           sellerKind: "",
+          lengths,
         };
     card = (
       <>
@@ -187,10 +195,12 @@ export default async function StartPage(props: PageProps<"/start">) {
             sellerPrivate: terms.sellerPrivate,
             sellerBusiness: terms.sellerBusiness,
             sellerAbout: { label: terms.sellerAbout, lines: [terms.sellerAboutRule], close: words(language, "home-calendar").close },
+            lengths: { lengthsLabel: hours.lengthsLabel, lengthsMinutes: hours.lengthsMinutes, lengthsMinutesWord: hours.lengthsMinutesWord, addLength: hours.addLength, removeLength: hours.removeLength },
             goOn,
             back: backWord,
             wentWrong: words(language, "following").wentWrong,
           }}
+          lengthWords={words(language, "lengths")}
           start={start}
           // A form that was refused comes back on the part that has the field to put right, whatever part she was on.
           // (Only then does the address name a part before her profile is made: nobody starts on "My price".)

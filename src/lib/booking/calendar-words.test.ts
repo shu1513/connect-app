@@ -63,7 +63,7 @@ describe("a host's calendar, as the website and the app both say it", () => {
     expect(page).toContain("<CallLengthsField ");
     for (const word of ["lengthsLabel", "lengthsMinutes", "lengthsMinutesWord", "addLength", "removeLength"]) expect(field, word).toContain(`words.${word}`);
     // "Call lengths I offer", and "minutes" beside each box in place of the two headings (plans/194, part 3; the founder, 30 December 2026).
-    expect([lengthsLabel, lengthsMinutes, lengthsMinutesWord, addLength, removeLength]).toEqual(["Call lengths I offer", "Minutes", "minutes", "Add length", "Remove this length"]);
+    expect([lengthsLabel, lengthsMinutes, lengthsMinutesWord, addLength, removeLength]).toEqual(["Call lengths I offer", "Minutes", "minutes", "Add call length", "Remove this length"]);
     expect(field).not.toContain("words.lengthsPrice");
     // The two headings are only an installed phone app's now: the server still sends them, with the new word beside them.
     expect(lengthsPrice).toBe("Price");

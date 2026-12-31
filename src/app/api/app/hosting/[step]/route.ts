@@ -4,6 +4,8 @@ import { shownFrom } from "@/lib/app-door/shown";
 import { switchesForApps } from "@/lib/app-door/start";
 import type { AppAddressStand, AppHostingDone } from "@/lib/app-door/types";
 import { setVerifiedOnly } from "@/lib/booking/bookings";
+import { CalendarError, saveCallLengthsIn } from "@/lib/booking/calendar";
+import { refusedFor } from "@/lib/booking/hours-refused";
 import { isCancelChoice, priceCents, saveCancelRuleFor } from "@/lib/profiles/hosting-steps";
 import { hostProfileSaidIn } from "@/lib/profiles/host-profile-said";
 import { moveLinkFor } from "@/lib/app-door/payouts";
@@ -19,7 +21,7 @@ import { words } from "@/words/areas";
  * The steps of the Hosting screen (plans/45-phone-apps/14-becoming-a-host.md), on the very
  * functions the website's forms call:
  *
- *   POST /api/app/hosting/apply          the form, with the Host Agreement as shown and "business or private"
+ *   POST /api/app/hosting/apply          the form, with the Host Agreement as shown and "business or private"; `lengths`: her call lengths (plans/198)
  *   POST /api/app/hosting/profile        a change to the profile
  *   POST /api/app/hosting/address        { handle }: "Free" or "Taken" for the address a new host is typing; writes nothing
  *   POST /api/app/hosting/box            a host who still owed the agreement or "business or private"
@@ -63,9 +65,16 @@ export async function POST(request: Request, context: { params: Promise<{ step: 
       if ("problem" in fields) return mineRefused(fields.problem);
       const { price, agreements, handle, country, ...details } = fields;
       const pricePer15Cents = priceCents(price);
+      // Her call lengths, from an app that drew the rows under her price (plans/198-call-lengths-on-my-price.md): a
+      // list of numbers, empty when she cleared every box (which is refused where they are saved). An app from
+      // before sends none, and she gets 15, 30 and 60. (Anything else that is sent, a null too, is refused.)
+      const lengths = step === "apply" ? sent.lengths : undefined;
+      if (lengths !== undefined && !(Array.isArray(lengths) && lengths.every((one) => typeof one === "number"))) return mineRefused(refusals.somethingMissing);
       // (`details` carries the money of her price where the app drew the choice: plans/182, part 4.)
       if (step === "apply") {
-        await createHostProfile(me.id, { ...details, handle, country, pricePer15Cents, agreements });
+        // (Her lengths are written in the same database step as her profile, as on the website: src/app/start/
+        // actions.ts, `createFromStart`. A wrong length makes no profile, a refused profile leaves no lengths.)
+        await createHostProfile(me.id, { ...details, handle, country, pricePer15Cents, agreements }, lengths === undefined ? undefined : (tx) => saveCallLengthsIn(tx, me.id, me.timeZone ?? null, lengths as number[]));
         // Applying and the box answer in the asker's language (plans/171, piece 3c). The short sentence for everyone
         // (the founder, 27 December 2026): the three steps on the Hosting screen say what her page still waits for.
         return done(words(asked.language, "hosting").appliedLive);
@@ -142,6 +151,8 @@ export async function POST(request: Request, context: { params: Promise<{ step: 
     // Each of the three is a refusal that can know its sentence: said in the asker's language where its piece has moved it, as it was thrown where not.
     // (A refusal that names a country says it in the language of its sentence: piece 3h, src/lib/profiles/country-lines.ts.)
     if (error instanceof ProfileError) return refuse("not_valid", countryRefusalSaid(error, asked.language), undefined, asked.language);
+    // (A refused call length, with its limits written her way, as her hours screen says it.)
+    if (error instanceof CalendarError) return refuseWith("not_valid", refusedFor(error, asked.language), asked.language);
     if (error instanceof PayoutSetupError || error instanceof MissedCallsError) return refuseWith("not_valid", error, asked.language);
     console.error("[app hosting] a step failed", error instanceof Error ? error.message : error);
     // "Something went wrong. …" is the Following page's word (a sentence stands once).
