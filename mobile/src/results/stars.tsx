@@ -41,7 +41,8 @@ export function Stars({ title, labels, given, sending, disabled, onPress }: { ti
           })}
         </View>
       ) : (
-        <View accessible accessibilityRole="image" accessibilityLabel={given ? (labels[given - 1] ?? String(given)) : title} style={styles.row}>
+        // Only for the eye: the title over them says what was given, and a screen reader would say it twice.
+        <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={styles.row}>
           {[1, 2, 3, 4, 5].map((stars) => (
             <View key={stars} style={styles.star}>
               {star(stars)}

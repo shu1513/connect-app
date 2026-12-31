@@ -69,10 +69,13 @@ export function StarRow({ given, labels, until }: { given: number | null; /** Wh
   );
 }
 
-/** The stars a person gave, once they can no longer be changed: drawn, not pressed. */
-export function StarsGiven({ stars, words }: { stars: number; /** "You gave Maya 4 stars." */ words: string }) {
+/**
+ * The stars a person gave, once they can no longer be changed: drawn, not pressed. Only for the eye: the title over
+ * them says "You gave Maya 4 stars.", and a screen reader would say it twice.
+ */
+export function StarsGiven({ stars }: { stars: number }) {
   return (
-    <div className="mt-2 flex" style={ROW} role="img" aria-label={words} data-star-row="given">
+    <div className="mt-2 flex" style={ROW} aria-hidden data-star-row="given">
       {[1, 2, 3, 4, 5].map((one) => (
         <span key={one} className="inline-flex items-center justify-center" style={{ minHeight: 44, minWidth: 44 }}>
           <Star filled={one <= stars} />

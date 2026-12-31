@@ -34,7 +34,7 @@ export function RateBox({ callId, otherName, said, soon = false, given = null, c
     return (
       <div data-stars="given">
         {title}
-        <StarsGiven stars={given} words={ratedSaid(said, otherName, given)} />
+        <StarsGiven stars={given} />
       </div>
     );
   }
