@@ -36,13 +36,17 @@ let askedAbout: Event | null = null;
  * lasting note is no longer written: that call has its own note now. Rule 12.)
  *
  * `heading`: the small words over the page, where the day or "Notes" alone would not say what the page is (the page
- * after a call: "My note on this call", and over her lasting note "My notes with Sam").
+ * after a call: "My notes on this call", and over her lasting note "My notes with Sam").
+ *
+ * `prompt`: the grey words in the page while it is empty, where they say more than "Add a note…" (the page after a
+ * call: "Anything that helps my future calls with Sam"). They may take more than one line: the page is as tall
+ * as they are.
  *
  * Its own words are in the page's language (plans/171, piece 3t), as the frame around all pages said them
  * (./notes-said.tsx). What she types, and a date line an older page wrote into it, stay the letters they are: what
  * stands in the box is what is saved.
  */
-export function NotePage({ hostId, customerId, name, text, max, call, heading }: { hostId: string; customerId: string; name: string; text: string | null; max: number; call?: Pick<CallNote, "callId" | "startsAt" | "words">; heading?: string }) {
+export function NotePage({ hostId, customerId, name, text, max, call, heading, prompt }: { hostId: string; customerId: string; name: string; text: string | null; max: number; call?: Pick<CallNote, "callId" | "startsAt" | "words">; heading?: string; prompt?: string }) {
   const said = useNotesSaid();
   const language = usePageLanguage();
   /** The sentences a save and a press read later, as they are now. */
@@ -53,6 +57,9 @@ export function NotePage({ hostId, customerId, name, text, max, call, heading }:
   const [problem, setProblem] = useState<string | null>(null);
   const [focused, setFocused] = useState(false);
   const area = useRef<HTMLTextAreaElement>(null);
+  /** The grey words of the empty page, and their copy that is only measured. */
+  const greyWords = prompt ?? (call ? said.notes.add : said.notes.empty);
+  const grey = useRef<HTMLDivElement>(null);
   /** What is in the page now, for a save that starts later. */
   const latest = useRef(value);
   /** The note as the server last said it is stored ("": none). */
@@ -139,13 +146,15 @@ export function NotePage({ hostId, customerId, name, text, max, call, heading }:
     void save();
   }
 
-  // The page is as tall as its text: no bar to scroll inside it.
-  useLayoutEffect(() => {
+  // The page is as tall as its text: no bar to scroll inside it. While it is empty it is as tall as its grey words,
+  // which a browser does not count: they are measured on a copy that is not seen.
+  const fit = useCallback(() => {
     const el = area.current;
     if (!el) return;
     el.style.height = "auto";
-    el.style.height = `${el.scrollHeight}px`;
-  }, [value]);
+    el.style.height = `${Math.max(el.scrollHeight, grey.current?.offsetHeight ?? 0)}px`;
+  }, []);
+  useLayoutEffect(fit, [fit, value, greyWords]);
   // And again when it gets narrower or wider (a turned phone, a resized window, a page unfolded), since its lines then break elsewhere.
   useEffect(() => {
     const el = area.current;
@@ -154,12 +163,11 @@ export function NotePage({ hostId, customerId, name, text, max, call, heading }:
     const watch = new ResizeObserver(() => {
       if (el.clientWidth === width) return;
       width = el.clientWidth;
-      el.style.height = "auto";
-      el.style.height = `${el.scrollHeight}px`;
+      fit();
     });
     watch.observe(el);
     return () => watch.disconnect();
-  }, []);
+  }, [fit]);
 
   useEffect(() => {
     // A change waits (also one a refusal left unsaved), or a save is under way (also one whose change she has undone
@@ -214,24 +222,33 @@ export function NotePage({ hostId, customerId, name, text, max, call, heading }:
           <bdi>&ldquo;{call.words}&rdquo;</bdi>
         </p>
       )}
-      <textarea
-        ref={area}
-        rows={1}
-        maxLength={max}
-        dir="auto"
-        value={value}
-        aria-label={heading ?? notesWithSaid(said.person, name, language)}
-        placeholder={call ? said.notes.add : said.notes.empty}
-        onChange={(event) => typed(event.target.value)}
-        onFocus={entered}
-        onBlur={left}
-        className="mt-1.5 block w-full resize-none overflow-hidden border-0 bg-transparent p-0 leading-relaxed outline-none placeholder:text-[#1c1917]/45"
-      />
+      <div className="relative mt-1.5">
+        {/* The grey words once more, not seen and only measured, while the page is empty (see `fit`). */}
+        {value === "" && (
+          <div ref={grey} aria-hidden className="pointer-events-none invisible absolute inset-x-0 top-0 leading-relaxed break-words whitespace-pre-wrap">
+            {greyWords}
+          </div>
+        )}
+        {/* The grey words are read, not only seen: 65% of the text's colour is 5.3 to 1 on this background (45% was 2.9 to 1; Astra's read). */}
+        <textarea
+          ref={area}
+          rows={1}
+          maxLength={max}
+          dir="auto"
+          value={value}
+          aria-label={heading ?? notesWithSaid(said.person, name, language)}
+          placeholder={greyWords}
+          onChange={(event) => typed(event.target.value)}
+          onFocus={entered}
+          onBlur={left}
+          className="block w-full resize-none overflow-hidden border-0 bg-transparent p-0 leading-relaxed outline-none placeholder:text-[#1c1917]/65"
+        />
+      </div>
       {/* The sign that more can be written (rule: "how would someone know they can edit it?", the founder). Not while she is writing. */}
       {!focused && value.trim() !== "" && (
         <button
           type="button"
-          className="mt-3 block w-full text-start text-[#1c1917]/45"
+          className="mt-3 block w-full text-start text-[#1c1917]/65"
           style={{ minHeight: 0 }}
           onClick={() => {
             toEnd.current = true;

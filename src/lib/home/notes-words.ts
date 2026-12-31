@@ -16,9 +16,15 @@ export const NOTES_WORDS = {
   label: "Notes",
   /**
    * The small words over a call's own note on the page after that call, in place of its bare day (the founder,
-   * 24 December 2026: a date over one box and "Notes" over the next, "this part is confusing").
+   * 24 December 2026: a date over one box and "Notes" over the next, "this part is confusing"). "My notes", as people
+   * say it and as her lasting note is headed ("My notes with Sam"): the founder, 31 December 2026.
    */
-  thisCall: "My note on this call",
+  thisCall: "My notes on this call",
+  /**
+   * Grey, in that call's own note on the page after the call while it is empty: what the note is for, for a host
+   * who has just had her first call (the sentence is the founder's own, 31 December 2026). It can take two lines.
+   */
+  forFutureCalls: "Anything that helps my future calls with {name}",
   /** Grey, in an empty page. */
   empty: "Write a note…",
   /** Grey, under a page that has text: a touch puts the cursor at the end. Also the way to her notes where she has written none yet. */
@@ -44,6 +50,11 @@ export type NotesWords = typeof NOTES_WORDS;
 /** "12 characters left.", "1 character left." */
 export function leftSaid(words: Pick<NotesWords, "left">, left: number, language: string): string {
   return say(words.left, { left }, language);
+}
+
+/** "Anything that helps my future calls with Sam" */
+export function forFutureCallsSaid(words: Pick<NotesWords, "forFutureCalls">, name: string, language: string): string {
+  return say(words.forFutureCalls, { name }, language);
 }
 
 /** "1 earlier call", "4 earlier calls". */

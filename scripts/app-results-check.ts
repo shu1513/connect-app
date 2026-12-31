@@ -133,7 +133,7 @@ const nothingForbidden = (text: string) => !/\btips?\b|tipped|project|contribut|
 const PARTS = "afterEnd,block,bookAgain,booked,cancelled,coming,datedNotes,ended,follow,free,id,invite,note,periods,rating,receipts,record,report,role,roleWords,summary,title,who,write";
 /** A host's answer has one part more wherever she may keep notes about the customer: `callAt`, the call's start, the day a touch on her notes writes (plans/139, rule 7). Never in a customer's answer. */
 // A host's answer has two more: the call's start, for an app from before plans/164, and her notes for each call (plans/164, part 4).
-const HOST_PARTS = [...PARTS.split(","), "callAt", "callNotes"].sort().join(",");
+const HOST_PARTS = [...PARTS.split(","), "callAt", "callNotes", "ownNoteHint"].sort().join(",");
 
 async function main() {
   requireLocalDatabase();
@@ -372,6 +372,13 @@ async function main() {
       check("nothing is said about the follow that is still to come (\"Unfollow\" is on her page), and there is no \"Book another call\" (her calendar came first); the same for the host", body?.bookAgain === null && body.follow === null && hers.body?.bookAgain === null && hers.body.follow === null, JSON.stringify(body?.follow));
       check("the host has her notepad about the customer, with the call's start for a line in it; the customer's answer has neither", hers.body?.note?.title === WAITING_WORDS.noteTitle(cust.name) && hers.body.note.text === null && hers.body.note.save === WAITING_WORDS.noteSave && hers.body.callAt === fin.startsAt.toISOString() && body?.note === null && body.callAt === undefined);
       check("nothing in either answer is about a project, a contribution, a diary or a tip", nothingForbidden(reply.text) && nothingForbidden(hers.reply.text));
+      // This call's own note (plans/153, "My notes on this call"): while it is empty it says in grey what to write there: anything that helps her future calls with him.
+      {
+        const hint = `Anything that helps my future calls with ${cust.name}`;
+        const [drawnHers, drawnHis] = [await page(fin.id, host.jar), await page(fin.id, cust.jar)];
+        // (The sentence's pattern, with "{name}" in it, travels with every page among the words of the notes: what the customer's page must not have is the note itself.)
+        check("this call's own note says in grey what the host can write there, anything that helps her future calls with him, in her answer and on the website's page under \"My notes on this call\"; the customer has no such note", hers.body?.ownNoteHint === hint && body?.ownNoteHint === undefined && drawnHers.includes(`placeholder="${hint}"`) && drawnHers.includes(">My notes on this call<") && drawnHers.includes("data-call-note=") && !drawnHis.includes("data-call-note=") && !drawnHis.includes(">My notes on this call<"), `${hers.body?.ownNoteHint} | ${body?.ownNoteHint}`);
+      }
       // The website's page of the same call, from the same reading: the same sentence, and the same split by role.
       const webHis = words(await page(fin.id, cust.jar));
       const webHers = words(await page(fin.id, host.jar));

@@ -20,6 +20,7 @@ import { gatherResults } from "@/lib/call-page/results";
 import { callNowRuns, moneyLine, receiptSaysTogether, receiptWords, RESULTS_WORDS } from "@/lib/call-page/results-words";
 import { callTitle, youAreWords } from "@/lib/call-page/words";
 import { ENGLISH, type Language } from "@/lib/home/languages";
+import { forFutureCallsSaid } from "@/lib/home/notes-words";
 import { notesWithSaid } from "@/lib/home/person-words";
 import { words } from "@/words/areas";
 import { messageToSaid } from "@/lib/home/home-host-words";
@@ -174,7 +175,7 @@ export async function resultsFor(person: { id: string; paused?: boolean }, callI
     // The call's start, with her notes: a touch on them writes this day as a line to type under (plans/139, rule 7).
     ...(results.note?.allowed ? { callAt: call.startsAt.toISOString() } : {}),
     // For an app that knows a note for each call (plans/164, rule 12): this call's own, and their calls before it.
-    ...(results.notes ? { callNotes: callNotesOf(results.notes.calls, call.id) } : {}),
+    ...(results.notes ? { callNotes: callNotesOf(results.notes.calls, call.id), ownNoteHint: forFutureCallsSaid(words(language, "notes"), otherName, language) } : {}),
     // Her notes with a date about this customer: an app from before plans/139 still has the small form for them, under the notepad and only with it (plans/69, part 6).
     datedNotes: results.note?.allowed ? datedNotesPart(otherName, (await comingDatedNotes(person.id, [call.customerId], now)).get(call.customerId) ?? [], language) : null,
     // Inviting this customer right after the call (plans/124): only where a host may sell her membership in the apps,
