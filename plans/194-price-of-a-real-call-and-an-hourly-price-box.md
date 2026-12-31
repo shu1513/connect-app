@@ -164,6 +164,12 @@ member price.
 - The paragraph over the card reads only **"This invitation is open until Dec 31, 8:54 PM."** (the founder:
   that "is sufficient"). "A membership is a fixed amount each month … booked at once." and "Nothing is charged
   unless you join." go.
+- **One case where the line is not true** (Astra's second check): a member whose time left is shorter than her
+  shortest call can ask for that call, part from his time and part by card at the regular price, and that is an
+  ordinary request she answers (plan 169). The line stays in the founder's words; he is told, and the lawyer is
+  asked.
+- When the percentage rounds down to 0, or the two prices are equal (allowed), no "% off" stands, and "at a lower
+  price" goes from the other invitation sentences too (the box that shows an invitation once, and the apps).
 
 **A member's other lines** (the founder: they "should also change accordingly rather than sticking to a fixed 15
 minutes"). A member pays by the month, so the price per 15 minutes goes. The builder's wordings, shown to him in
@@ -184,6 +190,11 @@ pictures on 30 December; **his yes is still to come**:
   card." (No picture: the test call could not be made.)
 - The other sentences with "of calls" (the card step: "$60.00 a month for 2 hours of calls with Maya") say "of
   talk time", so that one phrase stands everywhere.
+- **The sentences a person agrees to when joining stay word for word** ("Each month gives you 2 hours of calls
+  with Maya. …"). They are recorded with a version (`MEMBERSHIP_WORDING_VERSION`), and none names a price per 15
+  minutes.
+- "$60.00 on Jan 30." names the day the amount is held on his card. It is taken at his first booking of the
+  month or 72 hours later. The date has to be handed to the sentence on the website and in the apps.
 
 ## Part 5: a call that starts right now
 
@@ -197,6 +208,13 @@ Such a call has no fixed length, so there is no real call length to name.
 - **Kept as it is until the lawyer answers:** the sentence the customer agrees to beside the button ("… charge it
   $1.67 a minute ($25.00 per 15 minutes) …") and the Payment Terms. The charge is counted to the second from the
   price for 15 minutes; the price per minute is that price rounded to the cent.
+
+**From Astra's second check.** The host's hourly amount has to be worked out (four times the stored price) in
+every place that hands her the price of such a request, not only reworded: the request list, the apps' Home and
+requests, the question before she accepts, and the room. And the Payment Terms (4a.4) say "The page shows you the
+price for 15 minutes and by the minute before you ask": that stays true only because the agreed sentence beside
+the button keeps both numbers. If the lawyer lets that sentence drop the price for 15 minutes, 4a.4 changes in
+the same change.
 
 ## Part 6: a booked call's page and a receipt
 
@@ -218,6 +236,19 @@ still to come**:
 - A receipt: **"Price: $50.00 for 30 minutes"**, the call he booked (today: "Price: $25.00 per 15 minutes"). For
   a call that started right now: "Price: $1.67 a minute".
 - A payment that did not go through keeps its own sentence until it is looked at ("… at $20.00 per 15 minutes").
+
+**From Astra's second check.**
+
+- The founder's sentence for more than 2 days ahead stands where the booking has a card on file, which the app
+  then holds by itself. A paid call with no card on file (one the admin made) keeps today's sentence, "You can
+  confirm your card for this call from …". If the app's own try fails, the page shows the "Confirm my card" box,
+  as today.
+- A receipt belongs to one payment, and a call can have several. Each receipt's row names what that payment was
+  booked for and the time it covers: "$50.00 for 30 minutes" for the call, "$25.00 for 15 minutes" for time added
+  during it, the card's minutes alone for a call partly from member time, and "$1.67 a minute" for a call that
+  started right now. A moved call keeps its length.
+- "Nothing is charged until after the call" is today's sentence already. A late cancellation is charged when he
+  cancels, and the cancelling rule stands beside the sentence. Left as it is; the lawyer is asked.
 
 ## How it is built, and in which order
 
@@ -252,6 +283,25 @@ Parts 4 and 5 are words in `src/lib/membership/host-sentences.ts`, `member-sente
 `src/app/host/membership.tsx`, `src/lib/home/call-now-words.ts`, `call-words.ts`, `room-words.ts` and
 `host-requests-words.ts`, with the member-price box read and filled like the price box of part 2.
 
+More places for parts 4 to 6, from Astra's second check. The member price is read and written in
+`src/lib/membership/host-page.ts`, `src/lib/home/membership-total.ts`, `src/app/host/membership-actions.ts` and
+`src/lib/app-door/host-membership.ts` (its rounding check must also catch an hourly price like $29.99), with the
+words in `host-words.ts`, `refusal-words.ts`, `time-sentences.ts`, `email-sentences.ts` and the admin's
+`src/app/admin/memberships/page.tsx`. The invitation is drawn in `src/app/h/[handle]/membership/page.tsx` and
+`src/lib/app-door/membership.ts`. The host's price of a call now is handed out in
+`src/app/host/requests/request-list.tsx`, `src/lib/app-door/home.ts`, `requests.ts`, `room.ts`,
+`src/lib/booking/host-request-terms.ts` and `src/lib/home/now-card-terms-words.ts`. The booked call's sentence
+and the receipt are in `src/lib/call-page/words.ts`, `results-words.ts`, `results.ts`, `receipt-said.ts`,
+`src/app/calls/[id]/page.tsx` and `src/lib/app-door/calls.ts`; the length has to be handed through both.
+The phone needs the lowest and highest price as numbers for its red line (`src/lib/app-door/hosting.ts`), and
+`src/lib/home/fee-line.ts` reads a typed zero as nothing typed.
+
+**Installed phone apps.** The fields they read stay and keep their meaning: `member.price`, `terms.headline`,
+`terms.prices` (empty where the sentence is gone) and the amounts saved in cents per 15 minutes. The host's
+membership screen works the month's total out by itself from the typed price
+(`mobile/src/app/host-membership/index.tsx`, `mobile/src/lib/host-rules.ts`, `membership-rules.ts`), so it needs a
+new build with part 4, like the price box of part 2.
+
 About thirty check scripts name "per 15 minutes" or one of these screens (`git grep -l` finds them). Each one
 that pins a changed sentence is changed and run in the same pull request.
 
@@ -265,7 +315,10 @@ that pins a changed sentence is changed and run in the same pull request.
   English, never stand as the old "per 15 minutes" in another language beside an hourly number.
 - **Phone apps built before part 2** would show the server's new label over the old box. Nobody uses the apps
   yet; the test phones get a new build with part 2.
-- **Parts 4 (a member's other lines) and 6** wait for the founder's yes to the wordings he was shown.
+- **The sentences agreed to when joining a membership** keep "of calls": changing them means a new recorded
+  version for no gain.
+- **Not asked of the founder yet:** whether "you do not need approval to book calls with Maya" should say
+  anything about the one call that does need her answer (part 4).
 
 ## Astra's check of this plan (30 December 2026)
 
@@ -274,6 +327,17 @@ in refusals and emails come from more files than were named; a member's screens 
 sentence uses the price as taken; the card names the shortest length a card can be charged for; the link preview
 and the suggestions need her lengths; a post shows no price, so the feed is left alone. Not taken as a change:
 search engines and Insights keep the length closest to 30 minutes, and the plan now says so.
+
+## Astra's second check, of parts 4 to 6 (30 December 2026)
+
+Twelve points, eleven taken into the parts above: the app holds a card by itself only where one is on file; a
+call partly from member time needs the host's answer; the member price has more readers and writers than were
+named; installed apps keep their fields and the host's membership screen needs a new build; a receipt belongs to
+one payment; the host's hourly price of a call now must be worked out in six places; the Payment Terms say the
+page shows both prices of a call now; a discount of 0% says nothing; "$60.00 on Jan 30." is the day of the hold;
+the agreed membership sentences are recorded with a version; and a list of files, tests and check scripts. Not
+taken as a change: "Nothing is charged until after the call" against a late cancellation, which is today's
+sentence and goes to the lawyer.
 
 ## For the lawyer
 

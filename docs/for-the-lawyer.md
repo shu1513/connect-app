@@ -9475,4 +9475,13 @@ Customers would not be shown an hourly price: a host's card would say the price 
 8. **The button that places the hold** would read "Confirm the call" in place of "Hold $80.00 and confirm the
    call". The amount stands in the line above it ("$80.00 is held on your card now. …"). Is a button without the
    amount enough for the customer's agreement to the hold?
+9. **"You do not need approval to book calls with Maya"** (the invitation, the founder's words) is true for a
+   call booked from member time. One call does need her answer: when the member's time left is shorter than her
+   shortest call, he can ask for it part from his time and part by card at the regular price (plan 169). Must
+   the line say so, or is it enough that the request's own screen does?
+10. **"My next payment: $60.00 on Jan 30."** names the day the amount is held on the card. It is taken at the
+    member's first booking of that month or 72 hours later. Is the day of the hold the right day to name?
+11. **"Nothing is charged until after the call"** stands on the booked call's page (today already, and in the new
+    sentence for more than 2 days ahead). A late cancellation is charged at the moment of cancelling, which can be
+    before the call's start; the cancelling rule stands beside the sentence. Is that enough?
 
