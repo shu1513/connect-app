@@ -21,8 +21,13 @@ export function MemberRow({ row, steps, off = false }: { row: AppHostMember; ste
   const { busy, offering, setOffering, act, pause, confirm } = steps;
   const idle = busy === null && !off;
   const at = (button: string) => busy === `${button}:${row.id}`;
-  /** The question before "End membership" is open in this row. */
-  const [ending, setEnding] = useState(false);
+  /**
+   * The membership whose question before "End membership" is open in this row. Held by the membership and not as
+   * a plain "open": the same person can be her member again later, and that new membership's row must not start
+   * with the question already open.
+   */
+  const [endingFor, setEndingFor] = useState<string | null>(null);
+  const ending = endingFor === row.id;
   const endBox = endMessageBoxOf(row.end?.sure);
   return (
     <>
@@ -75,9 +80,9 @@ export function MemberRow({ row, steps, off = false }: { row: AppHostMember; ste
       {row.pause ? <Button label={row.pause.button} kind="plain" busy={at("pause")} disabled={!idle} onPress={() => pause(row)} /> : null}
       {row.end && endBox && ending ? (
         // (While the ending is on its way the question stays, at work; another button's work rests it.)
-        <EndAsk sure={row.end.sure} box={endBox} busy={at("end")} disabled={!idle && !at("end")} onEnd={(message) => void act("end", row, { sure: true, message })} onNotYet={() => setEnding(false)} />
+        <EndAsk sure={row.end.sure} box={endBox} busy={at("end")} disabled={!idle && !at("end")} onEnd={(message) => void act("end", row, { sure: true, message })} onNotYet={() => setEndingFor(null)} />
       ) : row.end ? (
-        <Button label={row.end.button} kind="danger" busy={at("end")} disabled={!idle} onPress={() => (endBox ? setEnding(true) : confirm(row.end!.sure, () => void act("end", row, { sure: true })))} />
+        <Button label={row.end.button} kind="danger" busy={at("end")} disabled={!idle} onPress={() => (endBox ? setEndingFor(row.id) : confirm(row.end!.sure, () => void act("end", row, { sure: true })))} />
       ) : null}
     </>
   );

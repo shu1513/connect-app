@@ -415,15 +415,16 @@ export async function cancelNow(input: { membershipId: string; memberId: string;
  * `message`: the few words she sends with it, as she typed them (./end-message.ts;
  * plans/196-a-message-when-she-ends-a-membership.md). One that is too long or holds a word messages do not allow
  * ends nothing, before anything is locked; so does any message while messages between hosts and customers are
- * switched off. Taking an invitation back carries none: the invited person is not written to by her.
+ * switched off (read under the locks). Taking an invitation back carries none: the invited person is not written to by her.
  */
 export async function endByHost(input: { membershipId: string; hostId: string; memberOnly?: boolean; now: Date; message?: unknown }): Promise<void> {
   const message = endMessageOf(input.message);
   const ended = await db.transaction(async (tx) => {
-    // Her own words are a message from a host to a customer: with the founder's switch "No messages between hosts
-    // and customers" on, they do not go. The membership can still be ended, without them.
-    if (message !== null && (await switches(tx)).conversationsOff) throw new MembershipError(NO.endMessageOff);
     const membership = await lockedFor(tx, input.membershipId, { as: "host", id: input.hostId });
+    // Her own words are a message from a host to a customer: with the founder's switch "No messages between hosts
+    // and customers" on, they do not go. The membership can still be ended, without them. Read once the locks are
+    // held, so a switch that was set while this press waited for them counts.
+    if (message !== null && (await switches(tx)).conversationsOff) throw new MembershipError(NO.endMessageOff);
     if (input.memberOnly && (membership.status === "invited" || membership.status === "ended")) throw new MembershipNotFound(NOT_FOUND);
     if (membership.status === "invited") {
       await endInvitation(tx, membership, "taken_back", input.now);

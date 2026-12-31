@@ -28222,3 +28222,32 @@ they see 3.2% they would be confused and not be happy".
   can be a cent beside its own rate ($0.68 of $13.33, where 2.9% plus 30 cents is 68.7 cents). Falling back there
   would bring "5.1% of the payment" back on many ordinary payments, which is what the founder asked to be rid of.
 - **Not built:** nothing in the Host Agreement changed; it already names both rates.
+
+## A host can send a few words when she ends a membership; nobody reads "the host ended it" (30 December 2026; plan 196)
+- **The founder asked for it** ('should "End membership" have an optional message in the confirmation step? I feel
+  that it would soften the blow', then: '"Your membership with Maya Lopez has ended." plus the host's message is
+  sufficient. no need for "the host ended it."'). Plan: `plans/196-a-message-when-she-ends-a-membership.md`; lawyer:
+  section 148.
+- **What was built.** The question before "End membership" holds the box "Add a message to Sam Carter (optional)",
+  300 characters at most, read by the word filter of messages before anything ends (the rules of the invitation's
+  message, plan 195). Her words are kept in `memberships.ended_note` (migration 0177), written in the step that ends
+  the membership, and emptied when either account is deleted. The member's email and page, and the host's own email,
+  no longer give "the host ended it" as a reason; the saved reason is unchanged (`ENDED_BY_HOST`) and the founder's
+  page shows it with her words. In the apps the question opens in place in the member's row with the box
+  (`mobile/src/memberships/end-ask.tsx`); an app from before this asks in its little box and ends without words.
+- **Real checks.** `scripts/app-host-membership-check.ts` and `scripts/membership-journey-check.ts` got the new
+  cases (a refused word, a message that is too long, an ending with words, both emails, the member's page and his
+  screen in the apps) and pass, as do `scripts/app-membership-check.ts` and `scripts/app-people-check.ts`. Tried by
+  hand on the website (hidden Chrome, phone width) and in the app on the iPhone simulator: a refused word ended
+  nothing and the question stayed open with what was typed; the real ending saved her words and sent them.
+- **Astra's read (GPT-6.3 Astra, medium, 30 December 2026): "ready with changes", two points, both taken.**
+  (1) The founder's switch "No messages between hosts and customers" was read before the membership's locks were
+  taken, so a switch set while the press waited did not count: it is now read once the locks are held. (Not taken
+  from that point: locking the switch itself against a change in the same instant; no other step that reads a switch
+  does that.) (2) In the apps the open question was remembered per row, so if the same person became her member again
+  the new membership's row could have opened with the old question and text: it is now remembered per membership.
+  I had found the second one myself while Astra was reading. Astra found no fault in the money, in who can read her
+  words, in older apps or servers, or in the tests.
+- **Not built:** what she typed is not kept in the website's box after a refusal (the apps keep it); no message on
+  "Pause after this month"; no new email; the new sentences are English until the founder says "translate"; the
+  Android test phone was not walked (the same screen code runs on both).
