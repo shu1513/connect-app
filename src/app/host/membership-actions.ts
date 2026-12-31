@@ -51,7 +51,7 @@ function problem(error: unknown, language: Language): string {
 }
 
 /**
- * The row's button, "Offer membership" or "Save" (the founder, 30 December 2026: no second page). A change that
+ * The row's button, "Create membership", "Offer membership" or "Save" (the founder, 30 December 2026: no second page). A change that
  * touches nobody is saved at once: a first offer charges nobody and tells nobody. One that touches somebody (an
  * open invitation taken back, a member's price that goes down for good, someone half-way through joining) is shown
  * in the row first, with "Save this change". Which of the two it is, is decided here, from the same reading that

@@ -237,8 +237,8 @@ export function hostMembershipAnswer(
             // The two sentences of the line that says what a month costs a member, for the app to fill while she types.
             // (The money of that line's amounts is sent only where it is not US dollars: an app reads none as US dollars. plans/182, part 7.)
             total: { words: words(language, "membership-total"), language, ...(page.currency === "usd" ? {} : { currency: page.currency }) },
-            // One button and no screen between (the founder, 30 December 2026): "Offer membership" until her membership is on, "Save" for a change of it.
-            button: offer?.on ? said.formSave : said.formOffer,
+            // One button and no screen between (the founder, 30 December 2026): "Create membership" the first time, "Offer membership" for one that is not on, "Save" for a change of it.
+            button: offer?.on ? said.formSave : offer ? said.formOffer : said.formCreate,
             small: "",
           }
         : null,

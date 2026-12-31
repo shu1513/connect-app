@@ -243,13 +243,13 @@ describe("the form that asks what a change would do", () => {
     expect(said).toEqual(german);
     expect(monthTotalWords(typed, said?.words, said?.language)).toBe("Dein regulärer Preis für 1 Stunde ist $40.00. Im Monat zahlen Mitglieder $30.00.");
     // The sentence still waits for its translation: English whole, the time too.
-    const waiting = totalSaidOf({ ...change, total: { words: { membersPay: "Members pay {amount} a month.", membersPayRegular: "Members pay {amount} a month. Your regular price for {time} is {regular}." }, language: "de" } });
-    expect(monthTotalWords(typed, waiting?.words, waiting?.language)).toBe("Members pay $30.00 a month. Your regular price for 1 hour is $40.00.");
+    const waiting = totalSaidOf({ ...change, total: { words: { membersPay: "Members pay {amount} a month and get {time} of talk time with me.", membersPayRegular: "Members pay {amount} a month and get {time} of talk time with me. Your regular price for {time} is {regular}." }, language: "de" } });
+    expect(monthTotalWords(typed, waiting?.words, waiting?.language)).toBe("Members pay $30.00 a month and get 1 hour of talk time with me. Your regular price for 1 hour is $40.00.");
     // An older server sends none, and something that is not two sentences and a known language is not used: English, as before.
     expect(totalSaidOf(change)).toBeNull();
-    expect(totalSaidOf({ ...change, total: { words: { membersPay: "Members pay {amount} a month." }, language: "de" } as never })).toBeNull();
+    expect(totalSaidOf({ ...change, total: { words: { membersPay: "Members pay {amount} a month and get {time} of talk time with me." }, language: "de" } as never })).toBeNull();
     expect(totalSaidOf({ ...change, total: { ...german, language: "xx" } })).toBeNull();
-    expect(monthTotalWords({ ...typed, timeWords: "1 hour" })).toBe("Members pay $30.00 a month. Your regular price for 1 hour is $40.00.");
+    expect(monthTotalWords({ ...typed, timeWords: "1 hour" })).toBe("Members pay $30.00 a month and get 1 hour of talk time with me. Your regular price for 1 hour is $40.00.");
   });
 
   it("starts from the server's values, and knows when they have changed", () => {
@@ -284,7 +284,7 @@ describe("the form that asks what a change would do", () => {
     // The month's line takes the asker's form into its own sentence once that is translated, and writes English into it while it waits.
     const input = { typedPrice: "80", minutes: 60, timeWords: timeChosen(german, 60) ?? "", regularPricePer15Cents: 2500 };
     expect(monthTotalWords(input, { membersPay: "Mitglieder zahlen {amount} im Monat.", membersPayRegular: "Mitglieder zahlen {amount} im Monat. Ihr regulärer Preis für {time} ist {regular}." }, "de")).toBe("Mitglieder zahlen $80.00 im Monat. Ihr regulärer Preis für 1 Stunde ist $100.00.");
-    expect(monthTotalWords(input, MEMBERSHIP_TOTAL_WORDS, "de")).toBe("Members pay $80.00 a month. Your regular price for 1 hour is $100.00.");
+    expect(monthTotalWords(input, MEMBERSHIP_TOTAL_WORDS, "de")).toBe("Members pay $80.00 a month and get 1 hour of talk time with me. Your regular price for 1 hour is $100.00.");
   });
 
   it("sends what was typed exactly as it was typed, in an address the app may ask", () => {
@@ -318,19 +318,19 @@ describe("the form that asks what a change would do", () => {
 
 describe("the money of the line \"Members pay … a month.\" (plans/182-a-hosts-own-currency.md, part 7)", () => {
   const typed = { typedPrice: "30.00", minutes: 60, timeWords: "1 hour", regularPricePer15Cents: 1000 };
-  const words = { membersPay: "Members pay {amount} a month.", membersPayRegular: "Members pay {amount} a month. Your regular price for {time} is {regular}." };
+  const words = { membersPay: "Members pay {amount} a month and get {time} of talk time with me.", membersPayRegular: "Members pay {amount} a month and get {time} of talk time with me. Your regular price for {time} is {regular}." };
 
   it("is the money the server sent with the form: the amounts are written in it", () => {
     const sent = { ...change, total: { words, language: "en", currency: "aud" } };
     expect(totalCurrencyOf(sent)).toBe("aud");
     const said = totalSaidOf(sent);
-    expect(monthTotalWords({ ...typed, currency: totalCurrencyOf(sent) }, said?.words, said?.language)).toBe("Members pay A$30.00 a month. Your regular price for 1 hour is A$40.00.");
+    expect(monthTotalWords({ ...typed, currency: totalCurrencyOf(sent) }, said?.words, said?.language)).toBe("Members pay A$30.00 a month and get 1 hour of talk time with me. Your regular price for 1 hour is A$40.00.");
   });
 
   it("is US dollars, as before, where the server sent none or something that is no money", () => {
     expect(totalCurrencyOf(change)).toBeUndefined();
     expect(totalCurrencyOf({ ...change, total: { words, language: "en" } })).toBeUndefined();
     for (const currency of ["", "AUD", "dollars", 7, null, { aud: true }]) expect(totalCurrencyOf({ ...change, total: { words, language: "en", currency } as never })).toBeUndefined();
-    expect(monthTotalWords({ ...typed, currency: totalCurrencyOf(change) })).toBe("Members pay $30.00 a month. Your regular price for 1 hour is $40.00.");
+    expect(monthTotalWords({ ...typed, currency: totalCurrencyOf(change) })).toBe("Members pay $30.00 a month and get 1 hour of talk time with me. Your regular price for 1 hour is $40.00.");
   });
 });

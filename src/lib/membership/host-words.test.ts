@@ -60,7 +60,7 @@ describe("the \"Membership\" part of Hosting, word for word as the website's pag
     expect(HOST_WORDS.formPrice(0)).toBe("Member price per hour, in US dollars");
     expect(HOST_WORDS.formTime).toBe("Time included each month");
     // One button and no page between (plans/193): "Offer membership" until her membership is on, "Save" for a change of it.
-    expect([HOST_WORDS.formOffer, HOST_WORDS.formSave]).toEqual(["Offer membership", "Save"]);
+    expect([HOST_WORDS.formCreate, HOST_WORDS.formOffer, HOST_WORDS.formSave]).toEqual(["Create membership", "Offer membership", "Save"]);
     expect([HOST_WORDS.formPriceShort, HOST_WORDS.formPer, HOST_WORDS.switchOffRow]).toEqual(["Member price", "per hour", "Switch off membership"]);
   });
 

@@ -65,12 +65,13 @@ describe("a host's membership for the phone app, in 'on'", () => {
       time: { label: "Time included each month", value: 120, choices: [{ minutes: 30, words: "30 minutes" }, { minutes: 60, words: "1 hour" }, { minutes: 90, words: "1 hour 30 minutes" }, { minutes: 120, words: "2 hours" }] },
       regularPricePer15Cents: 1000,
       // The two sentences of the line that says what a month costs a member, for the app to fill while she types (plans/171, piece 4d).
-      total: { words: { membersPay: "Members pay {amount} a month.", membersPayRegular: "Members pay {amount} a month. Your regular price for {time} is {regular}." }, language: "en" },
-      // Her membership is on: the one button changes it. Until then it reads "Offer membership".
+      total: { words: { membersPay: "Members pay {amount} a month and get {time} of talk time with me.", membersPayRegular: "Members pay {amount} a month and get {time} of talk time with me. Your regular price for {time} is {regular}." }, language: "en" },
+      // Her membership is on: the one button changes it. Before she has one it reads "Create membership", and for one that is not on "Offer membership".
       button: "Save",
       small: "",
     });
-    expect(answerIn("on", page([busy], { offer: null })).change?.button).toBe("Offer membership");
+    expect(answerIn("on", page([busy], { offer: null })).change?.button).toBe("Create membership");
+    expect(answerIn("on", page([busy], { offer: { ...offer, on: false } as MembershipOffer })).change?.button).toBe("Offer membership");
     expect(answerIn("on", page([busy], { offer: null })).change?.switchOffAsk).toBeNull();
   });
 
@@ -374,7 +375,7 @@ describe("a host whose price is in another money, for the phone app (plans/182-a
     expect(linesOf(answer)[0]).toBe("Your membership is on. Members pay A$60.00 a month for 2 hours (A$30.00 per hour). Your regular price for 2 hours is A$80.00.");
     expect(answer.change?.price.label).toContain("your regular price is A$40.00 per hour");
     // The app writes "Members pay … a month" itself while she types: it is sent the money for it.
-    expect(answer.change?.total).toEqual({ words: { membersPay: "Members pay {amount} a month.", membersPayRegular: "Members pay {amount} a month. Your regular price for {time} is {regular}." }, language: "en", currency: "aud" });
+    expect(answer.change?.total).toEqual({ words: { membersPay: "Members pay {amount} a month and get {time} of talk time with me.", membersPayRegular: "Members pay {amount} a month and get {time} of talk time with me. Your regular price for {time} is {regular}." }, language: "en", currency: "aud" });
     // US dollars: nothing more is sent than before.
     expect(answerIn("on", page([])).change?.total).not.toHaveProperty("currency");
   });
