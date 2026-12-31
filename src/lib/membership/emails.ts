@@ -25,7 +25,7 @@ import { receiverLanguages } from "@/lib/receiver-language";
 import { membershipEmailsIn } from "./email-said";
 import type { MembershipEmails } from "./email-words";
 import { agreedInOtherMoney } from "./locks";
-import { ACCOUNT_PAUSE, ENDED_BY_DISPUTE, HOST_CALLS_PAUSE } from "./rules";
+import { ACCOUNT_PAUSE, ENDED_BY_DISPUTE, HOST_CALLS_PAUSE, percentOffOf } from "./rules";
 import type { Language } from "@/lib/home/languages";
 import { say } from "@/lib/home/say";
 import { words } from "@/words/areas";
@@ -219,18 +219,21 @@ async function handleOf(tx: Writer, hostId: string): Promise<string> {
 }
 
 /** The host invites someone. To the invited person, with the link that carries this invitation. */
-export async function queueInvitedEmail(tx: Writer, membership: Membership, input: { inviteId: string; pricePer15Cents: number; /** The money of her offer. */ currency?: string; minutes: number; expiresAt: Date }): Promise<void> {
+export async function queueInvitedEmail(tx: Writer, membership: Membership, input: { inviteId: string; pricePer15Cents: number; /** The money of her offer. */ currency?: string; minutes: number; expiresAt: Date; /** The few words she sent with it, tidied already. */ message?: string | null }): Promise<void> {
   const found = await peopleOf(tx, membership);
   if (!found) return;
   const { member, hostName } = found;
   const monthly = (input.pricePer15Cents * input.minutes) / 15;
   const link = `${appUrl()}/@${await handleOf(tx, membership.hostId)}/membership?invite=${input.inviteId}`;
+  // "That is 70% off the regular price.": only against a regular price in the same money as her offer.
+  const [regular] = await tx.select({ pricePer15Cents: schema.hostProfiles.pricePer15Cents, priceCurrency: schema.hostProfiles.priceCurrency }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, membership.hostId));
+  const percentOff = regular && regular.priceCurrency === (input.currency ?? "usd") ? percentOffOf(input.pricePer15Cents, regular.pricePer15Cents) : null;
   await queueEmail(tx, {
     to: member.email,
     key: `membership-invited:${input.inviteId}`,
     // Never delivered after the invitation itself has run out.
     expiresAt: input.expiresAt,
-    ...(await found.toMember()).invited(member, { host: hostName, minutes: input.minutes, monthlyCents: monthly, pricePer15Cents: input.pricePer15Cents, currency: input.currency, until: input.expiresAt, link }),
+    ...(await found.toMember()).invited(member, { host: hostName, minutes: input.minutes, monthlyCents: monthly, pricePer15Cents: input.pricePer15Cents, currency: input.currency, until: input.expiresAt, link, message: input.message ?? null, percentOff }),
   });
 }
 

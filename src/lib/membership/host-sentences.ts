@@ -160,6 +160,14 @@ export const HOST_MEMBERSHIP_WORDS = {
   /** Under the line about a member: opens that member's row, as on Hosting (the founder's words). */
   manage: "Manage membership",
   invite: "Invite {name} to my membership",
+  /**
+   * What that button asks, in place, before anything is sent (the founder, 30 December 2026, his words:
+   * plans/195-invite-with-a-message.md): what her members pay and get, and room for a few words to this person.
+   * Its buttons are "Invite" (the area "invite") and "Not now" (the area "app"): a sentence stands once.
+   */
+  inviteAsk: "Invite {name} to be my member?",
+  inviteAskWhat: "My members pay {amount} a month and have {time} of talk time with me.",
+  inviteMessageHint: "Add a message to {name} (optional)",
   /** What the two buttons answer. */
   invited: "Invited. They have 24 hours to join, and a place is kept for them until then. They got an email, and see the invitation on your page.",
   invitationTakenBack: "The invitation was taken back. Its place is free again, and they were told.",

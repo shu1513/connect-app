@@ -37,7 +37,7 @@ const page: AppMembership = {
 };
 
 const agree: AppMembershipAgree = {
-  title: "You are invited to join Maya's inner circle",
+  title: "Maya personally invited you to become a member",
   lines: [],
   terms: { headline: "$60.00 a month for 2 hours of calls", prices: "Your member price is $7.50 per 15 minutes." },
   sentences: ["You pay $60.00 a month, starting today.", "You can cancel at any time."],
@@ -47,7 +47,7 @@ const agree: AppMembershipAgree = {
   button: "Join",
   small: "The next page asks for your card.",
 };
-const join = { ...agree, invite: MONTH, times: { title: "Maya's next open times", none: null, starts: ["2026-12-02T10:00:00.000Z"] } };
+const join = { ...agree, invite: MONTH };
 const resume = { ...agree, title: "Resume your membership with Maya", button: "Resume membership", offerVersion: 3, shown: { price: 750, minutes: 120 } };
 
 describe("the server's answers about a membership", () => {

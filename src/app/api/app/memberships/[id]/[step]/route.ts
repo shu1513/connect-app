@@ -7,7 +7,7 @@ import { maySeePayment } from "@/lib/membership/access";
 import { markBegunInApp } from "@/lib/membership/app-switch";
 import { syncMonth } from "@/lib/membership/charge";
 import { MOVED_ON, NotFinishedYet } from "@/lib/membership/fourteen-days";
-import { join, resume } from "@/lib/membership/join";
+import { declineInvitation, join, resume } from "@/lib/membership/join";
 import { gatherMembership } from "@/lib/membership/member-page";
 import { acceptMore, acceptOffer, cancelAtMonthEnd, cancelNowShown, cancelWithin14DaysShown, declineMore, declineOffer, keepMembership, payCurrentMonth } from "@/lib/membership/member-steps";
 import { MEMBER_REFUSALS } from "@/lib/membership/member-sentences";
@@ -38,6 +38,8 @@ const STEPS: Record<string, { rule: MembershipStep; active: boolean }> = {
   // A host's offer of more time (plans/133): accepting is new terms that are paid for; "No thanks" changes nothing.
   "accept-more": { rule: "accept_offer", active: true },
   "decline-more": { rule: "decline_offer", active: false },
+  // "Decline" in an invitation's box (plans/195-invite-with-a-message.md): wherever an invitation may be shown; saying no starts nothing.
+  "decline-invitation": { rule: "invitation", active: false },
 };
 
 /**
@@ -67,6 +69,7 @@ function notKnown(): Response {
  *   POST …/[id]/decline-offer  { offer, sure? }: "No thanks"
  *   POST …/[id]/accept-more    { offer, amount, sure? }: accept a host's offer of more time, for the monthly amount shown
  *   POST …/[id]/decline-more   { offer }: "No thanks" to it; nothing changes, so nothing is asked
+ *   POST …/[id]/decline-invitation { invite }: "Decline" in an invitation's box. The invitation ends; answers { done: true }
  *
  * Before anything else each asks the one rule whether the apps may do this step as the switch
  * stands, and is refused with "switched_off" if not: the app hides what would be refused, but
@@ -118,6 +121,18 @@ export async function POST(request: Request, ctx: RouteContext<"/api/app/members
     console.error(`[membership] the step "${what}" failed for the app (${error instanceof Error ? error.message : "unknown error"})`);
     return notKnown();
   };
+
+  if (step === "decline-invitation") {
+    // Only the invitation the box was shown for, which must be this membership's own (as for "Join").
+    if (!found.membership.inviteId || text(sent.invite).toLowerCase() !== found.membership.inviteId) return no("not_found");
+    try {
+      await declineInvitation({ customerId: me.id, inviteId: found.membership.inviteId, now });
+    } catch (error) {
+      return refusedOr(error, step);
+    }
+    // (The membership was never theirs: there is no screen of it to answer with.)
+    return answer({ done: true });
+  }
 
   if (step === "join" || step === "resume" || step === "pay") {
     let monthId: string;

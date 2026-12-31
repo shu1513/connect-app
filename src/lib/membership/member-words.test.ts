@@ -146,8 +146,11 @@ describe("the sentences of a member's own membership, word for word as the websi
   });
 
   it("the invitation, the card step, resuming and paying", () => {
-    expect(plain(MEMBER_WORDS.inviteWhat("Maya", at))).toBe(`A membership is a fixed amount each month, and that money is your talk time with Maya at a lower price. Calls you book with it are booked at once. This invitation is open until ${T}. Nothing is charged unless you join.`);
+    expect(plain(MEMBER_WORDS.inviteWhat("Maya", at))).toBe(`A membership is a fixed amount each month, and that money is your talk time with Maya at a lower price. Calls you book with it are booked at once. This invitation is open until ${T}.`);
     expect(MEMBER_WORDS.terms(6000, 120)).toBe("$60.00 a month for 2 hours of calls");
+    // The box that shows an invitation (plans/195-invite-with-a-message.md): how much cheaper, only where it is cheaper.
+    expect(plain(MEMBER_WORDS.popWhat(6000, 120, at, 70))).toBe(`The membership is $60.00 a month for 2 hours of talk time (70% off the regular price), and your bookings do not need approval. This invitation is open until ${T}.`);
+    expect(plain(MEMBER_WORDS.popWhat(6000, 120, at, null))).toBe(`The membership is $60.00 a month for 2 hours of talk time, and your bookings do not need approval. This invitation is open until ${T}.`);
     expect(MEMBER_WORDS.termsPrices(750, "Maya", 1000, 8000)).toBe("Your member price is $7.50 per 15 minutes. Maya's regular price is $10.00 per 15 minutes, so the same time would cost $80.00 the ordinary way.");
     expect(plain(MEMBER_WORDS.cardWhat(6000, 120, "Maya", false))).toBe("*$60.00 a month for 2 hours* of calls with Maya. Enter your card: the first month's amount is then held on it, and your membership starts at that moment.");
     expect(plain(MEMBER_WORDS.cardWhat(6000, 120, "Maya", true))).toBe("*$60.00 a month for 2 hours* of calls with Maya.");

@@ -88,6 +88,9 @@ export const MEMBERSHIP_REFUSALS = {
   invitedTooOften: "You have invited this person {times, plural, one {# time} other {# times}} in the last 30 days. Please wait before inviting them again.",
   /** Her hours have no room for one more member. `need`: what a member needs a month, "2 hours". `free`: what is free, "1 hour 30 minutes". */
   noRoomToInvite: "Your weekly hours have no room for another member: a member needs {need} a month, and {free} is free. Add weekly hours first.",
+  /** The few words she may send with an invitation (./invite-message.ts). Nothing was sent. */
+  inviteMessageTooLong: "The invitation was not sent. Please keep your message under {max} characters.",
+  inviteMessageNotAllowed: "The invitation was not sent. Your message has words that {app} does not allow. Please take them out and invite again.",
   invitationNotFound: "Invitation not found.",
   invitationAnswered: "This invitation was already accepted, or is no longer open.",
 

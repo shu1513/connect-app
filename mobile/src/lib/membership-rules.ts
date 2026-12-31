@@ -83,8 +83,6 @@ export function isMembership(data: unknown): data is AppMembership {
   if (check !== null && !(isThing(check) && isLabel(check.button) && isId(check.month))) return false;
   if (join !== null) {
     if (!isAgree(join) || !isId((join as Record<string, unknown>).invite)) return false;
-    const times = (join as Record<string, unknown>).times;
-    if (!isThing(times) || !isText(times.title) || !isTextOrNull(times.none) || !Array.isArray(times.starts) || !times.starts.every(isMoment)) return false;
   }
   if (resume !== null) {
     const more = resume as Record<string, unknown>;

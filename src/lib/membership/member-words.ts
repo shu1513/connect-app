@@ -173,11 +173,17 @@ export function memberSaid(set: MemberSet, language: Language, currency: string 
     // ---- An invitation, on the membership's own page.
     invitedOpen: (hostName: string, until: Date): Part[] => parts(W.invitedOpen, { host: hostName }, { when: until }),
     seeInvitation: W.seeInvitation,
+    acceptInvitation: W.acceptInvitation,
+    declineInvitation: W.declineInvitation,
     /**
      * The box that shows an invitation once, at the top of the screen, on the website and in the app
-     * (plans/124-invite-after-a-call.md): its title is `inviteTitle`, its button `seeInvitation`.
+     * (plans/124-invite-after-a-call.md): its title is `inviteTitle`, its buttons `acceptInvitation` and `declineInvitation`
+     * (plans/195-invite-with-a-message.md).
      */
-    popWhat: (hostName: string, monthlyCents: number, minutes: number, until: Date): Part[] => parts(T.popWhat, { amount: money(monthlyCents), time: length(minutes, T.popWhat, MEMBER_TERMS.popWhat), host: hostName }, { when: until }),
+    popWhat: (monthlyCents: number, minutes: number, until: Date, /** How much less a member's time costs than her regular price, or null (`percentOffOf`). */ percentOff: number | null): Part[] =>
+      percentOff === null
+        ? parts(T.popWhat, { amount: money(monthlyCents), time: length(minutes, T.popWhat, MEMBER_TERMS.popWhat) }, { when: until })
+        : parts(T.popWhatCheaper, { amount: money(monthlyCents), time: length(minutes, T.popWhatCheaper, MEMBER_TERMS.popWhatCheaper), percent: String(percentOff) }, { when: until }),
     popNotNow: set.notNow,
     invitationOver: T.invitationOver,
 
@@ -387,8 +393,6 @@ export function memberSaid(set: MemberSet, language: Language, currency: string 
     inviteWhat: (hostName: string, until: Date | null): Part[] => (until ? parts(T.inviteWhatOpen, { host: hostName }, { when: until }) : parts(T.inviteWhat, { host: hostName })),
     inviteRanOutTitle: W.inviteRanOutTitle,
     inviteRanOut: (hostName: string) => say(T.inviteRanOut, { host: hostName }, language),
-    openTimesTitle: (hostName: string) => say(W.openTimesTitle, { host: hostName }, language),
-    noOpenTimes: (hostName: string, canBook: boolean, notTakingCalls = false) => (canBook ? W.noOpenTimes : notTakingCalls ? say(W.noTimesNotTakingCalls, { host: hostName }, language) : say(W.noTimesPageChecked, { host: hostName }, language)),
     join: W.join,
     joinSmall: T.joinSmall,
 

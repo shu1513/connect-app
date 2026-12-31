@@ -2955,7 +2955,9 @@ export const membershipInvitations = pgTable(
       .references(() => memberships.id),
     inviteId: uuid("invite_id").notNull().unique(),
     sentAt: timestamp("sent_at", { withTimezone: true }).notNull(),
-    /** open, accepted, taken_back, ran_out or replaced. */
+    /** The few words the host sent with it, if any (plans/195-invite-with-a-message.md): at most 300 characters, through the word filter of messages. */
+    message: text("message"),
+    /** open, accepted, declined (by the invited person), taken_back, ran_out or replaced. */
     outcome: text("outcome").notNull().default("open"),
   },
   (t) => [index("membership_invitations_pair_idx").on(t.hostId, t.customerId, t.sentAt)],

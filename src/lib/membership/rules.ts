@@ -295,6 +295,17 @@ export function priceFloorOf(offer: { on: boolean; pricePer15Cents: number; curr
   return Math.max(offer?.on && counts(offer.currency) ? offer.pricePer15Cents : 0, ...months.filter((month) => counts(month.currency)).map((month) => month.price));
 }
 
+/**
+ * How much less a member's time costs than the host's regular price, in whole percent ("70% off the regular price":
+ * plans/195-invite-with-a-message.md). Rounded down, so it never says more than is true; null when a member's time
+ * is not cheaper by a whole percent.
+ */
+export function percentOffOf(memberPer15Cents: number, regularPer15Cents: number): number | null {
+  if (!(memberPer15Cents >= 0) || !(regularPer15Cents > memberPer15Cents)) return null;
+  const percent = Math.floor(((regularPer15Cents - memberPer15Cents) * 100) / regularPer15Cents);
+  return percent >= 1 ? percent : null;
+}
+
 /** What a month costs. Exact: the time is always a whole number of half hours. */
 export function monthTotalCents(pricePer15Cents: number, includedMinutes: number): number {
   return (pricePer15Cents * includedMinutes) / 15;

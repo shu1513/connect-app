@@ -22,6 +22,7 @@ import { identityState } from "@/lib/safety/identity";
 import { membershipsOnFor } from "@/lib/safety/switches";
 import { writeDownMonth } from "./charge";
 import { ACCOUNT_PAUSE, queueInvitationOverEmail, queueInvitedEmail } from "./emails";
+import { inviteMessageOf } from "./invite-message";
 import { agreedMoney, lockCalendar, lockMembership } from "./locks";
 import { MEMBERSHIP_REFUSALS } from "./refusal-words";
 import { roomLeft, roomLeftForMonth } from "./room";
@@ -128,16 +129,17 @@ async function hadACall(tx: Tx, hostId: string, customerId: string, now: Date): 
  * An invitation that ends without a joining: its membership row is closed (this person was never
  * a member, so there is nothing to clean up and nothing to announce as "ended"), the invitation's
  * line says how, and its place is free. The caller holds the calendar lock and the membership.
+ *
+ * "declined": the invited person pressed "Decline" (plans/195-invite-with-a-message.md). Nobody is written to about
+ * it: they did it themselves, and the host is sent no email about a "no" (her list shows the button to invite again).
  */
-export async function endInvitation(tx: Tx, membership: Membership, how: "taken_back" | "ran_out", now: Date): Promise<void> {
+export async function endInvitation(tx: Tx, membership: Membership, how: "taken_back" | "ran_out" | "declined", now: Date): Promise<void> {
   if (membership.status !== "invited") return;
-  await tx
-    .update(schema.memberships)
-    .set({ status: "ended", endedAt: now, endedBy: how === "ran_out" ? "connect" : "host", endedReason: how === "ran_out" ? "the invitation ran out" : "the invitation was taken back", cleanupDoneAt: now, updatedAt: now })
-    .where(eq(schema.memberships.id, membership.id));
+  const [endedBy, endedReason] = how === "ran_out" ? ["connect", "the invitation ran out"] : how === "declined" ? ["member", "the invitation was declined"] : ["host", "the invitation was taken back"];
+  await tx.update(schema.memberships).set({ status: "ended", endedAt: now, endedBy, endedReason, cleanupDoneAt: now, updatedAt: now }).where(eq(schema.memberships.id, membership.id));
   if (membership.inviteId) {
     await tx.update(schema.membershipInvitations).set({ outcome: how }).where(and(eq(schema.membershipInvitations.inviteId, membership.inviteId), eq(schema.membershipInvitations.outcome, "open")));
-    await queueInvitationOverEmail(tx, membership, membership.inviteId, how);
+    if (how !== "declined") await queueInvitationOverEmail(tx, membership, membership.inviteId, how);
   }
 }
 
@@ -145,10 +147,14 @@ export async function endInvitation(tx: Tx, membership: Membership, how: "taken_
  * The host invites someone she has had a call with, to her membership as it stands now. The
  * invitation holds a place of that size for 24 hours. Inviting someone who already has an open
  * invitation makes a new one: the old link stops working.
+ *
+ * `message`: the few words she sends with it, as she typed them (./invite-message.ts). One that is too long or
+ * holds a word messages do not allow refuses the invitation whole, before anything is locked.
  */
-export async function invite(input: { hostId: string; customerId: string; now: Date }): Promise<{ membershipId: string; inviteId: string; expiresAt: Date }> {
+export async function invite(input: { hostId: string; customerId: string; now: Date; message?: unknown }): Promise<{ membershipId: string; inviteId: string; expiresAt: Date }> {
   const { hostId, customerId, now } = input;
   if (hostId === customerId) throw new MembershipError(NO.inviteYourself);
+  const message = inviteMessageOf(input.message);
   return db.transaction(async (tx) => {
     await lockCalendar(tx, hostId);
     const offer = await mustBeOpen(tx, hostId, customerId, { forTheHost: true, begins: true });
@@ -178,8 +184,8 @@ export async function invite(input: { hostId: string; customerId: string; now: D
     } else {
       [membership] = await tx.insert(schema.memberships).values({ hostId, customerId, status: "invited", ...invitation }).returning();
     }
-    await tx.insert(schema.membershipInvitations).values({ hostId, customerId, membershipId: membership.id, inviteId, sentAt: now });
-    await queueInvitedEmail(tx, membership, { inviteId, pricePer15Cents: offer.pricePer15Cents, currency: offer.currency, minutes: offer.includedMinutes, expiresAt });
+    await tx.insert(schema.membershipInvitations).values({ hostId, customerId, membershipId: membership.id, inviteId, sentAt: now, message });
+    await queueInvitedEmail(tx, membership, { inviteId, pricePer15Cents: offer.pricePer15Cents, currency: offer.currency, minutes: offer.includedMinutes, expiresAt, message });
     return { membershipId: membership.id, inviteId, expiresAt };
   });
 }
@@ -198,6 +204,29 @@ export async function takeBackInvitation(input: { hostId: string; membershipId: 
     if (!membership || membership.hostId !== input.hostId) throw new MembershipError(NO.invitationNotFound);
     if (membership.status !== "invited" || (input.inviteId !== undefined && membership.inviteId !== input.inviteId)) throw new MembershipError(NO.invitationAnswered);
     await endInvitation(tx, membership, "taken_back", input.now);
+  });
+}
+
+/**
+ * The invited person says no: "Decline" in the invitation's box (plans/195-invite-with-a-message.md). The invitation
+ * ends at once and its place is free. Only their own, and only the one the button was shown for: a newer invitation
+ * from the same host, written into the same row, is never ended by an older box.
+ */
+export async function declineInvitation(input: { customerId: string; inviteId: string; now: Date }): Promise<void> {
+  if (!IS_ID.test(input.inviteId)) throw new MembershipError(NO.invitationNotFound);
+  const [found] = await db
+    .select({ id: schema.memberships.id, hostId: schema.memberships.hostId })
+    .from(schema.memberships)
+    .where(and(eq(schema.memberships.inviteId, input.inviteId.toLowerCase()), eq(schema.memberships.customerId, input.customerId)));
+  if (!found) throw new MembershipError(NO.invitationNotFound);
+  await db.transaction(async (tx) => {
+    await lockCalendar(tx, found.hostId);
+    const membership = await lockMembership(tx, found.id);
+    if (membership.customerId !== input.customerId) throw new MembershipError(NO.invitationNotFound);
+    if (membership.status !== "invited" || membership.inviteId !== input.inviteId.toLowerCase()) throw new MembershipError(NO.invitationAnswered);
+    // One whose 24 hours are over is not declined: it runs out, as it would have, and both are told as for any that ran out.
+    if (!membership.inviteExpiresAt || membership.inviteExpiresAt <= input.now) throw new MembershipError(NO.invitationAnswered);
+    await endInvitation(tx, membership, "declined", input.now);
   });
 }
 

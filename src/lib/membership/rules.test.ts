@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { DEADLINE_CUSHION_MS, TAKE_BEFORE_EXPIRY_MS } from "@/lib/payments/rules";
 import { bookedTotalCents } from "@/lib/payments/pricing";
-import { feeTermsFor, giveUpAt, holdTiming, isFrozen, lessTimeProblem, memberCallCents, minutesCovered, minutesHeld, partCallOf, HOST_CANCELLED_REASON, monthEnd, monthEndReason, monthTotalCents, moreTimeOpen, moreTimeProblem, nextTryAt, offerProblem, onlyHostCancels, payBackReasonFor, resumeTerms, splitAtEnd, sumOfPlaces, timeWords, loweredMembers, offerMoneyOf } from "./rules";
+import { feeTermsFor, giveUpAt, holdTiming, isFrozen, lessTimeProblem, memberCallCents, minutesCovered, minutesHeld, partCallOf, HOST_CANCELLED_REASON, monthEnd, percentOffOf, monthEndReason, monthTotalCents, moreTimeOpen, moreTimeProblem, nextTryAt, offerProblem, onlyHostCancels, payBackReasonFor, resumeTerms, splitAtEnd, sumOfPlaces, timeWords, loweredMembers, offerMoneyOf } from "./rules";
 
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
@@ -42,6 +42,14 @@ describe("what a host can offer", () => {
   });
   it("refuses time outside 30 minutes to 100 hours, or not in half hours", () => {
     for (const includedMinutes of [0, 15, 45, 100 * 60 + 30]) expect(offerProblem({ ...ok, includedMinutes })).toMatch(/from the list/);
+  });
+  it("says how much cheaper a member's time is in whole percent, rounded down, and nothing when it is not cheaper", () => {
+    expect(percentOffOf(750, 2500)).toBe(70);
+    expect(percentOffOf(1000, 1500)).toBe(33);
+    expect(percentOffOf(1499, 1500)).toBeNull();
+    expect(percentOffOf(1500, 1500)).toBeNull();
+    expect(percentOffOf(2000, 1500)).toBeNull();
+    expect(percentOffOf(750, 0)).toBeNull();
   });
   it("works out the monthly amount exactly", () => {
     expect(monthTotalCents(750, 120)).toBe(6000);
