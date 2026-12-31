@@ -168,6 +168,8 @@ export const HOST_MEMBERSHIP_WORDS = {
   inviteAsk: "Invite {name} to be my member?",
   inviteAskWhat: "My members pay {amount} a month and have {time} of talk time with me.",
   inviteMessageHint: "Add a message to {name} (optional)",
+  /** The same hint in the question before "End membership" (plans/196), for a member whose name is not shown. */
+  messageHintNoName: "Add a message (optional)",
   /** What the two buttons answer. */
   invited: "Invited. They have 24 hours to join, and a place is kept for them until then. They got an email, and see the invitation on your page.",
   invitationTakenBack: "The invitation was taken back. Its place is free again, and they were told.",

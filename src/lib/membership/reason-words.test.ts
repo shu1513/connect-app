@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { sentencesOf, translated } from "@/lib/home/translated";
 import { HOST_CANCELLED_REASON, MEMBERSHIP_REASONS, membershipReasonSaid } from "./reason-words";
-import { ENDED_BY_DISPUTE, HOST_CANCELLED_REASON as FROM_RULES, monthEndReason, payBackReasonFor } from "./rules";
+import { ENDED_BY_DISPUTE, ENDED_BY_HOST, HOST_CANCELLED_REASON as FROM_RULES, monthEndReason, payBackReasonFor } from "./rules";
 
 const R = MEMBERSHIP_REASONS;
 const english = (reason: string, hostName?: string) => membershipReasonSaid(R, reason, "en", hostName);
@@ -56,6 +56,7 @@ describe("the reasons a membership saves, as a person reads them (plans/171, par
   it("each sentence is, to the letter, what the step that saves it writes", () => {
     // The reasons that have a name of their own.
     expect(ENDED_BY_DISPUTE).toBe(R.ended.byDispute);
+    expect(ENDED_BY_HOST).toBe(R.ended.byHost);
     expect(monthEndReason({ hostPaused: true, onlyCancelled: false })).toBe(R.payBack.hostNotTakingCalls);
     expect(monthEndReason({ hostPaused: false, onlyCancelled: false })).toBe(R.payBack.hostCaused);
     // The one that is saved without the host's name, and read with it.
@@ -68,7 +69,7 @@ describe("the reasons a membership saves, as a person reads them (plans/171, par
       ["src/lib/membership/rules.ts", R.ended.byDispute],
       ["src/lib/membership/rules.ts", R.payBack.hostNotTakingCalls],
       ["src/lib/membership/rules.ts", R.payBack.hostCaused],
-      ["src/lib/membership/ending.ts", R.ended.byHost],
+      ["src/lib/membership/rules.ts", R.ended.byHost],
       ["src/lib/membership/ending.ts", R.payBack.membershipEnded],
       ["src/lib/membership/ending.ts", R.payBack.accountPaused],
       ["src/lib/membership/ending.ts", R.call.membershipEnded],

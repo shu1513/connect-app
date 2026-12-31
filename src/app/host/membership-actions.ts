@@ -130,13 +130,13 @@ export async function undoPauseAction(formData: FormData) {
   redirect(backTo(formData, notice));
 }
 
-/** "End membership": at once and for good. The "yes" to its question is checked in the step too, not only in the browser. */
+/** "End membership": at once and for good. The "yes" to its question is checked in the step too, not only in the browser. With it go the few words she wrote for the member, if any (plans/196). */
 export async function endMemberAction(formData: FormData) {
   const user = await requireActiveUser();
   const language = await viewerLanguage();
   let notice: string;
   try {
-    notice = await endMember({ membershipId: String(formData.get("membershipId") ?? ""), hostId: user.id, sure: formData.get("sure") === "1", now: new Date(), language });
+    notice = await endMember({ membershipId: String(formData.get("membershipId") ?? ""), hostId: user.id, sure: formData.get("sure") === "1", message: formData.get("message"), now: new Date(), language });
   } catch (error) {
     notice = problem(error, language);
   }

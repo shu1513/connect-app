@@ -59,7 +59,7 @@ describe("a host's membership: four areas, each sentence written whole (plans/17
     const names = Object.keys(AREAS);
     const mine = ["host-membership", "host-membership-terms", "host-membership-web", "host-membership-refusals", "host-membership-app", "insights-members", "insights-web"];
     expect(names.slice(names.indexOf("host-membership"), names.indexOf("host-membership") + mine.length)).toEqual(mine);
-    expect([HOST_MEMBERSHIP_WORDS, HOST_MEMBERSHIP_TERMS, HOST_MEMBERSHIP_WEB_WORDS, HOST_MEMBERSHIP_REFUSALS, HOST_MEMBERSHIP_APP_WORDS].map((area) => sentencesOf(area).length)).toEqual([83, 47, 1, 3, 4]);
+    expect([HOST_MEMBERSHIP_WORDS, HOST_MEMBERSHIP_TERMS, HOST_MEMBERSHIP_WEB_WORDS, HOST_MEMBERSHIP_REFUSALS, HOST_MEMBERSHIP_APP_WORDS].map((area) => sentencesOf(area).length)).toEqual([84, 47, 1, 3, 4]);
   });
 
   it("holds sentences only: no function, and every plural with `one` and `other`", () => {
@@ -248,7 +248,7 @@ describe("what a host's step is refused with", () => {
 describe("what the phone apps may be sent, and what they carry", () => {
   it("no sentence of a host's membership is about a project, a contribution, a diary or a tip; and none adds \"free\" beside a call", () => {
     const said = [HOST_MEMBERSHIP_WORDS, HOST_MEMBERSHIP_TERMS, HOST_MEMBERSHIP_WEB_WORDS, HOST_MEMBERSHIP_REFUSALS, HOST_MEMBERSHIP_APP_WORDS].flatMap((area) => sentencesOf(area).map((one) => one.english));
-    expect(said.length).toBe(138);
+    expect(said.length).toBe(139);
     for (const sentence of said) expect(sentence).not.toMatch(/project|contribut|diary|\btips?\b|gift|donat/i);
     // "free" stands only where a place is free again: never for a call.
     expect(said.filter((sentence) => /\bfree\b/i.test(sentence))).toEqual(["The invitation was taken back. Its place is free again, and they were told."]);

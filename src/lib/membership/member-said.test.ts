@@ -127,7 +127,9 @@ describe("a member's own pages in another language", () => {
     expect(plain(E.payBack(line, "paid"))).toBe(`$7.50 paid back to your card on ${T}. Your host cancelled the booking.`);
     expect(plain(E.payBack({ ...line, finishedAt: null }, "on_its_way"))).toBe("$7.50 is being paid back to your card. Your host cancelled the booking.");
     expect(plain(E.payBack({ ...line, byHand: "not_owed" }, "paid"))).toBe(`$7.50 was to be paid back to you. ${APP_NAME} closed this on ${T} with nothing paid: it is not owed any more. If that is wrong, write to ${SUPPORT_EMAIL}.`);
-    expect(plain(E.ended("the host ended it", "Maya"))).toBe("*Ended: the host ended it.* You are not charged for it again. It cannot be resumed or switched back on; coming back needs a new invitation from Maya. Your receipts, and anything paid back, are below.");
+    expect(plain(E.ended("one of the two accounts was closed", "Maya"))).toBe("*Ended: one of the two accounts was closed.* You are not charged for it again. It cannot be resumed or switched back on; coming back needs a new invitation from Maya. Your receipts, and anything paid back, are below.");
+    // Her own "End membership" is given as no reason (plans/196): the line says "Ended." alone.
+    expect(plain(E.ended("the host ended it", "Maya"))).toBe("*Ended.* You are not charged for it again. It cannot be resumed or switched back on; coming back needs a new invitation from Maya. Your receipts, and anything paid back, are below.");
     // The look-up: a text it does not know comes back as it is, whoever reads; the saved sentence about a booking
     // she cancelled names her, as the reader knows her.
     for (const language of ["en", "de", "ja"] as const) expect(reasonShown("Your host cancelled the booking.", MEMBERSHIP_REASONS, language)).toBe("Your host cancelled the booking.");

@@ -37,7 +37,8 @@ import { cardStepOver, gatherMembership, gatherMemberBook, monthToPay, pausingAf
 import { memberSaidIn } from "@/lib/membership/member-said";
 import { memberBookSaidIn } from "@/lib/membership/book-said";
 import { payBackState, type MemberSaid } from "@/lib/membership/member-words";
-import { ACCOUNT_PAUSE, isFrozen, monthTotalCents } from "@/lib/membership/rules";
+import { endMessageLine } from "@/lib/membership/end-message";
+import { ACCOUNT_PAUSE, ENDED_BY_HOST, isFrozen, monthTotalCents } from "@/lib/membership/rules";
 import { agreementBox, agreementSentences, MEMBERSHIP_WORDING_VERSION } from "@/lib/membership/wording";
 import { momentInSentence } from "@/lib/moment-written";
 import { hostHeading } from "@/lib/profiles/host-page-words";
@@ -354,6 +355,8 @@ export async function membershipPageFor(person: { id: string; paused: boolean },
   }
 
   if (membership.status === "ended") lines.push({ words: said.ended(membership.endedReason, hostName) });
+  // What the host wrote when she ended it herself (plans/196), in quotation marks and signed with her name, as an email says it.
+  if (membership.status === "ended" && membership.endedReason === ENDED_BY_HOST && membership.endedNote) lines.push({ words: [endMessageLine(membership.endedNote, hostName)] });
 
   // A host's offer of less time. What it is, is always there to read (it decides whether the membership renews); each
   // answer only where the switch allows it: accepting is new terms that are paid for, "No thanks" pays for nothing.

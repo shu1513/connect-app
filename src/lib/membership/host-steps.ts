@@ -70,9 +70,9 @@ export async function undoPause(input: { membershipId: string; hostId: string; s
 }
 
 /** "End membership": at once and for good. `sure` is the "yes" to the question "Are you sure you want to end …'s membership?": it is checked here too, not only in the browser. */
-export async function endMember(input: { membershipId: string; hostId: string; sure: boolean; memberOnly?: boolean; forApp?: boolean; now: Date; language?: Language }): Promise<string> {
+export async function endMember(input: { membershipId: string; hostId: string; sure: boolean; memberOnly?: boolean; forApp?: boolean; now: Date; language?: Language; /** The few words she sends with it, as she typed them (./end-message.ts). */ message?: unknown }): Promise<string> {
   if (!input.sure) throw new MembershipError(HOST_MEMBERSHIP_REFUSALS.confirmFirst);
-  await endByHost({ membershipId: input.membershipId, hostId: input.hostId, memberOnly: input.memberOnly, now: input.now });
+  await endByHost({ membershipId: input.membershipId, hostId: input.hostId, memberOnly: input.memberOnly, now: input.now, message: input.message });
   const said = hostSaidIn(input.language ?? ENGLISH);
   return input.forApp ? said.app.ended : said.ended;
 }

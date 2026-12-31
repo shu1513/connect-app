@@ -54,7 +54,7 @@ The points now:
   of the website has "Payment terms" in its foot. A link in the point itself is small work if the lawyer asks for it.
 - **The Payment Terms were not changed.** Section 10.2 says the join page shows "these rules"; it now shows the
   main ones and names the Payment Terms for the rest. Whether 10.2 should say so is a point for the lawyer
-  (docs/for-the-lawyer.md, section 148).
+  (docs/for-the-lawyer.md, section 149).
 - **The tick box's line and the two lines above the points were not touched.** They were not in the founder's picture.
 - **Not looked at on a phone by eye.** The apps draw the server's sentences as they come; `app-membership-check`
   holds what the apps are sent against the same sentences and passes.
