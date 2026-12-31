@@ -236,6 +236,16 @@ async function main() {
     const savedRow = await calendarOf(maya);
     const afterChoices = await read(maya);
     check("and they are saved and shown: Berlin, her three lengths left as they were (the old app's two ends are the ones she has), 2 days, 8 weeks, the 2-minute break", savedRow?.timeZone === "Europe/Berlin" && savedRow.lengths === "15,30,60" && savedRow.noticeMinutes === 2880 && savedRow.horizonWeeks === 8 && savedRow.breakMinutes === 2 && afterChoices.choices.zone.saved === "Europe/Berlin" && afterChoices.choices.lengths.shortest === 15 && afterChoices.choices.lengths.longest === 60 && afterChoices.choices.notice.saved === 2880 && afterChoices.choices.horizon.saved === 8 && afterChoices.choices.break.saved === 2 && afterChoices.hours.zoneWords === zoneWords("Europe/Berlin"));
+    // Her time zone alone (plans/193): the list over the calendar saves a pick by a step of its own, and her other choices stay as the server holds them.
+    {
+      const zoneSaid = said(await post(maya, "zone", { timeZone: "America/Chicago" }));
+      const row = await calendarOf(maya);
+      check("the step \"zone\" saves her time zone and nothing else", zoneSaid === CALENDAR_WORDS.choicesSaved && row?.timeZone === "America/Chicago" && row.lengths === "15,30,60" && row.noticeMinutes === 2880 && row.horizonWeeks === 8 && row.breakMinutes === 2, `${zoneSaid} | ${row?.timeZone}`);
+      const wrong = [said(await post(maya, "zone", { timeZone: "Mars/Olympus" })), said(await post(maya, "zone", {}))];
+      check("a zone that is not on the list, or none: refused, and nothing changed", wrong[0] === "refused: Choose your calendar's time zone from the list." && wrong[1] === `refused: ${CALENDAR_WORDS.needsAll}` && (await calendarOf(maya))?.timeZone === "America/Chicago", wrong.join(" | "));
+      check("someone with no host profile is refused there too", refusal(await post(sam, "zone", { timeZone: "America/Chicago" })) === "not_found");
+      await post(maya, "zone", { timeZone: "Europe/Berlin" });
+    }
     // Her call lengths (plans/146-three-typed-call-lengths.md): one to three, typed as minutes, sent as a list.
     {
       const L = afterChoices.choices.lengths;

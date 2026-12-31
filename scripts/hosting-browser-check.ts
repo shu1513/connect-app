@@ -292,11 +292,11 @@ async function main() {
       return there('[data-hours-said="saved"]');
     };
     await open(1280, "/host/calendar", "[data-hours-window]");
-    const first = await inPage<{ columns: string; days: string; todayBold: boolean; words: string; oldForm: boolean }>(
-      `({ columns: document.querySelector("[data-hours-days]").dataset.hoursColumns, days: document.querySelector("[data-hours-days]").dataset.hoursDays, todayBold: document.querySelector('[data-hours-day="${today}"]')?.className.includes("font-bold") ?? false, words: document.body.innerText, oldForm: document.querySelector('form input[name="from"][type="time"]:not(dialog *)') !== null || [...document.querySelectorAll("h2")].some((heading) => ["My weekly hours", "Add hours"].includes(heading.textContent.trim())) })`,
+    const first = await inPage<{ columns: string; days: string; todayBold: boolean; words: string; zone: string | null; oldForm: boolean }>(
+      `({ columns: document.querySelector("[data-hours-days]").dataset.hoursColumns, days: document.querySelector("[data-hours-days]").dataset.hoursDays, todayBold: document.querySelector('[data-hours-day="${today}"]')?.className.includes("font-bold") ?? false, words: document.body.innerText, zone: document.querySelector("[data-calendar-zone] select")?.selectedOptions[0]?.textContent ?? null, oldForm: document.querySelector('form input[name="from"][type="time"]:not(dialog *)') !== null || [...document.querySelectorAll("h2")].some((heading) => ["My weekly hours", "Add hours"].includes(heading.textContent.trim())) })`,
     );
     check("on a computer the calendar shows seven days, and today is today in her calendar's time zone (New York), whatever the browser's is", first.columns === "7" && first.days.split(",").includes(today) && first.todayBold, `${first.columns} ${first.days} today ${today}`);
-    check("the opening sentence and the old form with its list are gone, and the page says which time zone its times are in", !first.words.includes("People can ask you for a call in the hours you set here") && !first.oldForm && first.words.includes("Times are in your calendar's time zone (America/New York)."), `sentence ${first.words.includes("People can ask you")} form ${first.oldForm}`);
+    check("the opening sentence and the old form with its list are gone; her time zone stands over the calendar as a list to choose from, with no sentence about it (plans/193)", !first.words.includes("People can ask you for a call in the hours you set here") && !first.oldForm && !first.words.includes("Times are in your calendar's time zone") && first.zone === "Eastern Time (New York, Toronto)", `sentence ${first.words.includes("People can ask you")} form ${first.oldForm}`);
     check("a host with no hours is told nobody can book her", first.words.includes(CALENDAR_WORDS.noHours));
 
     // A press of the mouse that does not move, ten minutes past the hour: one hour from the quarter before, never a sliver of fifteen minutes.

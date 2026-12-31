@@ -17,5 +17,6 @@ export async function GET(request: Request) {
   if (asked instanceof Response) return asked;
   const me = asked.person!;
   if (!(await hasProfile(me.id))) return refuse("not_found", undefined, undefined, asked.language);
-  return answer(await calendarFor(me, switchesForApps(asked.switches).memberships, new Date(), asked.language));
+  // (`members=1`: she came by "Add members-only hours" on her Membership screen, plans/193.)
+  return answer(await calendarFor(me, switchesForApps(asked.switches).memberships, new Date(), asked.language, new URL(request.url).searchParams.get("members") === "1"));
 }

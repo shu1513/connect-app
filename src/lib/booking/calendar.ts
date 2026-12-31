@@ -3,7 +3,7 @@
  * Everything that changes them goes through here.
  */
 import { Temporal } from "@js-temporal/polyfill";
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, eq, gt } from "drizzle-orm";
 import { db, schema } from "@/db";
 import type { DayBlock, HostCalendar } from "@/db/schema";
 import { HOURS_REFUSALS } from "./hours-refusals";
@@ -407,7 +407,7 @@ export async function saveHours(
     throw new CalendarError(NO.chooseKeepOrPause);
   }
   const forMembers = set.add.some((stretch) => stretch.membersOnly) || set.dates.some((date) => date.hours?.some((block) => block.membersOnly));
-  if (forMembers && !(await mayKeepMemberHours(userId))) throw new CalendarError(NO.membersNotYetKeep);
+  if (forMembers && !(await mayPaintMemberHours(userId))) throw new CalendarError(NO.membersNotYetKeep);
   let now = asOf;
   let letGo: string[];
   try {
@@ -560,4 +560,23 @@ export function inZone(timeZone: string, moment: Date, language: Language = ENGL
 /** The day alone, written as `inZone` writes it: "Nov 20, 2026". */
 export function dayInZone(timeZone: string, moment: Date, language: Language = ENGLISH): string {
   return new Intl.DateTimeFormat(writtenFor(language), { timeZone, month: "short", day: "numeric", year: "numeric" }).format(moment);
+}
+
+/**
+ * Whether hours for members only may be SAVED for her: the rule above, and also a host who is able to offer a
+ * membership and has not offered it yet (the founder, 30 December 2026: she chooses her hours for members before she
+ * presses "Offer membership"; such hours count as room, so they can be what lets her offer at all). "Able": memberships
+ * are open for her, she has a price, and the payment company pays her out. Until she offers, nobody can book such hours.
+ * (Her page "Available hours" still offers "Members only" by the rule above: a host with no membership is not asked there.)
+ */
+export async function mayPaintMemberHours(userId: string): Promise<boolean> {
+  if (await mayKeepMemberHours(userId)) return true;
+  if (!(await membershipsOnFor(userId))) return false;
+  const [able] = await db
+    .select({ userId: schema.hostProfiles.userId })
+    .from(schema.hostProfiles)
+    .innerJoin(schema.hostSettings, eq(schema.hostSettings.userId, schema.hostProfiles.userId))
+    .where(and(eq(schema.hostProfiles.userId, userId), gt(schema.hostProfiles.pricePer15Cents, 0), eq(schema.hostSettings.payoutsReady, true)))
+    .limit(1);
+  return Boolean(able);
 }

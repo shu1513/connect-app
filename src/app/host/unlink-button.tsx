@@ -8,9 +8,10 @@ import { useId, useRef } from "react";
  * 2026: the website unlinked at one press, while the phone apps already asked "Unlink Instagram?").
  *
  * This one box stands in the middle of the screen with the page greyed out behind it. Everywhere else a box opens
- * right at what was pressed (plans/172-no-centre-pop-ups.md); the founder chose the middle for this question alone
- * (30 December 2026, from two pictures: "I like Picture B"), because unlinking is something we discourage. Do not
- * copy it to another question. The Escape key and a press beside the box unlink nothing. "Not now" stands first,
+ * right at what was pressed (plans/172-no-centre-pop-ups.md); the founder chose the middle for this question
+ * (30 December 2026, from two pictures: "I like Picture B"), because unlinking is something we discourage. He chose
+ * it once more, for "Switch off membership" (./switch-off-button.tsx, plans/193). Those two are the only ones: do
+ * not copy it to a third question without asking him. The Escape key and a press beside the box unlink nothing. "Not now" stands first,
  * and "Unlink" stays a small underlined word: a step that takes something away is never the big button.
  * Only the box's own "Unlink" sends the form the word stands in; the word itself sends nothing, so a press before
  * the scripts have loaded is lost and not an unlinking without the question. For the first half second the box's

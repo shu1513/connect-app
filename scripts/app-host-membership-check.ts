@@ -492,7 +492,7 @@ async function main() {
 
       const lowerPath = "/change?on=1&price=7.00&minutes=120";
       const lower = okOf(await get(maya, lowerPath));
-      const web = await site(`/host/membership?on=1&price=7.00&minutes=120`, maya.jar);
+      const web = await site(`/host?at=membership&memberPrice=7.00&memberMinutes=120&step=ask-on`, maya.jar);
       const points = (lower?.points ?? []).map(said);
       check("a lower price with paying members: who pays less and by how much, with \"about … less for you\", and the invitations it takes back", lower?.title === "Change your membership?" && points.some((point) => /^6 members pay \$7\.50 per 15 minutes now\. From their next month they will pay \$7\.00, like new members, for good\. Together they will pay \$24\.00 less a month\. After our fee that is about \$\d+\.\d\d less for you\. They are told by email\.$/.test(point)) && points.some((point) => point.startsWith("2 open invitations are taken back")) && points[0] === "Members pay $56.00 a month for 2 hours ($7.00 per 15 minutes). Your regular price for 2 hours is $80.00.", points.join(" | ").slice(0, 400));
       check("the same points and figures as the website's page, with its two buttons", lower !== null && lower.points.every((point) => onSite(web, point)) && web.includes(lower.title) && lower.save.button === "Save this change" && web.includes("Save this change") && lower.back === "Do not change anything" && web.includes("Do not change anything"));
@@ -844,7 +844,7 @@ async function main() {
       const offPath = "/change?on=0&price=7.50&minutes=120";
       const off = okOf(await get(maya, offPath));
       const offPoints = (off?.points ?? []).map(said);
-      const web = await site("/host/membership?price=7.50&minutes=120", maya.jar);
+      const web = await site("/host?at=membership&memberPrice=7.50&memberMinutes=120&step=ask-off", maya.jar);
       check("switching off is shown point by point, as on the website's page: whose renewal stops, and the invitations that are taken back", off?.title === "Switch your membership off?" && off.save.on === false && offPoints.some((point) => point.startsWith("2 open invitations are taken back")) && offPoints.some((point) => point.startsWith("2 members keep the month they paid for")) && off.points.every((point) => onSite(web, point)) && off.takenAs === null, offPoints.join(" | ").slice(0, 300));
       const stillOn = async () => (await offerOf(maya.id)).on === true && (await membershipOf(invitedKai.membershipId)).status === "invited" && (await membershipOf(cleos.membershipId)).offerStoppedAt === null;
       const malformed = [await post(maya, "/change", { ...saving(off), mark: undefined }), await post(maya, "/change", { ...saving(off), mark: "" }), await post(maya, "/change", { ...saving(off), on: "false" }), await post(maya, "/change", { ...saving(off), on: 0 }), await post(maya, "/change", { ...saving(off), on: undefined }), await post(maya, "/change", { ...saving(off), priceCents: "750" }), await post(maya, "/change", { ...saving(off), minutes: 120.5 }), await post(maya, "/change")];

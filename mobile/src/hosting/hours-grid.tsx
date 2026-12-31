@@ -23,7 +23,7 @@ import {
   weeksThatFit,
 } from "../../../src/lib/home/hours-draft";
 import { weekdaySaid } from "../../../src/lib/home/day-names";
-import { blockSaid, busySaid, dayHeadSaid, everyWords, forWeeksParts, forWeeksSaid, type GridSaid, gridZoneWords, listedWords, lockedSaid, onlyWords, rangeWords } from "../../../src/lib/home/hours-grid-words";
+import { blockSaid, busySaid, dayHeadSaid, everyWords, forWeeksParts, forWeeksSaid, type GridSaid, listedWords, lockedSaid, onlyWords, rangeWords } from "../../../src/lib/home/hours-grid-words";
 import { dayOf } from "../../../src/lib/home/rules";
 import { markOf } from "../../../src/lib/home/wait-hours";
 import { bookableDays, type DayPart, dayToShowFor, earliestStart, spotKey, spotWords, standsIn, stillTaken, waitSpots } from "../../../src/lib/home/wait-spots";
@@ -197,7 +197,6 @@ export function HoursGrid({
   const words = useWords("hours-grid");
   const hours = useWords("hours");
   const time = useWords("time");
-  const zones = useWords("zones");
   const calendarWords = useWords("home-calendar");
   const notifyWords = useWords("notify");
   const savingWords = useWords("sign-in").saving;
@@ -359,10 +358,11 @@ export function HoursGrid({
           </Text>
         ) : null
       ) : (
-        <>
-          <Words soft>{gridZoneWords(timeZone, zones, said)}</Words>
-          <Words soft>{words.howPhone}</Words>
-        </>
+        // How hours are set: only for a host who has no hours saved yet (the founder, 31 December 2026: once she has used it, the line goes).
+        // (Her time zone stands over the calendar, on the screen itself, to change there: no sentence names it here.)
+        saved.weekly.length === 0 && Object.keys(saved.dates).length === 0 ? (
+          <Words soft>{words.howTouch}</Words>
+        ) : null
       )}
       {membersNow ? (
         <View accessibilityLiveRegion="polite" style={[styles.membersNow, { backgroundColor: MEMBERS.ownFill }]}>

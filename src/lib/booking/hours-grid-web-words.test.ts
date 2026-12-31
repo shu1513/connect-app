@@ -8,7 +8,6 @@ import { LIST_WORDS } from "@/lib/home/list-words";
 import { NOTIFY_WORDS } from "@/lib/home/notify-words";
 import { SIGN_IN_WORDS } from "@/lib/home/sign-in-words";
 import { TIME_WORDS } from "@/lib/home/time-words";
-import { ZONE_WORDS } from "@/lib/home/zone-list";
 import { sentencesOf } from "@/lib/home/translated";
 import { type Area, AREAS } from "@/words/areas";
 import { CALENDAR_WORDS } from "./calendar-words";
@@ -18,12 +17,13 @@ import { HOURS_TERMS } from "./hours-terms";
 
 describe("what the website's calendar of hours is handed to say (plans/171, part 3, piece 3m)", () => {
   it("English is what the calendar said before: its own words, and the few it shares with other screens", () => {
-    const said = hoursGridEnglish("America/New_York");
+    const said = hoursGridEnglish();
     expect(said.language).toBe("en");
     expect(said.words).toBe(HOURS_GRID_WORDS);
     // The labels it shares with the page "Available hours" are that page's (the area "hours").
     expect(said.hours).toBe(HOURS_WORDS);
-    expect(said.zone).toBe("Times are in your calendar's time zone (America/New York).");
+    // (No sentence names her time zone any more: the zone itself stands over the calendar, plans/193.)
+    expect(said).not.toHaveProperty("zone");
     expect([said.today, said.weekBefore, said.weekAfter, said.threeBefore, said.threeAfter, said.close, said.cancel, said.remove, said.saving]).toEqual(["Today", "The week before", "The week after", "The three days before", "The three days after", "Close", "Cancel", "Remove", "Saving…"]);
     expect(said.list).toEqual({ start: "{first}, {rest}", middle: "{first}, {rest}" });
     expect(said.time.midnight).toBe("midnight");
@@ -35,25 +35,23 @@ describe("what the website's calendar of hours is handed to say (plans/171, part
     expect(FEWER_HOURS_WORDS.smaller).toBe("The smaller time to offer");
   });
 
-  it("a made-up translation: every part is the reader's, and the zone has its plain name inside the reader's sentence", () => {
-    const grid = { ...HOURS_GRID_WORDS, zone: "Zeitzone deines Kalenders: {zone}" } as unknown as HoursGridWords;
+  it("a made-up translation: every part is the reader's", () => {
+    const grid = { ...HOURS_GRID_WORDS, unsaved: "Nicht gespeichert." } as unknown as HoursGridWords;
     const said = hoursGridSaidOf(
       {
         grid,
         hours: { ...HOURS_WORDS, addHours: "Zeiten hinzufügen" } as unknown as typeof HOURS_WORDS,
         terms: { membersHint: "Nur Mitglieder." } as unknown as typeof HOURS_TERMS,
         time: { ...TIME_WORDS, midnight: "Mitternacht" } as unknown as typeof TIME_WORDS,
-        zones: ZONE_WORDS,
         calendar: { ...HOME_CALENDAR_WORDS, today: "Heute", close: "Schließen" } as unknown as typeof HOME_CALENDAR_WORDS,
         signIn: { ...SIGN_IN_WORDS, saving: "Speichern…" } as unknown as typeof SIGN_IN_WORDS,
         notify: { cancel: "Abbrechen" } as unknown as typeof NOTIFY_WORDS,
         cards: { remove: "Entfernen" } as unknown as typeof CARDS_WORDS,
         lists: LIST_WORDS,
       },
-      "America/Los_Angeles",
       "de",
     );
-    expect(said.zone).toBe("Zeitzone deines Kalenders: Pacific Time (Los Angeles)");
+    expect(said.words.unsaved).toBe("Nicht gespeichert.");
     expect([said.language, said.today, said.close, said.cancel, said.remove, said.saving, said.membersHint, said.hours.addHours, said.time.midnight]).toEqual(["de", "Heute", "Schließen", "Abbrechen", "Entfernen", "Speichern…", "Nur Mitglieder.", "Zeiten hinzufügen", "Mitternacht"]);
   });
 

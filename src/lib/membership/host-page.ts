@@ -157,7 +157,8 @@ export type HostMembershipPage =
        * Hours for members only (plans/123): how many minutes of her usual week are such hours. Null for a host who may
        * not keep such hours (the calendar's own rule, `mayKeepMemberHours`): she is shown no way to add them.
        */
-      memberHours: { weeklyMinutes: number } | null;
+      /** `before`: she has no membership yet whose hours the calendar's old rule lets her keep (plans/193: she chooses them before she offers). */
+      memberHours: { weeklyMinutes: number; before: boolean } | null;
       /** Her open invitations, counted. (Seeing them and taking one back is on the Contacts page.) */
       invitations: number;
       /** Her members, invitations left out. Null for a host who has not had a membership yet: she is not shown an empty list. */
@@ -216,7 +217,8 @@ export async function gatherHostMembership(input: { hostId: string; regularPrice
     // (The field starts on her member price only while that is in the money of her price: a number from another
     // money is never carried into the form, plans/182, part 11. Then it starts as for a first membership.)
     form: !cannotOffer && (open || offer) ? { on: offer?.on ?? true, price: (((offer && offer.currency === currency ? offer.pricePer15Cents : null) ?? regular ?? worthIn(MEMBERSHIP.minPricePer15Cents, currency)) / 100).toFixed(2), minutes: offer?.includedMinutes ?? MEMBERSHIP.startMinutes } : null,
-    memberHours: keepsMemberHours ? { weeklyMinutes: memberBlocks.reduce((sum, block) => sum + block.endMinute - block.startMinute, 0) } : null,
+    // (Also before she has offered it, for a host who is able to: she chooses her hours for members first. The save's rule is `mayPaintMemberHours`.)
+    memberHours: keepsMemberHours || (open && !cannotOffer) ? { weeklyMinutes: memberBlocks.reduce((sum, block) => sum + block.endMinute - block.startMinute, 0), before: !keepsMemberHours } : null,
     invitations: invitations.length,
     // The member list is for a host who has, or has had, a membership: with memberships on for every host, someone who has not set one up yet is not shown an empty list.
     // (More or less time is offered only in one money, plans/182, part 11: for a member whose own price is in another

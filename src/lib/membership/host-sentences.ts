@@ -66,9 +66,17 @@ export const HOST_MEMBERSHIP_WORDS = {
   formPriceRegularOwn: "Member price per 15 minutes (your regular price is {price}; it cannot be more)",
   formTime: "Time included each month",
   /** Under the two fields: the way to her calendar, where the box for new hours opens with "Members only" chosen. */
-  memberHoursAdd: "Add hours just for members",
-  memberHoursNow: "You have {time} a week just for members.",
-  formButton: "See what this changes",
+  memberHoursAdd: "Add members-only hours",
+  memberHoursNow: "Now: {time} a week.",
+  /** The row's one button: the first time, and whenever her membership is not on. Nothing on the way to it reads as "already offered". */
+  formOffer: "Offer membership",
+  /** The title of the box with her calendar, where what she paints is for members only. */
+  memberHoursTitle: "Members-only hours",
+  /** The price field's short label, with the money's sign in front of the field and "per 15 minutes" behind it (the founder, 30 December 2026). */
+  formPriceShort: "Member price",
+  formPer: "per 15 minutes",
+  /** The small word at the foot of the row, tucked away: the way to the box that asks before her membership is switched off. */
+  switchOffRow: "Switch off membership",
 
   // ---- Her open invitations, counted, and the way to her list of people, where they are seen and taken back.
   invitations: "{count, plural, one {# open invitation.} other {# open invitations.}}",
@@ -252,10 +260,6 @@ export type HostMembershipTerms = typeof HOST_MEMBERSHIP_TERMS;
 export const HOST_MEMBERSHIP_WEB_WORDS = {
   /** Under her offer, while it is on: the way to her list of people. */
   inviteSomeone: "Invite someone I have had a call with",
-  /** On the page that shows a change: the way back to Hosting. */
-  backToHosting: "← Hosting, Membership",
-  /** The browser tab's title of that page. */
-  changeTab: "My membership: what this change does",
 } as const;
 export type HostMembershipWebWords = typeof HOST_MEMBERSHIP_WEB_WORDS;
 

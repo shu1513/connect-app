@@ -72,6 +72,14 @@ export function isHostMembership(data: unknown): data is AppHostMembership {
     // ("Switch off": only while her membership is on. A server from before it sends none.)
     if (change.switchOff !== undefined && change.switchOff !== null && !isLabel(change.switchOff)) return false;
     if (!isThing(price) || !isLabel(price.label) || !isText(price.value)) return false;
+    // (The short label, the money's sign and "per 15 minutes", plans/193. A server from before sends none: the whole label is drawn.)
+    if (![price.short, price.sign, price.per].every((one) => one === undefined || isText(one))) return false;
+    // ("Switch off membership", with its question and what its "yes" hands back, plans/193. A server from before sends none.)
+    const off = change.switchOffAsk;
+    if (off !== undefined && off !== null) {
+      if (!isThing(off) || !isLabel(off.button) || !isSure(off.sure) || !isThing(off.save)) return false;
+      if (off.save.on !== false || !isWhole(off.save.priceCents) || !isWhole(off.save.minutes) || !isLabel(off.save.mark)) return false;
+    }
     if (!isThing(time) || !isLabel(time.label) || !isWhole(time.value) || !Array.isArray(time.choices) || time.choices.length === 0) return false;
     // (`said`: the time as the asker's language writes it, plans/171, part 4. A server from before it, and one answering in English, sends none.)
     if (!time.choices.every((choice) => isThing(choice) && isWhole(choice.minutes) && isLabel(choice.words) && (choice.said === undefined || isLabel(choice.said)))) return false;
@@ -81,6 +89,8 @@ export function isHostMembership(data: unknown): data is AppHostMembership {
   // The way to hours for members only (plans/123). A server from before this sends none: no button then.
   const { memberHours } = data;
   if (memberHours !== undefined && memberHours !== null && !(isThing(memberHours) && isLabel(memberHours.button) && isTextOrNull(memberHours.line))) return false;
+  const before = data.memberHoursBefore;
+  if (before !== undefined && before !== null && !(isThing(before) && isLabel(before.button) && isTextOrNull(before.line))) return false;
   if (members !== null) {
     if (!isThing(members) || !isLabel(members.title) || !isTextOrNull(members.none) || !isTextOrNull(members.small)) return false;
     if (!Array.isArray(members.rows) || !members.rows.every(isMemberRow)) return false;
@@ -102,6 +112,8 @@ export function isHostOfferChange(data: unknown): data is AppHostOfferChange {
   if (!isTextOrNull(data.takenAs) || !isSentences(data.points) || data.points.length === 0 || !isLabel(data.back)) return false;
   // What "Save this change" hands back: all of it, in its own kinds, or there is nothing to save with.
   const { save } = data;
+  // (`atOnce`: the server says the change touches nobody, plans/193. A server from before sends none: the points are shown.)
+  if (data.atOnce !== undefined && typeof data.atOnce !== "boolean") return false;
   return isThing(save) && typeof save.on === "boolean" && isWhole(save.priceCents) && isWhole(save.minutes) && isLabel(save.mark) && isLabel(save.button);
 }
 

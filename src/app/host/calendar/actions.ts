@@ -3,7 +3,7 @@
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import type { AppCalendarCut } from "@/lib/app-door/types";
-import { CalendarError, CHANGED_MEANWHILE, calendarOf, LOOK_AGAIN, momentIn, saveCalendarChoices, saveHours, type DateChoices, type HoursSet, type MemberChoice } from "@/lib/booking/calendar";
+import { CalendarError, CHANGED_MEANWHILE, calendarOf, LOOK_AGAIN, momentIn, saveCalendarChoices, saveCalendarZone, saveHours, type DateChoices, type HoursSet, type MemberChoice } from "@/lib/booking/calendar";
 import { cutAnswerForSet, datesAnswer } from "@/lib/booking/cut-answer";
 import { refusedFor } from "@/lib/booking/hours-refused";
 import { keepCardFor, keepTime, removeKeptTime, type KeepCard } from "@/lib/booking/kept-times";
@@ -37,12 +37,13 @@ export async function saveChoices(formData: FormData) {
   const language = await viewerLanguage();
   let notice: string;
   try {
-    await calendarOf(user.id, user.timeZone);
+    const calendar = await calendarOf(user.id, user.timeZone);
     // Her call lengths, one box each (plans/146-three-typed-call-lengths.md). An empty box is no length; anything else is
     // read as a number, and one that is not a length is refused where the choices are saved.
     const lengths = formData.getAll("length").map((typed) => String(typed).trim()).filter((typed) => typed !== "").map(Number);
     await saveCalendarChoices(user.id, {
-      timeZone: String(formData.get("timeZone") ?? ""),
+      // (Her time zone is chosen right over her calendar now, and saved there: this form no longer carries it.)
+      timeZone: String(formData.get("timeZone") ?? "") || calendar.timeZone,
       lengths,
       noticeMinutes: Number(formData.get("noticeMinutes")),
       horizonWeeks: Number(formData.get("horizonWeeks")),
@@ -176,4 +177,24 @@ export async function saveHoursAction(owner: string, set: HoursSet, choices?: { 
     // Which refusal it is, is asked of the refusal itself, never of its words: they are in the reader's language.
     return { refused, ...(isRefusalOf(error, [LOOK_AGAIN.members, LOOK_AGAIN.noCut, CHANGED_MEANWHILE]) ? { again: true } : {}) };
   }
+}
+
+/**
+ * Her time zone, right over her calendar (the founder, 30 December 2026): saved as soon as she picks one. The page is
+ * then drawn again where it stands (`refresh`), not opened anew: hours she has painted and not saved yet stay on the
+ * calendar, and the box "Members-only hours" stays open. A refusal is answered with its sentence, for the list to say
+ * beside itself: it leads nowhere, so nothing she painted or typed is lost by it.
+ * A tab left open while someone else signed in saves nothing to that other account.
+ */
+export async function saveZoneAction(formData: FormData): Promise<{ refused: string } | undefined> {
+  const user = await requireActiveUser();
+  const language = await viewerLanguage();
+  try {
+    if (String(formData.get("owner") ?? "") !== user.id) throw new CalendarError(CHANGED_MEANWHILE);
+    await calendarOf(user.id, user.timeZone);
+    await saveCalendarZone(user.id, String(formData.get("timeZone") ?? ""));
+  } catch (error) {
+    return { refused: problem(error, language) };
+  }
+  refresh();
 }

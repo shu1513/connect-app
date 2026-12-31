@@ -203,7 +203,8 @@ export default function HostCalendarScreen() {
   /** Reads everything again. It says "true" only when the screen now shows what the server said. */
   const read = useCallback((): Promise<boolean> => {
     const once = async (): Promise<boolean> => {
-      const answer = await ask<AppCalendar>("/api/app/hosting/calendar");
+      // (`members=1`: she came for hours for members only, so the tick for them is sent before she has offered a membership too, plans/193.)
+      const answer = await ask<AppCalendar>(cameForMembers === "1" ? "/api/app/hosting/calendar?members=1" : "/api/app/hosting/calendar");
       // A newer reading was started meanwhile. This answer is not shown, and whether the screen is up to date is
       // what the newer reading says: if that one fails, this one has not succeeded either.
       if (newest.current !== mine) return newest.current ?? false;
@@ -307,6 +308,8 @@ export default function HostCalendarScreen() {
     if (done && "said" in done) {
       setHeld(null);
       drafts.current = {};
+      // (Only now: after a save that failed, what she paints next is still for members.)
+      setOpenForMembers(false);
     }
     setCut(null);
     if (!refused && !(await read())) setPage(null);
@@ -501,6 +504,10 @@ export default function HostCalendarScreen() {
 
       {/* Her hours, set on a calendar she paints on (plans/94): the old "Add hours" form and the list of weekly hours are both this. */}
       {hours.none ? <Words>{hours.none}</Words> : null}
+      {/* Her calendar's time zone, right over the calendar, to change there (the founder, 30 December 2026: no sentence about it, and no word "Time zone" over it). A zone she picks is saved at once, by a step of its own: her other choices stay as the server holds them. */}
+      {off_ ? <Words soft>{zoneShown(saved.timeZone, choices.zone.common)}</Words> : <TextLink label={open === "zone" ? app.closeList : zoneShown(saved.timeZone, choices.zone.common)} name={open === "zone" ? undefined : changeNamed(mine.app.changeNamed, choices.zone.label, language)} onPress={() => toggle("zone")} />}
+      {open === "zone" && !off_ ? <ZoneList common={choices.zone.common} zones={choices.zone.zones} value={saved.timeZone} onPick={(timeZone) => (setOpen(null), void step("zone", "zone", { timeZone }))} /> : null}
+      {choices.zone.hint ? <Words soft>{choices.zone.hint}</Words> : null}
       {/* (Where the calendar is on the page, for the landing from her home page's line about the people who wait.) */}
       <View
         onLayout={(event) => {
@@ -517,10 +524,7 @@ export default function HostCalendarScreen() {
           startMembers={openForMembers}
           saving={busy === "set"}
           disabled={off_}
-          onSave={() => {
-            setOpenForMembers(false);
-            void saveSet(setOf(savedHours, draft));
-          }}
+          onSave={() => void saveSet(setOf(savedHours, draft))}
           onHold={setHolding}
           taken={page.kept.week?.taken}
           land={landing}
@@ -610,11 +614,7 @@ export default function HostCalendarScreen() {
 
       <Card>
         <Heading>{choices.title}</Heading>
-        <Words>{say(mine.app.chosen, { label: choices.zone.label, value: zoneShown(form.timeZone, choices.zone.common) }, language)}</Words>
-        {off_ ? null : <TextLink label={open === "zone" ? app.closeList : mine.app.change} name={open === "zone" ? undefined : changeNamed(mine.app.changeNamed, choices.zone.label, language)} onPress={() => toggle("zone")} />}
-        {open === "zone" && !off_ ? <ZoneList common={choices.zone.common} zones={choices.zone.zones} value={form.timeZone} onPick={(timeZone) => (change({ timeZone }), setOpen(null))} /> : null}
-        {choices.zone.hint ? <Words soft>{choices.zone.hint}</Words> : null}
-
+        {/* (Her time zone stands over the calendar now, plans/193.) */}
         <Heading>{choices.lengths.label}</Heading>
         {savedLengths ? (
           <LengthRows lengths={choices.lengths} rows={lengthRows} onRows={setTypedLengths} disabled={off_} />

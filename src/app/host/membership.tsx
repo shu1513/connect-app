@@ -4,18 +4,31 @@ import { HostIdNeeded } from "@/components/host-id-needed";
 import { MonthTotal } from "@/components/month-total";
 import { LocalTime } from "@/components/local-time";
 import type { Part } from "@/lib/booking/book-words";
-import { gatherHostMembership, MEMBERSHIP_TIMES, type HostMember } from "@/lib/membership/host-page";
+import { gatherHostMembership, gatherOfferChange, MEMBERSHIP_TIMES, type HostMember } from "@/lib/membership/host-page";
+import { hoursGridOf } from "@/lib/membership/add-time-invite";
+import { membershipRow, type MembershipRowStep, type MembershipTyped } from "@/lib/membership/row-address";
+import { hoursGridSaid } from "@/lib/hours-grid-said";
+import { HoursGrid } from "@/components/hours-grid";
+import { InviteHoursBox } from "@/components/invite-hours-box";
+import { CalendarZone } from "@/components/calendar-zone";
+import { APP_NAME } from "@/lib/home/app-name";
+import { say } from "@/lib/home/say";
+import { timeZones } from "@/lib/time-zones";
+import { moneyMark } from "@/lib/home/money";
+import { saveZoneAction } from "./calendar/actions";
+import { SwitchOffButton } from "./switch-off-button";
 import { viewerLanguage } from "@/lib/language";
-import { hostSaidIn } from "@/lib/membership/host-said";
+import { hostSaidIn, hostWhySaid } from "@/lib/membership/host-said";
 import type { HostSaid } from "@/lib/membership/host-words";
 import { MEMBERSHIP } from "@/lib/membership/rules";
 import { words } from "@/words/areas";
 import { EndMemberButton } from "./end-member-button";
-import { endMemberAction, pauseMemberAction, takeBackOfferAction, undoPauseAction, offerLessAction, offerMoreAction, takeBackMoreAction } from "./membership-actions";
+import { endMemberAction, openMemberHoursAction, pauseMemberAction, proposeMembershipAction, saveMembershipAction, takeBackOfferAction, undoPauseAction, offerLessAction, offerMoreAction, takeBackMoreAction } from "./membership-actions";
 import { worthIn } from "@/lib/payments/pricing";
 
 const field = "mt-1 rounded border border-neutral-400 bg-transparent px-3 py-2";
 const smallButton = "rounded border border-neutral-500 px-3 py-1.5 text-sm";
+const mainButton = "rounded bg-blue-600 px-4 py-2 font-medium text-white";
 
 /** A sentence given in parts, as the browser draws it: a moment is written in the viewer's own time zone. (The words are the ones the phone app is sent: src/lib/membership/host-words.ts.) */
 /** `dateOnly`: a moment is written as its day alone ("Dec 16, 2026"), where the hour would only be in the way ("Member since"; the founder, 16 December 2026). */
@@ -35,7 +48,22 @@ function Parts({ parts, dateOnly = false }: { parts: Part[]; dateOnly?: boolean 
  *
  * Every sentence is said in the reader's language (plans/171, part 4, piece 4d): `hostSaidIn`.
  */
-export async function MembershipPart(props: { hostId: string; regularPricePer15Cents: number | null; payoutsReady: boolean; now: Date; /** Drawn open: a step was just done in it (plans/183). */ open?: boolean; /** What that step has to say, at the top of the open part. */ notice?: string | null }) {
+export async function MembershipPart(props: {
+  hostId: string;
+  regularPricePer15Cents: number | null;
+  payoutsReady: boolean;
+  now: Date;
+  /** Drawn open: a step was just done in it (plans/183). */
+  open?: boolean;
+  /** What that step has to say, at the top of the open part. */
+  notice?: string | null;
+  /** What she typed into the row's fields, as the page's address carries it (src/lib/membership/row-address.ts). */
+  typed?: MembershipTyped | null;
+  /** What the row shows beside its fields: the box with her calendar, or what a change would do. */
+  step?: MembershipRowStep | null;
+  /** Her calendar's time zone when she has none saved yet: for the box with her calendar. */
+  timeZone?: string | null;
+}) {
   const page = await gatherHostMembership(props);
   const language = await viewerLanguage();
   // (Each amount below is handed its own money, the money of her price or of one member's price: plans/182, part 7.)
@@ -53,6 +81,21 @@ export async function MembershipPart(props: { hostId: string; regularPricePer15C
   const regular = props.regularPricePer15Cents;
   // On the closed row, how her membership stands: nothing on the page looks offered that is not (the founder, 30 December 2026).
   const stands = offer?.on ? said.rowOn : offer ? said.rowOff : said.rowNotOffered;
+  // What stands in the two fields: what she typed, while the row is drawn again for a step of hers, else what is saved.
+  const typedMinutes = Number(props.typed?.minutes);
+  const fields = form ? { price: props.typed?.price ?? form.price, minutes: MEMBERSHIP_TIMES.includes(typedMinutes) ? typedMinutes : form.minutes } : null;
+  const kept: MembershipTyped | null = fields ? { price: fields.price, minutes: String(fields.minutes) } : null;
+  // What a change that touches somebody would do, shown here in the row before it is saved (the founder, 30 December 2026: never on another page).
+  const asked = kept && (props.step === "ask-on" || props.step === "ask-off") ? await gatherOfferChange(props.hostId, { on: props.step === "ask-on", price: kept.price, minutes: kept.minutes }) : null;
+  const ask = asked?.kind === "ok" && !asked.nothingChanges ? asked : null;
+  const askSaid = ask ? hostSaidIn(language, ask.currency) : null;
+  // The sign of the money her price is in, as every amount is written with it: "$", "A$", "£".
+  const sign = moneyMark(page.currency).trim();
+  // What switching off would do, for the box that asks first: worked out by the same reading that saving uses.
+  const off = offer?.on ? await gatherOfferChange(props.hostId, { on: false, price: (offer.pricePer15Cents / 100).toFixed(2), minutes: offer.includedMinutes }) : null;
+  const offAsk = off?.kind === "ok" ? off : null;
+  // The box with her calendar, where what she paints is for members only: over this page, and closed back to this row.
+  const hoursBox = props.step === "hours" && kept && page.memberHours && !page.idNeeded ? await hoursGridOf({ id: props.hostId, timeZone: props.timeZone ?? null }, props.now) : null;
 
   return (
     <FoldPart id="membership" title={said.title} value={stands} open={props.open} said={props.notice}>
@@ -60,11 +103,7 @@ export async function MembershipPart(props: { hostId: string; regularPricePer15C
 
       {offer?.on ? (
         <p className="mt-3 text-sm">
-          <Parts parts={said.offerOn(page.monthlyCents ?? 0, offer.includedMinutes, offer.pricePer15Cents, page.regularMonthCents, offer.currency)} />{" "}
-          {/* Switching off is a step of its own, not a tick in the form: the page it leads to says what it does, and saves nothing before "Save this change". It keeps her price and her time. */}
-          <Link href={`/host/membership?price=${form?.price ?? (offer.pricePer15Cents / 100).toFixed(2)}&minutes=${offer.includedMinutes}`} className="text-xs underline underline-offset-2 opacity-70" data-membership-switch-off>
-            {said.switchOff}
-          </Link>
+          <Parts parts={said.offerOn(page.monthlyCents ?? 0, offer.includedMinutes, offer.pricePer15Cents, page.regularMonthCents, offer.currency)} />
         </p>
       ) : offer ? (
         <p className="mt-3 text-sm">{said.offerOff}</p>
@@ -75,24 +114,64 @@ export async function MembershipPart(props: { hostId: string; regularPricePer15C
       {page.cannotOffer ? (
         <p className="mt-3 text-sm opacity-70">{said.cannotOffer[page.cannotOffer]}</p>
       ) : (
-        form && (
+        form && fields && (
           <>
-          {page.idNeeded && (
+          {asked?.kind === "cannot_save" && (
+            <p role="alert" className="mt-3 rounded border border-red-600 p-3 text-sm" data-membership-cannot>
+              {asked.why ? hostWhySaid(asked.why, language) : (asked.problem ?? said.enterPriceAndTime)}
+            </p>
+          )}
+          {asked?.kind === "ok" && asked.nothingChanges && <p className="mt-3 text-sm">{said.nothingToSave}</p>}
+          {ask && askSaid && (
+            <div className="mt-4 rounded border border-neutral-400 p-4 text-sm" data-membership-ask>
+              <h3 className="font-semibold">{askSaid.changeTitle(ask.what)}</h3>
+              <ul className="mt-3 list-disc space-y-2 ps-5">
+                {(ask.what === "switch_off" ? askSaid.offPoints(ask) : askSaid.changePoints(ask)).map((point, at) => (
+                  <li key={at}>
+                    <Parts parts={point} />
+                  </li>
+                ))}
+              </ul>
+              <form action={saveMembershipAction} className="mt-4 flex flex-wrap items-center gap-3">
+                {ask.save.on && <input type="hidden" name="on" value="1" />}
+                <input type="hidden" name="priceCents" value={ask.save.priceCents} />
+                <input type="hidden" name="minutes" value={ask.save.minutes} />
+                {/* What the row showed. If anything changed since, nothing is saved and the row shows it again. */}
+                <input type="hidden" name="mark" value={ask.save.mark} />
+                <button type="submit" className={mainButton}>
+                  {askSaid.save}
+                </button>
+                {/* Back to her fields, with what she typed still in them. */}
+                <Link href={membershipRow(ask.what === "switch_off" ? null : kept)} scroll={false} className="inline-flex min-h-11 items-center underline underline-offset-2">
+                  {askSaid.doNotChange}
+                </Link>
+              </form>
+            </div>
+          )}
+          {!ask && page.idNeeded && (
             <div className="mt-3">
               <HostIdNeeded stand={page.idNeeded} line="toUse" next="/host#membership" />
             </div>
           )}
-          <form method="get" action="/host/membership" className={`mt-4 flex flex-wrap items-end gap-3 text-sm${page.idNeeded ? " opacity-40" : ""}`} data-membership-locked={page.idNeeded ?? undefined}>
+          {!ask && (
+          <form action={proposeMembershipAction} className={`mt-4 flex flex-wrap items-end gap-3 text-sm${page.idNeeded ? " opacity-40" : ""}`} data-membership-locked={page.idNeeded ?? undefined}>
+            <input type="hidden" name="owner" value={props.hostId} />
             <fieldset disabled={Boolean(page.idNeeded)} className="contents">
+            {/* The Enter key in the price field presses a form's first button. That is this one, which no eye and no screen reader meets: it sends the form as "Offer membership" / "Save" does, and not as "Add members-only hours", which stands before that button. */}
+            <button type="submit" tabIndex={-1} aria-hidden className="sr-only" data-membership-enter />
             {/* No tick "Offer a membership" (the founder, 30 December 2026: a ticked box reads as "already offered"): this form always asks for a membership that is on. */}
-            <input type="hidden" name="on" value="1" />
-            <label>
-              {said.formPrice(regular, page.currency)}
-              <input dir="ltr" name="price" type="number" min={worthIn(MEMBERSHIP.minPricePer15Cents, page.currency) / 100} max={regular ? regular / 100 : undefined} step="0.01" required defaultValue={form.price} className={`${field} block w-32`} />
+            {/* The money's sign in front of the field and "per 15 minutes" behind it (the founder, 30 December 2026). */}
+            <label className="basis-full">
+              {said.formPriceShort}
+              <span className="mt-1 flex items-center gap-2">
+                <span aria-hidden>{sign}</span>
+                <input dir="ltr" name="price" type="number" min={worthIn(MEMBERSHIP.minPricePer15Cents, page.currency) / 100} max={regular ? regular / 100 : undefined} step="0.01" required defaultValue={fields.price} aria-label={said.formPrice(regular, page.currency)} className="w-32 rounded border border-neutral-400 bg-transparent px-3 py-2" />
+                <span>{said.formPer}</span>
+              </span>
             </label>
             <label>
               {said.formTime}
-              <select name="minutes" defaultValue={form.minutes} className={`${field} block`}>
+              <select name="minutes" defaultValue={fields.minutes} className={`${field} block`}>
                 {MEMBERSHIP_TIMES.map((minutes) => (
                   <option key={minutes} value={minutes}>
                     {said.formTimeChoice(minutes)}
@@ -101,21 +180,31 @@ export async function MembershipPart(props: { hostId: string; regularPricePer15C
               </select>
             </label>
             {/* What a month costs a member, as she types (plans/123). */}
-            <MonthTotal price={form.price} minutes={form.minutes} times={MEMBERSHIP_TIMES.map((minutes) => ({ minutes, words: said.formTimeChoice(minutes) }))} regularPricePer15Cents={regular} said={{ words: words(language, "membership-total"), language }} currency={page.currency} />
-            {/* The way to hours for members only: her calendar, with the box for new hours open and "Members only" chosen. */}
+            <MonthTotal price={fields.price} minutes={fields.minutes} times={MEMBERSHIP_TIMES.map((minutes) => ({ minutes, words: said.formTimeChoice(minutes) }))} regularPricePer15Cents={regular} said={{ words: words(language, "membership-total"), language }} currency={page.currency} />
+            {/* The way to hours for members only, before she offers too (the founder, 30 December 2026): her calendar in a box over this page, where what she paints is for members only. It carries what she typed, and saves nothing. */}
             {page.memberHours && !page.idNeeded && (
               <p className="flex basis-full flex-wrap items-center gap-x-3 gap-y-1" data-membership-hours>
-                <Link href="/host/calendar?members=1" className={`${smallButton} inline-flex min-h-11 items-center`}>
+                <button type="submit" formAction={openMemberHoursAction} formNoValidate className={`${smallButton} inline-flex min-h-11 items-center`}>
                   {said.memberHoursAdd}
-                </Link>
+                </button>
                 {page.memberHours.weeklyMinutes > 0 && <span>{said.memberHoursNow(page.memberHours.weeklyMinutes)}</span>}
               </p>
             )}
-            <button type="submit" className={smallButton}>
-              {said.formButton}
-            </button>
+            {/* One button, and no second page: "Offer membership" until her membership is on, "Save" for a change of it. */}
+            <p className="basis-full">
+              <button type="submit" className={mainButton} data-membership-offer>
+                {offer?.on ? said.formSave : said.formOffer}
+              </button>
+            </p>
             </fieldset>
           </form>
+          )}
+          {hoursBox && kept && (
+            <InviteHoursBox title={said.memberHoursTitle} close={words(language, "home-calendar").close} closeTo={membershipRow(kept)}>
+              <CalendarZone zones={timeZones()} saved={hoursBox.timeZone} owner={props.hostId} words={words(language, "zones")} label={words(language, "hours").zoneLabel} save={said.formSave} notSent={say(words(language, "app").unreachable, { app: APP_NAME }, language)} action={saveZoneAction} />
+              <HoursGrid {...hoursBox} forMembers boxed said={await hoursGridSaid()} startMembers then={membershipRow(kept)} />
+            </InviteHoursBox>
+          )}
           </>
         )
       )}
@@ -150,6 +239,19 @@ export async function MembershipPart(props: { hostId: string; regularPricePer15C
             </ul>
           )}
         </>
+      )}
+
+      {/* Switching off, tucked away at the foot of the row (the founder, 30 December 2026): a small word, and a box that asks first. */}
+      {offAsk && (
+        <form action={saveMembershipAction} className="mt-6 text-end">
+          <input type="hidden" name="priceCents" value={offAsk.save.priceCents} />
+          <input type="hidden" name="minutes" value={offAsk.save.minutes} />
+          <input type="hidden" name="mark" value={offAsk.save.mark} />
+          <SwitchOffButton
+            label={said.switchOffRow}
+            sure={{ title: said.changeTitle("switch_off"), lines: hostSaidIn(language, offAsk.currency).offPoints(offAsk).slice(0, -1).map((point) => point.map((part) => (typeof part === "string" ? part : "bold" in part ? part.bold : "")).join("")), yes: said.switchOff, no: words(language, "app").notNow }}
+          />
+        </form>
       )}
     </FoldPart>
   );

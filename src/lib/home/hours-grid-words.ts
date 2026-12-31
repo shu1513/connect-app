@@ -26,14 +26,13 @@ import { type ListSentences, listSaid } from "./list-words";
 import { partsOf, say } from "./say";
 import { sentenceParts, type SentencePart } from "./sentence-parts";
 import { clockSaid, TIME_WORDS, type TimeWords } from "./time-words";
-import { ZONE_WORDS, zoneSaid } from "./zone-list";
 
 export const HOURS_GRID_WORDS = {
-  /** Over the calendar. `zone`: the clock her calendar runs on. */
-  zone: "Times are in your calendar's time zone ({zone}).",
-  how: "Press and drag on the calendar to add hours. Press a block to change or remove it. On a phone, tap an empty time.",
-  /** The same for the phone app, where a finger taps and drags an edge. */
-  howPhone: "Tap an empty time to add an hour.",
+  // (No sentence names her calendar's time zone any more: the zone itself stands over the calendar, to change there. The founder, 30 December 2026.)
+  /** How hours are set, said only until she has saved hours once (the founder, 31 December 2026): with a mouse. */
+  how: "Press and drag on the calendar to add hours. Press a block to change or remove it.",
+  /** The same on a screen that is touched: the website on a phone or a tablet, and the phone app. */
+  howTouch: "Tap an empty time to add hours. Tap a block to change or remove it.",
   unsaved: "You have changes that are not saved.",
   /** Under the calendar, only while something is not saved (the founder, 22 December 2026: no sentence, "Save changes" and "Cancel"; "Cancel" is the area "notify"'s). */
   save: "Save changes",
@@ -170,15 +169,6 @@ const clockIn = (said: GridSaid, language: Language, minutes: number): string =>
 const timesIn = (said: GridSaid, language: Language, block: Span) => ({ from: clockIn(said, language, block.startMinute), to: clockIn(said, language, block.endMinute) });
 const weekdayIn = (language: Language, weekday: number): string => weekdaySaid(weekday, "long", language) || "?";
 const dayIn = (said: GridSaid, language: Language, day: string): string => plainDaySaid(day, "weekdayLong", language, said.own);
-
-/**
- * The line over the calendar that names its clock. English shows the zone's own key with its underscores as spaces,
- * as it always has ("America/Los Angeles"); a reader of another language gets the zone's plain name from the area
- * "zones" ("Pacific Time (Los Angeles)"; plans/171, part 3, piece 3a's rule). `zones`: that area for the reader.
- */
-export function gridZoneWords(timeZone: string, zones: typeof ZONE_WORDS = ZONE_WORDS, said: GridSaid = GRID_ENGLISH): string {
-  return say(said.words.zone, { zone: said.language === ENGLISH ? timeZone.replace(/_/g, " ") : zoneSaid(zones, timeZone) }, said.language);
-}
 
 /** "Every Monday": the choice that changes her usual week. */
 export function everyWords(weekday: number, said: GridSaid = GRID_ENGLISH): string {

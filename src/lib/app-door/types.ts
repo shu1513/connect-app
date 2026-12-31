@@ -2698,9 +2698,20 @@ export type AppHostMembership = {
   change: {
     /** No longer drawn (the founder, 30 December 2026: a ticked box read as "already offered"): the form's button always sends "on". Still sent, for an app from before that. */
     on: { label: string; value: boolean };
-    /** "Switch off", small, under the form: only while her membership is on. Absent from a server from before it. */
+    /** "Switch off", small, under the form: only while her membership is on. Absent from a server from before it. An app since plans/193 draws `switchOffAsk` in its place. */
     switchOff?: string | null;
-    price: { label: string; value: string };
+    /**
+     * "Switch off membership", small and at the foot of the screen (plans/193: tucked away, with a question first):
+     * the question, with what switching off does as things stand, and what its "yes" hands to POST …/change as it
+     * came. Only while her membership is on. Absent from a server from before it: the app then draws `switchOff`.
+     */
+    switchOffAsk?: { button: string; sure: AppSure; save: { on: false; priceCents: number; minutes: number; mark: string } } | null;
+    /**
+     * `label`: the whole label, for an app from before plans/193 and for a screen reader. Since then the field is
+     * drawn with `short` over it ("Member price"), `sign` in front of it (the money's sign: "$", "A$") and `per`
+     * behind it ("per 15 minutes"). A server from before sends none of the three: the app then draws `label`.
+     */
+    price: { label: string; value: string; short?: string; sign?: string; per?: string };
     /** `words`: the time in English, whoever asks: an app from before plans/171, piece 4d puts it into its own English sentence. `said`: the same as the asker's language writes it, where that is not the English; an app since then draws it in place of `words`. */
     time: { label: string; value: number; choices: Array<{ minutes: number; words: string; said?: string }> };
     /**
@@ -2715,6 +2726,7 @@ export type AppHostMembership = {
      * then says the line in English, as it always did.
      */
     total?: { words: { membersPay: string; membersPayRegular: string }; language: string; /** The money of her price, for the amounts of that line (plans/182, part 7). A server from before sends none: US dollars. */ currency?: string };
+    /** The form's one button (plans/193): "Offer membership" while her membership is not on, "Save" while it is. The app asks what the change would do, and saves it at once where the answer says `atOnce`. */
     button: string;
     small: string;
   } | null;
@@ -2724,6 +2736,12 @@ export type AppHostMembership = {
    * she may not keep such hours, or may not change them in the app. An app installed before this does not read it.
    */
   memberHours: { button: string; line: string | null } | null;
+  /**
+   * The same way, for a host who has not offered a membership yet (plans/193): she chooses her hours for members
+   * first. Under a name of its own, because an app from before plan 193 asks for her calendar without `members=1`
+   * and would save what she paints there as hours for everyone. Such an app does not read this.
+   */
+  memberHoursBefore?: { button: string; line: string | null } | null;
   /**
    * For a host who has not passed the identity check and whose membership is not on: the form of `change` is
    * drawn greyed out, with this above it. Null otherwise, and wherever `change` is null.
@@ -2756,7 +2774,20 @@ export type AppHostAsk = { ask: AppSure; pause: AppHostPauseFor | null };
 export type AppHostOfferChange = { notKnown: string; lookAgain: string } & (
   | { kind: "cannot_save"; title: string; problem: string; small: string }
   | { kind: "nothing"; title: string; words: string }
-  | { kind: "ok"; title: string; takenAs: string | null; points: AppPart[][]; save: { on: boolean; priceCents: number; minutes: number; mark: string; button: string }; back: string }
+  | {
+      kind: "ok";
+      title: string;
+      takenAs: string | null;
+      points: AppPart[][];
+      save: { on: boolean; priceCents: number; minutes: number; mark: string; button: string };
+      back: string;
+      /**
+       * The change touches nobody (plans/193; src/lib/membership/touches-nobody.ts): the app saves it
+       * at once, with `save` as it came, and shows no screen of points first. False, and absent from a server from
+       * before it: the points are shown, with "Save this change".
+       */
+      atOnce?: boolean;
+    }
 );
 
 /**

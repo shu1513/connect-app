@@ -30,9 +30,11 @@ import {
   hasHours,
   inZone,
   mayKeepMemberHours,
+  mayPaintMemberHours,
   weeklyHoursOf,
   previewWeeklyHoursChange,
   saveCalendarChoices,
+  saveCalendarZone,
   saveHours,
   type DateChoices,
   type HoursChange,
@@ -111,7 +113,7 @@ export function keepWeekForApp(zone: string, today: string, keepWeek: KeepWeek, 
  * `language`: the asker's. The part "A time for one person" is said in it (plans/171, part 3, piece 3n); English
  * when left out.
  */
-export async function calendarFor(person: Host, position: AppMemberships, now: Date, language: Language = ENGLISH): Promise<AppCalendar> {
+export async function calendarFor(person: Host, position: AppMemberships, now: Date, language: Language = ENGLISH, /** She came by "Add members-only hours" on her Membership screen (plans/193): the tick "Members only" is there for a host who can offer a membership, also before she has offered one. */ forMembers = false): Promise<AppCalendar> {
   const said = words(language, "hours");
   const lengthsSaid = words(language, "lengths");
   const timeSaid = words(language, "time");
@@ -120,7 +122,7 @@ export async function calendarFor(person: Host, position: AppMemberships, now: D
   const [saved] = await db.select().from(schema.hostCalendars).where(eq(schema.hostCalendars.userId, person.id));
   const calendar = saved ?? { timeZone: person.timeZone && isCalendarZone(person.timeZone) ? person.timeZone : "America/New_York", lengths: DEFAULT_LENGTHS.join(","), noticeMinutes: SHORTEST_NOTICE_MINUTES, horizonWeeks: 4, breakMinutes: 5 };
   // (Her own bookings are read with the break shown here, also when she has no calendar row yet.)
-  const [hours, own, keepsMemberHours, keepFor, keptTimes, anyHours, ownDays, keepWeek] = await Promise.all([weeklyHoursOf(person.id), ownBookingsTakingTime(person.id, now, calendar.breakMinutes), mayKeepMemberHours(person.id), peopleToKeepFor(person.id, now), keptTimesOfHost(person.id, now), hasHours(person.id, now), ownDaysOf(db, person.id), keepWeekFor(person.id, now)]);
+  const [hours, own, keepsMemberHours, keepFor, keptTimes, anyHours, ownDays, keepWeek] = await Promise.all([weeklyHoursOf(person.id), ownBookingsTakingTime(person.id, now, calendar.breakMinutes), forMembers ? mayPaintMemberHours(person.id) : mayKeepMemberHours(person.id), peopleToKeepFor(person.id, now), keptTimesOfHost(person.id, now), hasHours(person.id, now), ownDaysOf(db, person.id), keepWeekFor(person.id, now)]);
   const full = mayTouchMembers(position);
   const readLengthsSaved = readLengths(calendar.lengths);
   const lengths = readLengthsSaved.length > 0 ? readLengthsSaved : DEFAULT_LENGTHS;
@@ -260,6 +262,18 @@ export async function saveChoicesFor(person: Host, sent: Record<string, unknown>
     lengths = now.length > 0 && now[0] === shortest && now[now.length - 1] === longest ? now : ends;
   }
   await saveCalendarChoices(person.id, { timeZone, lengths, noticeMinutes, horizonWeeks, breakMinutes });
+  return words(language, "hours-terms").choicesSaved;
+}
+
+/**
+ * Her calendar's time zone alone (plans/193): the list over the calendar saves a pick at once. Her other choices
+ * stay as the server holds them, also when she changed them somewhere else since this phone read them.
+ */
+export async function saveZoneFor(person: Host, sent: Record<string, unknown>, language: Language = ENGLISH): Promise<string> {
+  const { timeZone } = sent;
+  if (!text(timeZone)) throw new CalendarError(NO.needsAll);
+  await calendarOf(person.id, person.timeZone);
+  await saveCalendarZone(person.id, timeZone);
   return words(language, "hours-terms").choicesSaved;
 }
 
@@ -406,7 +420,7 @@ export async function changeHoursFor(person: Host, position: AppMemberships, sen
   const full = mayTouchMembers(position);
   const [removed] = change.remove !== undefined && isUuid(change.remove) ? await db.select().from(schema.weeklyHours).where(and(eq(schema.weeklyHours.id, change.remove), eq(schema.weeklyHours.hostId, person.id))) : [];
   if (!full && (change.add?.membersOnly || removed?.membersOnly || choices)) throw new CalendarError(NO.touchesMembers);
-  if (change.add?.membersOnly && !(await mayKeepMemberHours(person.id))) throw new CalendarError(change.remove === undefined ? NO.membersNotYetAdd : NO.membersNotYetKeep);
+  if (change.add?.membersOnly && !(await mayPaintMemberHours(person.id))) throw new CalendarError(change.remove === undefined ? NO.membersNotYetAdd : NO.membersNotYetKeep);
   // (A look saves nothing, so it makes no calendar either.)
   if (sent.look !== true) await calendarOf(person.id, person.timeZone);
 

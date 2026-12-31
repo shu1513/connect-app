@@ -6,6 +6,10 @@ import type { Language } from "@/lib/home/languages";
 import { viewerLanguage } from "@/lib/language";
 import { hostRefusalSaid } from "@/lib/membership/host-said";
 import { MembershipError } from "@/lib/membership/rules";
+import { gatherOfferChange } from "@/lib/membership/host-page";
+import { touchesNobody } from "@/lib/membership/touches-nobody";
+import { WHOLE_CENTS } from "@/lib/home/membership-total";
+import { membershipRow, membershipTyped } from "@/lib/membership/row-address";
 import { withNotice } from "@/lib/notice";
 import { hostPartAddress } from "@/lib/profiles/host-part";
 import { personPage } from "@/lib/home/we-talked";
@@ -45,9 +49,38 @@ function problem(error: unknown, language: Language): string {
   return words(language, "call").wentWrong;
 }
 
-/** Where the page that shows a change before it is saved lives, with the values it was asked about. */
-function previewPath(input: { on: boolean; priceCents: number; minutes: number }): string {
-  return `/host/membership?${input.on ? "on=1&" : ""}price=${(input.priceCents / 100).toFixed(2)}&minutes=${input.minutes}`;
+/**
+ * The row's button, "Offer membership" or "Save" (the founder, 30 December 2026: no second page). A change that
+ * touches nobody is saved at once: a first offer charges nobody and tells nobody. One that touches somebody (an
+ * open invitation taken back, a member's price that goes down for good, someone half-way through joining) is shown
+ * in the row first, with "Save this change". Which of the two it is, is decided here, from the same reading that
+ * saving uses, never by the page. Whatever cannot be saved is said in the row, with what she typed still in it.
+ */
+export async function proposeMembershipAction(formData: FormData) {
+  const user = await requireActiveUser();
+  const language = await viewerLanguage();
+  // A tab left open while someone else signed in in this browser saves nothing to that other account (as Save on the calendar of hours).
+  if (formData.get("owner") !== user.id) redirect("/host");
+  const typed = membershipTyped(formData.get("price"), formData.get("minutes"));
+  const page = await gatherOfferChange(user.id, { on: true, price: typed.price, minutes: typed.minutes });
+  let to: string;
+  // (A price that is not in whole cents is taken as another one: she is shown what would be saved first.)
+  if (page.kind !== "ok" || !touchesNobody(page) || !WHOLE_CENTS.test(typed.price)) {
+    to = membershipRow(typed, "ask-on");
+  } else {
+    try {
+      to = toPart(await saveMembership({ hostId: user.id, offer: { on: true, pricePer15Cents: page.save.priceCents, includedMinutes: page.save.minutes }, mark: page.save.mark, language }));
+    } catch (error) {
+      to = membershipRow(typed, null, problem(error, language));
+    }
+  }
+  redirect(to);
+}
+
+/** "Add hours just for members": the row again, with the box of her calendar open and what she typed still in its fields. Nothing is saved. */
+export async function openMemberHoursAction(formData: FormData) {
+  await requireActiveUser();
+  redirect(membershipRow(membershipTyped(formData.get("price"), formData.get("minutes")), "hours"));
 }
 
 /**
@@ -64,7 +97,7 @@ export async function saveMembershipAction(formData: FormData) {
     to = toPart(await saveMembership({ hostId: user.id, offer: input, mark: String(formData.get("mark") ?? ""), language }));
   } catch (error) {
     // Shown again, with the numbers as they are now.
-    to = withNotice(previewPath({ on: input.on, priceCents: input.pricePer15Cents, minutes: input.includedMinutes }), problem(error, language));
+    to = membershipRow({ price: (input.pricePer15Cents / 100).toFixed(2), minutes: String(input.includedMinutes) }, input.on ? "ask-on" : "ask-off", problem(error, language));
   }
   redirect(to);
 }

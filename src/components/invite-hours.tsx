@@ -25,7 +25,7 @@ export async function InviteHours({ user, name, week, target, closeTo }: { user:
   const { moreMinutes, moreHours, moreHoursMinutes } = words(language, "time");
   return (
     <InviteHoursBox title={inviteTitleSaid(invite, name, language)} close={words(language, "home-calendar").close} closeTo={closeTo}>
-      <HoursGrid {...grid} said={await hoursGridSaid(grid.timeZone)} startMembers invite={{ name, week, said: { words: { hoursLine: invite.hoursLine, hoursSend: invite.hoursSend }, time: { moreMinutes, moreHours, moreHoursMinutes }, language } }} save={inviteWithHoursAction.bind(null, target)} />
+      <HoursGrid {...grid} said={await hoursGridSaid()} startMembers invite={{ name, week, said: { words: { hoursLine: invite.hoursLine, hoursSend: invite.hoursSend }, time: { moreMinutes, moreHours, moreHoursMinutes }, language } }} save={inviteWithHoursAction.bind(null, target)} />
     </InviteHoursBox>
   );
 }

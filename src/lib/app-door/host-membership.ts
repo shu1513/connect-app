@@ -25,11 +25,13 @@ import { db, schema } from "@/db";
 import { gatherHostMembership, gatherOfferChange, hostMembersByPerson, MEMBERSHIP_TIMES, type HostMember, type HostMembershipPage, type OfferChangePage } from "@/lib/membership/host-page";
 import { hostSaidIn, hostWhySaid } from "@/lib/membership/host-said";
 import type { HostSaid } from "@/lib/membership/host-words";
+import { touchesNobody } from "@/lib/membership/touches-nobody";
 import { shownName } from "@/lib/people/people-words";
 import { stripeConfigured } from "@/lib/payments/stripe";
 import { idNeededSaid } from "@/lib/safety/identity-said";
 import { words } from "@/words/areas";
 import { ENGLISH, type Language } from "../home/languages";
+import { moneyMark } from "../home/money";
 import { LENGTH_WORDS, lengthSaid } from "../home/length-words";
 import { WHOLE_CENTS } from "../home/membership-total";
 import { mayInApp } from "./rules";
@@ -166,7 +168,11 @@ function timeChoice(minutes: number, said: HostSaid): { minutes: number; words: 
  * account is paused; she reads, and is sent no button at all (every step refuses her, as on the
  * website). `regularPricePer15Cents` is for the form's label, as on the website's page.
  */
-export function hostMembershipAnswer(page: HostMembershipPage, input: { position: AppMemberships; hostPaused: boolean; regularPricePer15Cents: number | null; notice: string | null }, language: Language = ENGLISH): AppHostMembership {
+export function hostMembershipAnswer(
+  page: HostMembershipPage,
+  input: { position: AppMemberships; hostPaused: boolean; regularPricePer15Cents: number | null; notice: string | null; /** What switching off would do as things stand, for the question before it (plans/193); none where her membership is not on. */ off?: OfferChangePage | null },
+  language: Language = ENGLISH,
+): AppHostMembership {
   // (Her membership is written in the money of her price: plans/182, part 7.)
   const said = hostSaidIn(language, page.closed ? undefined : page.currency);
   const base = { title: said.title, ...notKnownSaid(language), notice: input.notice };
@@ -195,6 +201,10 @@ export function hostMembershipAnswer(page: HostMembershipPage, input: { position
     lines.push({ words: [offer?.on ? said.app.offerOn : offer ? said.app.offerOff : said.app.noOffer] });
   }
 
+  // As the website's button under the two fields. Only where the app's calendar lets her change hours for members
+  // (the same position, "host_sell", and an account that is not paused): elsewhere the box there would not offer the choice.
+  const hoursWay = may.sell && form && !page.idNeeded && page.memberHours ? { button: said.memberHoursAdd, line: page.memberHours.weeklyMinutes > 0 ? said.memberHoursNow(page.memberHours.weeklyMinutes) : null } : null;
+
   return {
     ...base,
     closed: null,
@@ -207,22 +217,33 @@ export function hostMembershipAnswer(page: HostMembershipPage, input: { position
         ? {
             on: { label: said.formOn, value: form.on },
             switchOff: offer?.on ? said.switchOff : null,
-            price: { label: said.formPrice(input.regularPricePer15Cents, page.currency), value: form.price },
+            // Tucked away at the foot of the screen, with a question first (the founder, 30 December 2026). The question says
+            // what switching off does, with its numbers, from the same reading that saving checks again; "Not now" is its "no".
+            switchOffAsk:
+              offer?.on && input.off?.kind === "ok" && !input.off.save.on
+                ? {
+                    button: said.switchOffRow,
+                    sure: { title: said.changeTitle("switch_off"), words: hostSaidIn(language, input.off.currency).offPoints(input.off).slice(0, -1).flatMap((point, at) => (at === 0 ? point : [" ", ...point])), yes: said.switchOff, no: words(language, "app").notNow },
+                    save: { on: false, priceCents: input.off.save.priceCents, minutes: input.off.save.minutes, mark: input.off.save.mark },
+                  }
+                : null,
+            // The whole label still, for an older app; the short one with the money's sign and "per 15 minutes" around the field (the founder, 30 December 2026).
+            price: { label: said.formPrice(input.regularPricePer15Cents, page.currency), value: form.price, short: said.formPriceShort, sign: moneyMark(page.currency).trim(), per: said.formPer },
             time: { label: said.formTime, value: form.minutes, choices: MEMBERSHIP_TIMES.map((minutes) => timeChoice(minutes, said)) },
             regularPricePer15Cents: input.regularPricePer15Cents,
             // The two sentences of the line that says what a month costs a member, for the app to fill while she types.
             // (The money of that line's amounts is sent only where it is not US dollars: an app reads none as US dollars. plans/182, part 7.)
             total: { words: words(language, "membership-total"), language, ...(page.currency === "usd" ? {} : { currency: page.currency }) },
-            button: said.formButton,
+            // One button and no screen between (the founder, 30 December 2026): "Offer membership" until her membership is on, "Save" for a change of it.
+            button: offer?.on ? said.formSave : said.formOffer,
             small: "",
           }
         : null,
-    // As the website's button under the two fields. Only where the app's calendar lets her change hours for members
-    // (the same position, "host_sell", and an account that is not paused): elsewhere the box there would not offer the choice.
-    memberHours:
-      may.sell && form && !page.idNeeded && page.memberHours
-        ? { button: said.memberHoursAdd, line: page.memberHours.weeklyMinutes > 0 ? said.memberHoursNow(page.memberHours.weeklyMinutes) : null }
-        : null,
+    // Before she has offered a membership the way stands under a name of its own (plans/193): an app from before
+    // that asks for her calendar without `members=1`, gets no "Members only" there, and would save what she paints
+    // as hours for everyone. Such an app does not read `memberHoursBefore`, and shows no button.
+    memberHours: hoursWay && !page.memberHours?.before ? hoursWay : null,
+    memberHoursBefore: hoursWay && page.memberHours?.before ? hoursWay : null,
     members: members
       ? {
           title: said.membersTitle,
@@ -249,15 +270,19 @@ export function offerChangeAnswer(page: OfferChangePage, typedPrice: string | nu
   if (page.kind === "cannot_save") return { ...base, kind: "cannot_save", title: said.cannotSaveTitle, problem: page.why ? hostWhySaid(page.why, language) : (page.problem ?? said.enterPriceAndTime), small: said.nothingChanged };
   const title = said.changeTitle(page.what);
   if (page.nothingChanges) return { ...base, kind: "nothing", title, words: said.nothingToSave };
+  const takenAs = page.save.on && !WHOLE_CENTS.test((typedPrice ?? "").trim()) ? said.app.priceTakenAs(page.save.priceCents) : null;
   return {
     ...base,
     kind: "ok",
     title,
     // (Switching off keeps the price as it is: nothing was taken from what was typed.)
-    takenAs: page.save.on && !WHOLE_CENTS.test((typedPrice ?? "").trim()) ? said.app.priceTakenAs(page.save.priceCents) : null,
+    takenAs,
     points: page.what === "switch_off" ? said.offPoints(page) : said.changePoints(page),
     save: { on: page.save.on, priceCents: page.save.priceCents, minutes: page.save.minutes, mark: page.save.mark, button: said.save },
     back: said.doNotChange,
+    // Decided here, never on the phone: whether the app may save this without showing its points first.
+    // (Not a price that was taken as another one, "7.509" as $7.51: she is shown what it was taken as first.)
+    atOnce: touchesNobody(page) && takenAs === null,
   };
 }
 
@@ -292,7 +317,9 @@ export async function hostMembershipFor(person: { id: string; paused: boolean },
   const host = await hostOf(person.id);
   if (!host) return null;
   const page = await gatherHostMembership({ hostId: person.id, regularPricePer15Cents: host.regularPricePer15Cents, payoutsReady: host.payoutsReady, now });
-  return hostMembershipAnswer(page, { position, hostPaused: person.paused, regularPricePer15Cents: host.regularPricePer15Cents, notice }, language);
+  // What switching off would do, for the question before it: read only where her membership is on and the apps may switch it off.
+  const off = !page.closed && page.offer?.on && mayInApp(position, "host_sell") && !person.paused ? await gatherOfferChange(person.id, { on: false, price: (page.offer.pricePer15Cents / 100).toFixed(2), minutes: page.offer.includedMinutes }) : null;
+  return hostMembershipAnswer(page, { position, hostPaused: person.paused, regularPricePer15Cents: host.regularPricePer15Cents, notice, off }, language);
 }
 
 /**

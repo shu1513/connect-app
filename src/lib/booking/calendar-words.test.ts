@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { CARDS_WORDS } from "@/lib/home/cards-words";
-import { gridZoneWords, HOURS_GRID_WORDS } from "@/lib/home/hours-grid-words";
+import { HOURS_GRID_WORDS } from "@/lib/home/hours-grid-words";
 import { HOURS_WORDS, hoursAddedSaid, ownLineSaid } from "@/lib/home/hours-words";
 import { LENGTH_WORDS, lengthSaid, noticeSaid } from "@/lib/home/length-words";
 import { LIST_WORDS } from "@/lib/home/list-words";
@@ -78,7 +78,7 @@ describe("a host's calendar, as the website and the app both say it", () => {
     expect([choicesSaved, lengthsWrong, hoursAdded, hoursAddedMembers, hoursRemoved, hoursChanged, hoursGone, membersNotYetAdd, membersNotYetKeep, cutSaved, wentWrong, paused, wentWrongApp, touchesMembers, needsAll, changedMeanwhile, dayPast, dayTooFar, hoursSaved, hoursTitle].every((one) => one.length > 10)).toBe(true);
     // The calendar she paints on says the same words as the app's list where both say a thing.
     // (Since the pieces were joined they are the same sentences, read from the page's areas: the calendar is handed them, `hoursGridSaidOf`.)
-    const handed = hoursGridEnglish("America/New_York");
+    const handed = hoursGridEnglish();
     expect([handed.hours.membersOnly, handed.membersHint, handed.hours.midnight, handed.hours.addHours, handed.hours.change, handed.hours.day, handed.hours.from, handed.hours.to, CARDS_WORDS.remove]).toEqual([CALENDAR_WORDS.membersOnly, CALENDAR_WORDS.membersHint, CALENDAR_WORDS.midnight, CALENDAR_WORDS.addHours, CALENDAR_WORDS.change, CALENDAR_WORDS.day, CALENDAR_WORDS.from, CALENDAR_WORDS.to, CALENDAR_WORDS.remove]);
     // The two buttons under the calendar name what they do, and no sentence stands beside them (plans/162, the founder, 22 December 2026).
     expect([HOURS_GRID_WORDS.save, NOTIFY_WORDS.cancel]).toEqual(["Save changes", "Cancel"]);
@@ -144,8 +144,8 @@ describe("a host's calendar, as the website and the app both say it", () => {
   it("the sentences the page writes around a value: the pieces are in its source", () => {
     expect(zoneWords("America/New_York")).toBe("Times are in your calendar's time zone (America/New York). They stay the same for you when the clocks change.");
     // A notice, a number of weeks and a break are written by the helpers of the areas "lengths" and "time", in the reader's language.
-    for (const piece of ["Times are in your calendar's time zone (", "{noticeSaid(lengthsSaid, minutes, language)}", '{weeksSaid(words(language, "time"), weeks, language)}', "{lengthSaid(lengthsSaid, minutes, language)}"]) expect(page).toContain(piece);
-    expect(gridZoneWords("America/New_York")).toBe("Times are in your calendar's time zone (America/New York).");
+    // (The page writes no sentence about her time zone any more: the zone itself stands over the calendar, plans/193. The app's hint keeps its sentence.)
+    for (const piece of ["{noticeSaid(lengthsSaid, minutes, language)}", '{weeksSaid(words(language, "time"), weeks, language)}', "{lengthSaid(lengthsSaid, minutes, language)}"]) expect(page).toContain(piece);
     expect(hoursLine({ weekday: 1, startMinute: 1110, endMinute: 1440 })).toBe("Monday, 6:30 PM to midnight");
     expect(hoursLine({ weekday: 1, startMinute: 0, endMinute: 725 })).toBe("Monday, 12:00 AM to 12:05 PM");
     expect(clockText(65)).toBe("01:05");

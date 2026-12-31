@@ -71,6 +71,14 @@ describe("the server's answers about a host's membership", () => {
     // "Switch off" under the form: only while her membership is on (null), and none from a server from before it.
     expect(isHostMembership({ ...page, change: { ...change, switchOff: "Switch off" } })).toBe(true);
     expect(isHostMembership({ ...page, change: { ...change, switchOff: null } })).toBe(true);
+    // Since plans/193: the short label with the money's sign and "per 15 minutes", and "Switch off membership" with its question and what its "yes" hands back.
+    const offAsk = { button: "Switch off membership", sure: { title: "Switch your membership off?", words: [{ bold: "Nobody can be invited, join or resume" }, " while your membership is off."], yes: "Switch off", no: "Not now" }, save: { on: false, priceCents: 750, minutes: 120, mark: "0123456789abcdef01234567" } };
+    expect(isHostMembership({ ...page, change: { ...change, button: "Save", price: { ...change.price, short: "Member price", sign: "$", per: "per 15 minutes" }, switchOff: "Switch off", switchOffAsk: offAsk } })).toBe(true);
+    expect(isHostMembership({ ...page, change: { ...change, switchOffAsk: null } })).toBe(true);
+    for (const bad of [{ ...offAsk, button: "" }, { ...offAsk, sure: { ...offAsk.sure, yes: "" } }, { ...offAsk, save: { ...offAsk.save, on: true } }, { ...offAsk, save: { ...offAsk.save, mark: "" } }, { ...offAsk, save: { ...offAsk.save, priceCents: 7.5 } }, { ...offAsk, save: undefined }, "Switch off"]) {
+      expect(isHostMembership({ ...page, change: { ...change, switchOffAsk: bad } })).toBe(false);
+    }
+    expect(isHostMembership({ ...page, change: { ...change, price: { ...change.price, sign: 5 } } })).toBe(false);
     expect(isHostMembership({ ...page, closed: "Memberships are not open yet.", lines: [], change: null, members: null })).toBe(true);
     expect(isHostMembership({ ...page, members: { title: "My members", none: "No members yet.", rows: [], small: null }, notice: "The membership has ended." })).toBe(true);
     // A paused member, and a host whose own account is paused: no button at all.
@@ -79,6 +87,9 @@ describe("the server's answers about a host's membership", () => {
     // The way to hours for members only, and her regular price for the month's line (plans/123): with or without their second part, and from a server that sends neither yet.
     expect(isHostMembership({ ...page, memberHours: { button: "Add hours just for members", line: null }, change: { ...change, regularPricePer15Cents: null } })).toBe(true);
     expect(isHostMembership({ ...page, memberHours: undefined, change: { ...change, regularPricePer15Cents: undefined } })).toBe(true);
+    // The same way before she has offered a membership (plans/193), under its own name.
+    expect(isHostMembership({ ...page, memberHours: null, memberHoursBefore: { button: "Add members-only hours", line: null } })).toBe(true);
+    expect(isHostMembership({ ...page, memberHoursBefore: null })).toBe(true);
   });
 
   it("are not taken when a part the screen reads is missing or of the wrong kind", () => {
@@ -98,6 +109,8 @@ describe("the server's answers about a host's membership", () => {
       { ...page, change: { ...change, switchOff: "" } },
       { ...page, change: { ...change, regularPricePer15Cents: "10.00" } },
       { ...page, memberHours: { button: "", line: null } },
+      { ...page, memberHoursBefore: { button: "", line: null } },
+      { ...page, memberHoursBefore: "Add members-only hours" },
       { ...page, memberHours: { button: "Add hours just for members", line: 2 } },
       { ...page, members: { ...page.members!, rows: null } },
       withRow({ ...row, id: "nine" }),
@@ -152,6 +165,10 @@ describe("the server's answers about a change", () => {
   it("are taken in each of their three kinds", () => {
     expect(isHostOfferChange(ok)).toBe(true);
     expect(isHostOfferChange({ ...ok, takenAs: null })).toBe(true);
+    // `atOnce` (plans/193): the server says the change touches nobody, and the app saves it without showing its points. Only a real true or false.
+    expect(isHostOfferChange({ ...ok, atOnce: true })).toBe(true);
+    expect(isHostOfferChange({ ...ok, atOnce: false })).toBe(true);
+    expect(isHostOfferChange({ ...ok, atOnce: "yes" })).toBe(false);
     expect(isHostOfferChange({ kind: "cannot_save", title: "This cannot be saved", problem: "The member price cannot be more than your regular price.", small: "Nothing was changed.", notKnown: "n", lookAgain: "Look again" })).toBe(true);
     expect(isHostOfferChange({ kind: "nothing", title: "Change your membership?", words: "There is nothing to save.", notKnown: "n", lookAgain: "Look again" })).toBe(true);
   });
