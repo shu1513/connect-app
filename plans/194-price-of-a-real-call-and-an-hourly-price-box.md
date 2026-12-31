@@ -1,7 +1,8 @@
 # Plan 194: a card says the price of a real call, and a host types her price per hour
 
-**Nothing in this plan is built yet.** It was written on 30 December 2026, after the founder looked at pictures of
-the real screens with the new wordings laid over them.
+**Built so far: part 1 (a host's card).** The founder said "build it" on 30 December 2026: piece by piece, in the
+build flow, the whole plan. It was written that day, after he looked at pictures of the real screens with the new
+wordings laid over them.
 
 ## Why
 
@@ -307,7 +308,12 @@ that pins a changed sentence is changed and run in the same pull request.
 
 ## What is not built, and why (kept up to date)
 
-- **Everything.** This is a plan. The founder has not yet said "build it".
+- **Parts 2 to 6**, until each one's pull request is merged. Part 1 is built.
+- **Part 1, two edges Astra named in the code and that stay** (30 December): a host whose every length is too
+  short to charge (only a call of 5 minutes at under $1.50 per 15 minutes) has her shortest length named, though
+  asking for it is refused; and a calendar whose stored lengths cannot be read is shown with the lengths a new
+  calendar starts with. Neither can be saved through the forms in a way that leaves a page to book from. Its
+  third point, an older check script that pinned a changed line, is fixed.
 - **The Payment Terms** keep "the host's price for each 15 minutes". That is still true (it is what is stored and
   what a charge is counted from), and customers are not shown an hourly price.
 - **Found while building part 1, left as it is:** the booking page's own price line writes its length in the
