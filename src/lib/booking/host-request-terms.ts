@@ -21,8 +21,8 @@ export const HOST_REQUEST_TERMS = {
   acceptSure: "Accept a {minutes, plural, one {#-minute} other {#-minute}} call on <when></when> for {price}?",
   /** The same for a request with nothing to pay. */
   acceptSureFree: "Accept a {minutes, plural, one {#-minute} other {#-minute}} call on <when></when>, for free?",
-  /** The same for a call now that has no length and is paid for after the call (plans/85-call-now-pay-after.md). `per15`: "$20.00". */
-  acceptSurePayAfter: "Accept a call with no fixed length on <when></when>, at {per15} per 15 minutes?",
+  /** The same for a call now that has no length and is paid for after the call (plans/85-call-now-pay-after.md). `perHour`: her price per hour, "$100.00" (plans/194, part 5). */
+  acceptSurePayAfter: "Accept a call with no fixed length on <when></when>, at {perHour} per hour?",
 } as const;
 
 export type HostRequestTerms = typeof HOST_REQUEST_TERMS;
@@ -33,9 +33,9 @@ export type HostRequestTerms = typeof HOST_REQUEST_TERMS;
  * minutes; the question then names no length and no total. Which sentence it is is decided by these, never by a
  * word in a finished text.
  */
-export function acceptSureParts(terms: HostRequestTerms, call: { minutes: number; startsAt: string; price: string | null; per15: string | null }, language: string): SentencePart[] {
+export function acceptSureParts(terms: HostRequestTerms, call: { minutes: number; startsAt: string; price: string | null; /** For a call with no length: her price per hour, written out. */ perHour: string | null }, language: string): SentencePart[] {
   const moments = { when: call.startsAt };
-  if (call.per15 !== null) return sentenceParts(terms.acceptSurePayAfter, { per15: call.per15 }, moments, language);
+  if (call.perHour !== null) return sentenceParts(terms.acceptSurePayAfter, { perHour: call.perHour }, moments, language);
   if (call.price === null) return sentenceParts(terms.acceptSureFree, { minutes: call.minutes }, moments, language);
   return sentenceParts(terms.acceptSure, { minutes: call.minutes, price: call.price }, moments, language);
 }

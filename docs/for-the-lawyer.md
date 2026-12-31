@@ -9435,7 +9435,8 @@ her shortest call length ("$80.00 for 30 minutes"); and the host's price box ask
 1 to 3 are about what is built now: the Host Agreement's draft of 30 December, which was never online, says it in
 section 6.1, and names the higher top price per hour, US $10,000.00); and the membership screens are built
 (questions 5, 6, 9, 10 and 12 are about what is built now: the same draft says in section 10.1 that the member
-price is set per hour). Questions 4, 7, 8 and 11 are about what is not built yet.
+price is set per hour); and a call that starts right now shows the customer only the price by the minute
+(question 4 is about what is built now). Questions 7, 8 and 11 are about what is not built yet.
 
 **What is planned.** The box where a host sets her price would ask for a **price per hour** ("Price per hour, in
 US dollars"), and show her the price per minute under it. The app would go on storing a quarter of that as her
@@ -9458,9 +9459,12 @@ Customers would not be shown an hourly price: a host's card says the price of he
    The payment company's fixed 30 cents weigh less on a long call, so the share shown is a little higher than
    for her short calls (94.8% against 93.9% in that example). Is an example for one hour fair, or should the
    sentence be worked out for her shortest call?
-4. **A call that starts right now** (the founder's decision of 30 December): the screens would say only the price
-   by the minute ("$1.67 a minute. You pay for the minutes you talk."). The sentence the customer agrees to beside
-   the button and the Payment Terms keep the price for 15 minutes as well, until you answer. May the screen that
+4. **A call that starts right now** (the founder's decision of 30 December; built 31 December): the screens say
+   only the price by the minute ("$1.67 a minute. You pay for the minutes you talk."), on the host's page, in the
+   box where the customer asks, on the call's page and in the room. The sentence the customer agrees to beside
+   the button, the point under "Full details" in that box ("You pay $25.00 per 15 minutes ($1.67 a minute) for
+   the time you and Maya were both in the call") and the Payment Terms keep the price for 15 minutes as well,
+   until you answer. The host of such a call reads her price per hour ("no fixed length, $100.00 per hour"). May the screen that
    shows the price before the customer asks name only the price by the minute, which is rounded to the cent, when
    the charge is counted to the second from the price for 15 minutes? And may the agreed sentence then drop the
    price for 15 minutes too?

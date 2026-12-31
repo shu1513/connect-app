@@ -9,6 +9,7 @@
  * (plans/171-the-app-in-your-language/03-a-hosts-way.md, piece 3o): a door address hands in what its app asked
  * for; a caller that hands in none gets English. What stays English says why at its place.
  */
+import { hourOf } from "@/lib/home/hourly-price";
 import { partPrice, partPriceInside, partsOfBooking } from "@/lib/membership/part-words";
 import { memberTimeSaid } from "@/lib/membership/time-said";
 import "server-only";
@@ -90,7 +91,7 @@ export function requestAmount(booking: Pick<Waiting[number]["booking"], "payAfte
 
 /** After the name of the person who asks: "30 minutes, $40.00", or the line of a call now that has no length (plans/85). */
 function requestLine(booking: Waiting[number]["booking"], said: HostRequestsSaid): string {
-  if (booking.payAfter) return requestNoLengthSaid(said.own, formatMoney(booking.pricePer15Cents, booking.currency), said.language);
+  if (booking.payAfter) return requestNoLengthSaid(said.own, formatMoney(hourOf(booking.pricePer15Cents), booking.currency), said.language);
   return requestLineSaid(said.own, booking.lengthMinutes, priceOf(booking, said.language, [said.own.line, HOST_REQUESTS_WORDS.line]), said.language);
 }
 
@@ -104,14 +105,14 @@ export function answerFor(booking: { source: string; lengthMinutes: number; star
   const said = hostRequestsSaid(language);
   const instant = booking.source === "now";
   // A call now that has no length and is paid for after the call (plans/85): the question names no length and no total.
-  const noLength = booking.payAfter && booking.pricePer15Cents ? formatMoney(booking.pricePer15Cents, booking.currency) : null;
+  const noLength = booking.payAfter && booking.pricePer15Cents ? formatMoney(hourOf(booking.pricePer15Cents), booking.currency) : null;
   return {
     kind: instant ? "now" : "booked",
     accept: idNeeded || taken ? null : said.accept,
     taken: taken ? said.own.taken : null,
     decline: said.decline,
     // The question she agrees to with a press (the area "host-request-terms"), with the call's time for the phone to write.
-    sure: acceptSureParts(said.terms, { minutes: booking.lengthMinutes, startsAt: booking.startsAt.toISOString(), price: priceOf(booking, language, [said.terms.acceptSure, HOST_REQUEST_TERMS.acceptSure]), per15: noLength }, language),
+    sure: acceptSureParts(said.terms, { minutes: booking.lengthMinutes, startsAt: booking.startsAt.toISOString(), price: priceOf(booking, language, [said.terms.acceptSure, HOST_REQUEST_TERMS.acceptSure]), perHour: noLength }, language),
     yes: said.accept,
     no: said.notNow,
     elsewhere: instant ? said.own.nowElsewhere : null,

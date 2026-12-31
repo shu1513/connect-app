@@ -1,3 +1,4 @@
+import { hourOf } from "@/lib/home/hourly-price";
 import { db } from "@/db";
 import { answer, appRequest, refuse } from "@/lib/app-door/gate";
 import { moreTimeFor } from "@/lib/app-door/more-time";
@@ -58,7 +59,7 @@ export async function GET(request: Request, ctx: RouteContext<"/api/app/calls/[i
             role,
             other: (await otherNameOf(call, role)) ?? (role === "host" ? words(asked.language, "call").customerFirst : said.room.theHost),
             endsAt: live.endsAt,
-            per15: formatMoney(call.pricePer15Cents, call.currency),
+            perHour: formatMoney(hourOf(call.pricePer15Cents), call.currency),
             perMinute: formatMoney(perMinuteCents(call.pricePer15Cents), call.currency),
           },
           said,

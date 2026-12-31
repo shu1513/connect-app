@@ -33,8 +33,8 @@ export const HOST_REQUESTS_WORDS = {
   line: "{minutes, plural, one {# minute} other {# minutes}}, {price}",
   /** The same for a request with nothing to pay. */
   lineFree: "{minutes, plural, one {# minute} other {# minutes}}, free",
-  /** The same for a call asked for right now that has no length and is paid for afterwards (plans/85-call-now-pay-after.md): what each quarter of an hour costs. `per15`: "$20.00". On this list and on Home. */
-  lineNoLength: "no fixed length, {per15} per 15 minutes",
+  /** The same for a call asked for right now that has no length and is paid for afterwards (plans/85-call-now-pay-after.md): her price per hour (plans/194, part 5). `perHour`: "$100.00". On this list and on Home. */
+  lineNoLength: "no fixed length, {perHour} per hour",
   /** Until when she can answer. */
   answerBy: "Answer by <when></when>",
   /**
@@ -123,8 +123,8 @@ export function amountCut(line: string, amount: string | null | undefined): [bef
 }
 
 /** "no fixed length, $20.00 per 15 minutes" after the name of a person who asks for a call right now that has no length. `per15`: the amount as it is written. */
-export function requestNoLengthSaid(words: Pick<HostRequestsWords, "lineNoLength">, per15: string, language: string): string {
-  return say(words.lineNoLength, { per15 }, language);
+export function requestNoLengthSaid(words: Pick<HostRequestsWords, "lineNoLength">, perHour: string, language: string): string {
+  return say(words.lineNoLength, { perHour }, language);
 }
 
 /**

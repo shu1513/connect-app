@@ -126,7 +126,7 @@ export default async function CallPage(props: PageProps<"/calls/[id]">) {
       <p className="mt-1 text-sm opacity-70">
         {/* "Dec 25, 11:00 AM – 11:30 AM EST (30 minutes)", as everywhere else, and how the call is paid for. A call now that is paid for afterwards has no booked end (plans/85-call-now-pay-after.md): only its start. */}
         {withMoment(
-          sentenceParts(page.payAfter ? W.callNowWhen : W.when, { how: paidHowWords(said, { kind: payment?.kind ?? null, role, pricePer15: page.pricePer15, upTo, perMinute: page.payAfter?.perMinute, memberMinutes: page.memberMinutes }) }, { when: call.startsAt.toISOString() }, language),
+          sentenceParts(page.payAfter ? W.callNowWhen : W.when, { how: paidHowWords(said, { kind: payment?.kind ?? null, role, pricePer15: page.pricePer15, upTo, perMinute: page.payAfter?.perMinute, perHour: page.payAfter?.perHour, memberMinutes: page.memberMinutes }) }, { when: call.startsAt.toISOString() }, language),
           page.payAfter ? undefined : Math.round((call.endsAt.getTime() - call.startsAt.getTime()) / 60_000),
         )}
       </p>
@@ -289,7 +289,7 @@ export default async function CallPage(props: PageProps<"/calls/[id]">) {
           // The customer, once the hold is in place: what is held, under the countdown, until the booked start (plans/63-three-small-decisions.md).
           heldWords={page.heldNow && bookedPrice ? heldSaid(said, bookedPrice) : null}
           // With how the call stands at this moment, so that the line under the clock is right from the first look, before the screen has asked.
-          payAfter={page.payAfter && page.pricePer15 ? { per15: page.pricePer15, perMinute: page.payAfter.perMinute, first: now < call.endsAt ? await payAfterLive(call, now) : null } : null}
+          payAfter={page.payAfter && page.pricePer15 ? { perHour: page.payAfter.perHour, perMinute: page.payAfter.perMinute, first: now < call.endsAt ? await payAfterLive(call, now) : null } : null}
         />
         </>
       )}

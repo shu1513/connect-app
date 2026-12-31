@@ -74,7 +74,7 @@ type Props = {
    * moves by itself, later or sooner; the screen shows how long the call has run, when it ends and why, and a
    * 2-minute countdown that always has its reason. The price, written out: "$20.00" and "$1.33".
    */
-  payAfter?: { per15: string; perMinute: string; /** How the call stood when the page was made: shown until the screen's own first answer. */ first?: Live["payAfter"] } | null;
+  payAfter?: { perHour: string; perMinute: string; /** How the call stood when the page was made: shown until the screen's own first answer. */ first?: Live["payAfter"] } | null;
 };
 
 type Connection = { token: string; serverUrl: string };
@@ -680,7 +680,7 @@ export function CallRoom(props: Props) {
         : null
       : ((about?.ends ? endsAtSaid(said, { why: about.ends.why, role: props.role, other: props.otherName, at: timeOfDay(endsAt, locale), nextAt: about.ends.nextAt ? timeOfDay(about.ends.nextAt, locale) : null }) : null) ??
         (about?.ahead ? endsAtSaid(said, { why: about.ahead.why, role: props.role, other: props.otherName, at: timeOfDay(about.ahead.at, locale), nextAt: timeOfDay(about.ahead.nextAt, locale) }) : null) ??
-        goesOnSaid(said, props.role, props.payAfter.per15, props.payAfter.perMinute));
+        goesOnSaid(said, props.role, props.payAfter.perHour, props.payAfter.perMinute));
   const clockTime = (quiet: boolean) => (
     <p
       className={lastMinute ? "text-2xl font-semibold text-red-600" : "text-lg font-medium"}

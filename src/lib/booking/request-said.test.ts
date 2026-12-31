@@ -290,11 +290,13 @@ describe("the request's page in another language", () => {
 
   it("the price of a call now that is paid for afterwards is said in the reader's language to its host too (part 3, piece 3k)", () => {
     const now = { ...asked, source: "now", payAfter: true, pricePer15Cents: 2000 };
-    const said: RequestSaid = { ...german, now: { ...ENGLISH_NOW, language: "de", now: translated(CALL_NOW_WORDS, { price: [CALL_NOW_WORDS.price, "{perMinute} pro Minute ({per15} je 15 Minuten)."], customerPays: [CALL_NOW_WORDS.customerPays, "Der Kunde zahlt die gesprochenen Minuten."] }) } };
-    expect(requestPrice(now, "host", said)).toEqual({ label: "Preis", words: "$1.33 pro Minute ($20.00 je 15 Minuten). Der Kunde zahlt die gesprochenen Minuten." });
-    // In English, as she always read it.
-    expect(requestPrice(now, "host", ENGLISH_REQUEST)).toEqual({ label: "Price", words: "$20.00 per 15 minutes ($1.33 a minute). The customer pays for the minutes you talk." });
+    const said: RequestSaid = { ...german, now: { ...ENGLISH_NOW, language: "de", now: translated(CALL_NOW_WORDS, { priceHost: [CALL_NOW_WORDS.priceHost, "{perHour} pro Stunde."], customerPays: [CALL_NOW_WORDS.customerPays, "Der Kunde zahlt die gesprochenen Minuten."] }) } };
+    expect(requestPrice(now, "host", said)).toEqual({ label: "Preis", words: "$80.00 pro Stunde. Der Kunde zahlt die gesprochenen Minuten." });
+    // The customer of the same request reads the price by the minute only (plans/194, part 5).
+    expect(requestPrice(now, "customer", ENGLISH_REQUEST)).toEqual({ label: "Price", words: "$1.33 a minute. You pay for the minutes you talk." });
+    // In English: her price per hour, four times the stored price for 15 minutes.
+    expect(requestPrice(now, "host", ENGLISH_REQUEST)).toEqual({ label: "Price", words: "$80.00 per hour. The customer pays for the minutes you talk." });
     // A reader whose words of "Call now" were not handed reads them in English.
-    expect(requestPrice(now, "host", german).words).toBe("$20.00 per 15 minutes ($1.33 a minute). The customer pays for the minutes you talk.");
+    expect(requestPrice(now, "host", german).words).toBe("$80.00 per hour. The customer pays for the minutes you talk.");
   });
 });

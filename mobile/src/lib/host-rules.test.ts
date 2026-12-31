@@ -261,7 +261,7 @@ describe("the day the weeks of a host's calendar start on, in the language in ef
 
 describe("a call now with no length (plans/85)", () => {
   const now = { lengths: [], answerMinutes: 2, paid: true, freshSeconds: 20 };
-  const payAfter = { words: "Maya can take a call right away.", price: "$20.00 per 15 minutes ($1.33 a minute). You pay for the minutes you talk.", button: "Call now" };
+  const payAfter = { words: "Maya can take a call right away.", price: "$1.33 a minute. You pay for the minutes you talk.", button: "Call now" };
   it("the box's words, price and one button come whole or not at all", () => {
     expect(nowPayAfter(now)).toBeNull();
     expect(nowPayAfter({ ...now, payAfter })).toEqual(payAfter);

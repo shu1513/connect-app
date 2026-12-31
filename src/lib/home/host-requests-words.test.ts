@@ -17,7 +17,7 @@ const DAY = "2026-11-16T18:00:00.000Z";
 const GERMAN = translated(HOST_REQUESTS_WORDS, {
   title: [W.title, "({count}) Anfragen für Gespräche"],
   line: [W.line, "{price} für {minutes, plural, one {# Minute} other {# Minuten}}"],
-  lineNoLength: [W.lineNoLength, "{per15} je 15 Minuten, ohne feste Länge"],
+  lineNoLength: [W.lineNoLength, "{perHour} pro Stunde, ohne feste Länge"],
   named: [W.named, "{about}: <b>{name}</b>"],
   answerBy: [W.answerBy, "<when></when> ist die Frist"],
   callsBefore: [W.callsBefore, "Zuletzt am <when></when>, {calls, plural, one {# Gespräch bisher} other {# Gespräche bisher}}"],
@@ -33,7 +33,7 @@ describe('"Requests for calls" as sentences (plans/171, part 3, piece 3o)', () =
       named: "<b>{name}</b>, {about}",
       line: "{minutes, plural, one {# minute} other {# minutes}}, {price}",
       lineFree: "{minutes, plural, one {# minute} other {# minutes}}, free",
-      lineNoLength: "no fixed length, {per15} per 15 minutes",
+      lineNoLength: "no fixed length, {perHour} per hour",
       answerBy: "Answer by <when></when>",
       taken: "You are no longer free at this time.",
       nowElsewhere: 'A request for a call right now is answered in the box that pops up while "Available now" is on.',
@@ -70,8 +70,8 @@ describe('"Requests for calls" as sentences (plans/171, part 3, piece 3o)', () =
     // A request with nothing to pay has a sentence of its own: nothing looks at a word to know which one it is.
     expect(requestLineSaid(W, 30, null, "en")).toBe("30 minutes, free");
     // A call asked for right now that has no length (plans/85): the line this list and Home said before, now a sentence of the list's own.
-    expect(requestNoLengthSaid(W, "$20.00", "en")).toBe("no fixed length, $20.00 per 15 minutes");
-    expect(requestNoLengthSaid(GERMAN, "$20.00", "de")).toBe("$20.00 je 15 Minuten, ohne feste Länge");
+    expect(requestNoLengthSaid(W, "$80.00", "en")).toBe("no fixed length, $80.00 per hour");
+    expect(requestNoLengthSaid(GERMAN, "$80.00", "de")).toBe("$80.00 pro Stunde, ohne feste Länge");
     expect(say(W.declineSure, { name: "Sam Reed" }, "en")).toBe("Decline Sam Reed's request?");
     expect(say(W.proposeNotSent, { app: APP_NAME }, "en")).toBe(`${APP_NAME} could not tell whether that was sent. Check your connection and load this page again: if the request is still here, nothing was proposed, and you can propose the time again.`);
     expect(hostWroteSaid(W, "Hanna", "I was away.", "en")).toBe("Hanna wrote: “I was away.”");

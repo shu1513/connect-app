@@ -71,12 +71,13 @@ export function cancelRuleSentence(said: CallSaid, freeCancelMinutes: number, bo
 }
 
 /** What follows the booked times in the line under the title: how the call is paid for. */
-export function paidHowWords(said: CallSaid, input: { kind: string | null; role: "host" | "customer"; pricePer15: string | null; upTo: string | null; /** A call now that is paid for after the call: its price by the minute, "$1.33". */ perMinute?: string | null; /** A call with member time and the rest by card (plans/169): the member's minutes. */ memberMinutes?: number | null }): string {
+export function paidHowWords(said: CallSaid, input: { kind: string | null; role: "host" | "customer"; pricePer15: string | null; upTo: string | null; /** A call now that is paid for after the call: its price by the minute, "$1.33". */ perMinute?: string | null; /** The same call's price per hour, "$100.00", which is what its host reads (plans/194, part 5). */ perHour?: string | null; /** A call with member time and the rest by card (plans/169): the member's minutes. */ memberMinutes?: number | null }): string {
   if (input.kind === null) return said.call.noPayment;
   const member = memberOf(said);
   if (input.memberMinutes) return say(member.words.callPartUpTo, { minutes: input.memberMinutes, upTo: input.upTo ?? "" }, member.language);
   // No "up to": such a call has no length (plans/85-call-now-pay-after.md, decisions 1 and 2).
-  if (input.perMinute) return say(said.call.perMinute, { per15: input.pricePer15 ?? "", perMinute: input.perMinute }, said.language);
+  // (A call now with no length: by the minute for the customer, per hour for the host, plans/194, part 5.)
+  if (input.perMinute) return input.role === "host" && input.perHour ? say(said.call.perHourHost, { perHour: input.perHour }, said.language) : say(said.call.perMinute, { perMinute: input.perMinute }, said.language);
   if (input.kind === "member_call") return say(input.role === "customer" ? member.words.callFromYours : member.words.callFromCustomers, { upTo: input.upTo ?? "" }, member.language);
   return say(said.call.upTo, { upTo: input.upTo ?? "" }, said.language);
 }

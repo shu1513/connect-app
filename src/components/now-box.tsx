@@ -1,3 +1,4 @@
+import { hourOf } from "@/lib/home/hourly-price";
 import Link from "next/link";
 import { RequestForm } from "@/components/request-form";
 import { Sentence } from "@/components/sentence";
@@ -80,7 +81,7 @@ export async function NowBox({ profile, length, here, now }: { profile: { userId
     <div className="mt-2" data-now-box="ok">
       {/* The price, from the same look at her offer that the button sends as the price seen. */}
       <p className="font-medium" data-now-price={payAfter ? "by-the-minute" : "length"}>
-        {payAfter ? payAfterPrice(per15, perMinute, "customer", said) : lengthChoiceIn({ page: words(language, "host-page"), lengths: booking.lengths }, page.minutes, offer.pricePer15Cents, language, offer.currency)}
+        {payAfter ? payAfterPrice(formatMoney(hourOf(offer.pricePer15Cents), offer.currency), perMinute, "customer", said) : lengthChoiceIn({ page: words(language, "host-page"), lengths: booking.lengths }, page.minutes, offer.pricePer15Cents, language, offer.currency)}
       </p>
       {paid && (
         <p className="mt-3" data-now-nothing>

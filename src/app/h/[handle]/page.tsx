@@ -1,3 +1,4 @@
+import { hourOf } from "@/lib/home/hourly-price";
 import { headers } from "next/headers";
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
@@ -564,7 +565,7 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
             ) : (
               <>
                 <p className="mt-2 font-medium" data-now-price="by-the-minute">
-                  {payAfterPrice(formatMoney(now.offer.pricePer15Cents, now.offer.currency), formatMoney(perMinuteCents(now.offer.pricePer15Cents), now.offer.currency), "customer", callNow)}
+                  {payAfterPrice(formatMoney(hourOf(now.offer.pricePer15Cents), now.offer.currency), formatMoney(perMinuteCents(now.offer.pricePer15Cents), now.offer.currency), "customer", callNow)}
                 </p>
                 {/* A plain link, so the page is loaded again and the browser brings the open box on screen. */}
                 <p className="mt-4 text-sm">
