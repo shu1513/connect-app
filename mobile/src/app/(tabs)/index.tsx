@@ -12,6 +12,7 @@ import { WaitingRow } from "@/home/waiting-row";
 import { Calendar } from "@/home/calendar";
 import { CheckInRows } from "@/home/check-ins";
 import { NotLately } from "@/home/not-lately";
+import { InvitationRow } from "@/home/invitation-row";
 import { NextCall } from "@/home/next-call";
 import { HomeCollect } from "@/home/collect";
 import { HomeNumbers } from "@/home/numbers";
@@ -191,6 +192,8 @@ export default function HomePlace() {
           under her numbers from plans/161, part 5 until then. "5 followers" and "Insights" are in her numbers' part. */}
       {home.hosting?.shareUrl ? <ShareRow handle={home.hosting.page} url={home.hosting.shareUrl} /> : null}
       {card && home.next ? <NextCall call={card} next={home.next} serverNow={home.serverNow} onDue={() => void reload()} /> : null}
+      {/* "Maya Brooks personally invited you to become a member": his open invitation, right under a call that is about to start (plans/195-invite-with-a-message.md). An older server sends none. */}
+      <InvitationRow row={home.invitation} />
       {/* "Maya Chen is available now": a host he asked about, in the hours he marked (plans/160, part 2). An older server sends none. */}
       <AvailableForYou hosts={home.nowForYou} onChanged={reload} refused={refused} />
       {/* "Jordan Lee set aside Dec 29, 4:00 PM just for you": a time a host keeps for him (the founder, 24 December 2026). An older server sends none. */}

@@ -236,6 +236,13 @@ async function noLongerWanted(email: typeof schema.emailOutbox.$inferSelect): Pr
     const [request] = await db.select({ status: schema.refundRequests.status }).from(schema.refundRequests).where(eq(schema.refundRequests.id, refundReminder[1]));
     return !request || request.status !== "asked" ? "the refund request has been answered" : null;
   }
+  // An invitation to a membership that could not be sent yet, and is over by now: declined in the box, taken back,
+  // or run out (plans/195-invite-with-a-message.md). It carries the host's words and a link that no longer opens.
+  const invited = key.match(/^membership-invited:([0-9a-f-]{36})$/);
+  if (invited) {
+    const [line] = await db.select({ outcome: schema.membershipInvitations.outcome }).from(schema.membershipInvitations).where(eq(schema.membershipInvitations.inviteId, invited[1]));
+    if (line && line.outcome !== "open") return "the invitation is no longer open";
+  }
   // The reminder before a membership month ends is the notice of a payment: it is sent whatever the person chose for
   // reminder emails, but not when it is no longer true (the renewal was stopped, or the membership paused or ended).
   // Asked by the facts kept beside the email, so that a reminder in any language is judged alike (plans/171, part 5).

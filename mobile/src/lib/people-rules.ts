@@ -7,6 +7,7 @@
  * No rule is here: who is on a list, who may be invited, who is available, and every sentence are
  * the server's.
  */
+import { inviteAskOf } from "./invite-ask-rules";
 import type { AppCallNote, AppCallNotes, AppCheckIn, AppCheckInSet, AppCheckInSaved, AppContacts, AppInviteHours, AppFollowers, AppFollowing, AppPart } from "../../../src/lib/app-door/types";
 import { seeAllSaid, type HomeWords } from "../../../src/lib/home/home-words";
 import { isDatedNotes } from "./book-rules";
@@ -74,6 +75,8 @@ export function isContacts(value: unknown): value is AppContacts {
     if (!isThing(one) || !isLabel(one.key) || !isLabel(one.name) || !isSentence(one.calls) || !isTextOrNull(one.invite)) return false;
     // The calendar before the invitation (plans/163; an older server sends none): whole, and only with the button.
     if (one.inviteHours !== undefined && one.inviteHours !== null && (inviteHoursOf(one.inviteHours) === null || one.invite === null)) return false;
+    // What the button asks first (plans/195-invite-with-a-message.md; an older server sends none): whole, and only with the button.
+    if (one.inviteAsk !== undefined && one.inviteAsk !== null && (inviteAskOf(one.inviteAsk) === null || one.invite === null)) return false;
     const { page, membership, note } = one;
     if (page !== null && !hasLabels(page, ["handle", "label"])) return false;
     if (membership !== null && !(isThing(membership) && isSentence(membership.words) && (membership.takeBack === null || hasLabels(membership.takeBack, ["label", "invitation"])))) return false;

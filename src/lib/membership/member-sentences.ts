@@ -41,6 +41,9 @@ export const MEMBERSHIP_WORDS = {
   // ---- An invitation, on the membership's own page.
   invitedOpen: "{host} has invited you. The invitation is open until <when></when>.",
   seeInvitation: "See the invitation",
+  /** The two buttons of an invitation's box (the founder, 30 December 2026: "do 'Accept' and 'Decline'"). "Accept" opens the page with the terms and "Join"; "Decline" ends the invitation. */
+  acceptInvitation: "Accept",
+  declineInvitation: "Decline",
 
   // ---- A month that has started.
   /** `{time}`: the member time that is left, "2 hours". */
@@ -104,13 +107,12 @@ export const MEMBERSHIP_WORDS = {
   receiptHeadDays: "Month {number}: <from></from> to <to></to>",
 
   // ---- The invitation's own page.
-  /** "Inner circle" (the founder, 14 December 2026): the person is let in. Written without "her" or "his": the app does not know which a host is. */
-  inviteTitle: "You are invited to join {host}'s inner circle",
+  /**
+   * The founder, 30 December 2026 (plans/195-invite-with-a-message.md): no "inner circle" any more ("I don't like the
+   * word"), and "personally" stands here, once. Written without "her" or "his": the app does not know which a host is.
+   */
+  inviteTitle: "{host} personally invited you to become a member",
   inviteRanOutTitle: "This invitation has run out",
-  openTimesTitle: "{host}'s next open times",
-  noOpenTimes: "There are no open times right now. New ones appear on their page.",
-  noTimesNotTakingCalls: "{host} is not taking calls at the moment, so no times can be booked right now.",
-  noTimesPageChecked: "{host}'s page is being checked at the moment, so no times can be booked right now.",
   join: "Join",
 
   // ---- The card step of a first month.
@@ -186,7 +188,13 @@ export type MembershipWords = typeof MEMBERSHIP_WORDS;
 export const MEMBER_TERMS = {
   // ---- An invitation.
   /** The box that shows an invitation once, on the website and in the app (plans/124-invite-after-a-call.md). */
-  popWhat: "{amount} a month for {time} of talk time with {host}. The invitation is open until <when></when>. Nothing is charged unless you join.",
+  /** The founder's sentence, 30 December 2026, made one ("personally" stands in the title): plans/195-invite-with-a-message.md. */
+  popWhat: "The membership is {amount} a month for {time} of talk time, and your bookings do not need approval. This invitation is open until <when></when>.",
+  /**
+   * The same where a member's time costs less than the host's regular price: the founder's sentence, word for word
+   * (30 December 2026). The host is named in the title above it, so neither sentence names her again.
+   */
+  popWhatCheaper: "The membership is {amount} a month for {time} of talk time ({percent}% off the regular price), and your bookings do not need approval. This invitation is open until <when></when>.",
   invitationOver: "The invitation has run out. You are not a member, and nothing was charged.",
   /** The one line over the invitation's card (the founder, 30 December 2026: that "is sufficient"; plans/194, part 4). */
   inviteWhatOpen: "This invitation is open until <when></when>.",

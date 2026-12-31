@@ -354,12 +354,49 @@ async function main() {
     // Since plans/164-we-talked.md the list is short rows, and the steps are on the page about that one person.
     const contacts = await page(`/contacts/${alice.id}`, host);
     check("the page about the person she talked to offers to invite them; nobody else is on her list or has a page", contacts.words.includes(`Invite ${alice.name} to my membership`) && !(await page("/contacts", host)).words.includes(stranger.name) && (await page(`/contacts/${stranger.id}`, host)).status === 404);
-    const invitedReply = await press(host, `/contacts/${alice.id}`, `Invite ${alice.name} to my membership`);
-    const invitation = await emailTo(alice.email, "inner circle");
+    // What the button asks first (plans/195-invite-with-a-message.md) is drawn by the page's script; the form under it is the same one, sent here with a few words.
+    const rude = await press(host, `/contacts/${alice.id}`, `Invite ${alice.name} to my membership`, { message: "you are a whore" });
+    check("a message with a word that is not allowed sends no invitation, and she is told why", rude.found && noticeOf(rude).startsWith("The invitation was not sent.") && (await membershipOf(alice, host)) === undefined, noticeOf(rude));
+    // The founder's switch "No messages between hosts and customers": her own words do not go either.
+    await db.update(schema.siteSwitches).set({ conversationsOff: true });
+    const whileOff = await press(host, `/contacts/${alice.id}`, `Invite ${alice.name} to my membership`, { message: "Alice, I loved our talk." });
+    await db.update(schema.siteSwitches).set({ conversationsOff: false });
+    check("while messages between hosts and customers are switched off, an invitation with a message is not sent, and she is told", whileOff.found && noticeOf(whileOff).startsWith("The invitation was not sent. Messages are switched off") && (await membershipOf(alice, host)) === undefined, noticeOf(whileOff));
+    const invitedReply = await press(host, `/contacts/${alice.id}`, `Invite ${alice.name} to my membership`, { message: "  Alice, I loved our talk.  " });
+    const invitation = await emailTo(alice.email, "personally invited you to become a member");
+    const [sentLine] = await db.select().from(schema.membershipInvitations).where(eq(schema.membershipInvitations.customerId, alice.id));
+    check("the few words she wrote are kept with the invitation, tidied, and stand first in the email, signed with her name", sentLine?.message === "Alice, I loved our talk." && Boolean(invitation?.body.includes(`\u201cAlice, I loved our talk.\u201d \u2013 ${hostName}`)) && !invitation?.body.includes("Nothing is charged unless you join"), invitation?.body);
+    const aliceHome = await page("/", alice);
+    const onHerPage = await page(`/@${handle}`, alice);
+    check("the invited person finds it on Home, with \"See the invitation\" that leads to the host's page; there it stands whole, with what she wrote and \"Accept\" and \"Decline\"", [aliceHome, onHerPage].every((shown) => shown.words.includes(`${hostName} personally invited you to become a member`)) && aliceHome.words.includes("See the invitation") && aliceHome.text.includes(`href="/@${handle}"`) && !aliceHome.words.includes("Decline") && onHerPage.words.includes("Accept") && onHerPage.words.includes("Decline") && onHerPage.words.includes("Alice, I loved our talk.") && onHerPage.words.includes("your bookings do not need approval"));
+    // "(40% off the regular price)": how much less a member's time costs, on the page and as one line of the email.
+    check("the invitation says how much cheaper a member's time is than her regular price, on her page and in the email", /\(\d+% off the regular price\), and your bookings/.test(onHerPage.words) && /\nThat is \d+% off the regular price\.\n/.test(invitation?.body ?? ""), invitation?.body);
     const invitedRow = await membershipOf(alice, host);
     check("the invitation is sent, with a link to the invitation's own page", invitedReply.found && invitedRow?.status === "invited" && Boolean(invitation?.link.startsWith(`/@${handle}/membership?invite=${invitedRow.inviteId}`)), `${noticeOf(invitedReply)} ${invitation?.link}`);
     const inviteLink = invitation?.link ?? "";
     check("that page now shows the open invitation, with a button to take it back, and her row on the list says \"Invited\"", (await page(`/contacts/${alice.id}`, host)).words.includes("Take the invitation back") && (await page("/contacts", host)).words.includes("· Invited"));
+
+    // "Decline" (plans/195-invite-with-a-message.md): someone else she invites says no on the host's page.
+    const gina = await signUp("Gina");
+    await talked(host, gina);
+    await press(host, `/contacts/${gina.id}`, `Invite ${gina.name} to my membership`);
+    const ginaOpen = await membershipOf(gina, host);
+    const emailsBefore = (await db.select().from(schema.emailOutbox).where(or(eq(schema.emailOutbox.to, gina.email), eq(schema.emailOutbox.to, host.email)))).length;
+    const wrongPerson = await J.declineInvitation({ customerId: stranger.id, inviteId: ginaOpen?.inviteId ?? "", now: new Date() }).then(() => "declined", (error: Error) => error.message);
+    const ginaDeclined = await press(gina, `/@${handle}`, "Decline");
+    const [ginaLine] = await db.select().from(schema.membershipInvitations).where(eq(schema.membershipInvitations.customerId, gina.id));
+    const [ginaRow] = await db.select().from(schema.memberships).where(eq(schema.memberships.customerId, gina.id));
+    const emailsAfter = (await db.select().from(schema.emailOutbox).where(or(eq(schema.emailOutbox.to, gina.email), eq(schema.emailOutbox.to, host.email)))).length;
+    check(
+      "\"Decline\" ends the invitation for the invited person only: its line says \"declined\", nobody is written to, her page and Home no longer show it, and the host can invite again",
+      wrongPerson === "Invitation not found." && ginaDeclined.found && ginaOpen?.status === "invited" && ginaLine?.outcome === "declined" && ginaRow?.status === "ended" && ginaRow.endedBy === "member" && emailsAfter === emailsBefore && !(await page(`/@${handle}`, gina)).words.includes("personally invited") && !(await page("/", gina)).words.includes("personally invited") && (await page(`/contacts/${gina.id}`, host)).words.includes(`Invite ${gina.name} to my membership`),
+      `${wrongPerson} / ${ginaLine?.outcome} / ${ginaRow?.status} / ${emailsBefore}->${emailsAfter}`,
+    );
+    const ginaAgain = await J.declineInvitation({ customerId: gina.id, inviteId: ginaOpen?.inviteId ?? "", now: new Date() }).then(() => "declined", (error: Error) => error.message);
+    check("an invitation that is over cannot be declined again", ginaAgain === "This invitation was already accepted, or is no longer open." || ginaAgain === "Invitation not found.", ginaAgain);
+    // One whose 24 hours are over runs out; it is not declined (the clock is pretended, the invitation is Alice's open one).
+    const lateDecline = await J.declineInvitation({ customerId: alice.id, inviteId: invitedRow?.inviteId ?? "", now: new Date(Date.now() + 2 * DAY) }).then(() => "declined", (error: Error) => error.message);
+    check("an invitation whose 24 hours are over cannot be declined: it stays as it is, for the helper to run out", lateDecline === "This invitation was already accepted, or is no longer open." && (await membershipOf(alice, host))?.status === "invited", lateDecline);
 
     // ----------------------------------------------------------------------
     console.log("\n3. The invited person opens the invitation, reads it, and joins with a card");
@@ -639,7 +676,7 @@ async function main() {
     const frank = await signUp("Frank");
     await talked(host, frank);
     await press(host, `/contacts/${frank.id}`, `Invite ${frank.name} to my membership`);
-    const frankOld = (await emailTo(frank.email, "inner circle"))?.link ?? "";
+    const frankOld = (await emailTo(frank.email, "personally invited you to become a member"))?.link ?? "";
     check("a sixth person has an open invitation", (await page(frankOld, frank)).status === 200 && (await membershipOf(frank, host))?.status === "invited");
     const mondayThere = async () => (await db.select().from(schema.weeklyHours).where(eq(schema.weeklyHours.id, monday.id))).length === 1;
     const removal = await hoursSave(host.id, { remove: [monday.id] });

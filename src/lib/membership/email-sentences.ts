@@ -211,7 +211,9 @@ export const MEMBERSHIP_EMAIL_TERMS = {
   // ---- An invitation. {monthly}: what a month costs. (No price per 15 minutes: a member pays by the month, plans/194, part 4.)
   invited: "{host} invites you to become a member: {time} of talk time each month for {monthly} a month. As a member you book without waiting for an answer, also in times kept for members.",
   /** {when}: the moment the invitation runs out. */
-  invitedUntil: "The invitation is open until {when}. Nothing is charged unless you join.",
+  /** Only where a member's time costs less than her regular price (plans/195-invite-with-a-message.md). */
+  invitedCheaper: "That is {percent}% off the regular price.",
+  invitedUntil: "This invitation is open until {when}.",
   // (After "the invitation has run out" or "was taken back" come two sentences the member's own page says too,
   // read from where they stand: "Nothing was charged." (the area "member-terms") and "You can still book Maya like
   // any customer." (the area "membership").)

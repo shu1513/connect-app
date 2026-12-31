@@ -214,7 +214,7 @@ export async function inviteAction(formData: FormData) {
   let notice: string = hostSaidIn(language).invited;
   const customerId = String(formData.get("customerId") ?? "");
   try {
-    await invite({ hostId: user.id, customerId, now: new Date() });
+    await invite({ hostId: user.id, customerId, now: new Date(), message: formData.get("message") });
   } catch (error) {
     notice = membershipProblem(error, language);
   }

@@ -24,6 +24,7 @@ import { insightsSaid } from "@/lib/posts/post-said";
 import { NOW, perMinuteCents } from "@/lib/booking/now-rules";
 import { nowSaid } from "@/lib/booking/now-said";
 import { payAfterOffer, payAfterPrice } from "@/lib/booking/now-words";
+import { invitationToShow } from "@/lib/membership/after-call";
 import { memberSaidIn } from "@/lib/membership/member-said";
 import { timeWords } from "@/lib/membership/rules";
 import { memberTimeSaid } from "@/lib/membership/time-said";
@@ -192,6 +193,8 @@ export async function hostPageFor(
   const state = ownState === "joining" && !page.own?.since && !mayInApp(switches.memberships, "pay") ? null : ownState;
   // An invitation leads to joining, which takes a monthly payment: only where the apps may take one.
   const invitedUntil = mayInApp(switches.memberships, "invitation") && page.invitedUntil ? page.invitedUntil.toISOString() : null;
+  // The open invitation whole, as the website's page reads it (plans/195-invite-with-a-message.md): what she wrote with it, the amount and the time.
+  const invitation = invitedUntil && viewer ? await invitationToShow(viewer.id, new Date(), { hostId: profile.userId }) : null;
   // The way to the membership's own screen says what waits there only where the apps may do it (the card step, paying, resuming).
   const leadsOn = state === "paused" ? mayInApp(switches.memberships, "resume") : state ? mayInApp(switches.memberships, "pay") : true;
   return {
@@ -300,7 +303,21 @@ export async function hostPageFor(
             title: ofMembership.appName(profile.displayName),
             open: invitedUntil ? ofMembership.seeInvitation : leadsOn ? membershipLinkWords(state ?? "active", memberWords) : membershipLinkWords("see", memberWords),
             invitedUntil,
-            ...(invitedUntil ? { invite: { title: ofMembership.inviteTitle(profile.displayName), words: sentenceParts(memberWords.terms.inviteWhat, { host: profile.displayName }, { when: invitedUntil }, language) } } : {}),
+            ...(invitedUntil
+              ? {
+                  invite: invitation
+                    ? {
+                        title: ofMembership.inviteTitle(profile.displayName),
+                        // (An invitation's amount is in the money of her offer: plans/182, part 7.)
+                        words: memberSaidIn(language, invitation.currency).popWhat(invitation.monthlyCents, invitation.minutes, invitation.until, invitation.percentOff),
+                        message: invitation.message ? { words: invitation.message, from: profile.displayName } : null,
+                        inviteId: invitation.inviteId,
+                        accept: ofMembership.acceptInvitation,
+                        decline: ofMembership.declineInvitation,
+                      }
+                    : { title: ofMembership.inviteTitle(profile.displayName), words: sentenceParts(memberWords.terms.inviteWhat, { host: profile.displayName }, { when: invitedUntil }, language) },
+                }
+              : {}),
             state: state ? { status: state, words: membershipStateWords(state, memberWords) } : null,
             member: member
               ? {

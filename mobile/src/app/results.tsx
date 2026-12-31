@@ -1,3 +1,4 @@
+import { InviteAsk } from "@/memberships/invite-ask";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { StyleSheet, Text, View } from "react-native";
@@ -84,6 +85,8 @@ function Results({ id, plain, fresh, sent }: { id: string; plain: boolean; fresh
   /** The moment of the server's whose stars can no longer be changed has come: they are only drawn from then on. */
   const [stoodSince, setStoodSince] = useState<number | null>(null);
   const [busy, setBusy] = useState<"rate" | "invite" | "follow" | "online" | "block" | null>(null);
+  /** "Invite Sam to my membership" was pressed: its question stands in the button's place (plans/195-invite-with-a-message.md). */
+  const [asking, setAsking] = useState(false);
   /** What the server said about the last step, shown beside the part of the screen it belongs to. */
   const [said, setSaid] = useState<{ about: "rate" | "invite" | "follow" | "block"; words: string } | null>(null);
   /** The three dots, and "Details": closed until pressed. (Null: "Details" as the server says it stands.) */
@@ -224,6 +227,8 @@ function Results({ id, plain, fresh, sent }: { id: string; plain: boolean; fresh
     if (what === "block") forgetKeptFeed();
     const answer: Answer<T> = await ask<T>(address, { body });
     const heard = answer.ok ? words(answer.data) : answer.message;
+    // The invitation went out: its question is closed, so it does not stand open by itself if the button comes back later.
+    if (answer.ok && what === "invite") setAsking(false);
     setSaid({ about, words: heard ?? unreachable() });
     // Something is wrong with the sign-in or this copy of the app: the opening question says what.
     if (!answer.ok && answer.code !== "not_valid" && answer.code !== "unreachable" && answer.code !== "paused" && answer.code !== "not_found") void askOpening();
@@ -316,7 +321,20 @@ function Results({ id, plain, fresh, sent }: { id: string; plain: boolean; fresh
           <Text accessibilityRole="header" maxFontSizeMultiplier={1.5} style={[styles.title, { color: colors.text }]}>
             {page.who}
           </Text>
-          {summary ? <Text style={[styles.small, { color: colors.soft }]}>{whenWords(summary.when)}</Text> : <Sentence parts={page.booked} soft />}
+          {/* When the call was, and beside it the one line about the money (the founder, 30 December 2026: "right below" the heading "and next to the time"). */}
+          {summary ? (
+            <Text style={[styles.small, { color: colors.soft }]}>
+              {whenWords(summary.when)}
+              {summary.money ? (
+                <>
+                  {" · "}
+                  <Text style={[styles.bold, { color: colors.text }]}>{summary.money}</Text>
+                </>
+              ) : null}
+            </Text>
+          ) : (
+            <Sentence parts={page.booked} soft />
+          )}
         </View>
         {actions && !actions.front ? (
           // The three dots and their small menu, right under them: "Ask for a refund" (the founder, 21 December 2026:
@@ -380,7 +398,16 @@ function Results({ id, plain, fresh, sent }: { id: string; plain: boolean; fresh
       {page.invite || said?.about === "invite" ? (
         <Card>
           {saying("invite")}
-          {page.invite?.kind === "invite" ? (
+          {page.invite?.kind === "invite" && asking && page.invite.ask && !page.invite.hours ? (
+            // The button asked first (plans/195-invite-with-a-message.md): what her members pay and get, and a few words to send along.
+            <InviteAsk
+              ask={page.invite.ask}
+              busy={busy === "invite"}
+              disabled={busy !== null && busy !== "invite"}
+              onInvite={(message) => void step<AppInvitedAfterCall>("invite", "invite", `${path}/invite`, { message }, (data) => (isInvitedAfterCall(data) ? data.notice : null))}
+              onNotNow={() => setAsking(false)}
+            />
+          ) : page.invite?.kind === "invite" ? (
             <Button
               label={page.invite.button}
               busy={busy === "invite"}
@@ -389,6 +416,7 @@ function Results({ id, plain, fresh, sent }: { id: string; plain: boolean; fresh
                 // Her hours have no room for one more member: the calendar of her hours first (plans/163).
                 const hours = page.invite?.kind === "invite" ? page.invite.hours : null;
                 if (hours) router.push({ pathname: "/invite-hours", params: { call: page.id } });
+                else if (page.invite?.kind === "invite" && page.invite.ask) setAsking(true);
                 else void step<AppInvitedAfterCall>("invite", "invite", `${path}/invite`, {}, (data) => (isInvitedAfterCall(data) ? data.notice : null));
               }}
             />
@@ -449,8 +477,7 @@ function Results({ id, plain, fresh, sent }: { id: string; plain: boolean; fresh
 
       {/* Asking for a refund (one line, closed until pressed), and a request with its answer. A host's own refund of a payment is under "Details". */}
       {refund ? <RefundBox id={page.id} refund={refund} onSettled={load} show="request" guard={refundGuard} tucked={Boolean(actions && !actions.front)} asked={refundAsked} /> : null}
-      {/* One line about the money, under the refund box (the founder, 23 December 2026: over a refund request it was out of place), and under it everything the line is worked out from, closed until it is pressed. */}
-      {summary?.money ? <Text style={[styles.money, { color: colors.text }]}>{summary.money}</Text> : null}
+      {/* Everything the line about the money (beside the call's time, at the top) is worked out from, closed until it is pressed. */}
       {summary ? <TextLink label={`${signs.fold(showDetails)} ${summary.details}`} name={summary.details} onPress={() => setDetailsOpen(!showDetails)} /> : null}
       {/* (Her refund form stays where it is while "Details" is closed, drawing nothing: a refund sent with no clear answer yet keeps its number, so that pressing again can only count once.) */}
       <Details page={page} open={showDetails}>
@@ -581,5 +608,4 @@ const styles = StyleSheet.create({
   followLine: { flexDirection: "row", alignItems: "center", gap: 16 },
   top: { flexDirection: "row", alignItems: "flex-start", gap: 12 },
   topWords: { flex: 1 },
-  money: { fontSize: type.body, lineHeight: 24, fontWeight: "700" },
 });

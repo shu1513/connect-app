@@ -31,6 +31,7 @@ import { choicesWaitingFor } from "@/lib/booking/waiting-choices";
 import { followerCountOf } from "@/lib/follows/followers";
 import { waitingCountOf } from "@/lib/waits/numbers";
 import { autoRefundRowsOf } from "@/lib/refunds/auto-notice";
+import { invitationToShow } from "@/lib/membership/after-call";
 import { roomBackRowsOf, type RoomBackRow } from "@/lib/membership/room-back";
 import { requestsToAnswerOf } from "@/lib/refunds/requests";
 import type { AutoRefundRow, RefundRow } from "./refund-row";
@@ -181,7 +182,7 @@ export async function gatherHome(user: { id: string; name: string; paused: boole
   // A customer knows their host by the display name on the host's page, never by the host's account name.
   const myHostIds = [...new Set(every.filter((c) => c.customerId === user.id).map((c) => c.hostId))];
   const callIds = every.map((c) => c.id);
-  const [people, hostProfiles, payments, toAnswer, followed, aboutOf, ownProfiles, memberTime, notesRead, openKept, earnedByMoney, followerCount, waitingCount, reminders, lately, nowForYou, followUps, refundRows, autoRefundRows, roomBackRows] = await Promise.all([
+  const [people, hostProfiles, payments, toAnswer, followed, aboutOf, ownProfiles, memberTime, notesRead, openKept, earnedByMoney, followerCount, waitingCount, reminders, lately, nowForYou, followUps, refundRows, autoRefundRows, roomBackRows, invitation] = await Promise.all([
     otherIds.length > 0 ? db.select({ id: schema.user.id, name: schema.user.name }).from(schema.user).where(inArray(schema.user.id, otherIds)) : [],
     myHostIds.length > 0 ? db.select({ userId: schema.hostProfiles.userId, displayName: schema.hostProfiles.displayName }).from(schema.hostProfiles).where(inArray(schema.hostProfiles.userId, myHostIds)) : [],
     callIds.length > 0 ? db.select().from(schema.payments).where(inArray(schema.payments.callId, callIds)) : [],
@@ -252,6 +253,13 @@ export async function gatherHome(user: { id: string; name: string; paused: boole
       console.error('The rows "has new openings" could not be read:', error instanceof Error ? error.name : "unknown error");
       return [] as RoomBackRow[];
     }),
+    // "Maya Brooks personally invited you to become a member" (plans/195-invite-with-a-message.md): their newest open
+    // invitation to a host's membership, as the box that shows it once reads it. If reading it fails, the home page
+    // is drawn without the row: the box, the email and the host's page still have it.
+    invitationToShow(user.id, now).catch((error: unknown) => {
+      console.error("The invitation's row could not be read:", error instanceof Error ? error.name : "unknown error");
+      return null;
+    }),
   ]);
   const keptTimes: KeptBlock[] = openKept.map((kept) => ({ id: kept.id, name: kept.name, startsAt: kept.startsAt.toISOString(), endsAt: new Date(kept.startsAt.getTime() + kept.lengthMinutes * 60_000).toISOString() }));
   // A host with nothing else on her calendar whose only note is on a day far from these still gets the calendar: its
@@ -285,7 +293,7 @@ export async function gatherHome(user: { id: string; name: string; paused: boole
   const [photos, pictures, suggested, weeks] = await Promise.all([
     // A photo is fetched from its own address, which decides afresh who may see it; a followed host whose page is not open is shown by name only.
     // (Only of hosts whose page anyone may see now: a host of one's own calls is named whatever has become of her page.)
-    openPhotosOf([...new Set([...myHostIds, ...rowHost.values(), ...memberTime.map((line) => line.hostId), ...shownHosts.filter((host) => host.handle).map((host) => host.hostId), ...news.map((post) => post.hostId), ...nowForYou.map((host) => host.hostId)])]),
+    openPhotosOf([...new Set([...myHostIds, ...rowHost.values(), ...memberTime.map((line) => line.hostId), ...shownHosts.filter((host) => host.handle).map((host) => host.hostId), ...news.map((post) => post.hostId), ...nowForYou.map((host) => host.hostId), ...(invitation ? [invitation.hostId] : [])])]),
     // Only the pictures everyone may see. With no news (always so for the phone app) there is nothing to ask for, and nothing is read.
     picturesOf(news.map((post) => post.postId)),
     // "Suggested hosts" (plans/37): only read here. A paused person gets none; and nobody does while they are switched off.
@@ -359,6 +367,8 @@ export async function gatherHome(user: { id: string; name: string; paused: boole
     autoRefundRows,
     /** "Maya Chen has new openings" (plans/191, rule 3): his paused memberships that can be resumed now. */
     roomBackRows,
+    /** Their newest open invitation to a host's membership, with her picture where anyone may see it: the row under the card of a call that is about to start (plans/195-invite-with-a-message.md). */
+    invitationRow: invitation ? { ...invitation, photoId: photos.get(invitation.hostId) ?? null } : null,
     /** The day where she is: the row says a day of another year with its year. */
     today: checkInToday(user.timeZone, now),
     hasCalls,

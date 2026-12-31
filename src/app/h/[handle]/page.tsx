@@ -1,3 +1,6 @@
+import { InvitationMessage } from "@/components/invitation-message";
+import { invitationToShow } from "@/lib/membership/after-call";
+import { declineOnPageAction } from "./membership/actions";
 import { hourOf } from "@/lib/home/hourly-price";
 import { headers } from "next/headers";
 import type { Metadata } from "next";
@@ -192,6 +195,8 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
   // "Add my intro video" opens in place (the founder, 29 December 2026): read only for her, and only while it is offered.
   const introStand = addIntro ? await introVideoForHosting(profile.userId) : null;
   const introSaid = addIntro ? await accountsSaid(language) : null;
+  // Their open invitation from this host, as the box at the top of the screen is sent it (plans/195-invite-with-a-message.md).
+  const invitation = own && invitedUntil ? await invitationToShow(own.customerId, new Date(), { hostId: own.hostId }) : null;
   // The facts for machines (plans/165, rule 11), only on a page that is open to everyone. The lengths are in them
   // exactly when the title invites to book.
   const askedOf = profile.openToAll ? await loadAsked(profile.userId) : null;
@@ -442,18 +447,29 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
         </section>
       )}
 
-      {own && invitedUntil && (
-        <section className={`${warm.card} mt-6`}>
-          {/* The heading and the button are the invitation's own (the area "membership", piece 4b: a sentence stands once). */}
+      {/* An open invitation, as the box at the top of the screen draws it (plans/195-invite-with-a-message.md): what the
+          host wrote, the description, "Accept" (the page with the terms and "Join") and "Decline" (the invitation ends). */}
+      {own && invitedUntil && invitation && invitation.inviteId === own.inviteId && (
+        <section className={`${warm.card} mt-6`} data-invitation-on-page>
           <h2 className="text-lg font-semibold">{memberSaidIn(language).inviteTitle(profile.displayName)}</h2>
-          <p className="mt-1">
-            {sentenceParts(memberWords.terms.inviteWhat, { host: profile.displayName }, { when: invitedUntil.toISOString() }, language).map((part, index) => (typeof part === "string" ? part : "time" in part ? <LocalTime key={index} iso={part.time} /> : part.bold))}
+          {invitation.message && <InvitationMessage message={invitation.message} from={profile.displayName} />}
+          <p className="mt-2">
+            {memberSaidIn(language, invitation.currency)
+              .popWhat(invitation.monthlyCents, invitation.minutes, invitation.until, invitation.percentOff)
+              .map((part, index) => (typeof part === "string" ? part : "time" in part ? <LocalTime key={index} iso={part.time} /> : part.bold))}
           </p>
-          <p className="mt-3">
-            <Link href={`/@${profile.handle}/membership?invite=${own.inviteId}`} className={warm.button}>
-              {memberSaidIn(language).seeInvitation}
+          <div className="mt-3 flex flex-wrap items-center gap-3">
+            <Link href={`/@${profile.handle}/membership?invite=${own.inviteId}`} className={warm.button} data-invitation-accept>
+              {memberSaidIn(language).acceptInvitation}
             </Link>
-          </p>
+            <form action={declineOnPageAction}>
+              <input type="hidden" name="handle" value={profile.handle} />
+              <input type="hidden" name="invite" value={own.inviteId ?? ""} />
+              <button type="submit" className="inline-flex min-h-11 items-center rounded-full border border-stone-300 px-4 text-sm font-semibold" data-invitation-decline>
+                {memberSaidIn(language).declineInvitation}
+              </button>
+            </form>
+          </div>
         </section>
       )}
       {own && (own.status === "joining" || own.status === "unpaid" || own.status === "paused") && (

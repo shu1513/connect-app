@@ -15,7 +15,7 @@ import { notesWithSaid } from "@/lib/home/person-words";
 import { personPage, photosTogether } from "@/lib/home/we-talked";
 import { viewerLanguage } from "@/lib/language";
 import { invitingFor } from "@/lib/membership/access";
-import { weekNeededToInvite } from "@/lib/membership/after-call";
+import { inviteAskFacts, weekNeededToInvite } from "@/lib/membership/after-call";
 import { hostMembersByPerson, type HostMember } from "@/lib/membership/host-page";
 import { hostSaidIn } from "@/lib/membership/host-said";
 import { readNotice, withNotice } from "@/lib/notice";
@@ -79,6 +79,8 @@ export default async function PersonPage(props: PageProps<"/contacts/[id]">) {
   // Whether one more member fits her hours now (null), or what her week must hold before one does: then "Invite"
   // opens the calendar of her hours first (plans/163-add-time-then-invite.md).
   const week = inviting.canInvite && !user.paused ? await weekNeededToInvite(user.id, now) : null;
+  // What "Invite Sam to my membership" asks first (plans/195-invite-with-a-message.md).
+  const askFacts = inviting.canInvite ? await inviteAskFacts(user.id) : null;
   // The box "Invite Sam": only when the address asks for it, and only for someone she can invite now.
   const hoursOpen = week !== null && params.hours !== undefined && membershipStanding(link, inviting.canInvite, now)?.kind === "invite";
   const [memberRows, customerPhotos, accounts, ownPhotos, hostPhotos, checkIns, canWrite, notes, paid] = await Promise.all([
@@ -147,7 +149,7 @@ export default async function PersonPage(props: PageProps<"/contacts/[id]">) {
             {notice}
           </p>
         )}
-        <Membership link={link} canInvite={inviting.canInvite} customerId={contact.userId} name={contact.name} now={now} member={memberRows.get(contact.userId) ?? null} open={notice !== null} week={week} said={hostSaidIn(language)} people={said} />
+        <Membership link={link} canInvite={inviting.canInvite} customerId={contact.userId} name={contact.name} now={now} member={memberRows.get(contact.userId) ?? null} open={notice !== null} week={week} ask={askFacts ? hostSaidIn(language, askFacts.currency).inviteAsk(() => contact.name, askFacts.monthlyCents, askFacts.minutes) : null} said={hostSaidIn(language)} people={said} />
         <div className="mt-4">
           <WeTalkedLines talked={{ times: contact.calls, firstAt: firstAt.toISOString(), lastAt: contact.lastCallAt.toISOString() }} name={together ? null : contact.name} said={words(language, "we-talked")} language={language} />
           {/* "Sam supported me with $420.00 in total" (rule 23): only here, never beside a call. Nothing while nothing was paid. */}

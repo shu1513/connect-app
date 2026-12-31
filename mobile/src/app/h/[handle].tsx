@@ -12,7 +12,8 @@ import { chosenWhole } from "../../../../src/lib/home/on-the-way";
 import { rememberHostPage } from "@/lib/after-sign-in";
 import { localSpan, localTime, phoneZone, ratingWords } from "@/lib/home-rules";
 import { useLanguage, useWords } from "@/lib/language";
-import { inviteSaid, isHostPage, memberSaid, nowPayAfter } from "@/lib/host-rules";
+import { inviteAnswers, inviteSaid, isHostPage, memberSaid, nowPayAfter } from "@/lib/host-rules";
+import { InvitationMessage } from "@/memberships/invitation-message";
 import { blockSent } from "@/lib/requests-fresh";
 import { useOpening } from "@/lib/opening";
 import { OpenTimes } from "@/hosts/open-times";
@@ -95,6 +96,7 @@ function OneHostPage({ handle, first, next }: { handle: string; first: { start: 
   const [length, setLength] = useState<number | null>(first?.minutes ?? next?.length ?? null);
   const [memberLength, setMemberLength] = useState<number | null>(next?.mlength ?? null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [declining, setDeclining] = useState(false);
   const [pulling, setPulling] = useState(false);
   const [following, setFollowing] = useState(false);
   // Until when "available now" may be believed: a host is available only while her own screen keeps saying so, and
@@ -343,6 +345,15 @@ function OneHostPage({ handle, first, next }: { handle: string; first: { start: 
   const member = membership?.member ?? null;
   // A membership's sentences: the server's, whole, or, from a server from before plans/171, piece 4c, the ones this screen had until then.
   const invite = membership ? inviteSaid(membership, page.name) : null;
+  const answers = invite ? inviteAnswers(invite) : null;
+  /** "Decline" (plans/195-invite-with-a-message.md): the invitation ends, and the page is read again without its card. One that could not be ended stays. */
+  const declineInvitation = async (inviteId: string) => {
+    if (!membership || declining) return;
+    setDeclining(true);
+    await ask<unknown>(`/api/app/memberships/${membership.id}/decline-invitation`, { body: { invite: inviteId } });
+    await load();
+    setDeclining(false);
+  };
   const memberWords = member ? memberSaid(member, page.name) : null;
   /** The viewer's own membership with this host, on its own screen: the invitation, the card step, paying, cancelling, the receipts. */
   const openMembership = () => (membership ? router.push({ pathname: "/memberships/[id]", params: { id: membership.id } }) : undefined);
@@ -482,8 +493,16 @@ function OneHostPage({ handle, first, next }: { handle: string; first: { start: 
         {membership && invite ? (
           <Card>
             <Heading>{invite.title}</Heading>
+            {invite.message ? <InvitationMessage words={invite.message.words} from={invite.message.from} /> : null}
             <Words>{invite.words.map((part) => (typeof part === "string" ? part : "time" in part ? localTime(part.time) : part.bold))}</Words>
-            <Button label={membership.open} onPress={openMembership} />
+            {answers ? (
+              <>
+                <Button label={answers.accept} disabled={declining} onPress={openMembership} />
+                <Button label={answers.decline} kind="plain" busy={declining} onPress={() => void declineInvitation(answers.inviteId)} />
+              </>
+            ) : (
+              <Button label={membership.open} onPress={openMembership} />
+            )}
           </Card>
         ) : null}
         {membership?.state ? (

@@ -20,7 +20,7 @@ import { BookingError, busyOf, endRequestsInTheWay, isOverlap, lockCalendars, of
 import { queueBookingEmails } from "@/lib/booking/emails";
 import { BOOKING_REFUSALS } from "@/lib/booking/refusal-words";
 import { refused } from "@/lib/booking/refused";
-import { CARD_CONSENT_VERSION, firstLength, PASSED_OVER, takenUntil } from "@/lib/booking/rules";
+import { CARD_CONSENT_VERSION, PASSED_OVER, takenUntil } from "@/lib/booking/rules";
 import { isRefusal } from "@/lib/home/refusal";
 import { memberStarts } from "@/lib/booking/slots";
 import type { Tx } from "@/lib/payments/operations";
@@ -116,18 +116,6 @@ export async function memberOpenTimes(view: MemberBookingView, lengthMinutes: nu
   if (!view.lengths.includes(lengthMinutes)) return [];
   const starts = memberStarts(slotInput(view.offer, await takenAsHost(db, view.offer.hostId, now), lengthMinutes, now, "member"));
   return starts.filter(({ start }) => start.getTime() + lengthMinutes * MINUTE <= view.monthEndsAt.getTime()).map(({ start, membersOnly }) => ({ startsAt: start, membersOnly }));
-}
-
-/**
- * The host's next open times as a member would find them, for an invited person who is not a
- * member yet: general hours and hours for members only, with the host's notice alone as the
- * earliest start. Only a preview for the invitation page; booking checks everything again.
- */
-export async function openTimesForInvited(hostId: string, now: Date, count = 8): Promise<Date[]> {
-  const offer = await offerOf(hostId, db, { forMember: true });
-  const length = offer ? firstLength(offer.lengths) : null;
-  if (!offer || !length) return [];
-  return memberStarts(slotInput(offer, await takenAsHost(db, hostId, now), length, now, "member")).slice(0, count).map(({ start }) => start);
 }
 
 /**

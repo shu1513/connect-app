@@ -66,7 +66,8 @@ export async function cancelCallAction(formData: FormData) {
 /**
  * The host of a call invites its customer to her membership, from the page after the call
  * (plans/124-invite-after-a-call.md). Only the call comes from the browser: who the customer is, is
- * read from the call, and only for its host. Whether they may be invited is decided in `invite`.
+ * read from the call, and only for its host. Whether they may be invited is decided in `invite`, and so is whether
+ * the few words she sent with it ("message", plans/195-invite-with-a-message.md) may go.
  */
 export async function inviteAfterCallAction(formData: FormData) {
   const user = await requireActiveUser();
@@ -78,7 +79,7 @@ export async function inviteAfterCallAction(formData: FormData) {
   const said = hostSaidIn(language);
   let notice: string = said.invited;
   try {
-    await invite({ hostId: user.id, customerId: access.call.customerId, now: new Date() });
+    await invite({ hostId: user.id, customerId: access.call.customerId, now: new Date(), message: formData.get("message") });
   } catch (error) {
     if (!(error instanceof MembershipError)) console.error("[membership] could not invite after a call", error);
     notice = error instanceof MembershipError ? hostRefusalSaid(error, language) : said.wrong;
