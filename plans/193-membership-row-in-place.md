@@ -155,3 +155,23 @@ time zone change that moves "today" are the one left above.
 - **Counting how often she has used the calendar** was left out. "No hours saved yet" answers the same question
   without storing anything.
 - **The new sentences are English only** until the next round of translating (plan 171).
+
+## "Create membership", and what members get (31 December 2026)
+
+The founder, while looking at pictures of a new host being shown memberships after her first call (that idea is
+not built; see the memory of that day), about the row's own words:
+
+- **The button reads "Create membership" the first time**, "instead of 'Offer membership'" (`formCreate`). Mine:
+  "the first time" is a host with no membership at all; for one she has and that is not on (she switched it off)
+  the button still reads "Offer membership", because there is nothing to create; "Save" while it is on.
+- **The line under the two fields says what members get too**: "Members pay $100.00 a month and get 1 hour of
+  talk time with me." (his sentence; it was "Members pay $100.00 a month."). Where her member price is lower than
+  her regular price, the second sentence follows as before: "Your regular price for 1 hour is $100.00."
+- **The phone apps:** the button's word and the two sentences are sent by the server, so the app says them too.
+  The app fills the line itself while she types, and only an app built from this change hands in the time: an
+  older build would show "{time}" as written. No app is in a store yet, so nothing is kept for older builds
+  (a "before launch" note).
+- Not changed, and asked of him: the question before an invitation still says "My members pay … and **have** …
+  of talk time with me." (plan 195), and the second sentence of the line still says "**Your** regular price".
+- English only until the next round of translating.
+

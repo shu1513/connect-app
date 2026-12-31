@@ -1,7 +1,9 @@
 /**
  * What a month of a membership costs a member, said while the host is still typing its price
- * (plans/123-members-hours-and-month-total.md): "Members pay $160.00 a month. Your regular price
- * for 2 hours is $200.00." The price she types is per hour (plans/194, part 4).
+ * (plans/123-members-hours-and-month-total.md): "Members pay $160.00 a month and get 2 hours of talk time with me.
+ * Your regular price for 2 hours is $200.00." The price she types is per hour (plans/194, part 4). What they GET
+ * stands in the line since 31 December 2026 (the founder: a host who has never offered a membership reads here what
+ * one is).
  *
  * It is only shown, never saved: the page after it works the same amount out again on the server
  * and asks her to confirm. It lives in this folder because the phone app's bundler reads only
@@ -21,9 +23,9 @@ import { say } from "./say";
 
 /** Sentences only. `{amount}`: what a month costs a member; `{time}`: the included time in words, "2 hours"; `{regular}`: what that time costs at her regular price. */
 export const MEMBERSHIP_TOTAL_WORDS = {
-  membersPay: "Members pay {amount} a month.",
+  membersPay: "Members pay {amount} a month and get {time} of talk time with me.",
   /** The same where her regular price is known and comes to another amount. */
-  membersPayRegular: "Members pay {amount} a month. Your regular price for {time} is {regular}.",
+  membersPayRegular: "Members pay {amount} a month and get {time} of talk time with me. Your regular price for {time} is {regular}.",
 } as const;
 
 /** The two sentences as said to a reader: the area's entries in that reader's language. */
@@ -40,7 +42,7 @@ export const WHOLE_CENTS = /^\d+([.,]\d{1,2})?$/;
  * language; English without. `currency`: the money of her price (plans/182-a-hosts-own-currency.md, part 7); US
  * dollars when it is not said.
  *
- * The time stands INSIDE the second sentence, so it follows that sentence: where the sentence still waits for its
+ * The time stands INSIDE each sentence, so it follows that sentence: where the sentence still waits for its
  * translation, the time is written in English too ("2 hours", from the minutes), whatever the list says, so that
  * nobody reads "Your regular price for 1 Stunde is $40.00."
  */
@@ -52,7 +54,8 @@ export function monthTotalWords(input: { typedPrice: string; minutes: number; ti
   if (pricePer15Cents <= 0) return null;
   const month = (pricePer15Cents * input.minutes) / 15;
   const regular = input.regularPricePer15Cents ? (input.regularPricePer15Cents * input.minutes) / 15 : null;
-  if (regular === null || regular === month) return say(said.membersPay, { amount: moneyText(month, input.currency) }, language);
-  const time = sentenceLanguage(said.membersPayRegular, MEMBERSHIP_TOTAL_WORDS.membersPayRegular, language) === language ? input.timeWords : lengthSaid(LENGTH_WORDS, input.minutes, ENGLISH);
+  const name = regular === null || regular === month ? "membersPay" : "membersPayRegular";
+  const time = sentenceLanguage(said[name], MEMBERSHIP_TOTAL_WORDS[name], language) === language ? input.timeWords : lengthSaid(LENGTH_WORDS, input.minutes, ENGLISH);
+  if (regular === null || regular === month) return say(said.membersPay, { amount: moneyText(month, input.currency), time }, language);
   return say(said.membersPayRegular, { amount: moneyText(month, input.currency), time, regular: moneyText(regular, input.currency) }, language);
 }

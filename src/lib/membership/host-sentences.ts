@@ -68,7 +68,9 @@ export const HOST_MEMBERSHIP_WORDS = {
   /** Under the two fields: the way to her calendar, where the box for new hours opens with "Members only" chosen. */
   memberHoursAdd: "Add members-only hours",
   memberHoursNow: "Now: {time} a week.",
-  /** The row's one button: the first time, and whenever her membership is not on. Nothing on the way to it reads as "already offered". */
+  /** The row's one button the first time: she has no membership yet, and makes one (the founder, 31 December 2026: "Create membership", not "Offer membership"). */
+  formCreate: "Create membership",
+  /** The same button for a membership she has and that is not on. Nothing on the way to it reads as "already offered". */
   formOffer: "Offer membership",
   /** The title of the box with her calendar, where what she paints is for members only. */
   memberHoursTitle: "Members-only hours",

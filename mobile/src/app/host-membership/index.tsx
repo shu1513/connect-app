@@ -35,7 +35,7 @@ const CHANGE = "/api/app/host/membership/change";
  * which is said as exactly that. After "not known" the screen only reads how things stand; it
  * never sends the step a second time by itself.
  *
- * The form's one button, "Offer membership" or "Save" (plans/193-membership-row-in-place.md; the founder, 30 December
+ * The form's one button, "Create membership", "Offer membership" or "Save" (plans/193-membership-row-in-place.md; the founder, 30 December
  * 2026: no screen between): the server is asked what the change would do, and where it answers that the change
  * touches nobody, it is saved at once. A change that touches somebody is shown first, on the screen of its points.
  * "Switch off membership" is a small word at the foot of the screen, and asks first, in the server's sentences.

@@ -190,10 +190,10 @@ export async function MembershipPart(props: {
                 {page.memberHours.weeklyMinutes > 0 && <span>{said.memberHoursNow(page.memberHours.weeklyMinutes)}</span>}
               </p>
             )}
-            {/* One button, and no second page: "Offer membership" until her membership is on, "Save" for a change of it. */}
+            {/* One button, and no second page: "Create membership" the first time, "Offer membership" for one that is not on, "Save" for a change of it. */}
             <p className="basis-full">
               <button type="submit" className={mainButton} data-membership-offer>
-                {offer?.on ? said.formSave : said.formOffer}
+                {offer?.on ? said.formSave : offer ? said.formOffer : said.formCreate}
               </button>
             </p>
             </fieldset>

@@ -2776,7 +2776,7 @@ export type AppHostMembership = {
      * then says the line in English, as it always did.
      */
     total?: { words: { membersPay: string; membersPayRegular: string }; language: string; /** The money of her price, for the amounts of that line (plans/182, part 7). A server from before sends none: US dollars. */ currency?: string };
-    /** The form's one button (plans/193): "Offer membership" while her membership is not on, "Save" while it is. The app asks what the change would do, and saves it at once where the answer says `atOnce`. */
+    /** The form's one button (plans/193): "Create membership" before she has one, "Offer membership" for one that is not on, "Save" while it is on. The app asks what the change would do, and saves it at once where the answer says `atOnce`. */
     button: string;
     small: string;
   } | null;

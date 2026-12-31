@@ -166,6 +166,7 @@ export function hostSaid(set: HostSet, language: Language, currency: string = "u
     /** Under the two fields: the way to her calendar, where the box for new hours opens with "Members only" chosen (the founder, 14 December 2026). */
     memberHoursAdd: W.memberHoursAdd,
     memberHoursNow: (weeklyMinutes: number) => say(W.memberHoursNow, { time: length(weeklyMinutes, W.memberHoursNow, EW.memberHoursNow) }, language),
+    formCreate: W.formCreate,
     formOffer: W.formOffer,
     /** The same button while her membership is on: a change of its price or its time. ("Save" stands in the area "account".) */
     formSave: set.save,
