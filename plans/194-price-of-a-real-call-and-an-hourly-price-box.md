@@ -321,6 +321,11 @@ that pins a changed sentence is changed and run in the same pull request.
   for a call partly from member time (the member's minutes have their own receipt, with what was set aside for
   them), and "$1.67 a minute" for each part of a call that started right now. The host reads the same row.
 - **Part 6, the phone apps** are handed these sentences by the server, so an installed app shows them at once.
+- **Part 6, Astra's check of the code** (31 December): two points, one taken (while an account is paused or
+  closed, or one of the two blocked the other, the website went on promising the hold; it now says "This call can
+  no longer go ahead.", as the phone apps do). Not taken: a host who can no longer be paid after she accepted. The
+  helper then holds nothing and the booking is cancelled at no cost when its time to pay is over, while the page
+  says the card will be held. Rare, and the customer loses nothing; left as it is.
 - **Part 5, the points under "Full details"** in the box of a call that starts right now keep one sentence with
   both numbers: "You pay $25.00 per 15 minutes ($1.67 a minute) for the time you and Maya were both in the call."
   It is one of the card terms, like the sentence beside the button, and waits for the lawyer with it (point 4).

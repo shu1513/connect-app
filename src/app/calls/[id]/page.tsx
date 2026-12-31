@@ -23,6 +23,7 @@ import { sentenceParts, type SentencePart } from "@/lib/home/sentence-parts";
 import { viewerLanguage } from "@/lib/language";
 import { readNotice } from "@/lib/notice";
 import { payOpensAt } from "@/lib/payments/rules";
+import { mayStillAct } from "@/lib/safety/may-act";
 import { requireUser } from "@/lib/session";
 import { words } from "@/words/areas";
 import { standIns } from "@/words/stand-ins";
@@ -58,6 +59,10 @@ export default async function CallPage(props: PageProps<"/calls/[id]">) {
   // A stranger sees the same "not found" whether or not the call exists.
   if (!page) notFound();
   const { call, role, payment, bookedPrice, upTo, cancel, state } = page;
+  // More than 2 days ahead the page promises that the card is held by itself (plans/194, part 6). The helper holds
+  // nothing while the call's two people may no longer act (an account paused or closed, or a block between them):
+  // such a call is being cancelled. The page then says so, in the sentence the phone apps say there.
+  const cannotGoAhead = state === "too_early" && !(await mayStillAct(call.hostId, call.customerId));
   const other = page.otherName ? { name: page.otherName } : undefined;
   // The page's own sentences in the reader's language (plans/171, piece 2k), for its customer and its host alike
   // (part 3, piece 3k). A proposal to move the call, and member time, are still English, each marked at its place.
@@ -220,8 +225,14 @@ export default async function CallPage(props: PageProps<"/calls/[id]">) {
           {page.follows && <RefreshWhenPaid callId={call.id} paymentStatus={payment.status} until={call.endsAt.toISOString()} />}
           {state === "too_early" ? (
             <section className="mt-10">
-              <p className="text-lg">{withMoment(tooEarlyWords(said, { opensAt: payOpensAt(call.startsAt), bookedPrice, cardOnFile: page.cardOnFile }).words)}</p>
-              {!(page.cardOnFile && bookedPrice) && <p className="mt-2 text-sm opacity-70">{W.tooEarlySmall}</p>}
+              {cannotGoAhead ? (
+                <p className="text-lg">{W.cannotGoAhead}</p>
+              ) : (
+                <>
+                  <p className="text-lg">{withMoment(tooEarlyWords(said, { opensAt: payOpensAt(call.startsAt), bookedPrice, cardOnFile: page.cardOnFile }).words)}</p>
+                  {!(page.cardOnFile && bookedPrice) && <p className="mt-2 text-sm opacity-70">{W.tooEarlySmall}</p>}
+                </>
+              )}
             </section>
           ) : state === "pay" && page.payOver ? (
             <section className="mt-10">
