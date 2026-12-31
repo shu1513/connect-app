@@ -48,7 +48,9 @@ describe('"Available hours" in English, word for word (plans/171, part 3, piece 
     expect([app.change, say(app.changeNamed, { what: "calendar time zone" }, "en"), app.notSaved, app.stay, app.leave]).toEqual(["Change", "Change (calendar time zone)", "Not saved yet.", "Stay", "Leave"]);
     // The screen says them from the area, and writes none of them itself.
     const screen = read("mobile/src/app/hosting/calendar.tsx");
-    for (const said of ["mine.app.notKnown", "mine.chosen", "changeNamed(mine.changeNamed, label, language)", "changeNamed(mine.app.changeNamed, choices.zone.label, language)", "mine.app.notSaved", "mine.app.stay", "mine.app.leave", "<Title>{mine.title}</Title>", "lengthSaid(lengthsSaid, minutes, language)"]) expect(screen, said).toContain(said);
+    for (const said of ["mine.app.notKnown", "mine.chosen", "changeNamed(mine.changeNamed, label, language)", "changeNamed(mine.app.changeNamed, choices.zone.label, language)", "mine.app.notSaved", "mine.app.stay", "mine.app.leave", "<Title>{mine.title}</Title>"]) expect(screen, said).toContain(said);
+    // (Her call lengths' rows have their own file since plans/198: the form for applying draws them too.)
+    expect(read("mobile/src/hosting/length-rows.tsx").replace(/\s+/g, " ")).toContain("lengthSaid(lengthsSaid, minutes, language)");
     for (const gone of ["We could not tell whether", ': "Change"}', "Not saved yet.", 'text: "Stay"', 'text: "Leave"', "<Title>Available hours</Title>", "lengthInWords"]) expect(screen, gone).not.toContain(gone);
   });
 

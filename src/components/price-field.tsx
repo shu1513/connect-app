@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react";
 import { useEffect, useId, useRef, useState } from "react";
-import { feeLineTyped, type FeeLine } from "@/lib/home/fee-line";
+import { feeLineTyped, typedPer15Cents, type FeeLine } from "@/lib/home/fee-line";
 import { moneyMark } from "@/lib/home/money";
 import { priceBoxRead, type PriceBoxLines } from "@/lib/home/price-box";
 
@@ -32,6 +32,10 @@ import { priceBoxRead, type PriceBoxLines } from "@/lib/home/price-box";
  * field, and follows it as she types (the founder, 29 December 2026: "this whole description shouldn't even appear
  * if nothing was in the money amount box").
  *
+ * `between`: what stands between the per-minute line and the fee line, drawn from the price she is typing: her call
+ * lengths on "My price" when she starts out, each with the price of such a call (plans/198-call-lengths-on-my-price.md).
+ * It is handed the price for 15 minutes as it would be saved, or null while the field holds no price that can be.
+ *
  * Every word comes from the page, in the reader's language. Which money it is, is the server's
  * (profiles/price-currency.ts), and it checks it again when she saves.
  */
@@ -45,6 +49,7 @@ export function PriceField({
   feeLine,
   box,
   topNote,
+  between,
   children,
 }: {
   /** The field's label by money: "Price per hour, in US dollars". */
@@ -63,6 +68,7 @@ export function PriceField({
   box: PriceBoxLines;
   /** Only for a host the founder gave a higher top price than everyone's (plans/48): the sentence that says it. Not drawn while the red line says the very same. */
   topNote?: string;
+  between?: (pricePer15Cents: number | null) => ReactNode;
   children?: ReactNode;
 }) {
   const id = useId();
@@ -73,7 +79,7 @@ export function PriceField({
       <label htmlFor={id}>{labels[currency]}</label>
       {sendsMoney && <input type="hidden" name="priceCurrency" value={currency} />}
       {/* (Drawn anew for another money, with the price the page gives for it: a number typed in one money is never left standing under another. What was typed is forgotten with it, so the line under the field never speaks of a number that is gone.) */}
-      <Amount key={currency} id={id} currency={currency} mark={mark} price={price} limits={within} className={className} feeLine={feeLine ?? null} box={box} topNote={topNote} />
+      <Amount key={currency} id={id} currency={currency} mark={mark} price={price} limits={within} className={className} feeLine={feeLine ?? null} box={box} topNote={topNote} between={between} />
       {children}
     </div>
   );
@@ -83,7 +89,7 @@ export function PriceField({
  * The field itself, with the money's mark inside it, and the line under it, which follows what is typed. One of
  * these lives per money (its key), so what was typed in one money is gone when the field is drawn anew for another.
  */
-function Amount({ id, currency, mark, price, limits, className, feeLine, box, topNote }: { id: string; currency: string; mark: string; price: string; limits?: { min: number; max: number }; className?: string; feeLine: FeeLine | null; box: PriceBoxLines; topNote?: string }) {
+function Amount({ id, currency, mark, price, limits, className, feeLine, box, topNote, between }: { id: string; currency: string; mark: string; price: string; limits?: { min: number; max: number }; className?: string; feeLine: FeeLine | null; box: PriceBoxLines; topNote?: string; between?: (pricePer15Cents: number | null) => ReactNode }) {
   const [typed, setTyped] = useState(price);
   const read = priceBoxRead(box, typed, currency, limits);
   // A price that is too low or too high has the red line alone under the field.
@@ -129,8 +135,9 @@ function Amount({ id, currency, mark, price, limits, className, feeLine, box, to
           {read.takenAs}
         </span>
       ) : null}
+      {between ? <div className="mt-4">{between(read.red ? null : typedPer15Cents(typed))}</div> : null}
       {line ? (
-        <span className="mt-1 block opacity-70" aria-live="polite" data-fee-line={currency}>
+        <span className={`${between ? "mt-4" : "mt-1"} block opacity-70`} aria-live="polite" data-fee-line={currency}>
           {line}
         </span>
       ) : null}

@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import type { AppCalendarCut } from "@/lib/app-door/types";
 import { CalendarError, CHANGED_MEANWHILE, calendarOf, LOOK_AGAIN, momentIn, saveCalendarChoices, saveCalendarZone, saveHours, type DateChoices, type HoursSet, type MemberChoice } from "@/lib/booking/calendar";
 import { cutAnswerForSet, datesAnswer } from "@/lib/booking/cut-answer";
+import { lengthsTyped } from "@/lib/booking/rules";
 import { refusedFor } from "@/lib/booking/hours-refused";
 import { keepCardFor, keepTime, removeKeptTime, type KeepCard } from "@/lib/booking/kept-times";
 import { type Language } from "@/lib/home/languages";
@@ -40,7 +41,7 @@ export async function saveChoices(formData: FormData) {
     const calendar = await calendarOf(user.id, user.timeZone);
     // Her call lengths, one box each (plans/146-three-typed-call-lengths.md). An empty box is no length; anything else is
     // read as a number, and one that is not a length is refused where the choices are saved.
-    const lengths = formData.getAll("length").map((typed) => String(typed).trim()).filter((typed) => typed !== "").map(Number);
+    const lengths = lengthsTyped(formData.getAll("length"));
     await saveCalendarChoices(user.id, {
       // (Her time zone is chosen right over her calendar now, and saved there: this form no longer carries it.)
       timeZone: String(formData.get("timeZone") ?? "") || calendar.timeZone,

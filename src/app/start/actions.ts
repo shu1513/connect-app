@@ -1,7 +1,9 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { calendarOf, CalendarError, saveCalendarZone } from "@/lib/booking/calendar";
+import { calendarOf, CalendarError, saveCallLengths, saveCalendarZone } from "@/lib/booking/calendar";
+import { refusedFor } from "@/lib/booking/hours-refused";
+import { lengthsTyped } from "@/lib/booking/rules";
 import type { Language } from "@/lib/home/languages";
 import { viewerLanguage } from "@/lib/language";
 import { readShown } from "@/legal/accept";
@@ -30,12 +32,20 @@ function to(screen?: StartScreen, said?: string): never {
 
 /** What a step that failed says, in the reader's language: a refusal its own sentence, anything else "Something went wrong. …". */
 function problemSaid(error: unknown, language: Language): string {
-  if (error instanceof ProfileError || error instanceof CalendarError) return refusalSaid(error, language);
+  // (A refused call length names its limits the reader's way, as on her hours page.)
+  if (error instanceof CalendarError) return refusalSaid(refusedFor(error, language), language);
+  if (error instanceof ProfileError) return refusalSaid(error, language);
   console.error("[start] a step failed", error);
   return words(language, "following").wentWrong;
 }
 
 const typed = (value: unknown): string => (typeof value === "string" ? value : "");
+
+/**
+ * Her call lengths as "My price" sent them (plans/198-call-lengths-on-my-price.md), or null for a form that drew
+ * no such rows (a page that was open while they were added): her lengths are then left as they are.
+ */
+const lengthsOf = (formData: FormData): number[] | null => (formData.has("length") ? lengthsTyped(formData.getAll("length")) : null);
 
 /**
  * Who a step here is taken for: the person signed in now, and only if the form was drawn for them and `/start`
@@ -95,7 +105,14 @@ export async function createFromStart(formData: FormData) {
     const its = (await newHostCurrencies([{ code: country }]))[country] ?? "usd";
     if (typed(formData.get("priceCurrency")) !== its) redirect(withNotice(`${startAddress("price")}&country=${country}`, refusalSaid(new ProfileError(HOST_PROFILE_REFUSALS.priceCurrencyOfCountry), language)));
   }
+  const lengths = lengthsOf(formData);
   try {
+    // Her call lengths are written first (plans/198, Astra's check of the plan): a wrong one makes nothing, and no
+    // profile can stand there with lengths she did not choose because the second write failed. If her profile is
+    // refused after this, her calendar keeps what she typed, which the form she comes back to shows as well.
+    // (Not for someone who is a host already, from a form left open: making her profile again is refused below, and
+    // must not have changed her lengths first.)
+    if (lengths && !(await isHost(user.id))) await saveCallLengths(user.id, user.timeZone, lengths);
     await createHostProfile(user.id, {
       handle: typed(formData.get("handle")),
       displayName: typed(formData.get("displayName")),
@@ -113,7 +130,8 @@ export async function createFromStart(formData: FormData) {
   } catch (error) {
     // She is back on the form, which still holds what she typed (the browser tab kept it): on the part that
     // has the field to put right. (An address someone took a moment ago is on the first part.)
-    const firstPart = (await firstPartProblem(first).catch(() => null)) !== null;
+    // (A refused call length is on the second part, whatever else the first one holds.)
+    const firstPart = !(error instanceof CalendarError) && (await firstPartProblem(first).catch(() => null)) !== null;
     to(firstPart ? "profile" : "price", problemSaid(error, language));
   }
   to();
@@ -124,7 +142,9 @@ export async function saveFromStart(formData: FormData) {
   const user = await stepUser(formData);
   const language = await viewerLanguage();
   const changed = { displayName: typed(formData.get("displayName")), about: typed(formData.get("about")), languages: formData.getAll("languages").map(typed) };
+  const lengths = lengthsOf(formData);
   try {
+    if (lengths) await saveCallLengths(user.id, user.timeZone, lengths);
     await updateHostProfile(user.id, {
       ...changed,
       pricePer15Cents: priceCents(formData.get("price")),
@@ -134,7 +154,7 @@ export async function saveFromStart(formData: FormData) {
   } catch (error) {
     // Back on the part that has the field to put right: a refused name, text or language on the first, anything
     // else (her price, which staff may have capped meanwhile) on the second.
-    to(wordsProblem(changed) ? "profile" : "price", problemSaid(error, language));
+    to(!(error instanceof CalendarError) && wordsProblem(changed) ? "profile" : "price", problemSaid(error, language));
   }
   to();
 }

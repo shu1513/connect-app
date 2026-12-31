@@ -256,7 +256,17 @@ async function main() {
       await db.update(schema.user).set({ pausedAt: null, pausedReason: null }).where(eq(schema.user.id, hana.id));
       return refusal(reply) === "paused" && view.paused === HOSTING_WORDS.paused && (await profileOf(hana)) === undefined;
     })());
-    const applied = await step(hana, "apply", form);
+    // Her call lengths go with the form (plans/198-call-lengths-on-my-price.md): the screen is handed the rows, and
+    // a wrong length makes nothing.
+    const rows = empty.form.lengths;
+    const lengthsOf = async (who: { id: string }) => (await db.select({ lengths: schema.hostCalendars.lengths }).from(schema.hostCalendars).where(eq(schema.hostCalendars.userId, who.id)))[0]?.lengths ?? "none";
+    check("someone who applies is handed the rows of her call lengths: 15, 30 and 60 to begin with, the limits, and the words", rows?.label === "Call lengths I offer" && rows.offered.join(",") === "15,30,60" && rows.most === 3 && rows.min === 5 && rows.max === 360 && rows.minutesLabel === "Minutes" && rows.minutesWord === "minutes" && rows.add === "Add call length" && rows.remove === "Remove this length", JSON.stringify(rows));
+    for (const [what, lengths] of [["a length that is too short", [3, 30]], ["no length at all", []], ["four lengths", [10, 20, 30, 40]], ["lengths that are no numbers", ["15"]], ["something that is no list", "15"]] as const) {
+      const reply = said(await step(hana, "apply", { ...form, lengths }));
+      check(`applying with ${what}: refused, and no profile is made`, reply.startsWith("refused: ") && (await profileOf(hana)) === undefined, reply);
+    }
+    const applied = await step(hana, "apply", { ...form, lengths: [45, 20] });
+    check("her call lengths are saved with her profile, as the app sent them", (await lengthsOf(hana)) === "20,45", await lengthsOf(hana));
     const written = await profileOf(hana);
     const [accepted] = await db.select().from(schema.agreementAcceptances).where(and(eq(schema.agreementAcceptances.userId, hana.id), eq(schema.agreementAcceptances.document, "host-agreement")));
     check("applied: the short sentence, a profile that is not live yet, the handle in small letters", said(applied) === HOSTING_WORDS.appliedLive && written?.status === "pending" && written.handle === handle.toLowerCase() && written.pricePer15Cents === 2000 && written.country === "US" && written.sellerKind === "private");
@@ -278,6 +288,7 @@ async function main() {
     const idStep = after.start?.steps.find((one) => one.key === "identity");
     check("the fourth step is the ID check, and says what it is needed for", after.start?.steps[3]?.key === "identity" && idStep?.words === "Confirm who you are, with a photo of your ID and a selfie. You need this to accept a call." && idStep.note === "You can do it now, so you can accept your first request right away.", `${idStep?.words} | ${idStep?.note}`);
     check("applying a second time, and another person asking for the same handle: refused", said(await step(hana, "apply", form)) === "refused: You already have a host profile." && said(await step(other, "apply", { ...form, displayName: `Other ${RUN}` })) === "refused: That handle is not available.");
+    check("applying a second time with other call lengths changes none of hers, and a host is handed no rows on this form any more", said(await step(hana, "apply", { ...form, lengths: [15] })) === "refused: You already have a host profile." && (await lengthsOf(hana)) === "20,45" && after.form.lengths === undefined, await lengthsOf(hana));
 
     check("her address is now \"Taken\" for anyone else typing it, also with an underscore more or capitals; she herself, a host now, is told nothing", (await standOf(other, { handle })) === "taken|Taken" && (await standOf(other, { handle: handle.toUpperCase() })) === "taken|Taken" && (await standOf(other, { handle: `Ah_${RUN}_hana` })) === "taken|Taken" && (await standOf(hana, { handle: `free_${RUN}`.slice(0, 30) })) === "|");
 
@@ -672,6 +683,8 @@ async function main() {
     await db.delete(schema.hostMoves).where(inArray(schema.hostMoves.userId, ids));
     await db.delete(schema.hostCountryChanges).where(inArray(schema.hostCountryChanges.userId, ids));
     await db.delete(schema.hostSettings).where(inArray(schema.hostSettings.userId, ids));
+    // (Applying with call lengths makes her calendar: plans/198.)
+    await db.delete(schema.hostCalendars).where(inArray(schema.hostCalendars.userId, ids));
     await db.delete(schema.hostProfiles).where(inArray(schema.hostProfiles.userId, ids));
     await db.delete(schema.emailOutbox).where(like(schema.emailOutbox.to, `apphosting-${RUN}-%`));
     await db.delete(schema.user).where(inArray(schema.user.id, ids));

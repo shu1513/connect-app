@@ -1,5 +1,5 @@
 import type { AppHosting } from "../../../src/lib/app-door/types";
-import { applyBody, asksPriceFor, besideEachOther, bytesOf, changeBody, consentKey, countryBody, countryNoteOf, feeLineOf, moveFeeLineOf, ownFeeLineOf, priceBoxOf, priceNotesOf, countryStartOf, guidedAfter, guidedEnd, priceInMoney, priceKeptOf, moneyStartOf, priceLabelOf, priceSignOf, isHosting, isPayouts, isStripePayoutPage, isTikTokSignInPage, kindOfPicture, pictureForm, saidYes, shownOf, startOf, tickLanguage, tickWords, tikTokStart, type ProfileForm, isStayReturn, addressStandOf, worthAskingAbout, firstMissing } from "./hosting-rules";
+import { applyBody, lengthsSent, applyLengthsOf, asksPriceFor, besideEachOther, bytesOf, changeBody, consentKey, countryBody, countryNoteOf, feeLineOf, moveFeeLineOf, ownFeeLineOf, priceBoxOf, priceNotesOf, countryStartOf, guidedAfter, guidedEnd, priceInMoney, priceKeptOf, moneyStartOf, priceLabelOf, priceSignOf, isHosting, isPayouts, isStripePayoutPage, isTikTokSignInPage, kindOfPicture, pictureForm, saidYes, shownOf, startOf, tickLanguage, tickWords, tikTokStart, type ProfileForm, isStayReturn, addressStandOf, worthAskingAbout, firstMissing } from "./hosting-rules";
 import { APP_NAME } from "../../../src/lib/home/app-name";
 
 const hosting = (over: Partial<AppHosting> = {}): AppHosting => ({
@@ -429,6 +429,26 @@ describe("the form", () => {
     expect(applyBody(typed, agreements)).toEqual({ displayName: " Hana ", handle: "Hana_1", about: "x", price: "20", country: "US", languages: ["en"], sellerKind: "private", agreed: true, agreements: [{ name: "host-agreement", version: "2026-11-20" }] });
     expect(applyBody({ ...typed, agreed: false }, agreements)).toMatchObject({ agreed: false, agreements: [] });
     expect(shownOf(agreements)).toEqual([{ name: "host-agreement", version: "2026-11-20" }]);
+  });
+  it("her call lengths under her price while she applies: the server's to begin with, hers once she changed a box (plans/198)", () => {
+    const rows = { label: "Call lengths I offer", offered: [15, 30, 60], most: 3, min: 5, max: 360, minutesLabel: "Minutes", minutesWord: "minutes", add: "Add call length", remove: "Remove this length" };
+    const asked = hosting();
+    const page = { ...asked, form: { ...asked.form, lengths: rows } };
+    // The boxes start with what the server sent; the price of a call is counted from the price she is typing.
+    expect(applyLengthsOf(page, typed, false)).toEqual({ said: { ...rows, pricePer15Cents: 500, currency: "usd" }, rows: ["15", "30", "60"] });
+    expect(applyLengthsOf(page, { ...typed, price: "80", priceCurrency: "eur", lengths: ["20", ""] }, false)).toMatchObject({ said: { pricePer15Cents: 2000, currency: "eur" }, rows: ["20", ""] });
+    // No price beside a length while her price is wrong or missing.
+    expect(applyLengthsOf(page, typed, true)?.said.pricePer15Cents).toBeNull();
+    expect(applyLengthsOf(page, { ...typed, price: "" }, false)?.said.pricePer15Cents).toBeNull();
+    // No rows for a host, nor with a server from before.
+    expect(applyLengthsOf({ ...page, profile }, typed, false)).toBeNull();
+    expect(applyLengthsOf(asked, typed, false)).toBeNull();
+    // What is sent: nothing until she changed a box (the server's own stay), then the boxes that hold something,
+    // as numbers; an empty list when she cleared them all, which the server refuses.
+    expect("lengths" in applyBody(typed, [])).toBe(false);
+    expect(applyBody({ ...typed, lengths: ["45", "", "20"] }, []).lengths).toEqual([45, 20]);
+    expect(applyBody({ ...typed, lengths: [""] }, []).lengths).toEqual([]);
+    expect(lengthsSent(["007"])).toEqual([7]);
   });
   it("a change never sends the handle, the country or anything about the agreement", () => {
     expect(changeBody(typed)).toEqual({ displayName: " Hana ", about: "x", price: "20", languages: ["en"], sellerKind: "private" });

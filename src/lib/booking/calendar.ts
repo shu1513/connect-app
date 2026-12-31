@@ -77,18 +77,37 @@ export async function calendarOf(userId: string, fallbackZone: string | null): P
   return calendar;
 }
 
+/**
+ * Her call lengths as she typed them, shortest first, or the refusal that says what is wrong with them
+ * (plans/146-three-typed-call-lengths.md): one to three, each a whole number of minutes. The same length twice
+ * counts once; a number that is not a length is refused, never dropped: nothing is saved in her name that she did
+ * not type.
+ */
+export function checkedLengths(typed: readonly number[]): number[] {
+  const lengths = [...new Set(typed)].sort((a, b) => a - b);
+  if (lengths.length === 0) throw new CalendarError(NO.lengthsNone);
+  if (!lengths.every(isLength)) throw new CalendarError(NO.lengthsWrong, { min: MIN_LENGTH_MINUTES, max: MAX_LENGTH_MINUTES });
+  if (lengths.length > LENGTHS_MOST) throw new CalendarError(NO.lengthsTooMany, { most: LENGTHS_MOST });
+  return lengths;
+}
+
+/**
+ * Her call lengths alone, as she set them where she set her price (plans/198-call-lengths-on-my-price.md): her
+ * calendar is made if it is not there yet, and nothing else of it is written, so a change of her notice or her
+ * break made at the same moment elsewhere is never put back.
+ */
+export async function saveCallLengths(userId: string, fallbackZone: string | null, typed: readonly number[]): Promise<void> {
+  const lengths = checkedLengths(typed);
+  await calendarOf(userId, fallbackZone);
+  await db.update(schema.hostCalendars).set({ lengths: lengths.join(","), updatedAt: new Date() }).where(eq(schema.hostCalendars.userId, userId));
+}
+
 export async function saveCalendarChoices(
   userId: string,
   input: { timeZone: string; lengths: number[]; noticeMinutes: number; horizonWeeks: number; breakMinutes: number },
 ): Promise<void> {
-  // One to three lengths, each a whole number of minutes she typed (plans/146-three-typed-call-lengths.md). The same
-  // length twice counts once; a number that is not a length is refused, never dropped: nothing is saved in her name
-  // that she did not type.
-  const lengths = [...new Set(input.lengths)].sort((a, b) => a - b);
   if (!isCalendarZone(input.timeZone)) throw new CalendarError(NO.zoneNotListed);
-  if (lengths.length === 0) throw new CalendarError(NO.lengthsNone);
-  if (!lengths.every(isLength)) throw new CalendarError(NO.lengthsWrong, { min: MIN_LENGTH_MINUTES, max: MAX_LENGTH_MINUTES });
-  if (lengths.length > LENGTHS_MOST) throw new CalendarError(NO.lengthsTooMany, { most: LENGTHS_MOST });
+  const lengths = checkedLengths(input.lengths);
   if (!includes(NOTICE_CHOICES_MINUTES, input.noticeMinutes)) throw new CalendarError(NO.noticeNotListed);
   if (!includes(HORIZON_CHOICES_WEEKS, input.horizonWeeks)) throw new CalendarError(NO.horizonNotListed);
   if (!includes(BREAK_CHOICES_MINUTES, input.breakMinutes)) throw new CalendarError(NO.breakNotListed);

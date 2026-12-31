@@ -442,6 +442,13 @@ export function threeLengths(lengths: readonly number[]): number[] {
   return [...new Set([sorted[0], firstLength(sorted)!, sorted[sorted.length - 1]])].sort((a, b) => a - b);
 }
 
+/** The boxes of a form's call lengths as numbers (plans/146, plans/198): an empty box is no length; anything else is read as a number, and one that is not a length is refused where the lengths are saved. */
+export const lengthsTyped = (boxes: readonly unknown[]): number[] =>
+  boxes
+    .map((box) => String(box).trim())
+    .filter((box) => box !== "")
+    .map(Number);
+
 /** Reads the "15,30,60" list stored for a host: at most three lengths, shortest first. Unknown values are dropped. */
 export function readLengths(stored: string): number[] {
   return threeLengths(stored.split(",").map(Number).filter(isLength));
