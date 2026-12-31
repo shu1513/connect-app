@@ -9428,3 +9428,33 @@ and her promise that the check is her own.
    launch the live account must show "Creator Blvd"**, or the yes names a business nobody knows. (A to-do for the
    founder, not a question.)
 
+## 146. A host would type her price per hour, while the agreements speak of a price for each 15 minutes (a plan, 30 December 2026; NOT built)
+
+From `plans/194-price-of-a-real-call-and-an-hourly-price-box.md`. Nothing here is built yet.
+
+**What is planned.** The box where a host sets her price would ask for a **price per hour** ("Price per hour, in
+US dollars"), and show her the price per minute under it. The app would go on storing a quarter of that as her
+price for each 15 minutes, and every charge would be counted from that stored number exactly as today.
+Customers would not be shown an hourly price: a host's card would say the price of her shortest call length
+("$80.00 for 30 minutes"), and her page already lists each length with its price.
+
+**Questions.**
+
+1. The Host Agreement, section 6.1, says "You set a price for each 15 minutes." The plan is a new draft that says
+   she sets a price per hour and that a call's price is that price in proportion to its length. Is that enough,
+   or must the agreement also name the stored price for each 15 minutes, since the Payment Terms tell the
+   customer that "The price of a call is the host's price for each 15 minutes"?
+2. An hourly price that cannot be divided by four to the cent ($99.99) would be taken as the nearest one that
+   can ($100.00), and the page would say "Taken as $100.00 per hour." before she saves. Is a line on the page
+   enough, or should the agreement say that a price may be rounded in this way?
+3. The sentence under the box that says what she gets ("If a 15-minute call costs $25.00, you get $23.47: …",
+   section 6 of the Host Agreement and point 141) would be worked out for a 1-hour call at the price she typed.
+   The payment company's fixed 30 cents weigh less on a long call, so the share shown is a little higher than
+   for her short calls (94.8% against 93.9% in that example). Is an example for one hour fair, or should the
+   sentence be worked out for her shortest call?
+4. Two places are not decided and keep "per 15 minutes" for now: the member price, and a call that starts right
+   now with no fixed length. For the second, the founder is asked whether the screens may say only "$1.33 a
+   minute", with the price for 15 minutes kept in the sentence the customer agrees to and in the Payment Terms.
+   May the screen that shows the price before the customer asks name only the price by the minute, which is
+   rounded, when the charge is counted from the price for 15 minutes?
+
