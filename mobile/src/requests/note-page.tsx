@@ -45,7 +45,9 @@ type Note = { title: string; text: string | null; max: number };
  * own address (`step`).
  *
  * `heading`: the small words over the page, where the day or "Notes" alone would not say what the page is (the
- * screen after a call: "My note on this call", and over her lasting note "My notes with Sam").
+ * screen after a call: "My notes on this call", and over her lasting note "My notes with Sam"). `prompt`: the grey
+ * words of the empty page where they say more than "Add a note…" (the screen after a call: "Anything that helps my future
+ * calls with Sam"); they may take more than one line, and the page is as tall as they are.
  *
  * Its own words are in the app's language (plans/171, piece 3t: the area "notes"), and a call's day is written the
  * phone's own way of that language, in the phone's own time zone. What she types, and the date line the page writes
@@ -60,6 +62,7 @@ export function NotePage({
   call,
   callAt,
   heading,
+  prompt,
   shut = false,
   onRefused,
   onUnsent,
@@ -71,6 +74,7 @@ export function NotePage({
   call?: { at: string; words: string | null };
   callAt?: string;
   heading?: string;
+  prompt?: string;
   /** Folded shut by the screen around it: what waits is sent. */ shut?: boolean;
   /** A save was refused by the server: the screen can tell "this person may not be here" from a refusal about the note, and read itself again. */ onRefused?: (answer: Answer<unknown>) => void;
   /** Connect could not be reached, so a change is still only on this phone: a screen that folds the notes shut opens them, for the notice to be seen. */ onUnsent?: () => void;
@@ -87,6 +91,8 @@ export function NotePage({
   const [focused, setFocused] = useState(false);
   const said = useWords("notes");
   const savingSaid = useWords("sign-in").saving;
+  /** The grey words of the empty page. */
+  const greyWords = prompt ?? (call ? said.add : said.empty);
   const language = useLanguage();
   const locale = useDateLocale();
   /** The sentence a save reads later, as it is now. */
@@ -266,7 +272,8 @@ export function NotePage({
       {call?.words ? <Text style={[styles.small, { color: colors.soft }]}>“{call.words}”</Text> : null}
       <View>
         {/* A copy of the text that is not seen, only measured: the phone does not make the field taller by itself
-            when the page writes a line into it (the day of the call, the empty line of "Add a note…"). */}
+            when the page writes a line into it (the day of the call, the empty line of "Add a note…"), nor for grey
+            words of more than one line: an empty page is measured by those. */}
         <Text
           accessibilityElementsHidden
           importantForAccessibility="no-hide-descendants"
@@ -274,7 +281,7 @@ export function NotePage({
           onLayout={(event) => setTall(event.nativeEvent.layout.height)}
           style={[styles.words, styles.measure]}
         >
-          {value === "" || value.endsWith("\n") ? `${value} ` : value}
+          {value === "" ? greyWords : value.endsWith("\n") ? `${value} ` : value}
         </Text>
         <TextInput
           ref={field}
@@ -283,7 +290,7 @@ export function NotePage({
           scrollEnabled={false}
           maxLength={note.max}
           value={value}
-          placeholder={call ? said.add : said.empty}
+          placeholder={greyWords}
           placeholderTextColor={colors.soft}
           onChangeText={typed}
           onFocus={entered}

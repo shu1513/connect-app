@@ -2248,6 +2248,11 @@ export type AppResults = {
    */
   callNotes?: { own: AppCallNote | null; earlier: AppCallNote[] };
   /**
+   * With `callNotes`: the grey words in this call's own note while it is empty, "Anything that helps my future calls
+   * with Sam". Left out by a server from before it: an app then says "Add a note…".
+   */
+  ownNoteHint?: string;
+  /**
    * For the host, right after a call (plans/124-invite-after-a-call.md): inviting this customer to her membership.
    * "invite": `button` is sent to POST /api/app/calls/[id]/invite. "invited": `words` say until when the invitation
    * is open. Null, or left out by a server from before it, where nothing is shown. Never in a customer's answer.

@@ -412,3 +412,32 @@ pictures; he saw the before and after of each, and Astra was asked about the wor
 - Looked at for real: the website at computer and phone width, the iPhone simulator and the Android test
   phone (a press on five stars, then on four).
 
+## The note box: "My notes on this call" and what to write in it (31 December 2026)
+
+The founder, looking at the same page as a host who has just signed up and had her first call: a new host
+cannot tell what the note box is for. He saw three wordings as pictures, then three grey sentences.
+
+- **The small words over the box are "My notes on this call"** (were "My note on this call"; the area
+  "notes", `thisCall`). His question; it is how people say it, and her lasting note is headed "My notes
+  with Sam".
+- **The grey words in the empty box are "Anything that helps my future calls with Sam Lee"** (the area
+  "notes", `forFutureCalls`). The sentence is his. On the way: his "Anything I should remember from this
+  call that would help my next call with {customer name}?" was cut off on a phone; of three shorter ones he
+  chose "What should I remember for my next call with Sam Lee?" (I had proposed "What should I remember
+  for next time?", one line on a phone), and while that was being built he wrote this one. No full stop:
+  it is a hint, like "Add a note…", not a question.
+- **The box is as tall as its grey words.** On a phone the sentence takes two lines, and the box was built
+  for one: on the website a browser does not count grey words, so they are measured on a copy that is not
+  seen (`NotePage`, `prompt`); in the apps the copy that measures the typed text measures the grey words
+  while the box is empty.
+- **Only on the page after a call.** A call's note on the page about a person, under that call's day, still
+  says "Add a note…", and so does the line under a note that has text.
+- **The phone apps** are sent the sentence (`ownNoteHint`, with `callNotes`), because it holds the
+  customer's name. An app from before this says "Add a note…" and "My note on this call" until it is
+  updated: both the heading and the taller box are in the app itself.
+- Not said on the screen: that the customer never sees her notes. The lawyer file has an open point (a
+  person in the UK or the EU can ask for what is written about them), so it would be a promise.
+- Nothing is translated: both sentences wait in English in every language until he says "translate".
+- Looked at for real: the website at computer and phone width (empty, typed in, emptied again) and the
+  Android test phone (empty, typed in). Not the iPhone simulator: another session was using it.
+
