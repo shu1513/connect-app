@@ -241,15 +241,15 @@ function Notice({ text }: { text: string }) {
   );
 }
 
-/** What the membership is: the monthly amount, the time, the member price beside the regular price, and the sentences the person agrees to. */
+/** What the membership is: the monthly amount for the time, how much less that is than her regular price, and the sentences the person agrees to. */
 function Terms({ said, host, offer, minutes, pricePer15Cents = offer.pricePer15Cents }: { said: MemberSaid; host: HostForMember; offer: MembershipOffer; minutes: number; /** The member's price when it is not the host's member price of today (a resume after a pause with an account). */ pricePer15Cents?: number }) {
   const monthly = monthTotalCents(pricePer15Cents, minutes);
   // What is agreed to is in the money of her offer (plans/182-a-hosts-own-currency.md, part 7).
   const ofOffer = memberSaidIn(said.language, offer.currency);
   return (
     <section className={`${warm.card} mt-5`}>
-      <p className="text-lg font-semibold">{ofOffer.terms(monthly, minutes)}</p>
-      <p className="mt-1 text-sm">{ofOffer.termsPrices(pricePer15Cents, host.displayName, host.pricePer15Cents, monthTotalCents(host.pricePer15Cents, minutes))}</p>
+      <p className="text-lg font-semibold">{ofOffer.terms(monthly, minutes, host.displayName)}</p>
+      <p className="mt-1 text-sm">{ofOffer.termsPrices(pricePer15Cents, host.displayName, host.pricePer15Cents)}</p>
       <ul className="mt-4 list-disc space-y-2 ps-5 text-sm">
         {/* The sentences a person agrees to (wording.ts, the area "membership-terms"), said to this reader. */}
         {agreementSentences({ hostName: host.displayName, monthlyCents: monthly, currency: offer.currency, includedMinutes: minutes }, said.language).map((sentence) => (
@@ -287,9 +287,11 @@ async function Invitation(props: { said: MemberSaid; invite: string; host: HostF
     <Frame title={said.inviteTitle(host.displayName)} back={{ href: `/@${host.handle}`, text: `${backArrow(await viewerLanguage())} ${host.displayName}` }}>
       {props.notice && <Notice text={props.notice} />}
       {props.message && <InvitationMessage message={props.message} from={host.displayName} />}
-      <p className="mt-4 text-sm">
-        <Parts parts={said.inviteWhat(host.displayName, props.expiresAt)} />
-      </p>
+      {props.expiresAt && (
+        <p className="mt-4 text-sm">
+          <Parts parts={said.inviteWhat(props.expiresAt)} />
+        </p>
+      )}
       <Terms said={said} host={host} offer={offer} minutes={minutes} />
       <form action={joinAction} className="mt-6 text-sm">
         <input type="hidden" name="handle" value={host.handle} />

@@ -282,7 +282,7 @@ export default function HostMembershipScreen() {
         <Card>
           {older ? <Tick label={change.on.label} checked={typed.on} onChange={(on) => setTyped({ ...typed, on })} /> : null}
           {/* The price as she types it. (Not while her offer is being sent: the answer would put the fields back to what was sent, over what she typed since.) Nothing here judges it: the next screen says what the server makes of it. */}
-          {/* "Member price" over the field, the money's sign in it, and "per 15 minutes" under it (the founder, 30 December 2026). A server from before sends the whole label alone. */}
+          {/* "Member price" over the field, the money's sign in it, and "per hour" under it (the founder, 30 December 2026; she types her price per hour, plans/194, part 4). A server from before sends the whole label alone. */}
           <Field label={change.price.short ?? change.price.label} accessibilityLabel={change.price.label} start={change.price.sign} value={typed.price} onChangeText={(price) => setTyped({ ...typed, price })} editable={working === null} keyboardType="decimal-pad" maxLength={12} autoCorrect={false} />
           {change.price.per ? <Words soft>{change.price.per}</Words> : null}
           <Words>{change.time.label}</Words>

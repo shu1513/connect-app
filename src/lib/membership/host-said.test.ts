@@ -40,9 +40,9 @@ const german: HostSet = {
     moreChoice: [HOST_MEMBERSHIP_WORDS.moreChoice, "{amount} im Monat für {time}"],
   }),
   terms: translated(HOST_MEMBERSHIP_TERMS, {
-    offerOnRegular: [HOST_MEMBERSHIP_TERMS.offerOnRegular, "Dein regulärer Preis für {time} ist {regular}. <b>Deine Mitgliedschaft ist an.</b> Mitglieder zahlen {amount} im Monat für {time} ({price} je 15 Minuten)."],
+    offerOnRegular: [HOST_MEMBERSHIP_TERMS.offerOnRegular, "Dein regulärer Preis für {time} ist {regular}. <b>Deine Mitgliedschaft ist an.</b> Mitglieder zahlen {amount} im Monat für {time} ({price} je Stunde)."],
     offInvitations: [HOST_MEMBERSHIP_TERMS.offInvitations, "{count, plural, one {# offene Einladung wird} other {# offene Einladungen werden}} zurückgenommen, und die Personen erfahren es."],
-    changeLowered: [HOST_MEMBERSHIP_TERMS.changeLowered, "Nach unserer Gebühr sind das etwa {lessForHost} weniger für dich. {count, plural, one {# Mitglied zahlt} other {# Mitglieder zahlen}} jetzt {from} je 15 Minuten, ab dem nächsten Monat {price}; zusammen {less} weniger im Monat."],
+    changeLowered: [HOST_MEMBERSHIP_TERMS.changeLowered, "Nach unserer Gebühr sind das etwa {lessForHost} weniger für dich. {count, plural, one {# Mitglied zahlt} other {# Mitglieder zahlen}} jetzt {from} je Stunde, ab dem nächsten Monat {price}; zusammen {less} weniger im Monat."],
   }),
   lengths: translated(LENGTH_WORDS, { hours: [LENGTH_WORDS.hours, "{hours, plural, one {# Stunde} other {# Stunden}}"], minutes: [LENGTH_WORDS.minutes, "{minutes, plural, one {# Minute} other {# Minuten}}"] }),
   fewer: translated(ENGLISH_HOST.fewer, { aMemberFirst: [ENGLISH_HOST.fewer.aMemberFirst, "Ein Mitglied"] }),
@@ -135,13 +135,13 @@ describe("in a reader's language", () => {
     expect(G.title).toBe("Mitgliedschaft");
     expect(G.room(600, 240, null)).toBe("Deine Mitglieder und Einladungen brauchen 4 Stunden. Deine Wochenstunden bieten 10 Stunden im Monat.");
     expect(plain(G.timeLeft(90, at, "renews"))).toBe(`Der Monat endet am ${T} und verlängert sich dann. Noch 1 Stunde 30 Minuten in diesem Monat.`);
-    expect(plain(G.offerOn(6000, 120, 750, 8000))).toBe("Dein regulärer Preis für 2 Stunden ist $80.00. *Deine Mitgliedschaft ist an.* Mitglieder zahlen $60.00 im Monat für 2 Stunden ($7.50 je 15 Minuten).");
+    expect(plain(G.offerOn(6000, 120, 750, 8000))).toBe("Dein regulärer Preis für 2 Stunden ist $80.00. *Deine Mitgliedschaft ist an.* Mitglieder zahlen $60.00 im Monat für 2 Stunden ($30.00 je Stunde).");
     expect([G.invitations(1), G.invitations(2)]).toEqual(["1 offene Einladung.", "2 offene Einladungen."]);
     expect(G.moreChoice(150, 7500)).toBe("$75.00 im Monat für 2 Stunden 30 Minuten");
     expect(plain(G.invitedOpen(at))).toBe(`Bis ${T} ist die Einladung offen. In deine Mitgliedschaft eingeladen.`);
     expect(G.offPoints({ invitationsTakenBack: 1, renewalsStopping: 0, pausedAtOnce: 0 }).map(plain)[1]).toBe("1 offene Einladung wird zurückgenommen, und die Personen erfahren es.");
     expect(G.changePoints({ monthlyCents: 4000, minutes: 120, pricePer15Cents: 500, regularMonthCents: null, newInvitations: false, invitationsTakenBack: 0, lowered: 2, loweredFromPer15Cents: 750, lessPerMonthCents: 4000, lessForHostCents: 3200, paying: 2 }).map(plain)[1]).toBe(
-      "Nach unserer Gebühr sind das etwa $32.00 weniger für dich. 2 Mitglieder zahlen jetzt $7.50 je 15 Minuten, ab dem nächsten Monat $5.00; zusammen $40.00 weniger im Monat.",
+      "Nach unserer Gebühr sind das etwa $32.00 weniger für dich. 2 Mitglieder zahlen jetzt $30.00 je Stunde, ab dem nächsten Monat $20.00; zusammen $40.00 weniger im Monat.",
     );
   });
 
@@ -150,10 +150,10 @@ describe("in a reader's language", () => {
     expect(G.room(600, 240, 3)).toBe("Your weekly hours offer 10 hours a month. Your members and invitations use 4 hours. Room for 3 more members.");
     expect(G.offered(90)).toBe("You offered them 1 hour 30 minutes a month instead. They have not answered yet.");
     expect(G.moreOffered(180, 120)).toBe("You offered them 3 hours a month instead of 2 hours. They have not answered yet.");
-    expect(G.ownTerms(120, 750)).toBe("2 hours a month at $7.50 per 15 minutes.");
+    expect(G.ownTerms(120, 750)).toBe("2 hours a month at $30.00 per hour.");
     expect(G.memberHoursNow(150)).toBe("Now: 2 hours 30 minutes a week.");
     expect(plain(G.timeLeft(90, at, "stopped"))).toBe(`1 hour 30 minutes left this month. The month ends on ${T}, and does not renew.`);
-    expect(plain(G.offerOn(6000, 120, 750, null))).toBe("*Your membership is on.* Members pay $60.00 a month for 2 hours ($7.50 per 15 minutes).");
+    expect(plain(G.offerOn(6000, 120, 750, null))).toBe("*Your membership is on.* Members pay $60.00 a month for 2 hours ($30.00 per hour).");
     // A time drawn alone, in the form's list, follows the reader.
     expect([60, 150].map(G.formTimeChoice)).toEqual(["1 Stunde", "2 Stunden 30 Minuten"]);
   });

@@ -5,7 +5,7 @@
     "to": "sam@example.test",
     "key": "month-receipt:mo1",
     "subject": "Your membership with Maya Lopez: $60.00 for this month",
-    "body": "Hi Sam Park,\n\nA new month of your membership with Maya Lopez has started. It gives you 1 hour of calls and runs until Saturday, December 12 at 7:30 AM PST. Time you have not used by then expires.\n\n$60.00 is held on your card now. It is taken when you make your first booking of this month, or on Monday, January 4 at 6:15 PM PST, whichever comes first.\n\nIf you cancel before it is taken, nothing is charged.\n\nYour membership: https://app.example.test/memberships/m1\n",
+    "body": "Hi Sam Park,\n\nA new month of your membership with Maya Lopez has started. It gives you 1 hour of talk time and runs until Saturday, December 12 at 7:30 AM PST. Time you have not used by then expires.\n\n$60.00 is held on your card now. It is taken when you make your first booking of this month, or on Monday, January 4 at 6:15 PM PST, whichever comes first.\n\nIf you cancel before it is taken, nothing is charged.\n\nYour membership: https://app.example.test/memberships/m1\n",
     "expiresAt": null,
     "facts": null
    }
@@ -1379,7 +1379,7 @@
     "to": "sam@example.test",
     "key": "membership-invited:inv1",
     "subject": "Maya Lopez personally invited you to become a member",
-    "body": "Hi Sam Park,\n\nMaya Lopez invites you to become a member: 1 hour 30 minutes of calls each month for $90.00 a month ($15.00 per 15 minutes). As a member you book without waiting for an answer, also in times kept for members.\n\nThis invitation is open until Monday, January 4 at 6:15 PM PST.\n\nhttps://app.example.test/@maya/membership?invite=inv1\n",
+    "body": "Hi Sam Park,\n\nMaya Lopez invites you to become a member: 1 hour 30 minutes of talk time each month for $90.00 a month. As a member you book without waiting for an answer, also in times kept for members.\n\nThis invitation is open until Monday, January 4 at 6:15 PM PST.\n\nhttps://app.example.test/@maya/membership?invite=inv1\n",
     "expiresAt": "2027-01-05T02:15:00.000Z",
     "facts": null
    }
@@ -1722,7 +1722,7 @@
     "to": "sam@example.test",
     "key": "membership-price:m1:4",
     "subject": "Your membership with Maya Lopez will cost less",
-    "body": "Hi Sam Park,\n\nMaya Lopez has lowered the member price to $12.00 per 15 minutes. Maya Lopez's offer of 30 minutes a month still needs your answer. If you accept, you pay $24.00 a month from your next month. If you say no, or do not answer in time, your membership is paused when this month ends. The month you have already paid for does not change.\n\nhttps://app.example.test/memberships/m1\n",
+    "body": "Hi Sam Park,\n\nMaya Lopez has lowered the member price. Maya Lopez's offer of 30 minutes a month still needs your answer. If you accept, you pay $24.00 a month from your next month. If you say no, or do not answer in time, your membership is paused when this month ends. The month you have already paid for does not change.\n\nhttps://app.example.test/memberships/m1\n",
     "expiresAt": null,
     "facts": null
    }

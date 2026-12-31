@@ -136,7 +136,7 @@ export const MEMBERSHIP_REFUSALS = {
 
   // ---- A host's own membership: its price and its time (./rules.ts, `offerWhy`), and saving it (./offers.ts).
   /** `price`: the app's lowest price for a paid call, "$1.00". */
-  priceTooLow: "The member price must be at least {price} per 15 minutes.",
+  priceTooLow: "The member price must be at least {price} per hour.",
   callsFree: "A host whose calls are free cannot offer a membership.",
   priceAboveRegular: "The member price cannot be more than your regular price.",
   timeFromList: "Choose the time included from the list: from 30 minutes to 100 hours, in steps of 30 minutes.",

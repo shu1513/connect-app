@@ -35,7 +35,7 @@ export const HOST_PROFILE_REFUSALS = {
   /** Someone who applies sent her price in another money than the one of the country she picked (a browser without scripts, a page open since before the founder's switch changed): the form is back with that country's money. */
   priceCurrencyOfCountry: "The currency of your price follows your country. Please type your price again.",
   /** A regular price is never below what a member pays (plans/123). */
-  priceUnderMembers: "Your regular price cannot be lower than your member price ({amount} per 15 minutes). Lower the member price first. Your regular price can follow when the months at the old price have ended.",
+  priceUnderMembers: "Your regular price cannot be lower than your member price ({amount} per hour). Lower the member price first. Your regular price can follow when the months at the old price have ended.",
 
   // Her handle: the short address of her page.
   handleLength: "A handle must be {min} to {max, plural, one {# character} other {# characters}} long.",

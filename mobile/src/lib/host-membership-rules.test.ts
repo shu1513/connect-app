@@ -13,7 +13,7 @@ const row: AppHostMember = {
   id: ID,
   name: "Ben Carter",
   paused: null,
-  terms: ["Member since ", { time: "2026-10-01T10:00:00.000Z" }, ". 2 hours a month at $7.50 per 15 minutes."],
+  terms: ["Member since ", { time: "2026-10-01T10:00:00.000Z" }, ". 2 hours a month at $30.00 per hour."],
   lines: [["1 hour 30 minutes left this month. The month ends on ", { time: "2026-12-31T10:00:00.000Z" }, ", and renews then."], ['You chose "Pause after this month".']],
   pause: { month: MONTH, effect: "after_month", offer: OFFER, button: "Pause after this month", sure: null },
   undo: { button: "Undo", small: null, stopped: "2026-12-01T10:00:00.000Z" },
@@ -26,7 +26,7 @@ const row: AppHostMember = {
 
 const change = {
   on: { label: "Offer a membership", value: true },
-  price: { label: "Member price per 15 minutes, in US dollars", value: "7.50" },
+  price: { label: "Member price per hour, in US dollars", value: "30.00" },
   time: { label: "Time included each month", value: 120, choices: [{ minutes: 30, words: "30 minutes" }, { minutes: 60, words: "1 hour" }, { minutes: 120, words: "2 hours" }] },
   regularPricePer15Cents: 1000,
   button: "See what this changes",
@@ -52,8 +52,8 @@ const restricted: AppHostMembership = { ...page, lines: [{ words: ["Your members
 const ok: AppHostOfferChange = {
   kind: "ok",
   title: "Change your membership?",
-  takenAs: "The price you typed is taken as $7.50 per 15 minutes.",
-  points: [[{ bold: "Members pay $60.00 a month for 2 hours" }, " ($7.50 per 15 minutes)."]],
+  takenAs: "The price you typed is taken as $30.00 per hour.",
+  points: [[{ bold: "Members pay $60.00 a month for 2 hours" }, " ($30.00 per hour)."]],
   save: { on: true, priceCents: 750, minutes: 120, mark: "a-made-up-mark", button: "Save this change" },
   back: "Do not change anything",
   notKnown: "We could not confirm what happened.",
@@ -71,9 +71,9 @@ describe("the server's answers about a host's membership", () => {
     // "Switch off" under the form: only while her membership is on (null), and none from a server from before it.
     expect(isHostMembership({ ...page, change: { ...change, switchOff: "Switch off" } })).toBe(true);
     expect(isHostMembership({ ...page, change: { ...change, switchOff: null } })).toBe(true);
-    // Since plans/193: the short label with the money's sign and "per 15 minutes", and "Switch off membership" with its question and what its "yes" hands back.
+    // Since plans/193: the short label with the money's sign and "per hour" (plans/194, part 4), and "Switch off membership" with its question and what its "yes" hands back.
     const offAsk = { button: "Switch off membership", sure: { title: "Switch your membership off?", words: [{ bold: "Nobody can be invited, join or resume" }, " while your membership is off."], yes: "Switch off", no: "Not now" }, save: { on: false, priceCents: 750, minutes: 120, mark: "0123456789abcdef01234567" } };
-    expect(isHostMembership({ ...page, change: { ...change, button: "Save", price: { ...change.price, short: "Member price", sign: "$", per: "per 15 minutes" }, switchOff: "Switch off", switchOffAsk: offAsk } })).toBe(true);
+    expect(isHostMembership({ ...page, change: { ...change, button: "Save", price: { ...change.price, short: "Member price", sign: "$", per: "per hour" }, switchOff: "Switch off", switchOffAsk: offAsk } })).toBe(true);
     expect(isHostMembership({ ...page, change: { ...change, switchOffAsk: null } })).toBe(true);
     for (const bad of [{ ...offAsk, button: "" }, { ...offAsk, sure: { ...offAsk.sure, yes: "" } }, { ...offAsk, save: { ...offAsk.save, on: true } }, { ...offAsk, save: { ...offAsk.save, mark: "" } }, { ...offAsk, save: { ...offAsk.save, priceCents: 7.5 } }, { ...offAsk, save: undefined }, "Switch off"]) {
       expect(isHostMembership({ ...page, change: { ...change, switchOffAsk: bad } })).toBe(false);
@@ -236,7 +236,7 @@ describe("what became of a step, as far as the phone can tell", () => {
 
 describe("the form that asks what a change would do", () => {
   it("the line \"Members pay … a month.\" is said from the two sentences the server sent, in their language (plans/171, piece 4d)", () => {
-    const typed = { typedPrice: "7.50", minutes: 60, timeWords: "1 Stunde", regularPricePer15Cents: 1000 };
+    const typed = { typedPrice: "30.00", minutes: 60, timeWords: "1 Stunde", regularPricePer15Cents: 1000 };
     // A made-up German of both, the blanks in another order.
     const german = { words: { membersPay: "Im Monat zahlen Mitglieder {amount}.", membersPayRegular: "Dein regulärer Preis für {time} ist {regular}. Im Monat zahlen Mitglieder {amount}." }, language: "de" };
     const said = totalSaidOf({ ...change, total: german });
@@ -253,7 +253,7 @@ describe("the form that asks what a change would do", () => {
   });
 
   it("starts from the server's values, and knows when they have changed", () => {
-    expect(typedFrom(change)).toEqual({ on: true, price: "7.50", minutes: 120 });
+    expect(typedFrom(change)).toEqual({ on: true, price: "30.00", minutes: 120 });
     expect(formKey(change)).toBe(formKey({ ...change, button: "Other words" }));
     expect(formKey(change)).not.toBe(formKey({ ...change, price: { ...change.price, value: "7.00" } }));
     expect(formKey(change)).not.toBe(formKey({ ...change, on: { ...change.on, value: false } }));
@@ -282,7 +282,7 @@ describe("the form that asks what a change would do", () => {
     expect(timeSaid(change.time.choices[0])).toBe("30 minutes");
     for (const said of [1, "", " ", null]) expect(isHostMembership({ ...page, change: { ...change, time: { ...change.time, choices: [{ minutes: 30, words: "30 minutes", said }] } } } as unknown as AppHostMembership)).toBe(false);
     // The month's line takes the asker's form into its own sentence once that is translated, and writes English into it while it waits.
-    const input = { typedPrice: "20", minutes: 60, timeWords: timeChosen(german, 60) ?? "", regularPricePer15Cents: 2500 };
+    const input = { typedPrice: "80", minutes: 60, timeWords: timeChosen(german, 60) ?? "", regularPricePer15Cents: 2500 };
     expect(monthTotalWords(input, { membersPay: "Mitglieder zahlen {amount} im Monat.", membersPayRegular: "Mitglieder zahlen {amount} im Monat. Ihr regulärer Preis für {time} ist {regular}." }, "de")).toBe("Mitglieder zahlen $80.00 im Monat. Ihr regulärer Preis für 1 Stunde ist $100.00.");
     expect(monthTotalWords(input, MEMBERSHIP_TOTAL_WORDS, "de")).toBe("Members pay $80.00 a month. Your regular price for 1 hour is $100.00.");
   });
@@ -317,7 +317,7 @@ describe("the form that asks what a change would do", () => {
 });
 
 describe("the money of the line \"Members pay … a month.\" (plans/182-a-hosts-own-currency.md, part 7)", () => {
-  const typed = { typedPrice: "7.50", minutes: 60, timeWords: "1 hour", regularPricePer15Cents: 1000 };
+  const typed = { typedPrice: "30.00", minutes: 60, timeWords: "1 hour", regularPricePer15Cents: 1000 };
   const words = { membersPay: "Members pay {amount} a month.", membersPayRegular: "Members pay {amount} a month. Your regular price for {time} is {regular}." };
 
   it("is the money the server sent with the form: the amounts are written in it", () => {

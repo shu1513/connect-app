@@ -408,14 +408,14 @@ async function main() {
     // ----------------------------------------------------------------------
     console.log("\n1. Who may ask");
     {
-      const nobody = [await get(null), await get(null, "/change?on=1&price=7.00&minutes=120"), await post(null, "/change", {}), await step(null, bens.membershipId, "pause", {}), await step(null, bens.membershipId, "end", { sure: true })].map(refusal);
+      const nobody = [await get(null), await get(null, "/change?on=1&price=28.00&minutes=120"), await post(null, "/change", {}), await step(null, bens.membershipId, "pause", {}), await step(null, bens.membershipId, "end", { sure: true })].map(refusal);
       const browser = [await asBrowser(HOSTS, { jar: maya.jar }), await asBrowser(`${HOSTS}/members/${bens.membershipId}/end`, { jar: maya.jar, body: { sure: true } })].map(refusal);
       check("nobody signed in, and a browser with the host's own sign-in, get nothing", nobody.every((code) => code === "not_signed_in") && browser.every((code) => code === "not_the_app"), `${nobody.join(",")} / ${browser.join(",")}`);
 
       // Sam is signed in and has no host profile. Every address of a host's is "not found" for him, whatever he names.
       const sams = [
         await get(sam),
-        await get(sam, "/change?on=1&price=7.00&minutes=120"),
+        await get(sam, "/change?on=1&price=28.00&minutes=120"),
         await post(sam, "/change", { on: true, priceCents: 700, minutes: 120, mark: "a-made-up-mark" }),
         await step(sam, bens.membershipId, "pause", { month: bens.monthId, effect: "after_month" }),
         await step(sam, bens.membershipId, "undo-pause"),
@@ -461,11 +461,11 @@ async function main() {
       const page = pageOf(read);
       const web = await site("/host", maya.jar);
       const lines = linesOf(page);
-      check("how her offer stands, with its price beside her regular one, and the room line", lines.includes("Your membership is on. Members pay $60.00 a month for 2 hours ($7.50 per 15 minutes). Your regular price for 2 hours is $80.00.") && lines.some((line) => /^Your weekly hours offer 224 hours a month\. Your members and invitations use \d+ hours\. Room for \d+ more members\.$/.test(line)) && !lines.some((line) => line.startsWith("You can offer a membership")), lines.join(" | ").slice(0, 300));
+      check("how her offer stands, with its price beside her regular one, and the room line", lines.includes("Your membership is on. Members pay $60.00 a month for 2 hours ($30.00 per hour). Your regular price for 2 hours is $80.00.") && lines.some((line) => /^Your weekly hours offer 224 hours a month\. Your members and invitations use \d+ hours\. Room for \d+ more members\.$/.test(line)) && !lines.some((line) => line.startsWith("You can offer a membership")), lines.join(" | ").slice(0, 300));
       check("her one open invitation is counted, and is not a row; the person at her first card step is a row", lines.includes("1 open invitation.") && rowOf(page, invitedJay.membershipId) === null && rowOf(page, fays.membershipId) !== null, lines.join(" | ").slice(-120));
       check("every sentence about her offer is on the website's Hosting page, word for word", page !== null && page.lines.length >= 3 && page.lines.every((line) => onSite(web, line.words)), lines.filter((_, index) => !onSite(web, page?.lines[index].words)).join(" | "));
       const form = page?.change ?? null;
-      check("the form comes with the tick, the price and the time as they stand, the server's list of times, and the website's labels", form?.on.value === true && form.price.value === "7.50" && form.time.value === MINUTES && form.time.choices.length === 200 && form.time.choices[0].words === "30 minutes" && form.time.choices[199].words === "100 hours" && form.price.label === HOST_WORDS.formPrice(PRICE) && web.includes(form.price.label) && web.includes(form.button) && web.includes(form.small), `${form?.price.value} ${form?.time.choices.length}`);
+      check("the form comes with the tick, the price and the time as they stand, the server's list of times, and the website's labels", form?.on.value === true && form.price.value === "30.00" && form.price.per === "per hour" && form.time.value === MINUTES && form.time.choices.length === 200 && form.time.choices[0].words === "30 minutes" && form.time.choices[199].words === "100 hours" && form.price.label === HOST_WORDS.formPrice(PRICE) && web.includes(form.price.label) && web.includes(form.button) && web.includes(form.small), `${form?.price.value} ${form?.time.choices.length}`);
 
       // Each kind of member's month, and the one button about pausing it has (Astra's table: held, paid, waiting for its payment, at the first card step).
       const paid = rowOf(page, bens.membershipId);
@@ -476,7 +476,7 @@ async function main() {
       check("a month whose money is only held is still whole: 2 hours left, and the same button", rowLines(held).startsWith("2 hours left this month. The month ends on ") && held?.pause?.effect === "after_month" && held.pause.sure === null, rowLines(held));
       check("a month still to be paid: the website's sentence, and \"Pause now\", which never comes without its question, its month and its effect", rowLines(unpaid) === HOST_WORDS.unpaid && unpaid?.pause?.button === "Pause now" && unpaid.pause.effect === "now" && unpaid.pause.month === devsOpen.id && unpaid.pause.sure?.title === "Pause now?" && unpaid.pause.sure.yes === "Pause now", rowLines(unpaid));
       check("at the first card step: said so, with no \"Pause\"", rowLines(atCard) === HOST_WORDS.atCardStep && atCard?.pause === null && atCard.undo === null && atCard.end !== null, rowLines(atCard));
-      check("each row says since when, and the member's own time and price", said(paid?.terms).startsWith("Member since ") && said(paid?.terms).endsWith(". 2 hours a month at $7.50 per 15 minutes.") && [paid, held, unpaid].every((row) => onSite(web, row?.terms)));
+      check("each row says since when, and the member's own time and price", said(paid?.terms).startsWith("Member since ") && said(paid?.terms).endsWith(". 2 hours a month at $30.00 per hour.") && [paid, held, unpaid].every((row) => onSite(web, row?.terms)));
       const rows = page?.members?.rows ?? [];
       check("every row's sentences are on the website's page, with its list's heading; the sentence about the two buttons is gone from both", rows.length === 7 && rows.every((row) => row.lines.every((line) => onSite(web, line))) && page?.members?.title === "My members" && web.includes("My members") && page.members.small === null && !web.includes("stops the renewal"), `${rows.length} rows`);
       check("a member who saved an email address as their name is \"A member\", in the row and in the question; the others are named", unpaid?.name === "A member" && said(unpaid.pause?.sure?.words).startsWith("A member. ") && unpaid.end?.sure.title === HOST_WORDS.endAskTitle(null) && paid?.name === ben.name && paid.end?.sure.title === HOST_WORDS.endAskTitle(ben.name) && !read.text.includes("@") && web.includes(devsAddressAsName), `${unpaid?.name} / ${paid?.name}`);
@@ -487,25 +487,25 @@ async function main() {
     // ----------------------------------------------------------------------
     console.log("\n3. What a change would do, before it is saved; and the limits of an offer");
     {
-      const same = changeOf(await get(maya, "/change?on=1&price=7.50&minutes=120"));
+      const same = changeOf(await get(maya, "/change?on=1&price=30.00&minutes=120"));
       check("her membership as it is now: there is nothing to save", same?.kind === "nothing" && same.words === HOST_WORDS.nothingToSave && same.title === "Change your membership?", same?.kind ?? "no answer");
 
-      const lowerPath = "/change?on=1&price=7.00&minutes=120";
+      const lowerPath = "/change?on=1&price=28.00&minutes=120";
       const lower = okOf(await get(maya, lowerPath));
-      const web = await site(`/host?at=membership&memberPrice=7.00&memberMinutes=120&step=ask-on`, maya.jar);
+      const web = await site(`/host?at=membership&memberPrice=28.00&memberMinutes=120&step=ask-on`, maya.jar);
       const points = (lower?.points ?? []).map(said);
-      check("a lower price with paying members: who pays less and by how much, with \"about … less for you\", and the invitations it takes back", lower?.title === "Change your membership?" && points.some((point) => /^6 members pay \$7\.50 per 15 minutes now\. From their next month they will pay \$7\.00, like new members, for good\. Together they will pay \$24\.00 less a month\. After our fee that is about \$\d+\.\d\d less for you\. They are told by email\.$/.test(point)) && points.some((point) => point.startsWith("2 open invitations are taken back")) && points[0] === "Members pay $56.00 a month for 2 hours ($7.00 per 15 minutes). Your regular price for 2 hours is $80.00.", points.join(" | ").slice(0, 400));
+      check("a lower price with paying members: who pays less and by how much, with \"about … less for you\", and the invitations it takes back", lower?.title === "Change your membership?" && points.some((point) => /^6 members pay \$30\.00 per hour now\. From their next month they will pay \$28\.00, like new members, for good\. Together they will pay \$24\.00 less a month\. After our fee that is about \$\d+\.\d\d less for you\. They are told by email\.$/.test(point)) && points.some((point) => point.startsWith("2 open invitations are taken back")) && points[0] === "Members pay $56.00 a month for 2 hours ($28.00 per hour). Your regular price for 2 hours is $80.00.", points.join(" | ").slice(0, 400));
       check("the same points and figures as the website's page, with its two buttons", lower !== null && lower.points.every((point) => onSite(web, point)) && web.includes(lower.title) && lower.save.button === "Save this change" && web.includes("Save this change") && lower.back === "Do not change anything" && web.includes("Do not change anything"));
       check("\"Save this change\" would hand back the price in cents, the time, the switch and a mark; a price typed in whole cents is not remarked on", lower?.save.on === true && lower.save.priceCents === 700 && lower.save.minutes === 120 && /^[0-9a-f]{24}$/.test(lower.save.mark) && lower.takenAs === null, `${lower?.save.priceCents} ${lower?.save.minutes}`);
 
       // A phone's text field can send a price that is not in whole cents. The server says what it took it as, before anything is saved.
-      const odd = okOf(await get(maya, "/change?on=1&price=7.004&minutes=120"));
-      check("a price typed as 7.004 is taken as $7.00, said before saving, and it is $7.00 that would be saved", odd?.takenAs === "The price you typed is taken as $7.00 per 15 minutes." && odd.save.priceCents === 700 && said(odd.points[0]).includes("($7.00 per 15 minutes)") && odd.save.mark === lower?.save.mark, `${odd?.takenAs} / ${odd?.save.priceCents}`);
+      const odd = okOf(await get(maya, "/change?on=1&price=28.004&minutes=120"));
+      check("a price typed as 28.004 an hour is taken as $28.00, said before saving, and it is $7.00 for 15 minutes that would be saved", odd?.takenAs === "The price you typed is taken as $28.00 per hour." && odd.save.priceCents === 700 && said(odd.points[0]).includes("($28.00 per hour)") && odd.save.mark === lower?.save.mark, `${odd?.takenAs} / ${odd?.save.priceCents}`);
 
-      const above = changeOf(await get(maya, "/change?on=1&price=12.00&minutes=120"));
+      const above = changeOf(await get(maya, "/change?on=1&price=48.00&minutes=120"));
       const notANumber = changeOf(await get(maya, "/change?on=1&price=abc&minutes=120"));
       const nothingTyped = changeOf(await get(maya, "/change?on=1"));
-      const noTick = await get(maya, "/change?price=7.00&minutes=120");
+      const noTick = await get(maya, "/change?price=28.00&minutes=120");
       check("a price above her regular one, one that is not a number, and nothing typed at all: refused in the server's sentence, \"Nothing was changed.\"", above?.kind === "cannot_save" && above.problem === "The member price cannot be more than your regular price." && above.small === "Nothing was changed." && above.title === "This cannot be saved" && notANumber?.kind === "cannot_save" && notANumber.problem === HOST_WORDS.enterPriceAndTime && nothingTyped?.kind === "cannot_save" && nothingTyped.problem === HOST_WORDS.enterPriceAndTime, `${above?.kind} / ${notANumber?.kind} / ${nothingTyped?.kind}`);
       check("a reading that does not say whether the tick is on or off is refused, never read as \"switch it off\"", refusal(noTick) === "not_valid" && sentence(noTick) === HOST_APP_WORDS.lookAtChangeAgain, told(noTick));
       check("asking saved nothing", (await offerOf(maya.id)).pricePer15Cents === MEMBER_PRICE && (await offerOf(maya.id)).on === true && (await membershipOf(invitedJay.membershipId)).status === "invited");
@@ -514,17 +514,17 @@ async function main() {
       const norasPrice = async () => (await offerOf(nora.id)).pricePer15Cents;
       const direct = (body: unknown) => post(nora, "/change", body);
       // More time than her hours hold: refused where it is shown, and where it is saved.
-      const tooLong = changeOf(await get(nora, "/change?on=1&price=7.50&minutes=150"));
+      const tooLong = changeOf(await get(nora, "/change?on=1&price=30.00&minutes=150"));
       const tooLongSaved = await direct({ on: true, priceCents: 750, minutes: 150, mark: "a-made-up-mark" });
       check("more time than her hours hold: refused at the reading and at saving, in the same sentence", tooLong?.kind === "cannot_save" && tooLong.problem.startsWith("Your weekly hours offer 1 hour a month. That is less than the 2 hours 30 minutes one member would get.") && refusal(tooLongSaved) === "not_valid" && sentence(tooLongSaved) === tooLong.problem && (await offerOf(nora.id)).includedMinutes === MINUTES, `${tooLong?.kind} / ${told(tooLongSaved)}`);
       // A price under her regular one that makes a month cost more than a month may: only a host with a top price of her own can get there.
       await db.update(schema.hostProfiles).set({ pricePer15Cents: 250_000, topPricePer15Cents: 250_000 }).where(eq(schema.hostProfiles.userId, nora.id));
-      const tooDear = changeOf(await get(nora, "/change?on=1&price=2000.00&minutes=6000"));
+      const tooDear = changeOf(await get(nora, "/change?on=1&price=8000.00&minutes=6000"));
       const tooDearSaved = await direct({ on: true, priceCents: 200_000, minutes: 6000, mark: "a-made-up-mark" });
       await db.update(schema.hostProfiles).set({ pricePer15Cents: PRICE, topPricePer15Cents: null }).where(eq(schema.hostProfiles.userId, nora.id));
       check("a price under her regular one that makes a month cost more than the most a month may: refused at the reading and at saving", tooDear?.kind === "cannot_save" && tooDear.problem.startsWith("A month can cost up to $400,000.00.") && refusal(tooDearSaved) === "not_valid" && sentence(tooDearSaved) === tooDear.problem && (await norasPrice()) === MEMBER_PRICE, `${tooDear?.kind === "cannot_save" ? tooDear.problem : tooDear?.kind} / ${told(tooDearSaved)}`);
       // A lower price promises nobody a new place: it can be saved with no room to spare. But only the terms the mark was made for.
-      const cheaper = okOf(await get(nora, "/change?on=1&price=7.00&minutes=120"));
+      const cheaper = okOf(await get(nora, "/change?on=1&price=28.00&minutes=120"));
       const otherTerms = await direct({ ...saving(cheaper), priceCents: 650 });
       const afterOther = await norasPrice();
       const saved = await direct(saving(cheaper));
@@ -705,7 +705,7 @@ async function main() {
         const offerId = await fixture();
         const label = `${position}, the founder's switch ${founder ? "on" : "off"} for her, her offer ${offer ? "on" : "off"}`;
         const read = await alwaysWorks(label);
-        const preview = await get(maya, "/change?on=1&price=7.00&minutes=120");
+        const preview = await get(maya, "/change?on=1&price=28.00&minutes=120");
         const save = await post(maya, "/change", { on: true, priceCents: 700, minutes: 120, mark: "not-the-mark" });
         const undo = await step(maya, cleos.membershipId, "undo-pause");
         const takeBack = await step(maya, guss.membershipId, "take-back-offer", { offer: offerId, keep: false });
@@ -720,14 +720,14 @@ async function main() {
           if (founder) check(`${label}: how her offer stands is the website's sentence`, linesOf(read).some((line) => (offer ? line.startsWith("Your membership is on. Members pay $60.00 a month") : line === HOST_WORDS.offerOff)) && !linesOf(read).includes(HOST_WORDS.notOpenNow), linesOf(read).join(" | ").slice(0, 200));
           else {
             // Left out of the founder's list while memberships are on for others: the apps are still "on" for her. She looks after what exists: a lower price can be shown, new terms cannot.
-            const newTerms = changeOf(await get(maya, "/change?on=1&price=7.50&minutes=150"));
+            const newTerms = changeOf(await get(maya, "/change?on=1&price=30.00&minutes=150"));
             check(`${label}: the founder's-switch sentence is there; a lower price can still be shown, and other terms are refused as "not open"`, linesOf(read).includes(HOST_WORDS.notOpenNow) && changeOf(preview)?.kind === "ok" && newTerms?.kind === "cannot_save" && newTerms.problem === "Memberships are not open at the moment.", `${changeOf(preview)?.kind} / ${newTerms?.kind === "cannot_save" ? newTerms.problem : newTerms?.kind}`);
           }
         } else {
           const cleosNow = await membershipOf(cleos.membershipId);
           const gussNow = await membershipOf(guss.membershipId);
           check(`${label}: what a change would do, saving it, "Undo" and taking an offer back are refused as switched off, and nothing is changed`, codes.every((code) => code === "switched_off") && priceKept && cleosNow.hostStoppedAt !== null && gussNow.offerId === offerId && gussNow.hostStoppedAt === null, codes.join(","));
-          check(`${label}: the reading holds one short sentence about her offer with no price, no form, no "Undo", no way to take an offer back, and none of the sentences about offering`, restricted(read) && linesOf(read).includes(offer ? HOST_APP_WORDS.offerOn : HOST_APP_WORDS.offerOff) && linesOf(read).includes(HOST_WORDS.notOpenNow) === !founder && rowLines(rowOf(read, cleos.membershipId)).includes("You chose \"Pause after this month\".") && rowLines(rowOf(read, guss.membershipId)).includes("You offered them 1 hour a month instead.") && said(rowOf(read, bens.membershipId)?.terms).includes("$7.50 per 15 minutes"), linesOf(read).join(" | "));
+          check(`${label}: the reading holds one short sentence about her offer with no price, no form, no "Undo", no way to take an offer back, and none of the sentences about offering`, restricted(read) && linesOf(read).includes(offer ? HOST_APP_WORDS.offerOn : HOST_APP_WORDS.offerOff) && linesOf(read).includes(HOST_WORDS.notOpenNow) === !founder && rowLines(rowOf(read, cleos.membershipId)).includes("You chose \"Pause after this month\".") && rowLines(rowOf(read, guss.membershipId)).includes("You offered them 1 hour a month instead.") && said(rowOf(read, bens.membershipId)?.terms).includes("$30.00 per hour"), linesOf(read).join(" | "));
         }
       }
       for (const position of ["on", "use_only", "off"] as const) {
@@ -741,7 +741,7 @@ async function main() {
       {
         const label = "memberships off for everyone, the apps' switch \"on\"";
         const read = await alwaysWorks(label);
-        const refused = [await get(maya, "/change?on=1&price=7.00&minutes=120"), await post(maya, "/change", { on: true, priceCents: 700, minutes: 120, mark: "not-the-mark" }), await step(maya, cleos.membershipId, "undo-pause")].map(refusal);
+        const refused = [await get(maya, "/change?on=1&price=28.00&minutes=120"), await post(maya, "/change", { on: true, priceCents: 700, minutes: 120, mark: "not-the-mark" }), await step(maya, cleos.membershipId, "undo-pause")].map(refusal);
         const start = await asApp("/api/app/start", { jar: maya.jar });
         check(`${label}: the app is told "off", everything that sets what members pay is refused as switched off, and the reading is the short one`, (start.json as AppStart | null)?.switches.memberships === "off" && refused.every((code) => code === "switched_off") && restricted(read) && linesOf(read).includes(HOST_WORDS.notOpenNow), refused.join(","));
       }
@@ -751,7 +751,7 @@ async function main() {
       // unanswered offer of less time (Astra's table).
       await setSwitches({ appMemberships: "on" });
       const offerId = await fixture();
-      const open = okOf(await get(maya, "/change?on=1&price=7.00&minutes=120"));
+      const open = okOf(await get(maya, "/change?on=1&price=28.00&minutes=120"));
       await setSwitches({ appMemberships: "off" });
       const old = [await post(maya, "/change", saving(open)), await step(maya, cleos.membershipId, "undo-pause"), await step(maya, guss.membershipId, "take-back-offer", { offer: offerId, keep: true }), await step(maya, guss.membershipId, "take-back-offer", { offer: offerId, keep: false })].map(refusal);
       check("the page's \"Save\" with its true mark, \"Undo\" and both ways of taking the offer back are refused as switched off, and nothing is changed", open !== null && old.every((code) => code === "switched_off") && (await offerOf(maya.id)).pricePer15Cents === MEMBER_PRICE && (await membershipOf(cleos.membershipId)).hostStoppedAt !== null && (await membershipOf(guss.membershipId)).offerId === offerId, old.join(","));
@@ -841,10 +841,10 @@ async function main() {
     // ----------------------------------------------------------------------
     console.log("\n8. Saving a change: only with the mark of what was shown");
     {
-      const offPath = "/change?on=0&price=7.50&minutes=120";
+      const offPath = "/change?on=0&price=30.00&minutes=120";
       const off = okOf(await get(maya, offPath));
       const offPoints = (off?.points ?? []).map(said);
-      const web = await site("/host?at=membership&memberPrice=7.50&memberMinutes=120&step=ask-off", maya.jar);
+      const web = await site("/host?at=membership&memberPrice=30.00&memberMinutes=120&step=ask-off", maya.jar);
       check("switching off is shown point by point, as on the website's page: whose renewal stops, and the invitations that are taken back", off?.title === "Switch your membership off?" && off.save.on === false && offPoints.some((point) => point.startsWith("2 open invitations are taken back")) && offPoints.some((point) => point.startsWith("2 members keep the month they paid for")) && off.points.every((point) => onSite(web, point)) && off.takenAs === null, offPoints.join(" | ").slice(0, 300));
       const stillOn = async () => (await offerOf(maya.id)).on === true && (await membershipOf(invitedKai.membershipId)).status === "invited" && (await membershipOf(cleos.membershipId)).offerStoppedAt === null;
       const malformed = [await post(maya, "/change", { ...saving(off), mark: undefined }), await post(maya, "/change", { ...saving(off), mark: "" }), await post(maya, "/change", { ...saving(off), on: "false" }), await post(maya, "/change", { ...saving(off), on: 0 }), await post(maya, "/change", { ...saving(off), on: undefined }), await post(maya, "/change", { ...saving(off), priceCents: "750" }), await post(maya, "/change", { ...saving(off), minutes: 120.5 }), await post(maya, "/change")];
@@ -864,7 +864,7 @@ async function main() {
       const hosting = await site("/host", maya.jar);
       check("the answer and the website's Hosting page both show it: switched off, and why her members' months do not renew", linesOf(saved).includes(HOST_WORDS.offerOff) && hosting.includes(HOST_WORDS.offerOff) && rowLines(rowOf(saved, cleos.membershipId)).includes(HOST_WORDS.offerSwitchedOff) && hosting.includes(HOST_WORDS.offerSwitchedOff), linesOf(saved).join(" | ").slice(0, 200));
 
-      const on = okOf(await get(maya, "/change?on=1&price=7.50&minutes=120"));
+      const on = okOf(await get(maya, "/change?on=1&price=30.00&minutes=120"));
       const back = pageOf(await post(maya, "/change", saving(on)));
       const twice = await post(maya, "/change", saving(on));
       check("switched on again with its own mark, under its own heading (plans/192): saved; the same press again is refused, because what it showed is no longer true", on?.title === "Switch your membership on?" && back?.notice === "Your membership was saved." && (await offerOf(maya.id)).on === true && linesOf(back).some((line) => line.startsWith("Your membership is on. Members pay $60.00 a month")) && (await site("/host", maya.jar)).includes("Your membership is on.") && refusal(twice) === "not_valid", `${back?.notice} / ${told(twice)}`);
@@ -903,7 +903,7 @@ async function main() {
       check("paused with the host's account: the same sentence as for the member's, and neither row says whose account it was", rowLines(gussRow) === withAccount && rowLines(rowOf(hers, cleos.membershipId)) === withAccount && !/your account|their account|the host's account|the member's account|his account|her account/i.test(JSON.stringify(hers)), `${rowLines(gussRow)}`);
       check("a host whose own account is paused still reads her membership and her members, and is sent no button at all", hers !== null && rows.length >= 3 && hers.change === null && hers.members?.small === null && rows.every((row) => row.pause === null && row.undo === null && row.offer === null && row.end === null));
       const refused = [
-        await get(maya, "/change?on=1&price=7.00&minutes=120"),
+        await get(maya, "/change?on=1&price=28.00&minutes=120"),
         await post(maya, "/change", { on: true, priceCents: 700, minutes: 120, mark: "a-made-up-mark" }),
         await step(maya, guss.membershipId, "pause", { month: guss.monthId, effect: "after_month" }),
         await step(maya, guss.membershipId, "undo-pause"),

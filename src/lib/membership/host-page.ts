@@ -18,6 +18,7 @@ import { mayKeepMemberHours } from "@/lib/booking/calendar";
 import { paymentTermsFor } from "@/lib/payments/pay-way";
 import { asPriceCurrency } from "@/lib/payments/pricing";
 import { commaAsPoint } from "@/lib/refunds/rules";
+import { quarterOf } from "@/lib/home/hourly-price";
 import { membershipsOnFor } from "@/lib/safety/switches";
 import { membersOfHost } from "./access";
 import type { CannotOffer, ChangeKind, Renewal } from "./host-words";
@@ -216,7 +217,7 @@ export async function gatherHostMembership(input: { hostId: string; regularPrice
     idNeeded: idStand === "passed" ? null : idStand,
     // (The field starts on her member price only while that is in the money of her price: a number from another
     // money is never carried into the form, plans/182, part 11. Then it starts as for a first membership.)
-    form: !cannotOffer && (open || offer) ? { on: offer?.on ?? true, price: (((offer && offer.currency === currency ? offer.pricePer15Cents : null) ?? regular ?? worthIn(MEMBERSHIP.minPricePer15Cents, currency)) / 100).toFixed(2), minutes: offer?.includedMinutes ?? MEMBERSHIP.startMinutes } : null,
+    form: !cannotOffer && (open || offer) ? { on: offer?.on ?? true, price: ((((offer && offer.currency === currency ? offer.pricePer15Cents : null) ?? regular ?? worthIn(MEMBERSHIP.minPricePer15Cents, currency)) * 4) / 100).toFixed(2), minutes: offer?.includedMinutes ?? MEMBERSHIP.startMinutes } : null,
     // (Also before she has offered it, for a host who is able to: she chooses her hours for members first. The save's rule is `mayPaintMemberHours`.)
     memberHours: keepsMemberHours || (open && !cannotOffer) ? { weeklyMinutes: memberBlocks.reduce((sum, block) => sum + block.endMinute - block.startMinute, 0), before: !keepsMemberHours } : null,
     invitations: invitations.length,
@@ -288,7 +289,7 @@ export type OfferChangePage =
  * it ("7.50"), and the time in minutes. The price is turned into cents here, for everyone who asks.
  */
 export async function gatherOfferChange(hostId: string, typed: { on: boolean; price: unknown; minutes: unknown }): Promise<OfferChangePage> {
-  const input = { on: typed.on, pricePer15Cents: Math.round(Number(commaAsPoint(typed.price)) * 100), includedMinutes: Number(typed.minutes) };
+  const input = { on: typed.on, pricePer15Cents: quarterOf(Math.round(Number(commaAsPoint(typed.price)) * 100)), includedMinutes: Number(typed.minutes) };
   const wellFormed = Number.isInteger(input.pricePer15Cents) && Number.isInteger(input.includedMinutes);
   const [change, current, [profile], members] = await Promise.all([
     wellFormed ? previewOfferChange(hostId, input) : null,

@@ -37,7 +37,7 @@ const german: MemberSet = {
   words: {
     ...MEMBERSHIP_WORDS,
     yourHost: "deine Gastgeberin",
-    timeLeft: "Bis <when></when>, zu {price} je 15 Minuten: <b>noch {time} in diesem Monat</b>.",
+    timeLeft: "Bis <when></when>: <b>noch {time} in diesem Monat</b>.",
     paused: "Pausiert.",
     pausedWhy: { ...MEMBERSHIP_WORDS.pausedWhy, host: "Pausiert, weil die Gastgeberin sie pausiert hat." },
     pausedCanBook: "Wie jeder Kunde kannst du {host} weiter buchen.",
@@ -49,7 +49,7 @@ const german: MemberSet = {
     youCancelled: "Am <when></when> <b>endet</b> deine Mitgliedschaft. Du hast gekündigt.",
     keepNext: "Am <when></when> wären für {time} {amount} fällig. Dafür braucht es Platz in den Zeiten von {host}.",
     fourteenFor: "Bis zum Ende des {day} (UTC) gilt „Innerhalb von 14 Tagen kündigen“.",
-    receiptWhat: "{total}: {time} zu {price} je 15 Minuten.",
+    receiptWhat: "{total}: {time} Gesprächszeit.",
     notCharged: { ...MEMBER_TERMS.notCharged, no_room: "Nichts wurde abgebucht, weil kein Platz war." },
     nothingCharged: "Nichts wurde abgebucht.",
     receiptPaidOn: "Am <when></when> bezahlt: {amount}.",
@@ -71,7 +71,7 @@ const E = memberSaid(ENGLISH_MEMBER, "en");
 
 describe("a member's own pages in another language", () => {
   it("fills a translated sentence in the order the translation has, with member time in the reader's language", () => {
-    expect(plain(G.timeLeft(150, later, 750))).toBe(`Bis ${L}, zu $7.50 je 15 Minuten: *noch 2 Stunden 30 Minuten in diesem Monat*.`);
+    expect(plain(G.timeLeft(150, later))).toBe(`Bis ${L}: *noch 2 Stunden 30 Minuten in diesem Monat*.`);
     expect(plain(G.keepNext(6000, 60, later, "Maya"))).toBe(`Am ${L} wären für 1 Stunde $60.00 fällig. Dafür braucht es Platz in den Zeiten von Maya.`);
     expect(plain(G.youCancelled(later))).toBe(`Am ${L} *endet* deine Mitgliedschaft. Du hast gekündigt.`);
     expect(plain(G.receiptHead(month({})))).toBe(`${T} bis ${L}: Monat 2`);
@@ -85,8 +85,8 @@ describe("a member's own pages in another language", () => {
 
   it("writes member time and a day in English inside a sentence that still waits for its translation", () => {
     // Not half one language and half another: "2 hours", never "2 Stunden", inside an English sentence.
-    expect(G.nextPayment(6000, 120, "$7.50")).toBe("$60.00 for 2 hours, at $7.50 per 15 minutes, is held on your card when this month ends.");
-    expect(G.cancelIntro("$7.50", 90, "Maya")).toBe(E.cancelIntro("$7.50", 90, "Maya"));
+    expect(G.keepWouldCost(6000, 120)).toBe("A next month would cost $60.00 for 2 hours.");
+    expect(G.cancelIntro("Maya")).toBe(E.cancelIntro("Maya"));
     // The one day that is written out: the reader's way in a translated sentence, the American way in an English one.
     expect(E.fourteenFor("2026-12-09", null)).toBe("\"Cancel within 14 days\" is for a new membership, until the end of Dec 9, 2026 (UTC).");
     const day = G.fourteenFor("2026-12-09", null);
@@ -114,9 +114,9 @@ describe("a member's own pages in another language", () => {
     expect(plain(G.paused("payment", "Maya"))).toBe("*Paused, because the monthly payment did not go through.*");
     // A reason nobody wrote a sentence for is not said, and neither is a word that only looks like one.
     for (const reason of [null, "something new", "toString", "constructor"]) expect(plain(G.paused(reason, "Maya"))).toBe("*Pausiert.*");
-    expect(plain(G.receipt(month({ status: "given_up", endedHow: "no_room", takenCents: null })))).toBe("$60.00: 2 Stunden zu $7.50 je 15 Minuten. Nichts wurde abgebucht, weil kein Platz war.");
-    for (const endedHow of ["something new", "toString", "constructor"]) expect(plain(G.receipt(month({ status: "given_up", endedHow, takenCents: null })))).toBe("$60.00: 2 Stunden zu $7.50 je 15 Minuten. Nichts wurde abgebucht.");
-    expect(plain(G.receipt(month({})))).toBe(`$60.00: 2 Stunden zu $7.50 je 15 Minuten. Am ${T} bezahlt: $60.00.`);
+    expect(plain(G.receipt(month({ status: "given_up", endedHow: "no_room", takenCents: null })))).toBe("$60.00: 2 Stunden Gesprächszeit. Nichts wurde abgebucht, weil kein Platz war.");
+    for (const endedHow of ["something new", "toString", "constructor"]) expect(plain(G.receipt(month({ status: "given_up", endedHow, takenCents: null })))).toBe("$60.00: 2 Stunden Gesprächszeit. Nichts wurde abgebucht.");
+    expect(plain(G.receipt(month({})))).toBe(`$60.00: 2 Stunden Gesprächszeit. Am ${T} bezahlt: $60.00.`);
     expect(G.standing({ status: "paused", memberStoppedAt: null })).toBe("Pausiert");
     expect(standingWords({ status: "paused", memberStoppedAt: null }, german.words)).toBe("Pausiert");
   });

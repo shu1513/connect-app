@@ -1,3 +1,4 @@
+import { hourBox } from "@/lib/home/hourly-price";
 import Link from "next/link";
 import { FoldPart } from "@/components/fold-part";
 import { HostIdNeeded } from "@/components/host-id-needed";
@@ -20,11 +21,9 @@ import { SwitchOffButton } from "./switch-off-button";
 import { viewerLanguage } from "@/lib/language";
 import { hostSaidIn, hostWhySaid } from "@/lib/membership/host-said";
 import type { HostSaid } from "@/lib/membership/host-words";
-import { MEMBERSHIP } from "@/lib/membership/rules";
 import { words } from "@/words/areas";
 import { EndMemberButton } from "./end-member-button";
 import { endMemberAction, openMemberHoursAction, pauseMemberAction, proposeMembershipAction, saveMembershipAction, takeBackOfferAction, undoPauseAction, offerLessAction, offerMoreAction, takeBackMoreAction } from "./membership-actions";
-import { worthIn } from "@/lib/payments/pricing";
 
 const field = "mt-1 rounded border border-neutral-400 bg-transparent px-3 py-2";
 const smallButton = "rounded border border-neutral-500 px-3 py-1.5 text-sm";
@@ -92,7 +91,7 @@ export async function MembershipPart(props: {
   // The sign of the money her price is in, as every amount is written with it: "$", "A$", "£".
   const sign = moneyMark(page.currency).trim();
   // What switching off would do, for the box that asks first: worked out by the same reading that saving uses.
-  const off = offer?.on ? await gatherOfferChange(props.hostId, { on: false, price: (offer.pricePer15Cents / 100).toFixed(2), minutes: offer.includedMinutes }) : null;
+  const off = offer?.on ? await gatherOfferChange(props.hostId, { on: false, price: hourBox(offer.pricePer15Cents), minutes: offer.includedMinutes }) : null;
   const offAsk = off?.kind === "ok" ? off : null;
   // The box with her calendar, where what she paints is for members only: over this page, and closed back to this row.
   const hoursBox = props.step === "hours" && kept && page.memberHours && !page.idNeeded ? await hoursGridOf({ id: props.hostId, timeZone: props.timeZone ?? null }, props.now) : null;
@@ -160,12 +159,12 @@ export async function MembershipPart(props: {
             {/* The Enter key in the price field presses a form's first button. That is this one, which no eye and no screen reader meets: it sends the form as "Offer membership" / "Save" does, and not as "Add members-only hours", which stands before that button. */}
             <button type="submit" tabIndex={-1} aria-hidden className="sr-only" data-membership-enter />
             {/* No tick "Offer a membership" (the founder, 30 December 2026: a ticked box reads as "already offered"): this form always asks for a membership that is on. */}
-            {/* The money's sign in front of the field and "per 15 minutes" behind it (the founder, 30 December 2026). */}
+            {/* The money's sign in front of the field and "per hour" behind it (the founder, 30 December 2026; plans/194, part 4). The browser judges only that it is an amount: the lowest price and "not above your regular price" are the server's, in words, for the price as it is taken ($29.99 is taken as $30.00). */}
             <label className="basis-full">
               {said.formPriceShort}
               <span className="mt-1 flex items-center gap-2">
                 <span aria-hidden>{sign}</span>
-                <input dir="ltr" name="price" type="number" min={worthIn(MEMBERSHIP.minPricePer15Cents, page.currency) / 100} max={regular ? regular / 100 : undefined} step="0.01" required defaultValue={fields.price} aria-label={said.formPrice(regular, page.currency)} className="w-32 rounded border border-neutral-400 bg-transparent px-3 py-2" />
+                <input dir="ltr" name="price" type="number" min={0} step="0.01" required defaultValue={fields.price} aria-label={said.formPrice(regular, page.currency)} className="w-32 rounded border border-neutral-400 bg-transparent px-3 py-2" />
                 <span>{said.formPer}</span>
               </span>
             </label>
@@ -180,7 +179,7 @@ export async function MembershipPart(props: {
               </select>
             </label>
             {/* What a month costs a member, as she types (plans/123). */}
-            <MonthTotal price={fields.price} minutes={fields.minutes} times={MEMBERSHIP_TIMES.map((minutes) => ({ minutes, words: said.formTimeChoice(minutes) }))} regularPricePer15Cents={regular} said={{ words: words(language, "membership-total"), language }} currency={page.currency} />
+            <MonthTotal price={fields.price} minutes={fields.minutes} times={MEMBERSHIP_TIMES.map((minutes) => ({ minutes, words: said.formTimeChoice(minutes) }))} regularPricePer15Cents={regular} said={{ words: words(language, "membership-total"), language }} currency={page.currency} takenAs={words(language, "host-profile").priceTakenAs} />
             {/* The way to hours for members only, before she offers too (the founder, 30 December 2026): her calendar in a box over this page, where what she paints is for members only. It carries what she typed, and saves nothing. */}
             {page.memberHours && !page.idNeeded && (
               <p className="flex basis-full flex-wrap items-center gap-x-3 gap-y-1" data-membership-hours>

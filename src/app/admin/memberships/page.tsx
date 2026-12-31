@@ -1,3 +1,4 @@
+import { hourOf } from "@/lib/home/hourly-price";
 import type { Metadata } from "next";
 import { desc, inArray } from "drizzle-orm";
 import Link from "next/link";
@@ -239,7 +240,7 @@ export default async function AdminMembershipsPage(props: PageProps<"/admin/memb
                   {who(membership)} <span className="ml-2 rounded border border-neutral-400 px-1.5 py-0.5 text-xs font-normal">{MEMBERSHIP_STATE[membership.status] ?? membership.status}</span>
                 </p>
                 <p className="mt-1 opacity-80">
-                  {membership.ownMinutes && membership.ownPricePer15Cents ? `${timeWords(membership.ownMinutes)} a month at ${formatMoney(membership.ownPricePer15Cents, moneyOf(membership))} per 15 minutes. ` : ""}
+                  {membership.ownMinutes && membership.ownPricePer15Cents ? `${timeWords(membership.ownMinutes)} a month at ${formatMoney(hourOf(membership.ownPricePer15Cents), moneyOf(membership))} per hour. ` : ""}
                   {membership.status === "invited" && membership.inviteExpiresAt ? (membership.inviteExpiresAt > now ? "The invitation is open. " : "The invitation has run out. ") : ""}
                   {membership.memberStoppedAt ? "The member cancelled: no renewal. " : ""}
                   {membership.hostStoppedAt ? (membership.pausedReason === "offer" ? "The member said \"No thanks\" to less time: no renewal. " : "The host paused it after this month. ") : ""}

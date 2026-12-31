@@ -203,7 +203,7 @@ describe("the page's words as a words object (plans/171, piece 2k)", () => {
     ]);
     // A call with member time and the rest by card keeps its own lines (still English: part 4 of the plan).
     expect(payPoints(E, { pricePer15: "$20.00", bookedPrice: "$6.67", cancelRule: "-", memberMinutes: 10 })).toEqual([
-      ["This call costs $20.00 per 15 minutes, up to ", { bold: "$6.67" }, " by card. 10 minutes of it are from your member time."],
+      ["10 minutes of this call are from your member time. The rest costs ", { bold: "$6.67" }, " by card."],
       ["$6.67 is held on your card now. Nothing is charged until after the call, and you are never charged more than that."],
       ["You pay for the time the host is in the call during the booked time. ", { bold: "That includes time the host spends waiting if you are late or do not join." }],
       ["If the host is late, leaves early or does not show up, you do not pay for that time."],

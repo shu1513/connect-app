@@ -912,8 +912,9 @@ payment ends that membership.
 
 ## 10. Memberships
 
-10.1 **Your offer.** You may offer one membership: a member price for each 15 minutes and an
-amount of time each month. You may invite only people you have already had a call with.
+10.1 **Your offer.** You may offer one membership: a member price per hour and an
+amount of time each month. A quarter of the member price per hour, to the nearest cent, is the
+member price for each 15 minutes, as section 6.1 says for your regular price. You may invite only people you have already had a call with.
 
 10.2 **What you owe a member.** A member pays you each month for time with you. You must offer
 enough bookable hours for your members to use the time they paid for. The Service will not let

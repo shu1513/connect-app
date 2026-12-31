@@ -120,7 +120,7 @@ describe("what a membership refuses with, in English, word for word (plans/171, 
     moreFromList: "Choose the time from the list: up to 100 hours, in steps of 30 minutes.",
     moreThanNow: "The time you offer must be more than the member has now.",
     monthTooDearMore: "A month can cost up to {most}. Choose less time.",
-    priceTooLow: "The member price must be at least {price} per 15 minutes.",
+    priceTooLow: "The member price must be at least {price} per hour.",
     callsFree: "A host whose calls are free cannot offer a membership.",
     priceAboveRegular: "The member price cannot be more than your regular price.",
     timeFromList: "Choose the time included from the list: from 30 minutes to 100 hours, in steps of 30 minutes.",
@@ -155,7 +155,7 @@ describe("what a membership refuses with, in English, word for word (plans/171, 
     const ok = { pricePer15Cents: 750, includedMinutes: 120, regularPricePer15Cents: 1000 };
     const high = { pricePer15Cents: 250_000, includedMinutes: 40 * 60, regularPricePer15Cents: 250_000 };
     const asked: Array<[string | null, string | null, string]> = [
-      [offerProblem({ ...ok, pricePer15Cents: 99 }), offerWhy({ ...ok, pricePer15Cents: 99 })?.sentence ?? null, "The member price must be at least $1.00 per 15 minutes."],
+      [offerProblem({ ...ok, pricePer15Cents: 99 }), offerWhy({ ...ok, pricePer15Cents: 99 })?.sentence ?? null, "The member price must be at least $4.00 per hour."],
       [offerProblem({ ...ok, regularPricePer15Cents: 0 }), NO.callsFree, "A host whose calls are free cannot offer a membership."],
       [offerProblem({ ...ok, pricePer15Cents: 1001 }), NO.priceAboveRegular, "The member price cannot be more than your regular price."],
       [offerProblem({ ...ok, includedMinutes: 45 }), NO.timeFromList, "Choose the time included from the list: from 30 minutes to 100 hours, in steps of 30 minutes."],

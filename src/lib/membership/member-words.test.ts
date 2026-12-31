@@ -40,7 +40,7 @@ describe("the sentences of a member's own membership, word for word as the websi
   });
 
   it("a month that has started: the time left, a hold and its deadline", () => {
-    expect(plain(MEMBER_WORDS.timeLeft(120, later, 750))).toBe(`*2 hours left this month*, until ${L}. Your price is $7.50 per 15 minutes.`);
+    expect(plain(MEMBER_WORDS.timeLeft(120, later))).toBe(`*2 hours left this month*, until ${L}.`);
     expect(plain(MEMBER_WORDS.held(6000, at))).toBe(`This month's $60.00 is *held on your card, not yet taken*. It is taken when you make your first booking of the month, or on ${T}, whichever comes first.`);
     expect(plain(MEMBER_WORDS.held(6000, null))).toBe("This month's $60.00 is *held on your card, not yet taken*. It is taken when you make your first booking of the month.");
     expect(plain(MEMBER_WORDS.troubled(later))).toBe(`There is a problem with this month's payment, and we are looking into it. Until it is settled, this month's time cannot be booked. You do not need to do anything; we will write to you. The month runs until ${L}.`);
@@ -51,7 +51,8 @@ describe("the sentences of a member's own membership, word for word as the websi
   it("whether it renews, and what stops it", () => {
     expect(MEMBER_WORDS.nextTitle(false)).toBe("My next payment");
     expect(MEMBER_WORDS.nextTitle(true)).toBe("It does not renew");
-    expect(MEMBER_WORDS.nextPayment(6000, 120, "$7.50")).toBe("$60.00 for 2 hours, at $7.50 per 15 minutes, is held on your card when this month ends.");
+    // Under "My next payment": the amount and the moment this month ends, which the page writes as a day (plans/194, part 4).
+    expect(plain(MEMBER_WORDS.nextPayment(6000, later))).toBe(`$60.00 on ${L}.`);
     expect(MEMBER_WORDS.renewsIfAccepted("Maya")).toBe("Your membership renews on that day only if you accept the smaller time Maya offered (below). Otherwise it is paused then.");
     const { before, stress, after } = MEMBER_WORDS.youCancelled;
     expect(`${before}${stress}X${after}`).toBe("You cancelled. Your membership ends on X and is then paused. Until then nothing changes: your bookings stay, and the time you have left can still be booked and used. No new month is charged.");
@@ -73,7 +74,7 @@ describe("the sentences of a member's own membership, word for word as the websi
   });
 
   it("cancelling, both ways, with what each does", () => {
-    expect(MEMBER_WORDS.cancelIntro("$7.50", 120, "Maya")).toBe("Your price of $7.50 per 15 minutes and your 2 hours a month are yours while your membership goes on. If you cancel and come back later, you get Maya's membership as it is then.");
+    expect(MEMBER_WORDS.cancelIntro("Maya")).toBe("If you cancel and come back later, you get Maya's membership rate at that time.");
     expect(plain(MEMBER_WORDS.cancelAtEndWhat(later, true))).toBe(`"Cancel at the end of the month" stops the renewal. Until ${L} nothing changes; that day your membership is paused. The amount held for this month is still taken: the month is yours.`);
     expect(plain(MEMBER_WORDS.cancelAtEndWhat(later, false))).toBe(`"Cancel at the end of the month" stops the renewal. Until ${L} nothing changes; that day your membership is paused.`);
     expect(plain(MEMBER_WORDS.cancelNowWhat(at))).toBe(`"Cancel now" lets the hold on your card go and pauses your membership today. Nothing is charged for this month. It is offered until ${T}, and only while nothing has been booked from this month.`);
@@ -134,29 +135,36 @@ describe("the sentences of a member's own membership, word for word as the websi
 
   it("a month's receipt in each state", () => {
     expect(plain(MEMBER_WORDS.receiptHead(month({})))).toBe(`Month 2: ${T} to ${L}`);
-    expect(plain(MEMBER_WORDS.receipt(month({})))).toBe(`2 hours at $7.50 per 15 minutes: $60.00. $60.00 paid on ${T}.`);
-    expect(plain(MEMBER_WORDS.receipt(month({ status: "held", takenCents: null, takenAt: null })))).toBe(`2 hours at $7.50 per 15 minutes: $60.00. Held on your card, not yet taken.`);
-    expect(plain(MEMBER_WORDS.receipt(month({ status: "to_pay", takenCents: null })))).toBe("2 hours at $7.50 per 15 minutes: $60.00. Not paid yet.");
-    expect(plain(MEMBER_WORDS.receipt(month({ status: "given_up", endedHow: "cancel_now", takenCents: null })))).toBe("2 hours at $7.50 per 15 minutes: $60.00. Nothing was charged, because you chose \"Cancel now\".");
+    expect(plain(MEMBER_WORDS.receipt(month({})))).toBe(`2 hours of talk time: $60.00. $60.00 paid on ${T}.`);
+    expect(plain(MEMBER_WORDS.receipt(month({ status: "held", takenCents: null, takenAt: null })))).toBe(`2 hours of talk time: $60.00. Held on your card, not yet taken.`);
+    expect(plain(MEMBER_WORDS.receipt(month({ status: "to_pay", takenCents: null })))).toBe("2 hours of talk time: $60.00. Not paid yet.");
+    expect(plain(MEMBER_WORDS.receipt(month({ status: "given_up", endedHow: "cancel_now", takenCents: null })))).toBe("2 hours of talk time: $60.00. Nothing was charged, because you chose \"Cancel now\".");
     expect(plain(MEMBER_WORDS.receipt(month({ status: "given_up", endedHow: "account_paused", takenCents: null })))).toContain("because the membership was paused with one of the two accounts.");
-    expect(plain(MEMBER_WORDS.receipt(month({ status: "given_up", endedHow: "something new", takenCents: null })))).toBe("2 hours at $7.50 per 15 minutes: $60.00. Nothing was charged.");
-    expect(plain(MEMBER_WORDS.receipt(month({ problem: "x", takenCents: 100 })))).toBe("2 hours at $7.50 per 15 minutes: $60.00. This month's payment has a problem that we are looking into; $1.00 was taken so far.");
+    expect(plain(MEMBER_WORDS.receipt(month({ status: "given_up", endedHow: "something new", takenCents: null })))).toBe("2 hours of talk time: $60.00. Nothing was charged.");
+    expect(plain(MEMBER_WORDS.receipt(month({ problem: "x", takenCents: 100 })))).toBe("2 hours of talk time: $60.00. This month's payment has a problem that we are looking into; $1.00 was taken so far.");
     expect(MEMBER_WORDS.receiptPlaces(month({}))).toBe("Used on calls: $15.00. Set aside for booked calls: $7.50. Not used yet: $30.00. Expired: $0.00. Paid back: $5.00, and $2.50 is still to be paid back.");
     expect(MEMBER_WORDS.receiptPlaces(month({ toPayBackCents: 0 }))).toBe("Used on calls: $15.00. Set aside for booked calls: $7.50. Not used yet: $30.00. Expired: $0.00. Paid back: $5.00.");
   });
 
   it("the invitation, the card step, resuming and paying", () => {
-    expect(plain(MEMBER_WORDS.inviteWhat("Maya", at))).toBe(`A membership is a fixed amount each month, and that money is your talk time with Maya at a lower price. Calls you book with it are booked at once. This invitation is open until ${T}.`);
-    expect(MEMBER_WORDS.terms(6000, 120)).toBe("$60.00 a month for 2 hours of calls");
+    expect(plain(MEMBER_WORDS.inviteWhat(at))).toBe(`This invitation is open until ${T}.`);
+    expect(MEMBER_WORDS.inviteWhat(null)).toEqual([]);
     // The box that shows an invitation (plans/195-invite-with-a-message.md): how much cheaper, only where it is cheaper.
     expect(plain(MEMBER_WORDS.popWhat(6000, 120, at, 70))).toBe(`The membership is $60.00 a month for 2 hours of talk time (70% off the regular price), and your bookings do not need approval. This invitation is open until ${T}.`);
     expect(plain(MEMBER_WORDS.popWhat(6000, 120, at, null))).toBe(`The membership is $60.00 a month for 2 hours of talk time, and your bookings do not need approval. This invitation is open until ${T}.`);
-    expect(MEMBER_WORDS.termsPrices(750, "Maya", 1000, 8000)).toBe("Your member price is $7.50 per 15 minutes. Maya's regular price is $10.00 per 15 minutes, so the same time would cost $80.00 the ordinary way.");
-    expect(plain(MEMBER_WORDS.cardWhat(6000, 120, "Maya", false))).toBe("*$60.00 a month for 2 hours* of calls with Maya. Enter your card: the first month's amount is then held on it, and your membership starts at that moment.");
-    expect(plain(MEMBER_WORDS.cardWhat(6000, 120, "Maya", true))).toBe("*$60.00 a month for 2 hours* of calls with Maya.");
+    expect(MEMBER_WORDS.terms(6000, 120, "Maya")).toBe("$60.00 a month for 2 hours of talk time with Maya");
+    // The founder's line (30 December 2026). The percentage is whole and rounded down: it never promises more than is true.
+    expect(MEMBER_WORDS.termsPrices(750, "Maya", 2500)).toBe("70% off Maya's regular price and you do not need approval to book calls with Maya.");
+    expect(MEMBER_WORDS.termsPrices(667, "Maya", 1000)).toBe("33% off Maya's regular price and you do not need approval to book calls with Maya.");
+    // No discount, or one that rounds down to nothing: no "% off".
+    expect(MEMBER_WORDS.termsPrices(1000, "Maya", 1000)).toBe("You do not need approval to book calls with Maya.");
+    expect(MEMBER_WORDS.termsPrices(2499, "Maya", 2500)).toBe("You do not need approval to book calls with Maya.");
+    expect(MEMBER_WORDS.termsPrices(750, "Maya", 0)).toBe("You do not need approval to book calls with Maya.");
+    expect(plain(MEMBER_WORDS.cardWhat(6000, 120, "Maya", false))).toBe("*$60.00 a month for 2 hours* of talk time with Maya. Enter your card: the first month's amount is then held on it, and your membership starts at that moment.");
+    expect(plain(MEMBER_WORDS.cardWhat(6000, 120, "Maya", true))).toBe("*$60.00 a month for 2 hours* of talk time with Maya.");
     expect(MEMBER_WORDS.cardOver.startsWith("The time for the card step is over. We are checking with the bank")).toBe(true);
     expect(MEMBER_WORDS.cardButton(6000)).toBe("Hold $60.00 and start my membership");
-    expect(plain(MEMBER_WORDS.payWhat(6000, 120, "Maya", false))).toBe("*$60.00 for 2 hours* of calls with Maya: your next month. The payment did not go through. Until it does you have no member time.");
+    expect(plain(MEMBER_WORDS.payWhat(6000, 120, "Maya", false))).toBe("*$60.00 for 2 hours* of talk time with Maya: your next month. The payment did not go through. Until it does you have no member time.");
     expect(MEMBER_WORDS.nothingToPay("paused")).toBe("There is nothing to pay here at the moment. Your membership is paused; nothing is charged while it is paused, and you can resume it from its page.");
     expect(MEMBER_WORDS.payButton(6000)).toBe("Hold $60.00 for this month");
   });
@@ -337,22 +345,22 @@ describe("a membership in another money (plans/182-a-hosts-own-currency.md, part
   const usd = memberSaid(ENGLISH_MEMBER, "en", "usd");
 
   it("what is agreed to, the card step and the payment are written in the money the sentences were made for", () => {
-    expect(aud.terms(6000, 120)).toBe("A$60.00 a month for 2 hours of calls");
-    expect(aud.termsPrices(750, "Maya", 1000, 8000)).toBe("Your member price is A$7.50 per 15 minutes. Maya's regular price is A$10.00 per 15 minutes, so the same time would cost A$80.00 the ordinary way.");
-    expect(plain(aud.cardWhat(6000, 120, "Maya", true))).toBe("*A$60.00 a month for 2 hours* of calls with Maya.");
+    expect(aud.terms(6000, 120, "Maya")).toBe("A$60.00 a month for 2 hours of talk time with Maya");
+    expect(aud.termsPrices(750, "Maya", 1000)).toBe("25% off Maya's regular price and you do not need approval to book calls with Maya.");
+    expect(plain(aud.cardWhat(6000, 120, "Maya", true))).toBe("*A$60.00 a month for 2 hours* of talk time with Maya.");
     expect(aud.cardButton(6000)).toBe("Hold A$60.00 and start my membership");
     expect(aud.payButton(6000)).toContain("A$60.00");
     expect(plain(aud.held(6000, null))).toContain("A$60.00");
     // US dollars, said or not said, read as they always did.
-    expect(usd.terms(6000, 120)).toBe(MEMBER_WORDS.terms(6000, 120));
-    expect(usd.termsPrices(750, "Maya", 1000, 8000)).toBe(MEMBER_WORDS.termsPrices(750, "Maya", 1000, 8000));
+    expect(usd.terms(6000, 120, "Maya")).toBe(MEMBER_WORDS.terms(6000, 120, "Maya"));
+    expect(usd.termsPrices(750, "Maya", 1000)).toBe(MEMBER_WORDS.termsPrices(750, "Maya", 1000));
     expect(usd.cardButton(6000)).toBe("Hold $60.00 and start my membership");
     expect(memberSaid(ENGLISH_MEMBER, "en").cardButton(6000)).toBe("Hold $60.00 and start my membership");
   });
 
   it("a month's receipt, its six places and a pay-back are written in that month's own money", () => {
     // Sentences made for US dollars, and a month in Australian dollars: the month decides.
-    expect(plain(usd.receipt(month({ currency: "aud" })))).toBe(`2 hours at A$7.50 per 15 minutes: A$60.00. A$60.00 paid on ${T}.`);
+    expect(plain(usd.receipt(month({ currency: "aud" })))).toBe(`2 hours of talk time: A$60.00. A$60.00 paid on ${T}.`);
     expect(usd.receiptPlaces(month({ currency: "aud" }))).not.toMatch(NO_PLAIN_DOLLAR);
     expect(usd.receiptPlaces(month({ currency: "aud" }))).toContain("A$30.00");
     // And the other way round: a US-dollar month on a page whose membership is in Australian dollars now.

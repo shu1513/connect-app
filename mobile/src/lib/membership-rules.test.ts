@@ -29,7 +29,7 @@ const page: AppMembership = {
   check: null,
   join: null,
   resume: null,
-  receipts: { title: "Monthly receipts", none: null, months: [{ head: ["Month 1"], lines: [["2 hours at $7.50 per 15 minutes: $60.00. Held on your card, not yet taken."]], payBacks: [{ state: "owed", words: ["$5.00 is being paid back to your card."] }] }] },
+  receipts: { title: "Monthly receipts", none: null, months: [{ head: ["Month 1"], lines: [["2 hours of talk time: $60.00. Held on your card, not yet taken."]], payBacks: [{ state: "owed", words: ["$5.00 is being paid back to your card."] }] }] },
   notKnown: "We could not confirm what happened.",
   lookAgain: "Look again",
   refreshSeconds: null,
@@ -39,7 +39,7 @@ const page: AppMembership = {
 const agree: AppMembershipAgree = {
   title: "Maya personally invited you to become a member",
   lines: [],
-  terms: { headline: "$60.00 a month for 2 hours of calls", prices: "Your member price is $7.50 per 15 minutes." },
+  terms: { headline: "$60.00 a month for 2 hours of talk time with Maya", prices: "70% off Maya's regular price and you do not need approval to book calls with Maya." },
   sentences: ["You pay $60.00 a month, starting today.", "You can cancel at any time."],
   box: "I agree to this, and to my card being kept for the monthly payment.",
   wording: "2026-11-26",

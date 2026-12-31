@@ -239,7 +239,7 @@ describe("what a host's profile is refused with (the area \"host-profile-refusal
     expect(high?.sentence).toBe(HOST_PROFILE_REFUSALS.priceUpTo);
     expect(hostPriceProblem(12.5)?.message).toBe("The price must be a whole number of cents.");
     expect(new Refusal(HOST_PROFILE_REFUSALS.priceUnderMembers, { amount: "$5.00" }).message).toBe(
-      "Your regular price cannot be lower than your member price ($5.00 per 15 minutes). Lower the member price first. Your regular price can follow when the months at the old price have ended.",
+      "Your regular price cannot be lower than your member price ($5.00 per hour). Lower the member price first. Your regular price can follow when the months at the old price have ended.",
     );
   });
 

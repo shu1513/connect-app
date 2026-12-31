@@ -1,5 +1,6 @@
 "use server";
 
+import { hourBox } from "@/lib/home/hourly-price";
 import { redirect } from "next/navigation";
 import { endMember, offerLess, offerMore, pauseMember, saveMembership, takeBackMore, takeBackOffer, undoPause } from "@/lib/membership/host-steps";
 import type { Language } from "@/lib/home/languages";
@@ -97,7 +98,7 @@ export async function saveMembershipAction(formData: FormData) {
     to = toPart(await saveMembership({ hostId: user.id, offer: input, mark: String(formData.get("mark") ?? ""), language }));
   } catch (error) {
     // Shown again, with the numbers as they are now.
-    to = membershipRow({ price: (input.pricePer15Cents / 100).toFixed(2), minutes: String(input.includedMinutes) }, input.on ? "ask-on" : "ask-off", problem(error, language));
+    to = membershipRow({ price: hourBox(input.pricePer15Cents), minutes: String(input.includedMinutes) }, input.on ? "ask-on" : "ask-off", problem(error, language));
   }
   redirect(to);
 }

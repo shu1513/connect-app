@@ -3,6 +3,7 @@
  * database and no Stripe in them. The rules themselves are in the rulebook,
  * plans/19-memberships.md; this file is how they are worked out.
  */
+import { hourOf } from "@/lib/home/hourly-price";
 import { DEADLINE_CUSHION_MS, TAKE_BEFORE_EXPIRY_MS } from "@/lib/payments/rules";
 import { bookedTotalCents, minChargeOf, MIN_PRICE_PER_15_CENTS, worthIn, type FeeTerms } from "@/lib/payments/pricing";
 import { moneyText } from "@/lib/format";
@@ -96,7 +97,7 @@ export function offerWhy(input: OfferFacts): Why | null {
   // (The lowest price of the money the offer is in: 10 kronor, 25 koruna. plans/189.)
   const lowest = worthIn(MEMBERSHIP.minPricePer15Cents, input.currency);
   if (!Number.isInteger(pricePer15Cents) || pricePer15Cents < lowest) {
-    return why(NO.priceTooLow, { price: moneyText(lowest, input.currency) });
+    return why(NO.priceTooLow, { price: moneyText(hourOf(lowest), input.currency) });
   }
   if (regularPricePer15Cents <= 0) return why(NO.callsFree);
   if (pricePer15Cents > regularPricePer15Cents) return why(NO.priceAboveRegular);

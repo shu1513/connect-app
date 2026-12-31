@@ -31,10 +31,10 @@ describe("the \"Membership\" part of Hosting, word for word as the website's pag
   });
 
   it("the two ways her offer stands", () => {
-    expect(plain(HOST_WORDS.offerOn(6000, 120, 750, 8000))).toBe("*Your membership is on.* Members pay $60.00 a month for 2 hours ($7.50 per 15 minutes). Your regular price for 2 hours is $80.00.");
-    expect(plain(HOST_WORDS.offerOn(6000, 120, 750, null))).toBe("*Your membership is on.* Members pay $60.00 a month for 2 hours ($7.50 per 15 minutes).");
+    expect(plain(HOST_WORDS.offerOn(6000, 120, 750, 8000))).toBe("*Your membership is on.* Members pay $60.00 a month for 2 hours ($30.00 per hour). Your regular price for 2 hours is $80.00.");
+    expect(plain(HOST_WORDS.offerOn(6000, 120, 750, null))).toBe("*Your membership is on.* Members pay $60.00 a month for 2 hours ($30.00 per hour).");
     // (Left out only where she has no regular price: the page judged that by her price, never by the amount it comes to.)
-    expect(plain(HOST_WORDS.offerOn(0, 0, 500, 0))).toBe("*Your membership is on.* Members pay $0.00 a month for 0 minutes ($5.00 per 15 minutes). Your regular price for 0 minutes is $0.00.");
+    expect(plain(HOST_WORDS.offerOn(0, 0, 500, 0))).toBe("*Your membership is on.* Members pay $0.00 a month for 0 minutes ($20.00 per hour). Your regular price for 0 minutes is $0.00.");
     expect(HOST_WORDS.offerOff).toBe("Your membership is switched off. Nobody can be invited, join or resume.");
     // A host who has never offered one reads no line for it any more (the founder, 14 December 2026).
     expect("noOffer" in HOST_WORDS).toBe(false);
@@ -55,13 +55,13 @@ describe("the \"Membership\" part of Hosting, word for word as the website's pag
 
   it("the form: its labels, its button and its hint", () => {
     expect(HOST_WORDS.formOn).toBe("Offer a membership");
-    expect(HOST_WORDS.formPrice(1000)).toBe("Member price per 15 minutes, in US dollars (your regular price is $10.00; it cannot be more)");
-    expect(HOST_WORDS.formPrice(null)).toBe("Member price per 15 minutes, in US dollars");
-    expect(HOST_WORDS.formPrice(0)).toBe("Member price per 15 minutes, in US dollars");
+    expect(HOST_WORDS.formPrice(1000)).toBe("Member price per hour, in US dollars (your regular price is $40.00 per hour; it cannot be more)");
+    expect(HOST_WORDS.formPrice(null)).toBe("Member price per hour, in US dollars");
+    expect(HOST_WORDS.formPrice(0)).toBe("Member price per hour, in US dollars");
     expect(HOST_WORDS.formTime).toBe("Time included each month");
     // One button and no page between (plans/193): "Offer membership" until her membership is on, "Save" for a change of it.
     expect([HOST_WORDS.formOffer, HOST_WORDS.formSave]).toEqual(["Offer membership", "Save"]);
-    expect([HOST_WORDS.formPriceShort, HOST_WORDS.formPer, HOST_WORDS.switchOffRow]).toEqual(["Member price", "per 15 minutes", "Switch off membership"]);
+    expect([HOST_WORDS.formPriceShort, HOST_WORDS.formPer, HOST_WORDS.switchOffRow]).toEqual(["Member price", "per hour", "Switch off membership"]);
   });
 
   it("the way to hours for members only, under the two fields (plans/123)", () => {
@@ -84,7 +84,7 @@ describe("a member in her list, word for word as the website's page had it", () 
     expect(HOST_WORDS.aMember).toBe("A member");
     expect(HOST_WORDS.pausedMark).toBe("Paused");
     expect(plain(HOST_WORDS.memberSince(at))).toBe(`Member since ${T}.`);
-    expect(HOST_WORDS.ownTerms(120, 750)).toBe("2 hours a month at $7.50 per 15 minutes.");
+    expect(HOST_WORDS.ownTerms(120, 750)).toBe("2 hours a month at $30.00 per hour.");
   });
 
   it("paused: one sentence for a pause with an account, whichever of the two it was, and no reason for any other", () => {
@@ -169,16 +169,16 @@ describe("the page that shows a change before it is saved, word for word as the 
   });
 
   it("a first offer: what members pay, with her regular price beside it where she has one", () => {
-    expect(points({})).toEqual(["*Members pay $60.00 a month for 2 hours* ($7.50 per 15 minutes). Your regular price for 2 hours is $80.00.", "A month that is already running, held or being paid for never changes."]);
-    expect(points({ regularMonthCents: null })[0]).toBe("*Members pay $60.00 a month for 2 hours* ($7.50 per 15 minutes).");
+    expect(points({})).toEqual(["*Members pay $60.00 a month for 2 hours* ($30.00 per hour). Your regular price for 2 hours is $80.00.", "A month that is already running, held or being paid for never changes."]);
+    expect(points({ regularMonthCents: null })[0]).toBe("*Members pay $60.00 a month for 2 hours* ($30.00 per hour).");
   });
 
   it("a change: the six points, each only where it applies", () => {
     expect(points({ pricePer15Cents: 600, monthlyCents: 4800, newInvitations: true, invitationsTakenBack: 2, lowered: 1, loweredFromPer15Cents: 750, lessPerMonthCents: 1200, lessForHostCents: 1141, paying: 3 })).toEqual([
-      "*Members pay $48.00 a month for 2 hours* ($6.00 per 15 minutes). Your regular price for 2 hours is $80.00.",
+      "*Members pay $48.00 a month for 2 hours* ($24.00 per hour). Your regular price for 2 hours is $80.00.",
       "New invitations get this price and time.",
       "2 open invitations are taken back, because they were for the membership as it was, and the people are told. You can invite those people again.",
-      "1 member pays $7.50 per 15 minutes now. From their next month they will pay $6.00, like new members, for good. Together they will pay $12.00 less a month. After our fee that is about $11.41 less for you. They are told by email.",
+      "1 member pays $30.00 per hour now. From their next month they will pay $24.00, like new members, for good. Together they will pay $12.00 less a month. After our fee that is about $11.41 less for you. They are told by email.",
       "Nothing changes for your other members: they keep their time, and their price only ever goes down.",
       "A month that is already running, held or being paid for never changes.",
     ]);
@@ -187,10 +187,10 @@ describe("the page that shows a change before it is saved, word for word as the 
 
   it("members who will pay less: one price said when they all pay the same now, and none when they do not", () => {
     expect(points({ pricePer15Cents: 600, lowered: 2, loweredFromPer15Cents: 750, lessPerMonthCents: 2400, lessForHostCents: 2282, paying: 2 })[1]).toBe(
-      "2 members pay $7.50 per 15 minutes now. From their next month they will pay $6.00, like new members, for good. Together they will pay $24.00 less a month. After our fee that is about $22.82 less for you. They are told by email.",
+      "2 members pay $30.00 per hour now. From their next month they will pay $24.00, like new members, for good. Together they will pay $24.00 less a month. After our fee that is about $22.82 less for you. They are told by email.",
     );
     expect(points({ pricePer15Cents: 600, lowered: 2, loweredFromPer15Cents: null, lessPerMonthCents: 3600, lessForHostCents: 3424, paying: 2 })[1]).toBe(
-      "2 members pay more than this per 15 minutes now. From their next month they will pay $6.00, like new members, for good. Together they will pay $36.00 less a month. After our fee that is about $34.24 less for you. They are told by email.",
+      "2 members pay more than this per hour now. From their next month they will pay $24.00, like new members, for good. Together they will pay $36.00 less a month. After our fee that is about $34.24 less for you. They are told by email.",
     );
   });
 
@@ -266,7 +266,7 @@ describe("the phone app's own sentences for a host", () => {
     expect(HOST_APP_WORDS.movedOn).toBe("This member's month has moved on since you looked. Nothing was changed. Please look again.");
     expect(HOST_APP_WORDS.chooseHow).toBe("Choose whether to keep them at their time or to pause them after this month. Nothing was changed.");
     expect(HOST_APP_WORDS.lookAtChangeAgain).toBe("This change could not be read. Nothing was saved. Please look at it again.");
-    expect(HOST_APP_WORDS.priceTakenAs(750)).toBe("The price you typed is taken as $7.50 per 15 minutes.");
+    expect(HOST_APP_WORDS.priceTakenAs(750)).toBe("The price you typed is taken as $30.00 per hour.");
   });
 
   it("none of them says what a host is never told: a bank, a dispute, which account, an address", () => {
@@ -300,16 +300,16 @@ describe("a host whose price is in another money (plans/182-a-hosts-own-currency
   it("every amount of her membership is written in the money the sentences were made for, and US dollars read as they did", () => {
     const aud = hostSaid(ENGLISH_HOST, "en", "aud");
     const usd = hostSaid(ENGLISH_HOST, "en", "usd");
-    expect(plain(aud.offerOn(6000, 120, 750, 8000))).toBe("*Your membership is on.* Members pay A$60.00 a month for 2 hours (A$7.50 per 15 minutes). Your regular price for 2 hours is A$80.00.");
+    expect(plain(aud.offerOn(6000, 120, 750, 8000))).toBe("*Your membership is on.* Members pay A$60.00 a month for 2 hours (A$30.00 per hour). Your regular price for 2 hours is A$80.00.");
     expect(plain(usd.offerOn(6000, 120, 750, 8000))).toBe(plain(HOST_WORDS.offerOn(6000, 120, 750, 8000)));
-    expect(aud.formPrice(1000)).toContain("your regular price is A$10.00");
-    expect(aud.ownTerms(120, 750)).toBe("2 hours a month at A$7.50 per 15 minutes.");
+    expect(aud.formPrice(1000)).toContain("your regular price is A$40.00 per hour");
+    expect(aud.ownTerms(120, 750)).toBe("2 hours a month at A$30.00 per hour.");
     expect(usd.ownTerms(120, 750)).toBe(HOST_WORDS.ownTerms(120, 750));
     expect(aud.moreChoice(150, 7500)).toBe("2 hours 30 minutes, A$75.00 a month");
     expect(usd.moreChoice(150, 7500)).toBe(HOST_WORDS.moreChoice(150, 7500));
-    expect(aud.app.priceTakenAs(750)).toContain("A$7.50");
+    expect(aud.app.priceTakenAs(750)).toContain("A$30.00");
     const points = aud.changePoints(change).map(plain).join(" ");
-    for (const amount of ["A$40.00", "A$5.00", "A$80.00", "A$7.50", "A$32.00"]) expect(points, amount).toContain(amount);
+    for (const amount of ["A$40.00", "A$20.00", "A$80.00", "A$30.00", "A$32.00"]) expect(points, amount).toContain(amount);
     expect(points).not.toMatch(NO_PLAIN_DOLLAR);
     expect(usd.changePoints(change).map(plain)).toEqual(HOST_WORDS.changePoints(change).map(plain));
     expect(usd.changePoints(change).map(plain).join(" ")).not.toContain("A$");
@@ -317,15 +317,15 @@ describe("a host whose price is in another money (plans/182-a-hosts-own-currency
 
   it("what is about one member, or about her offer as it stands, can be written in its own money, whatever the sentences were made for", () => {
     // (The Hosting page and the people list: each row in the money of that member's own price.)
-    expect(HOST_WORDS.ownTerms(120, 750, "aud")).toBe("2 hours a month at A$7.50 per 15 minutes.");
+    expect(HOST_WORDS.ownTerms(120, 750, "aud")).toBe("2 hours a month at A$30.00 per hour.");
     expect(HOST_WORDS.moreChoice(150, 7500, "aud")).toBe("2 hours 30 minutes, A$75.00 a month");
-    expect(HOST_WORDS.formPrice(1000, "aud")).toContain("your regular price is A$10.00");
+    expect(HOST_WORDS.formPrice(1000, "aud")).toContain("your regular price is A$40.00 per hour");
     // The label says "in US dollars" only of a price that is in US dollars.
-    expect(HOST_WORDS.formPrice(1000, "aud")).toBe("Member price per 15 minutes (your regular price is A$10.00; it cannot be more)");
-    expect(HOST_WORDS.formPrice(null, "aud")).toBe("Member price per 15 minutes");
-    expect(plain(HOST_WORDS.offerOn(6000, 120, 750, null, "aud"))).toBe("*Your membership is on.* Members pay A$60.00 a month for 2 hours (A$7.50 per 15 minutes).");
+    expect(HOST_WORDS.formPrice(1000, "aud")).toBe("Member price per hour (your regular price is A$40.00 per hour; it cannot be more)");
+    expect(HOST_WORDS.formPrice(null, "aud")).toBe("Member price per hour");
+    expect(plain(HOST_WORDS.offerOn(6000, 120, 750, null, "aud"))).toBe("*Your membership is on.* Members pay A$60.00 a month for 2 hours (A$30.00 per hour).");
     expect(plain(HOST_WORDS.offerOn(6000, 120, 750, 8000, "aud"))).not.toMatch(NO_PLAIN_DOLLAR);
     // Nothing handed in: US dollars, as before.
-    expect(HOST_WORDS.ownTerms(120, 750, undefined)).toBe("2 hours a month at $7.50 per 15 minutes.");
+    expect(HOST_WORDS.ownTerms(120, 750, undefined)).toBe("2 hours a month at $30.00 per hour.");
   });
 });

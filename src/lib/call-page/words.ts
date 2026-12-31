@@ -101,7 +101,7 @@ export function payPoints(said: CallSaid, input: {
   return [
     ...(input.payBy ? [sentenceParts(call.payBy, {}, { when: input.payBy.toISOString() }, language)] : []),
     input.memberMinutes
-      ? sentenceParts(member.terms.partCosts, { per15: input.pricePer15, price: bookedPrice, minutes: input.memberMinutes }, {}, member.language)
+      ? sentenceParts(member.terms.partCosts, { price: bookedPrice, minutes: input.memberMinutes }, {}, member.language)
       : sentenceParts(call.costs, { per15: input.pricePer15, price: bookedPrice }, {}, language),
     [say(call.heldNow, { price: bookedPrice }, language)],
     sentenceParts(call.payFor, {}, {}, language),

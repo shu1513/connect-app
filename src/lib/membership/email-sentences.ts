@@ -137,7 +137,7 @@ export const MEMBERSHIP_EMAIL_TERMS = {
   // ---- The monthly receipt, to the member.
   receiptSubject: "Your membership with {host}: {amount} for this month",
   /** {when}: the moment the month ends. */
-  receiptMonth: "A new month of your membership with {host} has started. It gives you {time} of calls and runs until {when}. Time you have not used by then expires.",
+  receiptMonth: "A new month of your membership with {host} has started. It gives you {time} of talk time and runs until {when}. Time you have not used by then expires.",
   /** {when}: the moment the held amount is taken at the latest. */
   receiptHeld: "{amount} is held on your card now. It is taken when you make your first booking of this month, or on {when}, whichever comes first.",
   receiptCancel: "If you cancel before it is taken, nothing is charged.",
@@ -208,8 +208,8 @@ export const MEMBERSHIP_EMAIL_TERMS = {
   payBackByHand: "{amount} of your membership with {host} has been paid back to you. It could not go to your card, so {app} paid it another way.",
   payBackWrite: "If you have not received it, write to {supportEmail}.",
 
-  // ---- An invitation. {monthly}: what a month costs; {price}: the price per 15 minutes.
-  invited: "{host} invites you to become a member: {time} of calls each month for {monthly} a month ({price} per 15 minutes). As a member you book without waiting for an answer, also in times kept for members.",
+  // ---- An invitation. {monthly}: what a month costs. (No price per 15 minutes: a member pays by the month, plans/194, part 4.)
+  invited: "{host} invites you to become a member: {time} of talk time each month for {monthly} a month. As a member you book without waiting for an answer, also in times kept for members.",
   /** {when}: the moment the invitation runs out. */
   /** Only where a member's time costs less than her regular price (plans/195-invite-with-a-message.md). */
   invitedCheaper: "That is {percent}% off the regular price.",
@@ -260,7 +260,7 @@ export const MEMBERSHIP_EMAIL_TERMS = {
   priceSubject: "Your membership with {host} will cost less",
   /** With an offer of less time still open: there is no "next month for the same time" to promise (plans/134). {time}: the offered time. */
   priceWithOffer:
-    "{host} has lowered the member price to {price} per 15 minutes. {host}'s offer of {time} a month still needs your answer. If you accept, you pay {amount} a month from your next month. If you say no, or do not answer in time, your membership is paused when this month ends. The month you have already paid for does not change.",
+    "{host} has lowered the member price. {host}'s offer of {time} a month still needs your answer. If you accept, you pay {amount} a month from your next month. If you say no, or do not answer in time, your membership is paused when this month ends. The month you have already paid for does not change.",
   priceLowered: "{host} has lowered the member price.",
   // From when: one of these two. {open}: what the month whose payment is open keeps; {before}: what a month cost until now.
   priceOpenMonth: "The month whose payment is open now keeps its amount of {open}. From the month after it you pay {amount} a month, for the same {time}.",
