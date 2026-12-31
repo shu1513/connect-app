@@ -82,10 +82,11 @@ const proposeHintSaid = (language: Language): string => say(words(language, "kep
 /**
  * The money a request's line names, written as the line writes it, so a screen can colour it (the founder, 29
  * December 2026: green, so it stands out): the call's price (for a call with member time, the part by card), or what
- * a quarter of an hour costs for a call now that has no length. Null for a request with nothing to pay.
+ * an hour costs for a call now that has no length (her price per hour, as the line names it: plans/194, part 5).
+ * Null for a request with nothing to pay.
  */
 export function requestAmount(booking: Pick<Waiting[number]["booking"], "payAfter" | "pricePer15Cents" | "totalCents" | "currency">): string | null {
-  if (booking.payAfter) return formatMoney(booking.pricePer15Cents, booking.currency);
+  if (booking.payAfter) return formatMoney(hourOf(booking.pricePer15Cents), booking.currency);
   return booking.totalCents > 0 ? formatMoney(booking.totalCents, booking.currency) : null;
 }
 

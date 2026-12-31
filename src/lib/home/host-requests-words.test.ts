@@ -137,7 +137,7 @@ describe('"Requests for calls" as sentences (plans/171, part 3, piece 3o)', () =
 describe("the amount of money in a request's line, in green (the founder, 29 December 2026)", () => {
   it("is cut out of the line where the line names it", () => {
     expect(amountCut("30 minutes, $40.00", "$40.00")).toEqual(["30 minutes, ", "$40.00", ""]);
-    expect(amountCut("no fixed length, $20.00 per 15 minutes", "$20.00")).toEqual(["no fixed length, ", "$20.00", " per 15 minutes"]);
+    expect(amountCut("no fixed length, $80.00 per hour", "$80.00")).toEqual(["no fixed length, ", "$80.00", " per hour"]);
     expect(amountCut("30 Minuten, 40,00 $", "40,00 $")).toEqual(["30 Minuten, ", "40,00 $", ""]);
   });
 

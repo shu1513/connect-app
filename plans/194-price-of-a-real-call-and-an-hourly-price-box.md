@@ -316,6 +316,8 @@ that pins a changed sentence is changed and run in the same pull request.
 - **Part 5, the host's lines** name her price per hour, worked out as four times the stored price, in every
   place that hands her such a request: the request's page, the list "Requests for calls", the apps' Home and
   requests, the question before she accepts, the call's page and the room. The receipt of such a call is part 6.
+  Astra's check of part 5 (31 December): one point, taken (the amount a request list colours green was still the
+  price for 15 minutes, so nothing was coloured in the line that now names the hour).
 - **Part 4, "at a lower price"** went from the invitation box on her page for every invitation, not only where
   there is no discount: that box does not know the two prices, and the invitation's own page says the percentage.
 - **Part 4, the invitation email** keeps its second sentence ("As a member you book without waiting for an
