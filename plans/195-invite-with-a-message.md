@@ -141,8 +141,9 @@ closed, one is closed in part.
    drawn while the switch is on: it is an emergency switch, and hiding the field would touch four screens.
 3. **Her words stand in an email that we send.** They are now put on one line inside their quotation marks, so her
    line breaks cannot make a paragraph that looks like ours. **Before launch:** a web address she types is still
-   there, and a mail program may make it a link. Messages in the app have no rule about links either. The founder
-   can have her words left out of the email (they stand on the site), or have web addresses refused.
+   there, and a mail program may make it a link. Messages in the app have no rule about links either. Asked
+   whether her words should stay in the email, the founder said "Keep them" (31 December 2026): they stay, and web
+   addresses are not refused. To look at again before launch.
 
 ## Where it is
 
