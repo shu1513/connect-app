@@ -403,9 +403,9 @@ function Results({ id, plain, fresh, sent }: { id: string; plain: boolean; fresh
           <FirstMembership
             said={page.createMembership}
             disabled={busy !== null}
-            onCreated={() => {
+            onCreated={async () => {
               setAsking(true);
-              void load();
+              await load();
             }}
           />
         </Card>

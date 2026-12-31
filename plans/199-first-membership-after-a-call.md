@@ -133,6 +133,26 @@ The same four steps on the app's screen after a call.
   the apps' switch, a paused customer, the count of three, making it, the invitation after).
 - Not looked at: the iPhone app (the simulator was left to another session; the screen is the same code).
 
+## Astra's read of the build (31 December 2026)
+
+Six points. Five taken:
+
+- The app's box asked the server and then saved even if she had left the screen, or somebody else had signed in,
+  in between. It now stops there (the screen's watch, as on the Membership screen), and it does not open the screen
+  of points over wherever she went.
+- The app's form was free again before the screen had read itself anew, so "Create membership" could be pressed a
+  second time. It now stays locked until the screen is read. (Pressed twice quickly on the test phone: one
+  membership, saved once.)
+- On the website, only "Create membership" was dimmed while saving: the Enter key could send again and "Not now"
+  could close a form being saved. Both now wait.
+- On the website "Not now" was a button that needed the page's script. It is now a link to the page without the
+  form, so it works without it.
+
+One not taken: the website decides "a first membership" from one reading of the database and the confirmation
+mark from another, a moment apart. For the two to differ she would have to create a membership in another window
+in that same moment, and what would then be saved over it is the membership she is creating here, with the values
+she typed. Nothing is lost and nobody else is touched (the mark still names every member).
+
 ## What is not built, and why (kept up to date)
 
 - **The same box on her list of people** ("People I have talked to"). The idea is about the moment after a call.

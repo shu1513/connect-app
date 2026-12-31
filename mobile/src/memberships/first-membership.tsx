@@ -2,6 +2,7 @@ import { router } from "expo-router";
 import { useRef, useState } from "react";
 import type { AppHostMembership, AppHostOfferChange, AppResults } from "../../../src/lib/app-door/types";
 import { ask, unreachable } from "@/lib/api";
+import { useWatch } from "@/lib/here";
 import { afterStep, changePath, isHostMembership, isHostOfferChange, typedFrom, type Typed } from "@/lib/host-membership-rules";
 import { OfferFields } from "@/memberships/offer-fields";
 import { Button, Heading, Notice } from "@/ui/pieces";
@@ -23,13 +24,14 @@ const CHANGE = "/api/app/host/membership/change";
  *
  * Every word is the server's: `said` came with the screen, the form's with the form.
  */
-export function FirstMembership({ said, disabled, onCreated }: { said: NonNullable<AppResults["createMembership"]>; /** Another step of the screen is on its way. */ disabled: boolean; onCreated: () => void }) {
+export function FirstMembership({ said, disabled, onCreated }: { said: NonNullable<AppResults["createMembership"]>; /** Another step of the screen is on its way. */ disabled: boolean; /** Her membership is made: the screen reads itself again. The form stays locked until that is done. */ onCreated: () => Promise<void> }) {
   const [open, setOpen] = useState(false);
   const [page, setPage] = useState<AppHostMembership | null>(null);
   const [typed, setTyped] = useState<Typed | null>(null);
   const [working, setWorking] = useState<"open" | "create" | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const acting = useRef(false);
+  const watch = useWatch();
 
   /** The button: the form is read, and stands in the button's place. */
   async function begin() {
@@ -60,18 +62,28 @@ export function FirstMembership({ said, disabled, onCreated }: { said: NonNullab
     acting.current = true;
     setWorking("create");
     setProblem(null);
+    const here = watch();
     const answer = await ask<AppHostOfferChange>(path);
     const found = answer.ok && isHostOfferChange(answer.data) ? answer.data : null;
+    // She left the screen, or somebody else signed in, while the server was asked: nothing is saved from here.
+    if (!here()) {
+      acting.current = false;
+      setWorking(null);
+      return;
+    }
     if (found?.kind === "ok" && found.atOnce === true && found.save.on) {
       const { on, priceCents, minutes, mark } = found.save;
       const outcome = afterStep(await ask<unknown>(CHANGE, { body: { on, priceCents, minutes, mark } }));
+      // Refused in the server's sentence. Anything else: it was saved, or it may have been (no answer that can be
+      // read), so the screen reads itself again, and the form stays locked until it has: nothing is sent twice.
+      if (outcome.kind === "refused") setProblem(outcome.message);
+      else {
+        if (outcome.kind !== "done") setProblem(unreachable());
+        await onCreated();
+      }
       acting.current = false;
       setWorking(null);
-      if (outcome.kind === "done") return onCreated();
-      // Refused in the server's sentence; or no answer that can be read: it may have been saved, so the screen reads itself again.
-      if (outcome.kind === "refused") return setProblem(outcome.message);
-      setProblem(unreachable());
-      return onCreated();
+      return;
     }
     acting.current = false;
     setWorking(null);
