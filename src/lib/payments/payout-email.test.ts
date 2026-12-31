@@ -73,10 +73,10 @@ const GERMAN: PayoutEmailSaid = payoutEmailIn(
       checkDetails: [PAYOUT_EMAIL_TERMS.checkDetails, "Schreib an {supportEmail}, wenn das Formular nicht aufgeht. „{button}“ musst du nicht drücken. Prüfe dein Bankkonto unter „{gettingPaid}“."],
       checkDetailsEarlier: [PAYOUT_EMAIL_TERMS.checkDetailsEarlier, "Drücke unter „{gettingPaid}“ auf „{update}“. „{button}“ musst du nicht drücken. Sonst schreib an {supportEmail}."],
       writeToUs: [PAYOUT_EMAIL_TERMS.writeToUs, "Schreib uns an {supportEmail}, wir helfen dir."],
-      topPriceSubject: [PAYOUT_EMAIL_TERMS.topPriceSubject, "{top} für 15 Minuten: dein neuer Preis bei {app}"],
-      topPriceChanged: [PAYOUT_EMAIL_TERMS.topPriceChanged, "Jetzt {top} für 15 Minuten: der höchste Preis deiner Seite bei {app} hat sich geändert."],
-      topPriceWas: [PAYOUT_EMAIL_TERMS.topPriceWas, "Wir haben deinen Preis auf {top} gesetzt, denn er war {was} für 15 Minuten."],
-      topPriceChange: [PAYOUT_EMAIL_TERMS.topPriceChange, "Höchstens {top} für 15 Minuten. Ändern kannst du deinen Preis hier:"],
+      topPriceSubject: [PAYOUT_EMAIL_TERMS.topPriceSubject, "{top} pro Stunde: dein neuer Preis bei {app}"],
+      topPriceChanged: [PAYOUT_EMAIL_TERMS.topPriceChanged, "Jetzt {top} pro Stunde: der höchste Preis deiner Seite bei {app} hat sich geändert."],
+      topPriceWas: [PAYOUT_EMAIL_TERMS.topPriceWas, "Wir haben deinen Preis auf {top} gesetzt, denn er war {was} pro Stunde."],
+      topPriceChange: [PAYOUT_EMAIL_TERMS.topPriceChange, "Höchstens {top} pro Stunde. Ändern kannst du deinen Preis hier:"],
     }),
     earningsTerms: german(EARNINGS_TERMS, {
       collectButton: [EARNINGS_TERMS.collectButton, "Einnahmen abholen"],
@@ -359,15 +359,15 @@ describe("the same emails for a German receiver (made-up translations, sentences
   it("\"You can now receive payments\", and her price that came down", () => {
     expect(payoutsReadyWords({ name: "Maya", link: "https://x.test/host" }, GERMAN)).toEqual({ subject: "Du kannst jetzt Zahlungen erhalten", text: "Hallo Maya,\n\nDu kannst jetzt Zahlungen erhalten.\n\nhttps://x.test/host" });
     expect(topPriceEmail({ name: "Hana" }, { topPricePer15Cents: 150_000, priceWas: 200_000 }, "https://connect.example", GERMAN)).toEqual({
-      subject: `$6,000.00 für 15 Minuten: dein neuer Preis bei ${APP_NAME}`,
+      subject: `$6,000.00 pro Stunde: dein neuer Preis bei ${APP_NAME}`,
       text: [
         "Hallo Hana,",
         "",
-        `Jetzt $6,000.00 für 15 Minuten: der höchste Preis deiner Seite bei ${APP_NAME} hat sich geändert.`,
+        `Jetzt $6,000.00 pro Stunde: der höchste Preis deiner Seite bei ${APP_NAME} hat sich geändert.`,
         "",
-        "Wir haben deinen Preis auf $6,000.00 gesetzt, denn er war $8,000.00 für 15 Minuten.",
+        "Wir haben deinen Preis auf $6,000.00 gesetzt, denn er war $8,000.00 pro Stunde.",
         "",
-        "Höchstens $6,000.00 für 15 Minuten. Ändern kannst du deinen Preis hier:",
+        "Höchstens $6,000.00 pro Stunde. Ändern kannst du deinen Preis hier:",
         "https://connect.example/host",
         "",
         `Ein Mensch liest, was du an ${SUPPORT_EMAIL} schreibst.`,

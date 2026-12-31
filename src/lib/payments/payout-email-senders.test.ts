@@ -54,7 +54,7 @@ vi.mock("@/lib/words", async (actual) => {
       "reasons.account_closed": [english.reasons.account_closed, "das Bankkonto ist geschlossen"],
     }),
     "payout-email-terms": (english: { topPriceSubject: string; cameBackWhy: string; writeToUs: string }) => ({
-      topPriceSubject: [english.topPriceSubject, "{top} für 15 Minuten: dein neuer Preis bei {app}"],
+      topPriceSubject: [english.topPriceSubject, "{top} pro Stunde: dein neuer Preis bei {app}"],
       cameBackWhy: [english.cameBackWhy, "Stripe nennt als Grund: {reason}. Deine Bank hat die {amount} zurückgeschickt."],
       writeToUs: [english.writeToUs, "Schreib uns an {supportEmail}, wir helfen dir."],
     }),
@@ -96,7 +96,7 @@ describe("her price came down with her top price: the founder pressed, the host 
     expect(reader).toEqual(step);
     expect(switches).toHaveBeenCalledWith(step);
     expect(email.to).toBe("hana@example.test");
-    expect(email.subject).toBe(`$6,000.00 für 15 Minuten: dein neuer Preis bei ${APP_NAME}`);
+    expect(email.subject).toBe(`$6,000.00 pro Stunde: dein neuer Preis bei ${APP_NAME}`);
     expect(email.text.startsWith("Hallo Hana,\n\n")).toBe(true);
     expect(email.text.endsWith(`\n\n—\nFragen an ${SUPPORT_EMAIL} · ${APP_NAME}`)).toBe(true);
     // A sentence with no German yet is English whole, with its amounts.
