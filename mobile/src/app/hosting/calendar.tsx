@@ -93,13 +93,19 @@ function LengthRows({ lengths, rows, onRows, disabled }: { lengths: AppCalendar[
                 onChangeText={(next) => onRows(rows.map((row, at) => (at === index ? minutesTyped(next) : row)))}
                 style={[lengthStyles.input, word === null ? lengthStyles.box : lengthStyles.shortBox, { backgroundColor: colors.surface, borderColor: colors.edge, color: colors.text }]}
               />
-              {/* Not read out: the box is already read out as "Minutes". */}
-              {word === null ? null : (
-                <Text accessible={false} importantForAccessibility="no" style={[lengthStyles.body, { color: colors.text }]}>
-                  {word}
-                </Text>
+              {word === null ? (
+                <Text style={[lengthStyles.body, lengthStyles.price, { color: colors.text }]}>{minutes !== null && price !== null ? lengthPriceWords(price, minutes, lengths.currency) : ""}</Text>
+              ) : (
+                // The word and the amount share the room between the box and the ×. Where both do not fit on one line
+                // (a narrow phone, a long amount such as "CZK 2,400.00"), the amount goes under the word, whole.
+                <View style={lengthStyles.wordAndPrice}>
+                  {/* Not read out: the box is already read out as "Minutes". */}
+                  <Text accessible={false} importantForAccessibility="no" style={[lengthStyles.body, { color: colors.text }]}>
+                    {word}
+                  </Text>
+                  <Text style={[lengthStyles.body, lengthStyles.priceAtEnd, { color: colors.text }]}>{minutes !== null && price !== null ? lengthPriceWords(price, minutes, lengths.currency) : ""}</Text>
+                </View>
               )}
-              <Text style={[lengthStyles.body, lengthStyles.price, { color: colors.text }]}>{minutes !== null && price !== null ? lengthPriceWords(price, minutes, lengths.currency) : ""}</Text>
               {rows.length > 1 && !disabled ? (
                 <Pressable accessibilityRole="button" accessibilityLabel={lengths.remove} onPress={() => (Keyboard.dismiss(), setAdded(null), onRows(rows.filter((_, at) => at !== index)))} style={[lengthStyles.remove, lengthStyles.removeButton, { borderColor: colors.edge }]}>
                   <Text style={[lengthStyles.body, { color: colors.text }]}>×</Text>
@@ -123,7 +129,10 @@ const lengthStyles = StyleSheet.create({
   row: { flexDirection: "row", alignItems: "center", gap: 12 },
   box: { width: 104 },
   // With the word "minutes" beside it, the box is as wide as three digits need.
-  shortBox: { width: 88 },
+  shortBox: { width: 76 },
+  wordAndPrice: { flex: 1, flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: 12 },
+  // (Pushed to the end of its line, also when it stands alone on the second one.)
+  priceAtEnd: { marginStart: "auto" },
   input: { minHeight: shape.touch, borderWidth: 1, borderRadius: shape.field, paddingVertical: 10, paddingHorizontal: 14, fontSize: type.body },
   // ("right" is the end of the line here: a phone reads it the other way round by itself where the screen is read from the right.)
   price: { flex: 1, textAlign: "right" },

@@ -12,7 +12,9 @@ import { bookedTotalCents } from "@/lib/payments/pricing";
  * A host's call lengths in "My choices" (plans/146-three-typed-call-lengths.md): one to three rows, each a
  * number box for the minutes (the browser's own, with its up and down arrows), the word "minutes", the price of
  * such a call as she types, and a × that takes the row away: "[15] minutes … $25.00", the way a customer reads the
- * same row when booking (plans/194, part 3). No headings over the rows: the word and the amount say what they are. "Add length" stands under the rows while there are fewer than three.
+ * same row when booking (plans/194, part 3). No headings over the rows: the word and the amount say what they are.
+ * The word and the amount share the room between the box and the ×: on a narrow phone with a long amount
+ * ("CZK 2,400.00") the amount goes under the word, whole, and is never broken into pieces. "Add length" stands under the rows while there are fewer than three.
  *
  * Every box is sent as "length"; an empty one is no length. The browser's number box refuses a number outside 5 to
  * 360 before the form is sent, and the server checks the same again (src/lib/booking/calendar.ts).
@@ -52,7 +54,7 @@ export function CallLengthsField({
   return (
     <fieldset>
       <legend>{words.lengthsLabel}</legend>
-      <div className="mt-1 grid grid-cols-[5.5rem_auto_minmax(0,1fr)_2.75rem] items-center gap-x-3 gap-y-1" data-call-lengths>
+      <div className="mt-1 grid grid-cols-[5.5rem_minmax(0,1fr)_2.75rem] items-center gap-x-3 gap-y-1" data-call-lengths>
         {rows.map((row) => {
           const minutes = row.typed.trim() === "" ? null : Number(row.typed);
           const good = isLength(minutes);
@@ -78,13 +80,15 @@ export function CallLengthsField({
                 onChange={(event) => change(row.key, event.currentTarget.value)}
                 className={`${className} w-full`}
               />
-              {/* Hidden from a screen reader: the box is already read out as "Minutes". */}
-              <span aria-hidden data-call-length-word>
-                {words.lengthsMinutesWord}
-              </span>
-              <span className="text-end" data-call-length-price>
-                {good && pricePer15Cents !== null ? moneyText(bookedTotalCents(pricePer15Cents, minutes * 60), currency) : ""}
-              </span>
+              <div className="flex flex-wrap items-center gap-x-3">
+                {/* Hidden from a screen reader: the box is already read out as "Minutes". */}
+                <span aria-hidden data-call-length-word>
+                  {words.lengthsMinutesWord}
+                </span>
+                <span className="ms-auto whitespace-nowrap" data-call-length-price>
+                  {good && pricePer15Cents !== null ? moneyText(bookedTotalCents(pricePer15Cents, minutes * 60), currency) : ""}
+                </span>
+              </div>
               {rows.length > 1 ? (
                 <button type="button" aria-label={words.removeLength} onClick={() => setRows((now) => now.filter((one) => one.key !== row.key))} className="flex h-11 w-11 items-center justify-center rounded border border-neutral-400 text-lg leading-none">
                   ×
@@ -93,7 +97,7 @@ export function CallLengthsField({
                 <span />
               )}
               {/* From 1 hour on, the length in words, so that she can check what she typed: "135" is "2 hours 15 minutes". */}
-              {good && minutes >= 60 ? <span className="col-span-4 -mt-0.5 opacity-70">{lengthSaid(lengths, minutes, language)}</span> : null}
+              {good && minutes >= 60 ? <span className="col-span-3 -mt-0.5 opacity-70">{lengthSaid(lengths, minutes, language)}</span> : null}
             </div>
           );
         })}
