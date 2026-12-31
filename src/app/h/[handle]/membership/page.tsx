@@ -252,7 +252,7 @@ function Terms({ said, host, offer, minutes, pricePer15Cents = offer.pricePer15C
       <p className="mt-1 text-sm">{ofOffer.termsPrices(pricePer15Cents, host.displayName, host.pricePer15Cents)}</p>
       <ul className="mt-4 list-disc space-y-2 ps-5 text-sm">
         {/* The sentences a person agrees to (wording.ts, the area "membership-terms"), said to this reader. */}
-        {agreementSentences({ hostName: host.displayName, monthlyCents: monthly, currency: offer.currency, includedMinutes: minutes }, said.language).map((sentence) => (
+        {agreementSentences({ hostName: host.displayName, monthlyCents: monthly, currency: offer.currency }, said.language).map((sentence) => (
           <li key={sentence}>{sentence}</li>
         ))}
       </ul>

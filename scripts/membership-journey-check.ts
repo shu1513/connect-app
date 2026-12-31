@@ -405,7 +405,7 @@ async function main() {
     check("someone who is not logged in is sent to log in, and comes back to the same invitation", loggedOut.status >= 300 && loggedOut.status < 400 && loggedOut.location.startsWith("/login?next=") && decodeURIComponent(loggedOut.location).includes(`membership?invite=${invitedRow.inviteId}`), `${loggedOut.status} ${loggedOut.location}`);
     check("a stranger and another host who open the link see \"not found\"", (await page(inviteLink, stranger)).status === 404 && (await page(inviteLink, otherHost)).status === 404 && (await page(inviteLink, host)).status === 404);
     const invitationPage = await page(inviteLink, alice);
-    const sentences = agreementSentences({ hostName, monthlyCents: 6000, includedMinutes: 120 });
+    const sentences = agreementSentences({ hostName, monthlyCents: 6000 });
     check("the invited person sees the amount, the time, how much less it is than her regular price, and every sentence they agree to", invitationPage.status === 200 && invitationPage.words.includes("$60.00 a month for 2 hours of talk time with ") && invitationPage.words.includes("25% off ") && invitationPage.words.includes("you do not need approval to book calls with ") && !invitationPage.words.includes("per 15 minutes") && sentences.every((sentence) => invitationPage.words.includes(sentence)), String(invitationPage.status));
     check("the host's own page shows the invited person a box with a link to the invitation", (await page(`/@${handle}`, alice)).text.includes(`/@${handle}/membership?invite=${invitedRow.inviteId}`));
     check("opening the invitation started nothing", (await MS(invitedRow.id)).status === "invited" && (await monthsOf(invitedRow.id)).length === 0);

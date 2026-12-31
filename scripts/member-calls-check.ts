@@ -1291,8 +1291,8 @@ async function main() {
     const founderRecords = (membershipId: string) => db.select().from(schema.adminActions).where(and(eq(schema.adminActions.targetId, membershipId), eq(schema.adminActions.action, "membership cancelled within 14 days")));
 
     console.log("   …the sentence before joining");
-    const sentences = W.agreementSentences({ hostName: "Host", monthlyCents: 6000, includedMinutes: 120 });
-    check("the sentence people tick is the new one, for everyone, with a new version", sentences.some((line) => line.includes('You can cancel your first membership with Host within 14 days of joining: with "Cancel within 14 days" on your membership\'s page, or by writing to us') && line.includes("Time you used before it ends, and a call you cancelled late or missed if it was charged under your booking's terms, is paid for at the member price; the rest of what you paid is given back.") && line.includes("By joining you ask for your membership to start today.")) && WORDING === "2026-12-24" && !sentences.some((line) => line.includes("in the United Kingdom and Europe")));
+    const sentences = W.agreementSentences({ hostName: "Host", monthlyCents: 6000 });
+    check("the sentence people tick is the new one, for everyone, with a new version", sentences.some((line) => line.includes('You can cancel your first membership with Host within 14 days of joining, with "Cancel within 14 days" on your membership\'s page or by writing to us') && line.includes("You pay only for time you used, at the member price (a call you cancelled late or missed counts as used); the rest is given back.") && line.includes("By joining you ask for your membership to start today.")) && WORDING === "2026-12-30" && !sentences.some((line) => line.includes("in the United Kingdom and Europe")));
     const reader = await person("member");
     await talked(host, reader);
     const shown = await J.invite({ hostId: host.id, customerId: reader.id, now: new Date() });
