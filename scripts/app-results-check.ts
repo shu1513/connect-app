@@ -418,8 +418,11 @@ async function main() {
       }
       check("six minutes after the first press a rating is refused, and the one given stands", refusal(again) === "not_valid" && sentence(again) === "You have already rated this call. A rating can no longer be changed." && (await ratingsOf(fin.id)).length === 1 && (await ratingsOf(fin.id))[0].stars === 4);
       check("the host rates too, about the customer", (await rate(fin.id, host.jar, 5)).status === 200 && (await ratingsOf(fin.id)).some((one) => one.raterId === host.id && one.ratedId === cust.id && one.ratedAs === "customer" && one.stars === 5) && (await results(fin.id, host.jar)).body?.rating?.state === "given");
-      // (On the website the stars given are drawn, and the sentence is what a screen reader says of them: plans/157.)
-      check("the website's page says the same of his rating", (await page(fin.id, cust.jar)).includes(`aria-label="${RESULTS_WORDS.rated(hostName, 4)}"`));
+      // (On the website the sentence is the title over the stars given, which are only drawn: plans/153, "Rate Sam Lee".)
+      {
+        const drawn = await page(fin.id, cust.jar);
+        check("the website's page says the same of his rating, as the title over the stars that stand", drawn.includes(`>${RESULTS_WORDS.rated(hostName, 4)}</h2>`) && drawn.includes('data-star-row="given"') && !drawn.includes(RESULTS_WORDS.rateTitle(hostName)));
+      }
 
       // Outside each condition: no stars are offered, and the step refuses in the rule's sentence.
       // (`state`: what the answer says in the rating's place. A call that can no longer, or never, be rated keeps its
