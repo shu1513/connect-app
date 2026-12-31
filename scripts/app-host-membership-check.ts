@@ -806,9 +806,8 @@ async function main() {
       const after = await membershipOf(id);
       const bensMail = await endedEmails(id);
       check("her words are kept with the ended membership, and stand in his email under \"has ended.\", signed with her name; her own copy holds none of them and no reason", after.endedNote === "Ben, thank you.\nI am taking a break." && bensMail.member !== null && /has ended\.\n\n\u201cBen, thank you\. I am taking a break\.\u201d \u2013 \S/.test(bensMail.member.body) && !bensMail.member.body.includes("the host ended it") && bensMail.host !== null && bensMail.host.body.includes("'s membership with you has ended.\n") && !bensMail.host.body.includes("thank you"), bensMail.member?.body.slice(0, 200) ?? "no email");
-      // What he reads in the apps: his own membership screen, as the apps' address for it builds it.
-      const { membershipPageFor } = await import("../src/lib/app-door/membership");
-      const bensScreen = JSON.stringify(await membershipPageFor({ id: ben.id, paused: false }, id, "on", new Date()));
+      // What he reads in the apps: his own membership screen, from the apps' address for it.
+      const bensScreen = (await asApp(`/api/app/memberships/${id}`, { jar: ben.jar })).text;
       check("his own membership screen in the apps says \"Ended.\" and her words, signed with her name, and no reason", bensScreen.includes("\"Ended.\"") && bensScreen.includes("\u201cBen, thank you. I am taking a break.\u201d \u2013 ") && !bensScreen.includes("the host ended it"), bensScreen.slice(0, 300));
       const owed = await db.select().from(schema.membershipRefunds).where(eq(schema.membershipRefunds.monthId, bens.monthId));
       const owedCents = owed.reduce((sum, line) => sum + line.amountCents, 0);
