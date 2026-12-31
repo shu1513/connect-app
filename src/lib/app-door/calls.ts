@@ -123,7 +123,7 @@ export async function callPageFor(person: { id: string }, callId: string, now: D
     roleWords: "",
     startsAt: call.startsAt.toISOString(),
     endsAt: call.endsAt.toISOString(),
-    paidHow: paidHowWords(said, { kind: payment?.kind ?? null, role, pricePer15: page.pricePer15, upTo: page.upTo, perMinute: page.payAfter?.perMinute, memberMinutes: page.memberMinutes }),
+    paidHow: paidHowWords(said, { kind: payment?.kind ?? null, role, pricePer15: page.pricePer15, upTo: page.upTo, perMinute: page.payAfter?.perMinute, perHour: page.payAfter?.perHour, memberMinutes: page.memberMinutes }),
     // A call now that is paid for afterwards has no booked end (plans/85): only its start is shown.
     ...(page.payAfter ? { noLength: { label: W.callNowLabel } } : {}),
     ...(owedNote ? { owedNote } : {}),

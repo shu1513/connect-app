@@ -50,8 +50,9 @@ function nowPointsBefore(input: { hostName: string; hostToo: boolean; where: Whe
   return points;
 }
 
-function payAfterPriceBefore(per15: string, perMinute: string, role: "host" | "customer" = "customer"): string {
-  return `${per15} per 15 minutes (${perMinute} a minute). ${role === "host" ? "The customer pays" : "You pay"} for the minutes you talk.`;
+/** Since plans/194, part 5 (the founder, 30 December 2026): by the minute for the customer, per hour for the host. */
+function payAfterPriceBefore(perHour: string, perMinute: string, role: "host" | "customer" = "customer"): string {
+  return role === "host" ? `${perHour} per hour. The customer pays for the minutes you talk.` : `${perMinute} a minute. You pay for the minutes you talk.`;
 }
 
 function payAfterOfferBefore(hostName: string): string {
@@ -132,7 +133,8 @@ describe('"Call now" as a customer reads it, word for word as before', () => {
         expect(payAfterPrice(per15, perMinute, role)).toBe(payAfterPriceBefore(per15, perMinute, role));
         expect(payAfterPrice(per15, perMinute, role, ENGLISH_NOW)).toBe(payAfterPriceBefore(per15, perMinute, role));
       }
-    expect(payAfterPrice("$20.00", "$1.33")).toBe("$20.00 per 15 minutes ($1.33 a minute). You pay for the minutes you talk.");
+    expect(payAfterPrice("$80.00", "$1.33")).toBe("$1.33 a minute. You pay for the minutes you talk.");
+    expect(payAfterPrice("$80.00", "$1.33", "host")).toBe("$80.00 per hour. The customer pays for the minutes you talk.");
     expect(payAfterOffer("Maya")).toBe(payAfterOfferBefore("Maya"));
     expect(payAfterOffer("Maya", ENGLISH_NOW)).toBe("Maya can take a call right away. They answer within 2 minutes and the call starts when they accept. There is no length to choose: the call goes on until one of you ends it.");
   });
@@ -258,7 +260,8 @@ describe("the areas of \"Call now\"", () => {
       language: "de",
       now: translated(CALL_NOW_WORDS, {
         gone: [CALL_NOW_WORDS.gone, "Gerade nicht erreichbar: {host}"],
-        price: [CALL_NOW_WORDS.price, "{perMinute} pro Minute ({per15} je 15 Minuten)."],
+        price: [CALL_NOW_WORDS.price, "{perMinute} pro Minute."],
+        priceHost: [CALL_NOW_WORDS.priceHost, "{perHour} pro Stunde."],
         customerPays: [CALL_NOW_WORDS.customerPays, "Der Kunde zahlt die gesprochenen Minuten."],
         offer: [CALL_NOW_WORDS.offer, "In {minutes, plural, one {# Minute} other {# Minuten}} antwortet {host}."],
         "points.acceptNoCharge": [CALL_NOW_WORDS.points.acceptNoCharge, "Nach <b>{minutes, plural, one {# Minute} other {# Minuten}}</b> ohne Antwort von {host} endet die Anfrage."],
@@ -273,8 +276,8 @@ describe("the areas of \"Call now\"", () => {
     };
     expect(goneSaid(german, "Hana")).toBe("Gerade nicht erreichbar: Hana");
     // (That the customer pays for the minutes is a sentence of the card terms, which are English here.)
-    expect(payAfterPrice("$20.00", "$1.33", "customer", german)).toBe("$1.33 pro Minute ($20.00 je 15 Minuten). You pay for the minutes you talk.");
-    expect(payAfterPrice("$20.00", "$1.33", "host", german)).toBe("$1.33 pro Minute ($20.00 je 15 Minuten). – Der Kunde zahlt die gesprochenen Minuten.");
+    expect(payAfterPrice("$80.00", "$1.33", "customer", german)).toBe("$1.33 pro Minute. You pay for the minutes you talk.");
+    expect(payAfterPrice("$80.00", "$1.33", "host", german)).toBe("$80.00 pro Stunde. – Der Kunde zahlt die gesprochenen Minuten.");
     expect(payAfterOffer("Hana", german)).toBe("In 2 Minuten antwortet Hana.");
     expect(nowPoints({ hostName: "Hana", hostToo: false, where: "website" }, german).map(read)[0]).toEqual(["Nach ", { bold: "2 Minuten" }, " ohne Antwort von Hana endet die Anfrage."]);
     expect(payAfterPoints({ hostName: "Hana", per15: "$20.00", perMinute: "$1.33", hostToo: false, where: "app" }, german).map(read)[3]).toEqual(["Höchstens 6 Stunden; 2 Minuten vor einem Termin von Hana ist Schluss. ", { bold: "Keine Länge zu wählen." }]);

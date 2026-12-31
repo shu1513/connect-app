@@ -5,12 +5,12 @@ import { payAfterLineFor } from "./pay-after-line";
 
 const endsAt = "2026-12-06T13:58:00.000Z";
 const nextAt = "2026-12-06T14:00:00.000Z";
-const base = { other: "Anna", endsAt, per15: "$20.00", perMinute: "$1.33" } as const;
+const base = { other: "Anna", endsAt, perHour: "$80.00", perMinute: "$1.33" } as const;
 
 describe("the line under the clock of a call that is paid for afterwards, for the phone app (plans/85, decisions 7 and 14)", () => {
   it("nothing ends the call: no fixed length, with the price for the one who pays, and no reason for a countdown", () => {
     const line = payAfterLineFor({ ...base, role: "customer", about: { ends: null, ahead: null } }, ENGLISH_ROOM);
-    expect(line).toEqual({ line: ["No fixed length: the call goes on until one of you ends it. You pay $20.00 per 15 minutes ($1.33 a minute) for the time you are both in it."], countdown: null });
+    expect(line).toEqual({ line: ["No fixed length: the call goes on until one of you ends it. You pay $1.33 a minute for the time you are both in it."], countdown: null });
   });
 
   it("a booked call lies ahead: said from the first second, with both times as moments", () => {

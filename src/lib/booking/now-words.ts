@@ -146,8 +146,8 @@ export const NOW_WORDS = {
   declinedAndBlocked: BLOCKING_WORDS.now.done,
 
   // The line of one such request in the list "Requests for calls" and on Home, which follows the customer's name
-  // there: that list's own sentence (the area "host-requests"), in English. `per15`: "$20.00".
-  payAfterRequest: (per15: string) => requestNoLengthSaid(HOST_REQUESTS_WORDS, per15, "en"),
+  // there: that list's own sentence (the area "host-requests"), in English. `perHour`: "$100.00".
+  payAfterRequest: (perHour: string) => requestNoLengthSaid(HOST_REQUESTS_WORDS, perHour, "en"),
 
   // --- The customer's side: the English of the areas "call-now" and "now-card-terms" ---
   /** The one button under "Available now" on her page, where such a call is offered. */
@@ -196,11 +196,11 @@ export function nowPoints(input: { hostName: string; hostToo: boolean; where: Wh
 // ---------------------------------------------------------------------------
 
 /**
- * The price wherever such a call is offered (decision 2), as the customer reads it, or as the host reads it on his
- * request. Both amounts are handed in written out: "$20.00", "$1.33".
+ * The price wherever such a call is offered (decision 2): by the minute as the customer reads it, per hour as the
+ * host reads it on his request (plans/194, part 5). Both amounts are handed in written out: "$100.00", "$1.67".
  */
-export function payAfterPrice(per15: string, perMinute: string, role: "host" | "customer" = "customer", said: NowSaid = ENGLISH_NOW): string {
-  const price = say(said.now.price, { per15, perMinute }, said.language);
+export function payAfterPrice(perHour: string, perMinute: string, role: "host" | "customer" = "customer", said: NowSaid = ENGLISH_NOW): string {
+  const price = role === "host" ? say(said.now.priceHost, { perHour }, said.language) : say(said.now.price, { perMinute }, said.language);
   // That the customer pays for the minutes is one of the sentences he agrees to: said once, in the card terms, and joined on as they join.
   return role === "host" ? say(said.now.row, { before: price, next: said.now.customerPays }, said.language) : say(said.terms.row, { before: price, next: said.terms.payForMinutes }, said.language);
 }
@@ -230,6 +230,7 @@ export function payAfterPoints(input: { hostName: string; per15: string; perMinu
   points.push(
     // (Its last sentence, about a prepaid card, is a sentence of its own: the box says it again when a request ended at one.)
     [...partsIn(said, terms.nothingCharged, { host }), gapIn(terms.row), ...partsIn(said, terms.noPrepaid)],
+    // (One of the card terms: it keeps the price for 15 minutes beside the price by the minute until the lawyer answers, plans/194, part 5.)
     partsIn(said, terms.youPay, { host, per15: input.per15, perMinute: input.perMinute }),
     partsIn(said, terms.bankAsked, FIRST_PART),
     partsIn(said, terms.bankSaysNo),

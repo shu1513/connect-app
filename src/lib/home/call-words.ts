@@ -49,8 +49,10 @@ export const CALL_WORDS = {
   callNowLabel: "Call now",
   /** How the call is paid for: by card, with the most it can cost. */
   upTo: "up to {upTo}",
-  /** A call now that is paid for afterwards. No "up to": such a call has no length. `perMinute`: "$1.33". */
-  perMinute: "{per15} per 15 minutes ({perMinute} a minute), for the time you are both in the call",
+  /** A call now that is paid for afterwards, as the customer reads it. No "up to": such a call has no length. `perMinute`: "$1.67". */
+  perMinute: "{perMinute} a minute, for the time you are both in the call",
+  /** The same as the host reads it: her price per hour (plans/194, part 5). `perHour`: "$100.00". */
+  perHourHost: "{perHour} per hour, for the time you are both in the call",
   /** A call that has no payment at all. */
   noPayment: "Free call",
   /** In the phone apps, over the booked time. */

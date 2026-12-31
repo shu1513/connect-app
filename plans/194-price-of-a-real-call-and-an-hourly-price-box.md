@@ -1,6 +1,6 @@
 # Plan 194: a card says the price of a real call, and a host types her price per hour
 
-**Built so far: part 1 (a host's card), part 3 ("Call lengths I offer"), part 2 (the host types her price per hour) and part 4 (memberships).** The founder said "build it" on 30 December 2026: piece by piece, in the
+**Built so far: part 1 (a host's card), part 3 ("Call lengths I offer"), part 2 (the host types her price per hour), part 4 (memberships) and part 5 (a call that starts right now).** The founder said "build it" on 30 December 2026: piece by piece, in the
 build flow, the whole plan. It was written that day, after he looked at pictures of the real screens with the new
 wordings laid over them.
 
@@ -308,7 +308,16 @@ that pins a changed sentence is changed and run in the same pull request.
 
 ## What is not built, and why (kept up to date)
 
-- **Parts 5 and 6**, until each one's pull request is merged. Parts 1, 3, 2 and 4 are built.
+- **Part 6**, until its pull request is merged. Parts 1, 3, 2, 4 and 5 are built.
+- **Part 5, the points under "Full details"** in the box of a call that starts right now keep one sentence with
+  both numbers: "You pay $25.00 per 15 minutes ($1.67 a minute) for the time you and Maya were both in the call."
+  It is one of the card terms, like the sentence beside the button, and waits for the lawyer with it (point 4).
+  The words beside the tick box of an older phone app keep both numbers too.
+- **Part 5, the host's lines** name her price per hour, worked out as four times the stored price, in every
+  place that hands her such a request: the request's page, the list "Requests for calls", the apps' Home and
+  requests, the question before she accepts, the call's page and the room. The receipt of such a call is part 6.
+  Astra's check of part 5 (31 December): one point, taken (the amount a request list colours green was still the
+  price for 15 minutes, so nothing was coloured in the line that now names the hour).
 - **Part 4, "at a lower price"** went from the invitation box on her page for every invitation, not only where
   there is no discount: that box does not know the two prices, and the invitation's own page says the percentage.
 - **Part 4, the invitation email** keeps its second sentence ("As a member you book without waiting for an

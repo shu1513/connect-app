@@ -3,6 +3,7 @@
  * phone app (plans/45-phone-apps/08-the-calls-page.md): the call, which of its two people is
  * looking, where its payment stands, and what cancelling right now would mean.
  */
+import { hourOf } from "@/lib/home/hourly-price";
 import "server-only";
 import { bookableUntil, monthIsFrozen } from "@/lib/membership/calls";
 import { eq } from "drizzle-orm";
@@ -114,7 +115,7 @@ export type CallPage = {
    * A call now that is paid for after the call (plans/85-call-now-pay-after.md): it has no length, and its price is
    * shown by the minute ("$1.33"). Null for every other call.
    */
-  payAfter: { perMinute: string } | null;
+  payAfter: { perMinute: string; /** The host's price per hour, written out (plans/194, part 5). */ perHour: string } | null;
   /**
    * What the customer owes for such a call because a card payment did not go through, written out ("$16.00"), and
    * whether he has paid it since. Null when nothing is or was owed. Both people are told (decision 8).
@@ -261,7 +262,7 @@ export async function gatherCallPage(userId: string, callId: string, now: Date, 
     hostMemberCancel,
     state,
     follows: unpaid && call.startsAt.getTime() - now.getTime() < FOLLOW_WITHIN_MS,
-    payAfter: call.payAfter && payment ? { perMinute: money(perMinuteCents(payment.pricePer15Cents)) } : null,
+    payAfter: call.payAfter && payment ? { perMinute: money(perMinuteCents(payment.pricePer15Cents)), perHour: money(hourOf(payment.pricePer15Cents)) } : null,
     owed,
     owedSoon,
     settling,

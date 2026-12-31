@@ -141,7 +141,7 @@ describe("what stands inside a sentence follows that sentence (a made-up partial
   it("a price with member time in it, inside a host's acceptance question and a request's line", () => {
     const parts = { memberMinutes: 10, cardCents: 667 };
     const startsAt = "2026-12-30T18:00:00.000Z";
-    const sure = (terms: typeof HOST_REQUEST_TERMS) => plain(acceptSureParts(terms, { minutes: 15, startsAt, price: partPriceInside(parts, germanTime, terms.acceptSure, HOST_REQUEST_TERMS.acceptSure), per15: null }, "de"));
+    const sure = (terms: typeof HOST_REQUEST_TERMS) => plain(acceptSureParts(terms, { minutes: 15, startsAt, price: partPriceInside(parts, germanTime, terms.acceptSure, HOST_REQUEST_TERMS.acceptSure), perHour: null }, "de"));
     const line = (own: typeof HOST_REQUESTS_WORDS) => requestLineSaid(own, 15, partPriceInside(parts, germanTime, own.line, HOST_REQUESTS_WORDS.line), "de");
     // Member time has its German; the question she accepts with and the list's line still wait: wholly English.
     expect(sure(translated(HOST_REQUEST_TERMS, {}))).toBe(`Accept a 15-minute call on <${startsAt}> for 10 min member time + $6.67?`);

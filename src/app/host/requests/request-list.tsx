@@ -1,3 +1,4 @@
+import { hourOf } from "@/lib/home/hourly-price";
 import { and, eq, gt, isNull, lt, or } from "drizzle-orm";
 import { cache, Fragment, type ReactNode } from "react";
 import { AboutCustomer } from "@/components/about-customer";
@@ -181,7 +182,7 @@ export async function requestBoxes({ hostId, waiting, from, times }: { hostId: s
   const small = words(language, "small");
   /** After the person's name: how long a call and its price. */
   const about = (booking: Waiting[number]["booking"]): string => {
-    if (booking.payAfter) return requestNoLengthSaid(said.own, formatMoney(booking.pricePer15Cents, booking.currency), language);
+    if (booking.payAfter) return requestNoLengthSaid(said.own, formatMoney(hourOf(booking.pricePer15Cents), booking.currency), language);
     const parts = partsOfBooking(booking);
     // (A price with member time in it, "10 min member time + $6.67": a sentence of the area "member-time", plans/171, part 4, piece 4c.)
     // It stands inside the line "{minutes}, {price}", and follows that sentence: English while the line still waits for its translation.

@@ -23,11 +23,14 @@ export const CALL_NOW_WORDS = {
   /** The one button, on her page and in the box it opens. */
   callNow: "Call now",
   /**
-   * The price of a call that has no length (plans/85, decision 2). Both amounts are money: "$20.00", "$1.33". What
+   * The price of a call that has no length (plans/85, decision 2), as the CUSTOMER reads it: by the minute only
+   * (the founder, 30 December 2026; plans/194, part 5: such a call has no length to name). `perMinute`: "$1.67". What
    * the customer reads after it, "You pay for the minutes you talk.", is a sentence of the card terms
    * (./now-card-terms-words.ts).
    */
-  price: "{per15} per 15 minutes ({perMinute} a minute).",
+  price: "{perMinute} a minute.",
+  /** The same as the HOST reads it on such a request: her price per hour, as everywhere on her screens. `perHour`: "$100.00". */
+  priceHost: "{perHour} per hour.",
   /** After the price, as the HOST reads it on such a request. */
   customerPays: "The customer pays for the minutes you talk.",
   /** Under "Available now" in a copy of the phone apps from before 19 December 2026, in place of the sentence that asks for a length. */

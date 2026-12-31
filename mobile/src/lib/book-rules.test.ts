@@ -541,7 +541,7 @@ describe("the box under her calendar says the price when it is not the one the c
     expect(priceIsNews("$50.00", "$50.00 for 30 minutes")).toBe(false);
     expect(priceIsNews("$50.00", "30 Minuten für $50.00")).toBe(false);
     expect(priceIsNews("A$50.00", "A$50.00 for 30 minutes")).toBe(false);
-    const now = "$50.00 per 15 minutes ($3.33 a minute). You pay for the minutes you talk.";
+    const now = "$3.33 a minute. You pay for the minutes you talk.";
     expect(priceIsNews(now, now)).toBe(false);
   });
   it("says its own price when her price, or its money, changed after the page was read", () => {

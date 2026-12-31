@@ -15,7 +15,8 @@ vi.mock("@/lib/membership/time-said", async () => {
 
 import { partPrice } from "@/lib/membership/part-words";
 import { memberTimeSaid } from "@/lib/membership/time-said";
-import { answerFor } from "./requests";
+import { amountCut, requestNoLengthSaid, HOST_REQUESTS_WORDS } from "@/lib/home/host-requests-words";
+import { answerFor, requestAmount } from "./requests";
 import type { AppPart } from "./types";
 
 const plain = (parts: AppPart[]) => parts.map((part) => (typeof part === "string" ? part : "bold" in part ? part.bold : "<when>")).join("");
@@ -34,5 +35,22 @@ describe("the question a host accepts a request with, for a call with member tim
     expect(plain(answerFor(request, "Sam", null, null, false, "de").sure)).toBe("Accept a 15-minute call on <when> for 10 min member time + $6.67?");
     // A request with no member time in it is as it was.
     expect(plain(answerFor({ ...request, partMonthId: null, memberMinutes: null }, "Sam", null, null, false, "de").sure)).toBe("Accept a 15-minute call on <when> for $6.67?");
+  });
+});
+
+describe("a call that starts right now, as its host is handed it (plans/194, part 5)", () => {
+  // Her price is stored for 15 minutes ($25.00) and said per hour ($100.00), in the line, the coloured amount and the question.
+  const now = { source: "now", lengthMinutes: 15, startsAt: new Date("2026-12-31T18:00:00.000Z"), totalCents: 2500, currency: "usd", payAfter: true, pricePer15Cents: 2500 };
+
+  it("the amount a screen colours is the hourly amount the line names", () => {
+    const amount = requestAmount(now);
+    expect(amount).toBe("$100.00");
+    expect(amountCut(requestNoLengthSaid(HOST_REQUESTS_WORDS, "$100.00", "en"), amount)).toEqual(["no fixed length, ", "$100.00", " per hour"]);
+    // A booked call keeps its total.
+    expect(requestAmount({ ...now, payAfter: false, totalCents: 5000 })).toBe("$50.00");
+  });
+
+  it("the question before she accepts names her price per hour", () => {
+    expect(plain(answerFor(now, "Sam", null, null).sure)).toBe("Accept a call with no fixed length on <when>, at $100.00 per hour?");
   });
 });

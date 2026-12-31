@@ -160,9 +160,10 @@ export const ROOM_WORDS = {
   chatNotSent: "Your message could not be sent. Please try again.",
 
   // A call now that is paid for after the call (plans/85-call-now-pay-after.md) has no fixed length. Under its clock
-  // stands, while nothing ends it, that it goes on and what is paid. `per15`, `perMinute`: "$20.00" and "$1.33".
-  goesOnCustomer: "No fixed length: the call goes on until one of you ends it. You pay {per15} per 15 minutes ({perMinute} a minute) for the time you are both in it.",
-  goesOnHost: "No fixed length: the call goes on until one of you ends it. The customer pays {per15} per 15 minutes for the time you are both in it.",
+  // stands, while nothing ends it, that it goes on and what is paid: by the minute for the customer, per hour for the
+  // host (plans/194, part 5). `perMinute`, `perHour`: "$1.67" and "$100.00".
+  goesOnCustomer: "No fixed length: the call goes on until one of you ends it. You pay {perMinute} a minute for the time you are both in it.",
+  goesOnHost: "No fixed length: the call goes on until one of you ends it. The customer pays {perHour} per hour for the time you are both in it.",
   // As soon as an end is known, and until the countdown takes over (decision 14): when the call ends, and why.
   // `at`: the end, `next`: the start of the booked call it runs into, both as times of day.
   endsBankNoCustomer: "This call ends at {at}: your card payment did not go through. You can pay after the call.",

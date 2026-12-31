@@ -43,11 +43,11 @@ describe("the website's own sentences about \"available now\"", () => {
 
 describe("a call now that is paid for after the call (plans/85-call-now-pay-after.md)", () => {
   it("the price is shown for 15 minutes and by the minute, with no length and no total", () => {
-    expect(payAfterPrice("$20.00", "$1.33")).toBe("$20.00 per 15 minutes ($1.33 a minute). You pay for the minutes you talk.");
+    expect(payAfterPrice("$80.00", "$1.33")).toBe("$1.33 a minute. You pay for the minutes you talk.");
     // On the host's side of a request, the sentence is about the customer.
-    expect(payAfterPrice("$20.00", "$1.33", "host")).toBe("$20.00 per 15 minutes ($1.33 a minute). The customer pays for the minutes you talk.");
+    expect(payAfterPrice("$80.00", "$1.33", "host")).toBe("$80.00 per hour. The customer pays for the minutes you talk.");
     expect(payAfterOffer("Maya")).toBe("Maya can take a call right away. They answer within 2 minutes and the call starts when they accept. There is no length to choose: the call goes on until one of you ends it.");
-    expect(NOW_WORDS.payAfterRequest("$20.00")).toBe("no fixed length, $20.00 per 15 minutes");
+    expect(NOW_WORDS.payAfterRequest("$80.00")).toBe("no fixed length, $80.00 per hour");
     // It stands once, in the list it is a line of (the area "host-requests"): the old name says that sentence in English.
     expect(NOW_WORDS.payAfterRequest("$20.00")).toBe(requestNoLengthSaid(HOST_REQUESTS_WORDS, "$20.00", "en"));
   });

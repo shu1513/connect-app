@@ -49,8 +49,8 @@ const LONGEST_HOURS = PAY_AFTER.longestMinutes / 60;
  */
 
 /** Under the clock while nothing ends the call. `per15`, `perMinute`: written out, "$20.00" and "$1.33". */
-export function goesOnSaid(said: RoomSaid, role: "host" | "customer", per15: string, perMinute: string): string {
-  return role === "customer" ? say(said.room.goesOnCustomer, { per15, perMinute }, said.language) : say(said.room.goesOnHost, { per15 }, said.language);
+export function goesOnSaid(said: RoomSaid, role: "host" | "customer", perHour: string, perMinute: string): string {
+  return role === "customer" ? say(said.room.goesOnCustomer, { perMinute }, said.language) : say(said.room.goesOnHost, { perHour }, said.language);
 }
 
 /** Whether the booked call a call runs into is the reader's own: the host's next call for the host, the customer's for the customer. */

@@ -12,6 +12,7 @@
  * booking and member time are said from the areas "member-time" and "member-book" (part 4, piece 4c;
  * `RequestSaid.member`), in English when none is handed.
  */
+import { hourOf } from "@/lib/home/hourly-price";
 import { BOOKING_WORDS, type BookingWords } from "@/lib/home/booking-words";
 import { REQUEST_PAGE_WORDS, type RequestPageWords } from "@/lib/home/request-words";
 import { sentenceLanguage } from "@/lib/home/day-names";
@@ -162,9 +163,9 @@ export function endedWords(booking: Told, role: "host" | "customer", said: Reque
 export function requestPrice(booking: Told, role: "host" | "customer", said: RequestSaid = ENGLISH_REQUEST): { label: string; words: string } {
   const byMember = booking.source === "member";
   const label = said.book.priceLabel;
-  // No total to name: the price for 15 minutes and by the minute, as where the call was asked for (decision 2).
+  // No total to name: the price by the minute for the customer, per hour for the host (decision 2; plans/194, part 5).
   // In the words of "Call now" (piece 2j), for the customer and for the host of the request (part 3, piece 3k).
-  if (booking.payAfter && booking.pricePer15Cents) return { label, words: payAfterPrice(formatMoney(booking.pricePer15Cents, booking.currency), formatMoney(perMinuteCents(booking.pricePer15Cents), booking.currency), role, said.now ?? ENGLISH_NOW) };
+  if (booking.payAfter && booking.pricePer15Cents) return { label, words: payAfterPrice(formatMoney(hourOf(booking.pricePer15Cents), booking.currency), formatMoney(perMinuteCents(booking.pricePer15Cents), booking.currency), role, said.now ?? ENGLISH_NOW) };
   // With member time and the rest by card (plans/169, rule 15): both parts.
   const member = memberOf(said);
   const parts = partsOfBooking(booking);

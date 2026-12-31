@@ -63,8 +63,9 @@ type Where = "website" | "app";
 const NOTHING_NOW_BEFORE = "Nothing is charged now. Your card is charged after the call.";
 const PREPAID_IN_BOX_BEFORE = "A prepaid card cannot be used for a call now. Use a credit or debit card.";
 
-function payAfterPriceBefore(per15: string, perMinute: string, role: "host" | "customer" = "customer"): string {
-  return `${per15} per 15 minutes (${perMinute} a minute). ${role === "host" ? "The customer pays" : "You pay"} for the minutes you talk.`;
+/** Since plans/194, part 5 (the founder, 30 December 2026): by the minute for the customer, per hour for the host. */
+function payAfterPriceBefore(perHour: string, perMinute: string, role: "host" | "customer" = "customer"): string {
+  return role === "host" ? `${perHour} per hour. The customer pays for the minutes you talk.` : `${perMinute} a minute. You pay for the minutes you talk.`;
 }
 const CALL_NOW_BEFORE = "Call now";
 const CAMERA_ON_BEFORE = ", with your camera and microphone on";
@@ -249,8 +250,8 @@ describe("the card terms of a call asked for right now, to the letter", () => {
     // The points about the money: the last four, word for word English.
     expect(points.slice(-4)).toEqual(english.slice(-4));
     // The price is the box's own; that he pays for the minutes is a sentence of the terms, and stays English.
-    const priced: NowSaid = { ...german, now: translated(CALL_NOW_WORDS, { price: [CALL_NOW_WORDS.price, "{perMinute} pro Minute ({per15} je 15 Minuten)."], otherCard: [CALL_NOW_WORDS.otherCard, "Nehmen Sie eine Kredit- oder Debitkarte."] }) };
-    expect(payAfterPrice("$20.00", "$1.33", "customer", priced)).toBe("$1.33 pro Minute ($20.00 je 15 Minuten). You pay for the minutes you talk.");
+    const priced: NowSaid = { ...german, now: translated(CALL_NOW_WORDS, { price: [CALL_NOW_WORDS.price, "{perMinute} pro Minute."], otherCard: [CALL_NOW_WORDS.otherCard, "Nehmen Sie eine Kredit- oder Debitkarte."] }) };
+    expect(payAfterPrice("$80.00", "$1.33", "customer", priced)).toBe("$1.33 pro Minute. You pay for the minutes you talk.");
     expect(prepaidInBox(priced)).toBe("A prepaid card cannot be used for a call now. Nehmen Sie eine Kredit- oder Debitkarte.");
     // The paragraph is English too; it names the button as it stands on the reader's screen.
     expect(payAfterCardTermsMore("$20.00", "$1.33", "new", german)).toBe(payAfterCardTermsMoreBefore("$20.00", "$1.33", "new").replace('"Call now"', '"Jetzt anrufen"'));

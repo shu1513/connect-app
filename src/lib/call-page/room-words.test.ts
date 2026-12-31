@@ -50,8 +50,8 @@ describe("the call screen of a call now that is paid for afterwards (plans/85-ca
   });
 
   it("while nothing ends the call, the line says that it has no length and what is paid", () => {
-    expect(goesOnSaid(E, "customer", "$20.00", "$1.33")).toBe("No fixed length: the call goes on until one of you ends it. You pay $20.00 per 15 minutes ($1.33 a minute) for the time you are both in it.");
-    expect(goesOnSaid(E, "host", "$20.00", "$1.33")).toBe("No fixed length: the call goes on until one of you ends it. The customer pays $20.00 per 15 minutes for the time you are both in it.");
+    expect(goesOnSaid(E, "customer", "$80.00", "$1.33")).toBe("No fixed length: the call goes on until one of you ends it. You pay $1.33 a minute for the time you are both in it.");
+    expect(goesOnSaid(E, "host", "$80.00", "$1.33")).toBe("No fixed length: the call goes on until one of you ends it. The customer pays $80.00 per hour for the time you are both in it.");
   });
 
   it("a translated sentence puts the name and the two times where its language has them (plans/171, piece 2l)", () => {

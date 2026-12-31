@@ -36,7 +36,7 @@ function withClocks(sentence: string, at: string | null, nextAt: string | null):
  * written out ("$20.00", "$1.33"). `said`: the room's sentences in the asker's language (plans/171, piece 2l): a
  * language that puts a time of day elsewhere in its sentence gets its moment there.
  */
-export function payAfterLineFor(input: { about: PayAfterLive; role: "host" | "customer"; other: string; endsAt: string; per15: string; perMinute: string }, said: RoomSaid): AppPayAfterLine {
+export function payAfterLineFor(input: { about: PayAfterLive; role: "host" | "customer"; other: string; endsAt: string; perHour: string; perMinute: string }, said: RoomSaid): AppPayAfterLine {
   const { about, role, other } = input;
   const { ends, ahead } = about;
   // As on the website: the end that is known, then the booked call that lies ahead, then "no fixed length".
@@ -46,7 +46,7 @@ export function payAfterLineFor(input: { about: PayAfterLive; role: "host" | "cu
       ? withClocks(known, input.endsAt, ends?.nextAt ?? null)
       : ahead
         ? withClocks(endsAtSaid(said, { why: ahead.why, role, other, at: AT, nextAt: NEXT }) ?? "", ahead.at, ahead.nextAt)
-        : [goesOnSaid(said, role, input.per15, input.perMinute)];
+        : [goesOnSaid(said, role, input.perHour, input.perMinute)];
   const countdown = ends ? withClocks(countdownReasonSaid(said, { why: ends.why, role, other, nextAt: ends.nextAt ? NEXT : null }), null, ends.nextAt) : null;
   return { line, countdown };
 }

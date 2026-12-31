@@ -7,6 +7,7 @@
  * id, which the website's page keeps on the server, never travels; nor does anything of a
  * project, a diary or a contribution, which is not read at all.
  */
+import { hourOf } from "@/lib/home/hourly-price";
 import { partOfferLine } from "@/lib/membership/part-words";
 import { mayMessageHost } from "@/lib/conversations/send";
 import { hasBlocked } from "@/lib/follows/follows";
@@ -262,7 +263,7 @@ export async function hostPageFor(
           // price by the minute, one button, in the website's own sentences. (`lengths` is then empty, so a copy of
           // the app from before this shows the box without a button.)
           ...(now.payAfter
-            ? { payAfter: { words: payAfterOffer(profile.displayName, callNow), price: payAfterPrice(formatMoney(now.offer.pricePer15Cents, now.offer.currency), formatMoney(perMinuteCents(now.offer.pricePer15Cents), now.offer.currency), "customer", callNow), button: callNow.now.callNow } }
+            ? { payAfter: { words: payAfterOffer(profile.displayName, callNow), price: payAfterPrice(formatMoney(hourOf(now.offer.pricePer15Cents), now.offer.currency), formatMoney(perMinuteCents(now.offer.pricePer15Cents), now.offer.currency), "customer", callNow), button: callNow.now.callNow } }
             : {}),
         }
       : null,

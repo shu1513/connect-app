@@ -60,7 +60,7 @@ export async function roomFor(person: { id: string }, callId: string, now: Date,
           running: OLD_APP_CLOCK.running,
           first:
             !call.cancelledAt && !call.safetyEndedAt && now < call.endsAt
-              ? payAfterLineFor({ about: await payAfterLive(call, now), role, other, endsAt: call.endsAt.toISOString(), per15: page.pricePer15, perMinute: page.payAfter.perMinute }, said)
+              ? payAfterLineFor({ about: await payAfterLive(call, now), role, other, endsAt: call.endsAt.toISOString(), perHour: page.payAfter.perHour, perMinute: page.payAfter.perMinute }, said)
               : null,
         }
       : null;

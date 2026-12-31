@@ -7,6 +7,7 @@
  * The answers are built field by field: no account id travels. Every clock the screen counts
  * down comes with the server's own "now".
  */
+import { hourOf } from "@/lib/home/hourly-price";
 import "server-only";
 import { eq } from "drizzle-orm";
 import { db, schema } from "@/db";
@@ -173,7 +174,7 @@ export async function nowSummaryFor(person: { id: string }, handle: string, leng
       title,
       minutes: page.minutes,
       payAfter: true,
-      price: payAfterPrice(per15, perMinute, "customer", said),
+      price: payAfterPrice(formatMoney(hourOf(offer.pricePer15Cents), offer.currency), perMinute, "customer", said),
       what: whatIsAskedFor(paid, 0, false, booking),
       pointsTitle: said.now.pointsTitle,
       seller: await sellerLine(profile.userId, name, booking),
