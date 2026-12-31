@@ -14,38 +14,26 @@
 import { moneyText } from "@/lib/format";
 import { sentenceLanguage } from "@/lib/home/day-names";
 import { ENGLISH, type Language } from "@/lib/home/languages";
-import { LENGTH_WORDS, lengthSaid } from "@/lib/home/length-words";
 import { say } from "@/lib/home/say";
 import { words } from "@/words/areas";
 import { hostInside } from "./member-sentences";
 import { MEMBERSHIP_TERMS } from "./terms-words";
 
-export const MEMBERSHIP_WORDING_VERSION = "2026-12-24";
+export const MEMBERSHIP_WORDING_VERSION = "2026-12-30";
 
 /**
  * What the person agrees to, with this host's numbers in it, in the reader's language (English when none is given).
  * `currency`: the money of the amount, which is her offer's (plans/182-a-hosts-own-currency.md, part 7); US dollars
  * when it is not said.
  */
-export function agreementSentences(input: { hostName: string; monthlyCents: number; currency?: string; includedMinutes: number }, language: Language = ENGLISH): string[] {
-  const { hostName, monthlyCents, includedMinutes } = input;
+export function agreementSentences(input: { hostName: string; monthlyCents: number; currency?: string }, language: Language = ENGLISH): string[] {
+  const { hostName, monthlyCents } = input;
   const said = words(language, "membership-terms").sentences;
-  // The time a month gives stands inside the third sentence, so it is counted in that sentence's language: English
-  // while the sentence still waits for its translation ("2 hours", "1 hour 30 minutes", as it always read).
-  const timeIn = sentenceLanguage(said[2], MEMBERSHIP_TERMS.sentences[2], language);
-  const time = timeIn === ENGLISH ? lengthSaid(LENGTH_WORDS, includedMinutes, ENGLISH) : lengthSaid(words(timeIn, "lengths"), includedMinutes, timeIn);
   // A host with no name to show is handed over as her stand-in in the reader's language ("your host"): inside a
-  // sentence that still waits it is the English one.
+  // sentence that still waits for its translation it is the English one.
   const standIn = words(language, "membership").yourHost;
   const host = (at: number) => hostInside(hostName, standIn, sentenceLanguage(said[at], MEMBERSHIP_TERMS.sentences[at], language));
-  return [
-    say(said[0], { monthly: moneyText(monthlyCents, input.currency) }, language),
-    say(said[1], { host: host(1) }, language),
-    say(said[2], { time, host: host(2) }, language),
-    said[3],
-    said[4],
-    say(said[5], { host: host(5) }, language),
-  ];
+  return [say(said[0], { monthly: moneyText(monthlyCents, input.currency) }, language), said[1], said[2], said[3], say(said[4], { host: host(4) }, language), said[5]];
 }
 
 /** The box the person ticks, in the reader's language (English when none is given). */

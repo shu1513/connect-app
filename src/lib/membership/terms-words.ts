@@ -12,8 +12,14 @@
  * never their text, and the version names the English written here. Change a sentence here, change the version
  * there. A translation is another way to say the same version: it changes no version.
  *
- * `monthly`: what a month costs, "$40.00". `host`: her name. `time`: the time a month gives, "2 hours", said in
- * the sentence's own language (`agreementSentences`, ./wording.ts).
+ * Short since 30 December 2026 (plans/197-shorter-membership-terms.md; the founder: "this text is soooo long. cut
+ * whatever is not necessary and shorten whatever you can but still keep the meaning crystal clear and legally
+ * sound"). What stays is what a person must have read before paying: the amount and that it renews, when the
+ * card is charged, that unused time expires, how to cancel and what that costs, and the 14 days. Everything else
+ * is in the Payment Terms, section 10, which the last sentence names; the time a month gives stands in the line
+ * above these sentences on the same card and is not said twice.
+ *
+ * `monthly`: what a month costs, "$40.00". `host`: her name.
  *
  * Sentences only. Imports nothing.
  */
@@ -21,13 +27,17 @@ export const MEMBERSHIP_TERMS = {
   /** In the order they are shown. */
   sentences: [
     "You pay {monthly} a month, starting today. It renews by itself every month until you cancel.",
-    "If {host} lowers the member price, you pay less from your next month; your time stays the same.",
-    "Each month gives you {time} of calls with {host}. Time you have not used when a month ends expires and is not paid back.",
-    "You can cancel at any time on \"My account\"; your membership then runs to the end of the month you paid for.",
-    "At the start of each month the amount is first only held on your card. It is taken when you make your first booking of that month, or after 72 hours, whichever comes first (sooner if your card's hold ends sooner; \"My account\" shows the exact time). Until it is taken you can choose \"Cancel now\": then nothing is charged for that month and your membership is paused that day. (Cancelling the normal way does not let the hold go: the month is yours, and its amount is taken.)",
-    // The legal agreements (docs/legal/payment-terms.md, section 12.3). Connect gives this to every member, wherever they
-    // live (the founder's decision of 26 November 2026), so that nobody is asked for their country.
-    "You can cancel your first membership with {host} within 14 days of joining: with \"Cancel within 14 days\" on your membership's page, or by writing to us (a request in writing counts from the day it reaches us, and your membership ends when we have dealt with it). Your membership then ends at once. Time you used before it ends, and a call you cancelled late or missed if it was charged under your booking's terms, is paid for at the member price; the rest of what you paid is given back. By joining you ask for your membership to start today.",
+    // "At the latest" stands for the card whose hold ends before the 72 hours (Payment Terms, section 10.3).
+    "Each month the amount is first held on your card. It is taken when you make your first booking of that month, or after 72 hours at the latest.",
+    "Time you have not used when a month ends expires and is not paid back.",
+    // Also the month whose amount is still only held: cancelling the normal way does not let the hold go. "Cancel
+    // now", which does, is an extra way out that "My account" offers while it applies (Payment Terms, section 10.4).
+    "You can cancel at any time on \"My account\". The month that has begun is still paid for, and you keep its time until it ends.",
+    // The legal agreements (docs/legal/payment-terms.md, sections 10.2 and 12.3). Connect gives this to every member,
+    // wherever they live (the founder's decision of 26 November 2026), so that nobody is asked for their country.
+    // The last sentence is the person's own request that the service begins inside the 14 days: it stays.
+    "You can cancel your first membership with {host} within 14 days of joining, with \"Cancel within 14 days\" on your membership's page or by writing to us. Your membership then ends. You pay only for time you used, at the member price (a call you cancelled late or missed counts as used); the rest is given back. By joining you ask for your membership to start today.",
+    "The Payment Terms have the full rules.",
   ],
   /** The box the person ticks. */
   box: "I agree to this, and to my card being kept for the monthly payment and for extra time during a call with {host} that my membership time does not cover. It renews every month until I cancel.",

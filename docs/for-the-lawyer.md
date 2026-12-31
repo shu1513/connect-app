@@ -9577,3 +9577,45 @@ emails is unchanged: not charged again, coming member calls cancelled, unused ti
    membership's line; the line itself stays as a record of what was paid.
 5. **While the founder's switch "No messages between hosts and customers" is on**, an ending with words is refused
    ("Please end it again without a message"); an ending without words still works.
+
+## 149. The points a person agrees to when joining a membership are shorter (new, 30 December 2026; plan 197; the founder's decision; on the website and in the phone apps)
+
+**What changed.** The card on the page where a person joins or resumes a membership had six points, 271 words.
+The founder found it far too long. It has six points and 160 words now, and its version went from "2026-12-24" to
+"2026-12-30". The points read:
+
+1. "You pay $160.00 a month, starting today. It renews by itself every month until you cancel."
+2. "Each month the amount is first held on your card. It is taken when you make your first booking of that month,
+   or after 72 hours at the latest."
+3. "Time you have not used when a month ends expires and is not paid back."
+4. "You can cancel at any time on "My account". The month that has begun is still paid for, and you keep its time
+   until it ends."
+5. "You can cancel your first membership with Maya Brooks within 14 days of joining, with "Cancel within 14 days"
+   on your membership's page or by writing to us. Your membership then ends. You pay only for time you used, at
+   the member price (a call you cancelled late or missed counts as used); the rest is given back. By joining you
+   ask for your membership to start today."
+6. "The Payment Terms have the full rules."
+
+Above them, on the same card, stands "$160.00 a month for 2 hours of talk time with Maya Brooks". Below them is
+the tick "I agree to this, and to my card being kept ..." and the button "Join". plans/197-shorter-membership-terms.md
+lists every cut.
+
+**Points to check.**
+
+1. **Is the short version enough before a payment that renews?** It says the amount, that it renews by itself
+   until cancelled, when the card is charged, and how to cancel. The rest is left to the Payment Terms, section 10.
+2. **The last point is not a link.** Every page of the website has "Payment terms" in its foot; the phone apps
+   show the sentence as text. Must the point itself open the Payment Terms?
+3. **"Cancel now" is no longer on this page.** A member whose month is only held and who has booked nothing can
+   still end it with no charge (Payment Terms, section 10.4; "My account" offers it). The page states only the
+   stricter rule, "The month that has begun is still paid for". Is it a problem that the page leaves out a way
+   out that is in the member's favour?
+4. **The 14 days.** The page no longer says that a request in writing counts from the day it reaches us, nor that
+   a late-cancelled or missed call counts only "if it was charged under your booking's terms". Is "a call you
+   cancelled late or missed counts as used" right as a flat rule, and from which day must a written request count?
+5. **"If the host lowers the member price, you pay less" is no longer on this page.** It stays in the Payment
+   Terms, section 10.8.
+6. **Payment Terms, section 10.2,** say the join page shows "the monthly amount, the time included, and these
+   rules". It now shows the main rules and names the Payment Terms for the rest. Should 10.2 be reworded?
+7. **People who joined under the longer points** keep the version "2026-12-24" on their record. Nobody has joined
+   yet: there are no real users.

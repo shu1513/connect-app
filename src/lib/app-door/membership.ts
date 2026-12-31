@@ -116,7 +116,7 @@ function agreement(language: Language, currency: string, hostName: string, regul
     terms: { headline: said.terms(monthly, minutes, hostName), prices: said.termsPrices(pricePer15Cents, hostName, regularPer15Cents) },
     // The sentences a person agrees to and the box's line (wording.ts, the area "membership-terms"), said to this
     // reader. What is recorded with a joining is the wording's version, never the text.
-    sentences: agreementSentences({ hostName, monthlyCents: monthly, currency, includedMinutes: minutes }, said.language),
+    sentences: agreementSentences({ hostName, monthlyCents: monthly, currency }, said.language),
     box: agreementBox(hostName, said.language),
     // Which wording the box stands beside. It goes back with the press: a tick for other words is not taken.
     wording: MEMBERSHIP_WORDING_VERSION,

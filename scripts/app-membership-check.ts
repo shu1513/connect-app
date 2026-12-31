@@ -352,7 +352,7 @@ async function main() {
     {
       const invited = (await screen(invitedAlice.membershipId, alice.jar)).body;
       const join = invited?.join ?? null;
-      const sentences = agreementSentences({ hostName, monthlyCents: 6000, includedMinutes: MINUTES });
+      const sentences = agreementSentences({ hostName, monthlyCents: 6000 });
       check("the invitation is shown under the app's name for a membership", invited?.title === `Membership: monthly talk time with ${hostName}` && invited.status === "invited" && join?.title === MEMBER_WORDS.inviteTitle(hostName), `${invited?.title} / ${invited?.status}`);
       check("the agreement is the server's text, word for word, with its box and its wording's version", JSON.stringify(join?.sentences) === JSON.stringify(sentences) && join?.box === agreementBox(hostName) && join.wording === MEMBERSHIP_WORDING_VERSION && join.terms.headline === `$60.00 a month for 2 hours of talk time with ${hostName}` && join.terms.prices === `25% off ${hostName}'s regular price and you do not need approval to book calls with ${hostName}.`, `${join?.wording} / ${join?.terms.headline}`);
       check("no list of her open times comes with it (plans/195), and her page in the app leads to the invitation", join !== null && !("times" in join) && (await hostPage(handle, alice.jar))?.membership?.id === invitedAlice.membershipId);
