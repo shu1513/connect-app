@@ -52,7 +52,7 @@ describe("the words", () => {
     expect(answers[0].a).toContain("In addition, a 25¢ payout fee is taken each time you collect to cover Stripe's charges to send money to your bank.");
     // No total (the founder, 26 December 2026): the two fees say it.
     expect(answers[0].a).not.toContain("4.9%");
-    expect(answers[4].a).toBe("Yes, from $1.00 for 15 minutes, in US dollars.");
+    expect(answers[4].a).toBe("Yes, from $4.00 per hour, in US dollars.");
   });
 
   it("says \"an Instagram account\" but \"a YouTube account\"", () => {
@@ -191,7 +191,7 @@ describe('the page in a reader\'s language (the area "become", plans/171, piece 
     after: [BECOME.after, "Verbinde dann dein Konto bei {networks}, nachdem du ein Konto bei {app} erstellt hast."],
     callPicture: [BECOME.callPicture, "{follower} und {host} in einem Videogespräch."],
     "answers.0.a": [BECOME.answers[0].a, "{payoutCents} Cent je Auszahlung. {stripePercent} % plus {cents, plural, one {# Cent} other {# Cent}} für Stripe, {hostingPercent} % für {app}."],
-    "answers.4.a": [BECOME.answers[4].a, "Ja, in US-Dollar: ab {price} für 15 Minuten."],
+    "answers.4.a": [BECOME.answers[4].a, "Ja, in US-Dollar: ab {price} pro Stunde."],
   });
 
   it("is an area of its own, of sentences only, each one sound; the link preview's words are not among them", () => {
@@ -245,7 +245,7 @@ describe('the page in a reader\'s language (the area "become", plans/171, piece 
         a: "Anyone who is 18 or older and has a Creator Blvd account can ask, unless you have blocked them. You decide on every request: accept, decline or propose another time. You can also choose to take requests only from people who have confirmed their ID.",
       },
       { q: "What if a call goes badly?", a: 'Press the red button, then "End call now, for both". The call ends for both of you. Then you can block the person or report them.' },
-      { q: "Can I choose my own price?", a: "Yes, from $1.00 for 15 minutes, in US dollars." },
+      { q: "Can I choose my own price?", a: "Yes, from $4.00 per hour, in US dollars." },
     ]);
   });
 
@@ -267,7 +267,7 @@ describe('the page in a reader\'s language (the area "become", plans/171, piece 
     expect(say(GERMAN.callPicture, { host: "Maya", follower: "Sam" }, "de")).toBe("Sam und Maya in einem Videogespräch.");
     const answers = becomeAnswers(GERMAN, "de");
     expect(answers[0].a).toBe("25 Cent je Auszahlung. 2,9 % plus 30 Cent für Stripe, 2 % für Creator Blvd.");
-    expect(answers[4].a).toBe("Ja, in US-Dollar: ab $1.00 für 15 Minuten.");
+    expect(answers[4].a).toBe("Ja, in US-Dollar: ab $4.00 pro Stunde.");
     // A sentence with no translation yet stays the English one.
     expect(answers[1].a).toBe(BECOME.answers[1].a);
   });

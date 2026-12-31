@@ -1,6 +1,6 @@
 # Plan 194: a card says the price of a real call, and a host types her price per hour
 
-**Built so far: part 1 (a host's card), part 3 ("Call lengths I offer"), part 2 (the host types her price per hour), part 4 (memberships) and part 5 (a call that starts right now).** The founder said "build it" on 30 December 2026: piece by piece, in the
+**Built so far: part 1 (a host's card), part 3 ("Call lengths I offer"), part 2 (the host types her price per hour), part 4 (memberships), part 5 (a call that starts right now) and part 6 (a booked call's page and a receipt): the whole plan.** The founder said "build it" on 30 December 2026: piece by piece, in the
 build flow, the whole plan. It was written that day, after he looked at pictures of the real screens with the new
 wordings laid over them.
 
@@ -219,8 +219,8 @@ the same change.
 
 ## Part 6: a booked call's page and a receipt
 
-The founder's rule again: no fixed 15 minutes. The builder's wordings, shown in the same pictures; **his yes is
-still to come**:
+The founder's rule again: no fixed 15 minutes. The builder's wordings, shown in the same pictures, with the
+founder's own sentences where he gave them; he then said "build it" (30 December 2026). **Built 31 December:**
 
 - The page of a booked call, where the customer confirms his card: **"$80.00 for 30 minutes."** (today: "This
   call costs $40.00 per 15 minutes, up to $80.00 in total."). The line under the title keeps "up to $80.00", and
@@ -308,7 +308,24 @@ that pins a changed sentence is changed and run in the same pull request.
 
 ## What is not built, and why (kept up to date)
 
-- **Part 6**, until its pull request is merged. Parts 1, 3, 2, 4 and 5 are built.
+- **Every part is built**; each is live once its pull request is merged.
+- **Part 6, what keeps a price for 15 minutes.** A payment that did not go through keeps its sentence ("… at
+  $20.00 per 15 minutes"), as the plan says. The sentence a too-early press is refused with ("You can confirm your
+  card for this call from 2 days before it starts.") stays. A payment that covers no time would show the stored
+  price; no call makes one.
+- **Part 6, a paid call with no card on file** (one the admin made) keeps "You can confirm your card for this
+  call from …" more than 2 days ahead. The founder's sentence stands where the booking has a card, which the app
+  then holds by itself.
+- **Part 6, a receipt** names what that one payment was booked for and the time it covers, read from the payment
+  itself: "$50.00 for 30 minutes" for the call, "$25.00 for 15 minutes" for time added, the card's minutes alone
+  for a call partly from member time (the member's minutes have their own receipt, with what was set aside for
+  them), and "$1.67 a minute" for each part of a call that started right now. The host reads the same row.
+- **Part 6, the phone apps** are handed these sentences by the server, so an installed app shows them at once.
+- **Part 6, Astra's check of the code** (31 December): two points, one taken (while an account is paused or
+  closed, or one of the two blocked the other, the website went on promising the hold; it now says "This call can
+  no longer go ahead.", as the phone apps do). Not taken: a host who can no longer be paid after she accepted. The
+  helper then holds nothing and the booking is cancelled at no cost when its time to pay is over, while the page
+  says the card will be held. Rare, and the customer loses nothing; left as it is.
 - **Part 5, the points under "Full details"** in the box of a call that starts right now keep one sentence with
   both numbers: "You pay $25.00 per 15 minutes ($1.67 a minute) for the time you and Maya were both in the call."
   It is one of the card terms, like the sentence beside the button, and waits for the lawyer with it (point 4).
@@ -339,6 +356,11 @@ that pins a changed sentence is changed and run in the same pull request.
   names the new price per 15 minutes: it says what a month would cost.
 - **Part 4, the Payment Terms** (what a customer agrees to) still speak of the member price for each 15 minutes.
   That is how member time is counted; the lawyer is asked (point 12).
+- **My own review of the four pull requests CodeRabbit did not read** (31 December; its limit is one review an
+  hour): one point, taken. The page for people who want to host still answered "Can I choose my own price?" with
+  "Yes, from $1.00 for 15 minutes, in US dollars."; it now says "Yes, from $4.00 per hour, in US dollars.", as her
+  price box does. Left as they are: the founder's own request pages name a call that starts right now "per 15
+  minutes", and the file sent to a bank in a dispute names the stored price for 15 minutes.
 - **Part 2, an installed phone app** shows the new label and the fee sentence for an hour at once (both are the
   server's), and what she types is read per hour. It does not draw "$1.67 per minute", "Taken as …" or the red
   line until it is updated, and its fee sentence is worked out for the price as typed, not as taken ($99.99, not

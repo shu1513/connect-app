@@ -8,7 +8,7 @@ const receipt = {
   toBe: null,
   small: [],
   rows: [
-    { label: "Price", value: ["$20.00 per 15 minutes"] },
+    { label: "Price", value: ["$40.00 for 30 minutes"] },
     { label: "Paid by the customer", value: ["$13.33"] },
   ],
   warnings: [],

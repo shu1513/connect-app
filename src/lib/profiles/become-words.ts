@@ -21,6 +21,7 @@ import { say } from "@/lib/home/say";
 import { countryNameSaid } from "@/lib/home/country-names";
 import { CONNECT_PART_BPS } from "@/lib/payments/fee-parts";
 import { feeWordsViewFor, ownCurrencyOf } from "@/lib/payments/pay-way";
+import { hourOf } from "@/lib/home/hourly-price";
 import { DEFAULT_FEE_TERMS, MIN_PRICE_PER_15_CENTS, PAYOUT_FEE_CENTS, priceLimitsOf } from "@/lib/payments/pricing";
 import { countryNamesIn, HOME_COUNTRY, hostCountryName, inSentence, type HostCountry } from "./countries";
 
@@ -143,8 +144,8 @@ export const BECOME = {
     // "Do followers get my phone number?" stood here until the founder took it off (26 December 2026).
     // The button it names is the call room's second choice under the red button (src/lib/home/room-words.ts, `endForBoth`), written here without its full stop.
     { q: "What if a call goes badly?", a: "Press the red button, then \"End call now, for both\". The call ends for both of you. Then you can block the person or report them." },
-    // `{price}`: the lowest price a host can set.
-    { q: "Can I choose my own price?", a: "Yes, from {price} for 15 minutes, in US dollars." },
+    // `{price}`: the lowest price a host can set, per hour, as she types her price (plans/194, part 2).
+    { q: "Can I choose my own price?", a: "Yes, from {price} per hour, in US dollars." },
   ],
 
   who: "Who can be a host",
@@ -315,7 +316,7 @@ export function becomeAnswers(words: BecomeWords, language: string, country: str
     { q: money.q, a: there.money, by: "money" },
     { q: who.q, a: say(who.a, { app: APP_NAME }, language) },
     { q: badly.q, a: badly.a },
-    { q: price.q, a: say(price.a, { price: moneyText(MIN_PRICE_PER_15_CENTS) }, language) },
+    { q: price.q, a: say(price.a, { price: moneyText(hourOf(MIN_PRICE_PER_15_CENTS)) }, language) },
   ];
 }
 

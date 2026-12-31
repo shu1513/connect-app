@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { approveWords, CALL_WORDS, callTitle, CARD_KEPT_RULE, cancelledWords, cancelRuleSentence, cancelWords, cardName, dayWords, ENGLISH_CALL, heldSaid, hostCancelMemberWords, inCalendarSaid, owedForHostSaid, owedPoints, paidHowWords, payPoints, youAreWords, type CallSaid } from "./words";
+import { approveWords, CALL_WORDS, callTitle, CARD_KEPT_RULE, cancelledWords, cancelRuleSentence, cancelWords, cardName, dayWords, ENGLISH_CALL, heldSaid, hostCancelMemberWords, inCalendarSaid, owedForHostSaid, owedPoints, paidHowWords, payPoints, tooEarlyWords, youAreWords, type CallSaid } from "./words";
 import { APP_NAME } from "@/lib/home/app-name";
 import { END_NOW_RULE } from "@/lib/booking/rules";
 import { notesWithSaid, PERSON_WORDS } from "@/lib/home/person-words";
@@ -13,7 +13,7 @@ import { sentencesOf, translated } from "@/lib/home/translated";
 const E = ENGLISH_CALL;
 
 describe("the confirm-and-pay step, where a card is typed in by hand", () => {
-  const step = { pricePer15: "$20.00", bookedPrice: "$40.00", cancelRule: "You can cancel for free until the call starts." };
+  const step = { minutes: 30, bookedPrice: "$40.00", cancelRule: "You can cancel for free until the call starts." };
 
   it("says that the card entered there is kept for the call, as its last point, when the booking's words say a card is kept", () => {
     const points = payPoints(E, { ...step, cardKept: true });
@@ -186,17 +186,17 @@ describe("a call now that is paid for afterwards (plans/85-call-now-pay-after.md
 });
 
 describe("the page's words as a words object (plans/171, piece 2k)", () => {
-  const step = { pricePer15: "$20.00", bookedPrice: "$40.00", cancelRule: cancelRuleSentence(E, 1440, "$40.00"), wholeBookingSaid: true, cardKept: true, payBy: new Date("2026-12-30T18:00:00.000Z") };
+  const step = { minutes: 30, bookedPrice: "$40.00", cancelRule: cancelRuleSentence(E, 1440, "$40.00"), wholeBookingSaid: true, cardKept: true, payBy: new Date("2026-12-30T18:00:00.000Z") };
 
   it("holds sentences only", () => {
     expect(sentencesOf(CALL_WORDS)).toHaveLength(Object.keys(CALL_WORDS).length);
   });
 
-  it("the confirm-and-pay step reads as it always did, to the letter", () => {
+  it("the confirm-and-pay step, to the letter: the call that was booked, never a price for 15 minutes (plans/194, part 6)", () => {
     expect(payPoints(E, step)).toEqual([
       ["Confirm your card by ", { time: "2026-12-30T18:00:00.000Z" }, ". After that this call is cancelled at no cost to you."],
-      ["This call costs $20.00 per 15 minutes, up to ", { bold: "$40.00" }, " in total."],
-      ["$40.00 is held on your card now. Nothing is charged until after the call, and you are never charged more than that."],
+      [{ bold: "$40.00" }, " for 30 minutes."],
+      ["$40.00 is held on your card now. Nothing is charged until after the call."],
       ["You pay for the time the host is in the call during the booked time. ", { bold: "That includes time the host spends waiting if you are late or do not join." }],
       ["If the host is late, leaves early or does not show up, you do not pay for that time."],
       [END_NOW_RULE],
@@ -204,9 +204,9 @@ describe("the page's words as a words object (plans/171, piece 2k)", () => {
       ["The card you enter here is kept for this call only: if you ask for more time during the call, the price of that time is held on it. The card is removed once the call is over."],
     ]);
     // A call with member time and the rest by card keeps its own lines (still English: part 4 of the plan).
-    expect(payPoints(E, { pricePer15: "$20.00", bookedPrice: "$6.67", cancelRule: "-", memberMinutes: 10 })).toEqual([
+    expect(payPoints(E, { minutes: 15, bookedPrice: "$6.67", cancelRule: "-", memberMinutes: 10 })).toEqual([
       ["10 minutes of this call are from your member time. The rest costs ", { bold: "$6.67" }, " by card."],
-      ["$6.67 is held on your card now. Nothing is charged until after the call, and you are never charged more than that."],
+      ["$6.67 is held on your card now. Nothing is charged until after the call."],
       ["You pay for the time the host is in the call during the booked time. ", { bold: "That includes time the host spends waiting if you are late or do not join." }],
       ["If the host is late, leaves early or does not show up, you do not pay for that time."],
       ["-"],
@@ -244,7 +244,15 @@ describe("the page's words as a words object (plans/171, piece 2k)", () => {
     // The phone apps' line is the website's and one sentence more.
     expect(CALL_WORDS.hostWaitsSmallApp).toBe(`${CALL_WORDS.hostWaitsSmall} This page updates by itself.`);
     expect(CALL_WORDS.tooEarly).toBe("You can confirm your card for this call from <when></when>.");
-    expect(say(CALL_WORDS.payButton, { price: "$13.33" }, "en")).toBe("Hold $13.33 and confirm the call");
+    // The amount stands in the line over the button (the founder, 30 December 2026).
+    expect(say(CALL_WORDS.payButton, { price: "$13.33" }, "en")).toBe("Confirm the call");
+    // An hour is said as an hour, as on the booking page.
+    expect(payPoints(E, { minutes: 60, bookedPrice: "$100.00", cancelRule: "-" })[0]).toEqual([{ bold: "$100.00" }, " for 1 hour."]);
+    // More than 2 days ahead: with a card on file the app holds it by itself, and says so in the founder's words; without one, from when he can confirm it.
+    const opensAt = new Date("2026-12-30T05:00:00.000Z");
+    expect(tooEarlyWords(E, { opensAt, bookedPrice: "$80.00", cardOnFile: true })).toEqual({ words: ["$80.00 will be held on your card 2 days before the call starts. Nothing is charged until after the call."], small: null });
+    expect(tooEarlyWords(E, { opensAt, bookedPrice: "$80.00", cardOnFile: false })).toEqual({ words: ["You can confirm your card for this call from ", { time: opensAt.toISOString() }, "."], small: "That is 2 days before it starts." });
+    expect(tooEarlyWords(E, { opensAt, bookedPrice: null, cardOnFile: true }).small).toBe("That is 2 days before it starts.");
     expect([CALL_WORDS.payNotConfirmedWeb, CALL_WORDS.payNotConfirmedApp]).toEqual(["The hold could not be confirmed yet. Please reload the page in a moment.", "The hold could not be confirmed yet. Please try again in a moment."]);
     expect([CALL_WORDS.owedNotConfirmedWeb, CALL_WORDS.owedNotConfirmedApp]).toEqual(["The payment could not be confirmed yet. Please reload the page in a moment.", "The payment could not be confirmed yet. Please try again in a moment."]);
     expect(say(CALL_WORDS.opensIn, { clock: "12:34" }, "en")).toBe("The room opens in 12:34.");
@@ -275,7 +283,7 @@ describe("the page's words as a words object (plans/171, piece 2k)", () => {
       endNow: "Wer selbst auflegt, zahlt die ganze Zeit.",
       call: translated(CALL_WORDS, {
         payBy: [CALL_WORDS.payBy, "Bis <when></when> die Karte bestätigen, sonst wird kostenlos abgesagt."],
-        costs: [CALL_WORDS.costs, "Höchstens <b>{price}</b> insgesamt, bei {per15} je 15 Minuten."],
+        costs: [CALL_WORDS.costs, "{length}: <b>{price}</b>."],
         cancelFreeUntil: [CALL_WORDS.cancelFreeUntil, "Danach kostet es {price}. Kostenlos bis {hours, plural, one {# Stunde} other {# Stunden}} vorher."],
         cancelLate: [CALL_WORDS.cancelLate, "{price} werden abgebucht: die kostenlose Frist ist vorbei."],
         owedWhat: [CALL_WORDS.owedWhat, "Mit {host}: <b>{amount}</b> sind offen, bei {per15} je 15 Minuten."],
@@ -287,7 +295,8 @@ describe("the page's words as a words object (plans/171, piece 2k)", () => {
     };
     const points = payPoints(german, { ...step, cancelRule: cancelRuleSentence(german, 60, "$40.00") });
     expect(points[0]).toEqual(["Bis ", { time: "2026-12-30T18:00:00.000Z" }, " die Karte bestätigen, sonst wird kostenlos abgesagt."]);
-    expect(points[1]).toEqual(["Höchstens ", { bold: "$40.00" }, " insgesamt, bei $20.00 je 15 Minuten."]);
+    // (No lengths were handed in German: the length is said with the English words, in the German sentence's place.)
+    expect(points[1]).toEqual(["30 minutes: ", { bold: "$40.00" }, "."]);
     // What "End call now" costs is the card terms' sentence, as it is said to this reader.
     expect(points[5]).toEqual(["Wer selbst auflegt, zahlt die ganze Zeit."]);
     expect(points[6]).toEqual(["Danach kostet es $40.00. Kostenlos bis 1 Stunde vorher."]);

@@ -20,13 +20,12 @@ import { gatherCallPage, type CallPage } from "@/lib/call-page/gather";
 import { callSaid } from "@/lib/call-page/call-said";
 import { reportOrBlockSaid } from "@/lib/safety/block-words";
 import { blockSaidIn } from "@/lib/safety/said";
-import { callTitle, cancelRuleSentence, cancelWords, heldSaid, hostCancelMemberWords, inCalendarSaid, owedForHostSaid, owedPoints, paidHowWords, payPoints, type CallSaid } from "@/lib/call-page/words";
+import { callTitle, cancelRuleSentence, cancelWords, heldSaid, hostCancelMemberWords, inCalendarSaid, owedForHostSaid, owedPoints, paidHowWords, payPoints, tooEarlyWords, type CallSaid } from "@/lib/call-page/words";
 import { roomOpensAt, roomState } from "@/lib/calls";
 import { ENGLISH, type Language } from "@/lib/home/languages";
 import { noteShown } from "@/lib/home/note-page";
 import { notesWithSaid } from "@/lib/home/person-words";
 import { say } from "@/lib/home/say";
-import { sentenceParts } from "@/lib/home/sentence-parts";
 import { words } from "@/words/areas";
 import { standIns } from "@/words/stand-ins";
 import { comingCallRows, listCalls, pastCallRows } from "@/lib/home/list-calls";
@@ -60,7 +59,7 @@ function stateWords(page: CallPage, said: CallSaid): Pick<AppCallPage, "words" |
   if (state === "cancelled") return { words: [W.cancelled], small: null };
   if (state === "ended") return { words: [W.ended], small: null };
   if (state === "blocked") return { words: [W.blocked], small: null };
-  if (state === "too_early") return { words: sentenceParts(W.tooEarly, {}, { when: payOpensAt(call.startsAt).toISOString() }, language), small: W.tooEarlySmall };
+  if (state === "too_early") return tooEarlyWords(said, { opensAt: payOpensAt(call.startsAt), bookedPrice: page.bookedPrice, cardOnFile: page.cardOnFile });
   if (state === "host_waits") return { words: [say(W.hostWaits, { name: page.otherName ?? W.theCustomer }, language)], small: say(W.hostWaitsSmallApp, { price: page.bookedPrice ?? "" }, language) };
   // The customer, once the hold is in place: what is held, said above the countdown (plans/63-three-small-decisions.md).
   if (state === "room" && page.heldNow && page.bookedPrice) return { words: [heldSaid(said, page.bookedPrice)], small: null };
@@ -144,7 +143,7 @@ export async function callPageFor(person: { id: string }, callId: string, now: D
         : state === "pay" && page.bookedPrice && page.pricePer15
         ? {
             title: W.payTitle,
-            points: payPoints(said, { pricePer15: page.pricePer15, bookedPrice: page.bookedPrice, cancelRule: cancelRuleSentence(said, call.freeCancelMinutes, page.bookedPrice), wholeBookingSaid: page.wholeBookingSaid, cardKept: page.cardKept, payBy: page.payBy, memberMinutes: page.memberMinutes }),
+            points: payPoints(said, { minutes: page.callMinutes, bookedPrice: page.bookedPrice, cancelRule: cancelRuleSentence(said, call.freeCancelMinutes, page.bookedPrice), wholeBookingSaid: page.wholeBookingSaid, cardKept: page.cardKept, payBy: page.payBy, memberMinutes: page.memberMinutes }),
             button: say(W.payButton, { price: page.bookedPrice }, language),
             givenUp: W.payGivenUp,
             notHeld: W.payNotHeld,

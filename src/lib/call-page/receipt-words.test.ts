@@ -11,6 +11,7 @@ import { BOOKING_WORDS } from "@/lib/home/booking-words";
 import { CALL_WORDS } from "@/lib/home/call-words";
 import { HOST_CARD_WORDS } from "@/lib/home/host-card-words";
 import { ENDED_WORDS } from "@/lib/home/ended-words";
+import { LENGTH_WORDS } from "@/lib/home/length-words";
 import { RECEIPT_WORDS } from "@/lib/home/receipt-words";
 import { blanksOf } from "@/lib/home/say";
 import { sentencesOf, translated } from "@/lib/home/translated";
@@ -50,6 +51,9 @@ const charged = {
   unpaidAt: null,
   originalFeeCents: 196,
   originalHostShareCents: 3804,
+  // The 30 minutes it was booked for (plans/194, part 6: a receipt names what the payment was booked for).
+  coversFrom: new Date("2026-11-21T16:00:00.000Z"),
+  coversUntil: new Date("2026-11-21T16:30:00.000Z"),
 } as unknown as Payment;
 
 const input = (over: Partial<ReceiptInput> = {}, payment: Partial<Payment> = {}): ReceiptInput => ({
@@ -110,6 +114,8 @@ const made: ReceiptSaid = {
   title: "Zahlung",
   price: "Preis",
   per15: "{price} je 15 Minuten",
+  // "{price} for {length}" turned round, with the length in the same language (plans/194, part 6).
+  priceFor: { card: HOST_CARD_WORDS, book: translated(BOOKING_WORDS, { price: [BOOKING_WORDS.price, "{length} für {price}"] }), lengths: translated(LENGTH_WORDS, { minutes: [LENGTH_WORDS.minutes, "{minutes, plural, one {# Minute} other {# Minuten}}"] }) },
   // (What a receipt says of a report "Someone else took my call" has its own test: src/lib/safety/safety-words.test.ts.)
   standIn: REPORT_TERMS.standIn,
   ended: { whyWholeYou: "Sie haben den Anruf beendet: die Zeit des Gastgebers im Anruf und der Rest der gebuchten Zeit" as typeof ENDED_WORDS.whyWholeYou, whyWholeCustomer: ENDED_WORDS.whyWholeCustomer },
@@ -131,7 +137,7 @@ describe("the words of a receipt (plans/171, piece 2o)", () => {
   it("is the area \"receipt\", and reads three sentences from where they already stand", () => {
     expect(AREAS.receipt).toBe(RECEIPT_WORDS);
     // (`member`: the receipt of member time, the area "member-receipt": plans/171, part 4, piece 4c.)
-    expect(ENGLISH_RECEIPT).toEqual({ receipt: RECEIPT_WORDS, host: HOST_RECEIPT_WORDS, title: "Payment", price: "Price", per15: "{price} per 15 minutes", ended: ENDED_WORDS, member: ENGLISH_MEMBER_TIME, standIn: REPORT_TERMS.standIn, language: "en" });
+    expect(ENGLISH_RECEIPT).toEqual({ receipt: RECEIPT_WORDS, host: HOST_RECEIPT_WORDS, title: "Payment", price: "Price", per15: "{price} per 15 minutes", priceFor: { card: HOST_CARD_WORDS, book: BOOKING_WORDS, lengths: LENGTH_WORDS }, ended: ENDED_WORDS, member: ENGLISH_MEMBER_TIME, standIn: REPORT_TERMS.standIn, language: "en" });
     expect([CALL_WORDS.headPayment, BOOKING_WORDS.priceLabel, HOST_CARD_WORDS.pricePer15]).toEqual(["Payment", "Price", "{price} per 15 minutes"]);
     // Nothing a store forbids in the apps, and nothing about member time (part 4), stands in it.
     for (const one of sentencesOf(RECEIPT_WORDS)) expect(one.english, one.name).not.toMatch(/tip|thank-you|project|diary|contribut|member/i);
@@ -178,6 +184,7 @@ describe("the words of a receipt (plans/171, piece 2o)", () => {
       toBeNothingDecided: "To be charged: <b>nothing</b>. The answer to the refund request is being applied.",
       toBeNothingNoDay: "To be charged: <b>nothing</b>.",
       amountLater: "The amount is shown here a few minutes after the call, once its record is final.",
+      priceByMinute: "{perMinute} a minute",
       why: "Why this amount",
       whyLateCancel: "Cancelled after the free period: the booked price",
       whyReview: "Decided after a review",
@@ -288,7 +295,7 @@ describe("a receipt in another language (plans/171, piece 2o)", () => {
     expect(receiptWords(input({ waiting: { cents: 0, takeAt, decided: false, askedFor: false } }, held), made).toBe).toEqual(["Am ", time, " wird ", { bold: "nichts" }, " berechnet."]);
     const paid = receiptWords(input({ refunds: [{ id: "r1", amountCents: 500, status: "done", decidedAs: "host" }] }, { refundedCents: 500 }), made);
     expect(paid.headline).toBe("Von den gebuchten $40.00 wurden $40.00 berechnet.");
-    expect(paid.rows.map((row) => [row.label, row.value])).toEqual([["Preis", ["$20.00 je 15 Minuten"]], ["Zeit zusammen", ["25:00"]], ["Time the host waited", ["5:00"]], ["Erstattet", ["$5.00"]], ["Gesamt", ["$35.00"]]]);
+    expect(paid.rows.map((row) => [row.label, row.value])).toEqual([["Preis", ["30 Minuten für $40.00"]], ["Zeit zusammen", ["25:00"]], ["Time the host waited", ["5:00"]], ["Erstattet", ["$5.00"]], ["Gesamt", ["$35.00"]]]);
     expect(paid.refunds).toEqual([{ id: "r1", words: "Die Gastgeberin hat $5.00 erstattet: gesendet" }]);
     expect(receiptWords(input({}, { chargedCents: 1000, recordCents: 3000, loweredBy: "admin" }), made).headline).toBe(`${APP_NAME} hat gesenkt: $10.00 statt $30.00.`);
     // A counted thing takes the form its number has in that language.
@@ -310,7 +317,7 @@ describe("a receipt in another language (plans/171, piece 2o)", () => {
     const hers = receiptWords(input({ role: "host" }), made);
     expect(hers.headline).toBe("Von den gebuchten $40.00 wurden $40.00 berechnet.");
     expect(hers.rows.map((row) => [row.label, row.value])).toEqual([
-      ["Preis", ["$20.00 je 15 Minuten"]],
+      ["Preis", ["30 Minuten für $40.00"]],
       ["Zeit zusammen", ["25:00"]],
       ["Time the host waited", ["5:00"]],
       ["Gesamt", ["$40.00"]],

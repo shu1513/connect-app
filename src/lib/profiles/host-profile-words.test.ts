@@ -275,9 +275,9 @@ describe("what a host's profile is refused with (the area \"host-profile-refusal
   });
 
   it("a made-up language that orders its words another way gets the same values", () => {
-    const GERMAN = { priceAtLeast: "Mindestens {amount} für 15 Minuten muss dein Preis betragen.", handleLength: "{max, plural, one {Höchstens # Zeichen} other {Höchstens # Zeichen}} und mindestens {min} hat ein Handle.", languagesTooMany: "{most, plural, one {Höchstens # Sprache} other {Höchstens # Sprachen}} wählen." };
+    const GERMAN = { priceAtLeast: "Mindestens {amount} pro Stunde muss dein Preis betragen.", handleLength: "{max, plural, one {Höchstens # Zeichen} other {Höchstens # Zeichen}} und mindestens {min} hat ein Handle.", languagesTooMany: "{most, plural, one {Höchstens # Sprache} other {Höchstens # Sprachen}} wählen." };
     const low = hostPriceProblem(1)!;
-    expect(say(GERMAN.priceAtLeast, low.values as { amount: string }, "de")).toBe("Mindestens $4.00 für 15 Minuten muss dein Preis betragen.");
+    expect(say(GERMAN.priceAtLeast, low.values as { amount: string }, "de")).toBe("Mindestens $4.00 pro Stunde muss dein Preis betragen.");
     const short = handleProblem("ab")!;
     expect(say(GERMAN.handleLength, short.values as { min: number; max: number }, "de")).toBe("Höchstens 30 Zeichen und mindestens 3 hat ein Handle.");
     const many = chosenLanguages(["en", "es", "fr", "de", "it", "pt"]);

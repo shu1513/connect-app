@@ -20,6 +20,7 @@ import { APP_NAME } from "@/lib/home/app-name";
 import { CALL_WORDS, type CallWords } from "@/lib/home/call-words";
 import { CARD_TERMS_WORDS } from "@/lib/home/card-terms-words";
 import { sentenceLanguage } from "@/lib/home/day-names";
+import { LENGTH_WORDS, lengthSaid } from "@/lib/home/length-words";
 import { ENGLISH, type Language } from "@/lib/home/languages";
 import { say } from "@/lib/home/say";
 import { sentenceParts, type SentencePart } from "@/lib/home/sentence-parts";
@@ -37,7 +38,24 @@ type Part = SentencePart;
  * and what "End call now" costs, which is a sentence of the card terms a person agreed to (the area "card-terms").
  * `member`: what a call with member time says (plans/171, part 4, piece 4c); English where none is handed.
  */
-export type CallSaid = { call: CallWords; small: typeof SMALL_WORDS; endNow: string; member?: MemberTimeSaid; language: Language };
+export type CallSaid = { call: CallWords; small: typeof SMALL_WORDS; endNow: string; member?: MemberTimeSaid; /** A call's length in words ("30 minutes"); English where none is handed. */ lengths?: typeof LENGTH_WORDS; language: Language };
+
+/** A length in words for a place inside `sentence`: in that sentence's own language (English until it is translated). */
+function lengthIn(said: CallSaid, sentence: string, english: string, minutes: number): string {
+  const written = sentenceLanguage(sentence, english, said.language);
+  return lengthSaid(written === ENGLISH ? LENGTH_WORDS : (said.lengths ?? LENGTH_WORDS), minutes, written);
+}
+
+/**
+ * What a customer reads more than 2 days before a paid call (the state "too_early"). With a card on file from the
+ * booking, which the app holds by itself at that moment: the founder's sentence (30 December 2026; plans/194,
+ * part 6), and nothing under it. Without one (a paid call the admin made): from when he can confirm his card.
+ */
+export function tooEarlyWords(said: CallSaid, input: { opensAt: Date; bookedPrice: string | null; cardOnFile: boolean }): { words: SentencePart[]; small: string | null } {
+  const { call, language } = said;
+  if (input.cardOnFile && input.bookedPrice) return { words: [say(call.willBeHeld, { price: input.bookedPrice }, language)], small: null };
+  return { words: sentenceParts(call.tooEarly, {}, { when: input.opensAt.toISOString() }, language), small: call.tooEarlySmall };
+}
 
 /** What is said of member time: as handed (`CallSaid.member`), or in English. */
 const memberOf = (said: CallSaid): MemberTimeSaid => said.member ?? ENGLISH_MEMBER_TIME;
@@ -84,7 +102,8 @@ export function paidHowWords(said: CallSaid, input: { kind: string | null; role:
 
 /** The points of the confirm-and-pay step: what it costs, that it is only held, what is paid for, and the cancelling rule. */
 export function payPoints(said: CallSaid, input: {
-  pricePer15: string;
+  /** The call's booked length, in minutes. */
+  minutes: number;
   bookedPrice: string;
   cancelRule: string;
   /** This booking was made under words that say what "End call now" costs (plans/51). */
@@ -103,7 +122,9 @@ export function payPoints(said: CallSaid, input: {
     ...(input.payBy ? [sentenceParts(call.payBy, {}, { when: input.payBy.toISOString() }, language)] : []),
     input.memberMinutes
       ? sentenceParts(member.terms.partCosts, { price: bookedPrice, minutes: input.memberMinutes }, {}, member.language)
-      : sentenceParts(call.costs, { per15: input.pricePer15, price: bookedPrice }, {}, language),
+      : // The call that was booked, as the booking page said it (plans/194, part 6). The length stands inside the
+        // sentence, so it is written in the sentence's language: English while the sentence waits for its translation.
+        sentenceParts(call.costs, { price: bookedPrice, length: lengthIn(said, call.costs, CALL_WORDS.costs, input.minutes) }, {}, language),
     [say(call.heldNow, { price: bookedPrice }, language)],
     sentenceParts(call.payFor, {}, {}, language),
     [call.hostLate],
