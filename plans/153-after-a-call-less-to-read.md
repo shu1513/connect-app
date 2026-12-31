@@ -430,6 +430,9 @@ cannot tell what the note box is for. He saw three wordings as pictures, then th
   for one: on the website a browser does not count grey words, so they are measured on a copy that is not
   seen (`NotePage`, `prompt`); in the apps the copy that measures the typed text measures the grey words
   while the box is empty.
+- **The grey is darker on the website** (Astra's read, its one point): the grey words of a note were 45% of
+  the text's colour, 2.9 to 1 on the box's background, too faint for a sentence that has to be read. They
+  are 65% now (5.3 to 1), also "Add a note…". The apps' grey was already dark enough.
 - **Only on the page after a call.** A call's note on the page about a person, under that call's day, still
   says "Add a note…", and so does the line under a note that has text.
 - **The phone apps** are sent the sentence (`ownNoteHint`, with `callNotes`), because it holds the

@@ -229,6 +229,7 @@ export function NotePage({ hostId, customerId, name, text, max, call, heading, p
             {greyWords}
           </div>
         )}
+        {/* The grey words are read, not only seen: 65% of the text's colour is 5.3 to 1 on this background (45% was 2.9 to 1; Astra's read). */}
         <textarea
           ref={area}
           rows={1}
@@ -240,14 +241,14 @@ export function NotePage({ hostId, customerId, name, text, max, call, heading, p
           onChange={(event) => typed(event.target.value)}
           onFocus={entered}
           onBlur={left}
-          className="block w-full resize-none overflow-hidden border-0 bg-transparent p-0 leading-relaxed outline-none placeholder:text-[#1c1917]/45"
+          className="block w-full resize-none overflow-hidden border-0 bg-transparent p-0 leading-relaxed outline-none placeholder:text-[#1c1917]/65"
         />
       </div>
       {/* The sign that more can be written (rule: "how would someone know they can edit it?", the founder). Not while she is writing. */}
       {!focused && value.trim() !== "" && (
         <button
           type="button"
-          className="mt-3 block w-full text-start text-[#1c1917]/45"
+          className="mt-3 block w-full text-start text-[#1c1917]/65"
           style={{ minHeight: 0 }}
           onClick={() => {
             toEnd.current = true;
