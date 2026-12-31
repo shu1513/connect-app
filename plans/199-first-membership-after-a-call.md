@@ -153,6 +153,23 @@ mark from another, a moment apart. For the two to differ she would have to creat
 in that same moment, and what would then be saved over it is the membership she is creating here, with the values
 she typed. Nothing is lost and nobody else is touched (the mark still names every member).
 
+## CodeRabbit's read (31 December 2026)
+
+Four points, all small, none taken:
+
+- The same point as Astra's, above. Tried: the reading the mark is made from does not hand out whether she has a
+  membership (`previewOfferChange` leaves it out), so it is no one-line change but a new field through the heart
+  of saving a membership, for a case that harms nobody.
+- In the apps, a price that needs her confirmation (it is rounded to whole cents) goes to the screen of points, and
+  after saving there she comes back to the "Invite …" button, not to the open question. One more press; the plan
+  says so for this rare case.
+- If the membership is saved and the screen then cannot be read again (no connection in that second), the form
+  comes back with a notice; pulling the screen down, or opening it again, shows the invitation. Not worth a state
+  of its own.
+- On the website, the fields and "Add members-only hours" are not dimmed during the second the form is saved.
+  Typing then changes nothing that is saved, and the page is drawn anew when the save is done. Dimming them means
+  a frame around the fields that older Safari lays out differently.
+
 ## What is not built, and why (kept up to date)
 
 - **The same box on her list of people** ("People I have talked to"). The idea is about the moment after a call.
