@@ -2907,7 +2907,7 @@ export type AppHostingProfile = {
    * screen says and the countries she can choose. Null once it is fixed; `countryFixed` is said then. Both are
    * absent from a server older than this.
    */
-  countryChange?: { open: string; hint: string; choose: string; button: string; sure: string; countries: AppChoice[]; /** For a country of the list, what she reads as soon as she picks it: its own fee (the six countries of plans/78) and the currency she is paid in. Absent from a server older than plan 83, part 3. */ notes?: Record<string, string>; /** The line that says what she gets of her price in the country she picks, by country, as `feeLines` of the form; `priceNow` is her price as it stands ("25.00"), for a country that asks for no new one. Both absent from a server older than 29 December 2026, whose `notes` held the fee too. */ feeLines?: Record<string, AppFeeLine>; priceNow?: string; /** Each country's name as the app's question "Your new country: {country}." writes it: English while that sentence still waits for its translation, the reader's after (plans/171, piece 3h). An app without it writes the list's own name. */ named?: Record<string, string>; /** The countries of the list that cannot be paid in the money of her price, and the label of the one field the card then shows: her price in US dollars, sent as `price` with the country (plans/182, part 11). Absent for a price in US dollars, and from a server older than this. */ price?: { countries: string[]; label: string; /** The mark inside the field, before the number: "$". Absent from a server older than 28 December 2026. */ sign?: string; /** For each country of `countries`, the label and the mark of the money that country brings ("My price for each 15 minutes, in euros", "€"): plans/189. Absent from an older server, which asks in US dollars: `label` and `sign`. */ byCountry?: Record<string, { label: string; sign: string }> } } | null;
+  countryChange?: { open: string; hint: string; choose: string; button: string; sure: string; countries: AppChoice[]; /** For a country of the list, what she reads as soon as she picks it: its own fee (the six countries of plans/78) and the currency she is paid in. Absent from a server older than plan 83, part 3. */ notes?: Record<string, string>; /** The line that says what she gets of her price in the country she picks, by country, as `feeLines` of the form; `priceNow` is her price as it stands ("25.00"), for a country that asks for no new one. Both absent from a server older than 29 December 2026, whose `notes` held the fee too. */ feeLines?: Record<string, AppFeeLine>; priceNow?: string; /** Each country's name as the app's question "Your new country: {country}." writes it: English while that sentence still waits for its translation, the reader's after (plans/171, piece 3h). An app without it writes the list's own name. */ named?: Record<string, string>; /** The countries of the list that cannot be paid in the money of her price, and the label of the one field the card then shows: her price in US dollars, sent as `price` with the country (plans/182, part 11). Absent for a price in US dollars, and from a server older than this. */ price?: { countries: string[]; label: string; /** The mark inside the field, before the number: "$". Absent from a server older than 28 December 2026. */ sign?: string; /** For each country of `countries`, the label and the mark of the money that country brings ("My price for each 15 minutes, in euros", "€"): plans/189. Absent from an older server, which asks in US dollars: `label` and `sign`. */ byCountry?: Record<string, { label: string; sign: string; /** The money itself, "eur": for the lines under the field (plans/194, part 2). Absent from a server older than that. */ currency?: string }>; /** The lowest and highest price per hour by money, in whole units, for the red line under the field (plans/194, part 2). Absent from an older server. */ limits?: Record<string, { min: number; max: number }> } } | null;
   countryFixed?: string;
   /**
    * A host whose move to another country is under way (plans/83, part 2): what the screen says (`countryFixed`
@@ -3010,8 +3010,16 @@ export type AppHosting = {
     languagesNone: string;
     price: {
       label: string;
+      /** Her price as the field starts with it. Per hour since plans/194, part 2: the label says so, and the server reads what she sends per hour. */
       start: string;
       notes: string[];
+      /**
+       * What stands under the field while she types (plans/194, part 2; home/price-box.ts): the four sentences, each
+       * with the blank {amount}, and the lowest and highest price per hour by money, in whole units. Absent from a
+       * server older than this: the label and the fee line alone.
+       */
+      box?: { perMinute: string; takenAs: string; atLeast: string; upTo: string };
+      limits?: Record<string, { min: number; max: number }>;
       /**
        * For a host: the line under her price, which follows what she types (29 December
        * 2026). `notes` still holds it written for her saved price, for an app from before; an app that draws this

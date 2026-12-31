@@ -86,10 +86,10 @@ async function main() {
     await host(ids.ben, "ben");
     await person(ids.founder, "founder");
 
-    console.log("\nEvery host: at most $1,000 per 15 minutes, as before");
+    console.log("\nEvery host: at most $1,000 per 15 minutes, said as $4,000 per hour (plans/194, part 2)");
     check("a host saves exactly $1,000", (await save(ids.hana, "hana", 100_000)) === null);
-    check("a host is refused one cent more, in words", (await save(ids.hana, "hana", 100_001)) === "Your price can be up to $1,000.00 per 15 minutes.");
-    check("a host is refused $2,500", /up to \$1,000\.00/.test((await save(ids.hana, "hana", 250_000)) ?? ""));
+    check("a host is refused one cent more, in words", (await save(ids.hana, "hana", 100_001)) === "Your price can be up to $4,000.00 per hour.");
+    check("a host is refused $2,500", /up to \$4,000\.00 per hour/.test((await save(ids.hana, "hana", 250_000)) ?? ""));
     check("the refused price was not saved", (await profileOf(ids.hana)).pricePer15Cents === 100_000);
     let applied = "";
     try {
@@ -97,14 +97,14 @@ async function main() {
     } catch (error) {
       applied = error instanceof Error ? error.message : String(error);
     }
-    check("someone who applies is refused above $1,000 too", applied === "Your price can be up to $1,000.00 per 15 minutes.", applied);
+    check("someone who applies is refused above $1,000 too", applied === "Your price can be up to $4,000.00 per hour.", applied);
     check("a host cannot give herself a top price: what her form sends is not taken", (await save(ids.hana, "hana", 100_000, { topPricePer15Cents: 250_000 })) === null && (await profileOf(ids.hana)).topPricePer15Cents === null);
     check("her one real change is kept for her graph, said for 30 minutes while she has no calendar; a refused price and the same price saved again are not", (await changesOf(ids.hana)) === "2000>100000/30", await changesOf(ids.hana));
     check("and keeping it made her no calendar", (await db.select().from(schema.hostCalendars).where(eq(schema.hostCalendars.userId, ids.hana))).length === 0);
 
     console.log("\nThe founder gives one host a higher top price");
     check("not above everyone's: refused", /must be more than that/.test(String(await setTop(ids.hana, 100_000))));
-    check("above the founder's ceiling of $2,500: refused", /highest top price a host can be given is \$2,500\.00/.test(String(await setTop(ids.hana, 250_001))));
+    check("above the founder's ceiling of $2,500: refused", /highest top price a host can be given is \$10,000\.00 per hour/.test(String(await setTop(ids.hana, 250_001))));
     check("not an amount: refused", /in dollars/.test(String(await setTop(ids.hana, Number.NaN))));
     check("someone who is not a host: refused", /not found/.test(String(await setTop(ids.founder, 200_000))));
     check("nothing was written for the refusals", (await profileOf(ids.hana)).topPricePer15Cents === null && (await recordOf(ids.hana)).length === 0);
@@ -112,21 +112,21 @@ async function main() {
     check("$2,000 for one host: done, her price untouched", typeof given !== "string" && given.topPricePer15Cents === 200_000 && given.priceLoweredFrom === null, given);
     check("it is on her profile", (await profileOf(ids.hana)).topPricePer15Cents === 200_000 && (await profileOf(ids.hana)).pricePer15Cents === 100_000);
     const firstNote = await recordOf(ids.hana);
-    check("the founder's record has it", firstNote.length === 1 && firstNote[0].action === "top price set" && firstNote[0].detail === "Top price per 15 minutes: from $1,000.00 to $2,000.00.", firstNote);
+    check("the founder's record has it", firstNote.length === 1 && firstNote[0].action === "top price set" && firstNote[0].detail === "Top price per hour: from $4,000.00 to $8,000.00.", firstNote);
     check("no email for a raise", (await emailsTo("hana")).length === 0);
-    check("the same top price again: refused, nothing written", /already \$2,000\.00/.test(String(await setTop(ids.hana, 200_000))) && (await recordOf(ids.hana)).length === 1);
+    check("the same top price again: refused, nothing written", /already \$8,000\.00 per hour/.test(String(await setTop(ids.hana, 200_000))) && (await recordOf(ids.hana)).length === 1);
     check("that host now saves $2,000", (await save(ids.hana, "hana", 200_000)) === null && (await profileOf(ids.hana)).pricePer15Cents === 200_000);
-    check("and is refused one cent more", (await save(ids.hana, "hana", 200_001)) === "Your price can be up to $2,000.00 per 15 minutes.");
-    check("the other host is still refused above $1,000", (await save(ids.ben, "ben", 100_001)) === "Your price can be up to $1,000.00 per 15 minutes." && (await profileOf(ids.ben)).topPricePer15Cents === null);
+    check("and is refused one cent more", (await save(ids.hana, "hana", 200_001)) === "Your price can be up to $8,000.00 per hour.");
+    check("the other host is still refused above $1,000", (await save(ids.ben, "ben", 100_001)) === "Your price can be up to $4,000.00 per hour." && (await profileOf(ids.ben)).topPricePer15Cents === null);
 
     console.log("\nThe founder lowers it: the host's price comes down at once");
     const lowered = await setTop(ids.hana, 150_000);
     check("lowered to $1,500: her price of $2,000 came down", typeof lowered !== "string" && lowered.topPricePer15Cents === 150_000 && lowered.priceLoweredFrom === 200_000 && lowered.told, lowered);
     check("her price is $1,500 now", (await profileOf(ids.hana)).pricePer15Cents === 150_000 && (await profileOf(ids.hana)).topPricePer15Cents === 150_000);
     const mail = await emailsTo("hana");
-    check("she is told by one email", mail.length === 1 && mail[0].subject === `Your price on ${APP_NAME} is now $1,500.00 per 15 minutes` && mail[0].body.includes("Your price was $2,000.00 per 15 minutes"), mail);
+    check("she is told by one email", mail.length === 1 && mail[0].subject === `Your price on ${APP_NAME} is now $6,000.00 per hour` && mail[0].body.includes("Your price was $8,000.00 per hour"), mail);
     const notes = await recordOf(ids.hana);
-    check("the founder's record says both", notes.length === 2 && notes[1].detail === "Top price per 15 minutes: from $2,000.00 to $1,500.00. The host's price came down from $2,000.00 to $1,500.00.", notes);
+    check("the founder's record says both", notes.length === 2 && notes[1].detail === "Top price per hour: from $8,000.00 to $6,000.00. The host's price came down from $8,000.00 to $6,000.00.", notes);
     const raised = await setTop(ids.hana, 250_000);
     check("raised to the ceiling, $2,500: her price stays, no email", typeof raised !== "string" && raised.priceLoweredFrom === null && (await profileOf(ids.hana)).pricePer15Cents === 150_000 && (await emailsTo("hana")).length === 1);
     check("a price the founder's change brought down is kept as her own change is; a top price that leaves her price alone is not", (await changesOf(ids.hana)) === "2000>100000/30 100000>200000/30 200000>150000/30", await changesOf(ids.hana));
@@ -137,9 +137,9 @@ async function main() {
     check("she saves $2,400", (await save(ids.hana, "hana", 240_000)) === null);
     await db.insert(schema.membershipOffers).values({ hostId: ids.hana, on: true, pricePer15Cents: 220_000, includedMinutes: 60 });
     const stopped = String(await setTop(ids.hana, 200_000));
-    check("lowering below her member price is refused, in words", /has a member price of \$2,200\.00/.test(stopped) && /You can lower the top price to \$2,200\.00 now/.test(stopped), stopped);
+    check("lowering below her member price is refused, in words", /has a member price of \$8,800\.00 per hour/.test(stopped) && /You can lower the top price to \$8,800\.00 now/.test(stopped), stopped);
     check("nothing was changed by it", (await profileOf(ids.hana)).pricePer15Cents === 240_000 && (await profileOf(ids.hana)).topPricePer15Cents === 250_000 && (await recordOf(ids.hana)).length === 3);
-    check("taking the top price away is refused for the same reason", /has a member price of \$2,200\.00/.test(String(await setTop(ids.hana, null))));
+    check("taking the top price away is refused for the same reason", /has a member price of \$8,800\.00 per hour/.test(String(await setTop(ids.hana, null))));
     const toFloor = await setTop(ids.hana, 220_000);
     check("lowering to the member price itself works", typeof toFloor !== "string" && toFloor.priceLoweredFrom === 240_000 && (await profileOf(ids.hana)).pricePer15Cents === 220_000);
 
@@ -150,11 +150,11 @@ async function main() {
     const after = await profileOf(ids.hana);
     check("her profile has no top price of its own", after.topPricePer15Cents === null && after.pricePer15Cents === 100_000);
     const last = (await recordOf(ids.hana)).at(-1);
-    check("the founder's record says it was removed", last?.action === "top price removed" && last.detail === "Top price per 15 minutes: from $2,200.00 to $1,000.00. The host's price came down from $2,200.00 to $1,000.00.", last);
+    check("the founder's record says it was removed", last?.action === "top price removed" && last.detail === "Top price per hour: from $8,800.00 to $4,000.00. The host's price came down from $8,800.00 to $4,000.00.", last);
     check("she is told by email each time her price came down", (await emailsTo("hana")).length === 3);
-    check("she is refused above $1,000 again", (await save(ids.hana, "hana", 100_001)) === "Your price can be up to $1,000.00 per 15 minutes.");
+    check("she is refused above $1,000 again", (await save(ids.hana, "hana", 100_001)) === "Your price can be up to $4,000.00 per hour.");
     check("every change since is kept with the length her page offers first at that moment, a refused lowering is not", (await changesOf(ids.hana)) === "2000>100000/30 100000>200000/30 200000>150000/30 150000>240000/45 240000>220000/45 220000>100000/45", await changesOf(ids.hana));
-    check("taking it away twice: refused", /already \$1,000\.00/.test(String(await setTop(ids.hana, null))));
+    check("taking it away twice: refused", /already \$4,000\.00 per hour/.test(String(await setTop(ids.hana, null))));
 
     console.log("\nThe database's own word");
     for (const [label, cents] of [["above $2,500", 250_001], ["exactly $1,000", 100_000], ["below $1,000", 50_000]] as const) {

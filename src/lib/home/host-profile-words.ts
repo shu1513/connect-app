@@ -60,14 +60,26 @@ export const HOST_PROFILE_WORDS = {
   /** What opens the list in the phone apps. */
   languagesOpen: "Choose (up to {most})",
   languagesNone: "You have not chosen your languages yet. Tick the ones you can hold a call in, so people know they can talk with you.",
-  /** `{lowest}`: the lowest price as the form says it, "$1". */
-  priceLabel: "Price per 15 minutes, in US dollars (at least {lowest})",
-  /** The same for a price in Australian dollars (plans/182): `{lowest}` is "A$1". */
-  priceLabelAud: "Price per 15 minutes, in Australian dollars (at least {lowest})",
-  /** The same for a price in any other money of a host's country (plans/189): `{money}` is "euros", `{lowest}` is "€1". */
-  priceLabelOwn: "Price per 15 minutes, in {money} (at least {lowest})",
-  /** Only a host the founder gave a higher top price than everyone's is told about it (plans/48). */
-  topPrice: "Your price can be up to {amount} per 15 minutes.",
+  /**
+   * She types her price per hour (plans/194, part 2; the founder, 30 December 2026). The label names no lowest
+   * price: a price that is too low or too high gets a red line under the field (`priceAtLeast`, `topPrice`).
+   */
+  priceLabel: "Price per hour, in US dollars",
+  /** The same for a price in Australian dollars (plans/182). */
+  priceLabelAud: "Price per hour, in Australian dollars",
+  /** The same for a price in any other money of a host's country (plans/189): `{money}` is "euros". */
+  priceLabelOwn: "Price per hour, in {money}",
+  /** Under the field while she types. `{amount}`: her hourly price divided by 60, "$1.67". */
+  pricePerMinute: "{amount} per minute",
+  /** Under it, only for a typed price that cannot be divided by four to the cent ($99.99). `{amount}`: "$100.00". */
+  priceTakenAs: "Taken as {amount} per hour.",
+  /** The red line under the field for a price that is too low, the sentence the server refuses it with. `{amount}`: "$4.00". */
+  priceAtLeast: "Your price must be at least {amount} per hour.",
+  /**
+   * The red line for a price that is too high, the sentence the server refuses it with. A host the founder gave a
+   * higher top price than everyone's also reads it under her field, for her own top price (plans/48).
+   */
+  topPrice: "Your price can be up to {amount} per hour.",
   countryAsk: "Which country are you in?",
   /** The first line of the list of countries, while none is chosen. */
   countryChoose: "Choose my country",
@@ -93,8 +105,8 @@ export const HOST_PROFILE_WORDS = {
   backToHosting: "Back to Hosting",
 
   // The grey words on a row of the Hosting page, which say what is set now (plans/183-hosting-rows-open-in-place.md).
-  /** On "My host profile". `{price}`: her price, "$20.00". */
-  rowPrice: "{price} for 15 minutes",
+  /** On "My host profile". `{price}`: her price per hour, "$80.00" (plans/194, part 2). */
+  rowPrice: "{price} per hour",
   /** On "Who can ask me for a call". */
   rowAnyone: "Anyone",
   rowConfirmed: "ID confirmed only",

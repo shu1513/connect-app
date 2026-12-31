@@ -81,12 +81,12 @@ describe("the price a change of country writes", () => {
   });
   it("out of Australia with a price outside the limits: refused with the profile form's sentences", () => {
     // (Nothing typed in the field is read as zero, and "abc" as -1: profiles/hosting-steps.ts.)
-    expect(problemOf(priceAfterMove("US", "aud", 0))?.message).toBe("Your price must be at least $1.00 per 15 minutes.");
+    expect(problemOf(priceAfterMove("US", "aud", 0))?.message).toBe("Your price must be at least $4.00 per hour.");
     expect(problemOf(priceAfterMove("US", "aud", 99))?.sentence).toBe(HOST_PROFILE_REFUSALS.priceAtLeast);
     expect(problemOf(priceAfterMove("US", "aud", -1))?.sentence).toBe(HOST_PROFILE_REFUSALS.priceWhole);
     expect(problemOf(priceAfterMove("US", "aud", 30.5))?.sentence).toBe(HOST_PROFILE_REFUSALS.priceWhole);
     // Her own top price from the founder was an amount in Australian dollars: everyone's holds for the new money.
-    expect(problemOf(priceAfterMove("US", "aud", 100_001))?.message).toBe("Your price can be up to $1,000.00 per 15 minutes.");
+    expect(problemOf(priceAfterMove("US", "aud", 100_001))?.message).toBe("Your price can be up to $4,000.00 per hour.");
   });
 });
 
@@ -116,9 +116,10 @@ describe("which countries ask for a price in the two country forms", () => {
     expect(field.byCountry.DE).toBe("eur");
     expect(field.byCountry.US).toBe("usd");
     expect(field.byCountry.JP).toBe("usd");
-    expect(field.limits.usd).toEqual({ min: 1, max: 1000 });
-    expect(field.limits.gbp).toEqual({ min: 1, max: 1000 });
-    expect(field.limits.sek).toEqual({ min: 10, max: 10_000 });
+    // (Per hour, as she types her price: plans/194, part 2.)
+    expect(field.limits.usd).toEqual({ min: 4, max: 4000 });
+    expect(field.limits.gbp).toEqual({ min: 4, max: 4000 });
+    expect(field.limits.sek).toEqual({ min: 40, max: 40_000 });
   });
 });
 
@@ -131,17 +132,17 @@ describe("the money of a new host's price is her country's, with no choice", () 
   it("with the founder's switch off, no country has another money than US dollars", async () => {
     ownCurrencyOn.mockResolvedValue(false);
     expect(await newHostCurrencies(countries)).toEqual({});
-    expect(await newPriceField(countries)).toEqual({ byCountry: {}, limits: { usd: { min: 1, max: 1000 } } });
+    expect(await newPriceField(countries)).toEqual({ byCountry: {}, limits: { usd: { min: 4, max: 4000 } } });
   });
   it("with it on, every country has its own money (plans/189); the United States, and Japan until the yen is built, are left out: US dollars", async () => {
     ownCurrencyOn.mockResolvedValue(true);
     expect(await newHostCurrencies(countries)).toEqual({ AU: "aud", GB: "gbp" });
     expect(await newHostCurrencies([{ code: "US" }, { code: "JP" }, { code: "constructor" }])).toEqual({});
     expect(await newHostCurrencies([{ code: "BE" }, { code: "DE" }, { code: "HU" }, { code: "CH" }, { code: "LI" }, { code: "GI" }])).toEqual({ BE: "eur", DE: "eur", CH: "chf", LI: "chf", GI: "gbp" });
-    expect(await newPriceField(countries)).toEqual({ byCountry: { AU: "aud", GB: "gbp" }, limits: { usd: { min: 1, max: 1000 }, aud: { min: 1, max: 1000 }, gbp: { min: 1, max: 1000 } } });
+    expect(await newPriceField(countries)).toEqual({ byCountry: { AU: "aud", GB: "gbp" }, limits: { usd: { min: 4, max: 4000 }, aud: { min: 4, max: 4000 }, gbp: { min: 4, max: 4000 } } });
   });
   it("a host there is: the one money her price is in, with her own top price from the founder", () => {
-    expect(priceFieldOf({ priceCurrency: "aud", topPricePer15Cents: null })).toEqual({ currency: "aud", limits: { aud: { min: 1, max: 1000 } } });
-    expect(priceFieldOf({ priceCurrency: "usd", topPricePer15Cents: 200_000 })).toEqual({ currency: "usd", limits: { usd: { min: 1, max: 2000 } } });
+    expect(priceFieldOf({ priceCurrency: "aud", topPricePer15Cents: null })).toEqual({ currency: "aud", limits: { aud: { min: 4, max: 4000 } } });
+    expect(priceFieldOf({ priceCurrency: "usd", topPricePer15Cents: 200_000 })).toEqual({ currency: "usd", limits: { usd: { min: 4, max: 8000 } } });
   });
 });

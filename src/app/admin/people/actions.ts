@@ -16,6 +16,7 @@ import { closeAccount, reopenAccount } from "@/lib/profiles/closing";
 import { lockPhotoAsFounder, recordPhotoReportMade, removePhotoAsFounder } from "@/lib/profiles/photo";
 import { ContributionError, readSum } from "@/lib/contributions/rules";
 import { priceLimitsOf } from "@/lib/payments/pricing";
+import { hourOf, quarterOf } from "@/lib/home/hourly-price";
 import { moneyText } from "@/lib/home/money";
 import { decideProfile, ProfileError, setTopPrice, takeAccountOff } from "@/lib/profiles/profiles";
 import { errorSummary } from "@/lib/email";
@@ -183,21 +184,22 @@ export async function setTopPriceAction(formData: FormData) {
     let topPricePer15Cents: number | null = null;
     if (!takeAway) {
       try {
-        topPricePer15Cents = readSum(typed);
+        // (The founder types it per hour, as the host types her price: plans/194, part 2. A quarter of it is stored.)
+        topPricePer15Cents = quarterOf(readSum(typed));
       } catch (error) {
         if (!(error instanceof ContributionError)) throw error;
-        throw new ProfileError("Type the top price in dollars, for example 2000 or 1500.50. Nothing was changed.");
+        throw new ProfileError("Type the top price per hour in dollars, for example 8000 or 6000.50. Nothing was changed.");
       }
     }
     const done = await setTopPrice({ userId, topPricePer15Cents, by: admin.id });
     notice =
       // (Her top price is in the money of her price, plans/182: said in it.)
       (done.topPricePer15Cents === priceLimitsOf(done.currency).maxPricePer15Cents
-        ? `${done.displayName} is back to the top price of every host, ${moneyText(done.topPricePer15Cents, done.currency)} per 15 minutes.`
-        : `${done.displayName} can now charge up to ${moneyText(done.topPricePer15Cents, done.currency)} per 15 minutes.`) +
+        ? `${done.displayName} is back to the top price of every host, ${moneyText(hourOf(done.topPricePer15Cents), done.currency)} per hour.`
+        : `${done.displayName} can now charge up to ${moneyText(hourOf(done.topPricePer15Cents), done.currency)} per hour.`) +
       (done.priceLoweredFrom === null
         ? ""
-        : ` Their price was ${moneyText(done.priceLoweredFrom, done.currency)}, so it came down to ${moneyText(done.topPricePer15Cents, done.currency)}${done.told ? ", and they were told by email" : ". No email was sent, because their account is closed"}. Requests and calls already made keep their price.`);
+        : ` Their price was ${moneyText(hourOf(done.priceLoweredFrom), done.currency)} per hour, so it came down to ${moneyText(hourOf(done.topPricePer15Cents), done.currency)}${done.told ? ", and they were told by email" : ". No email was sent, because their account is closed"}. Requests and calls already made keep their price.`);
   } catch (error) {
     notice = problem(error);
   }

@@ -26,8 +26,10 @@ export const HOST_PROFILE_REFUSALS = {
 
   // Her price. `{amount}`: money as it is written everywhere, "$1.00".
   priceWhole: "The price must be a whole number of cents.",
-  priceAtLeast: "Your price must be at least {amount} per 15 minutes.",
-  priceUpTo: "Your price can be up to {amount} per 15 minutes.",
+  // (Said per hour, as she types it: plans/194, part 2. The same two sentences stand under her field as a red line
+  // while she types, home/host-profile-words.ts `priceAtLeast` and `topPrice`; a test holds them together.)
+  priceAtLeast: "Your price must be at least {amount} per hour.",
+  priceUpTo: "Your price can be up to {amount} per hour.",
   /** The money of her price (plans/182): one her country does not have, or a change after her first request, member or thank-you. */
   priceCurrency: "The currency of your price cannot be changed.",
   /** Someone who applies sent her price in another money than the one of the country she picked (a browser without scripts, a page open since before the founder's switch changed): the form is back with that country's money. */

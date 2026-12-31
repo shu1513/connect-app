@@ -202,7 +202,7 @@ export function feeExampleSaid(reader: FeeSentences, pricePer15Cents: number, op
 
 /**
  * The ONE line under the price field (the sign-up form, a host's own price, and where she changes her country), for
- * every country (the founder, 30 December 2026: a host in the United States reads it too, with nothing to press): "If a 15-minute call costs €20.00, you get €19.05: Creator Blvd's fee for
+ * every country (the founder, 30 December 2026: a host in the United States reads it too, with nothing to press): "If a 1-hour call costs €20.00, you get €19.05: Creator Blvd's fee for
  * hosting is 2% (€0.40) and Stripe's payment processing fee is 1.5% plus €0.25 (€0.55). A card from another country
  * can cost up to 1.65% more." It follows the field while she types, so what comes from here is the sentence with
  * its four amounts left blank and the numbers that fill them (home/fee-line.ts). What she gets is worked out for a

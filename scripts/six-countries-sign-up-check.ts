@@ -85,10 +85,10 @@ async function main() {
     // (29 December 2026: under the country only the currency; her fee is ONE line under her price, for the price she typed.)
     const lines = form.feeLines ?? {};
     check("it carries the fee line of each of the six, the same the website's form shows", six.every((code) => JSON.stringify(lines[code]) === JSON.stringify(feeLines[code])), Object.keys(lines));
-    check("Japan's says what she gets of the price she typed and the two cuts with their amounts", lines.JP !== undefined && feeLineAt(lines.JP, 2000) === "If a 15-minute call costs $20.00, you get $18.48: Creator Blvd's fee for hosting is 2% ($0.40) and Stripe's payment processing fee is 5.6% ($1.12).", lines.JP);
-    check("Australia's is for an Australian card, and says what any other card can add", lines.AU !== undefined && feeLineAt(lines.AU, 2000).startsWith("If a 15-minute call costs $20.00, you get $18.67:") && lines.AU.text.endsWith("A card from another country can cost up to 1.85% more."), lines.AU);
+    check("Japan's says what she gets of the price she typed and the two cuts with their amounts", lines.JP !== undefined && feeLineAt(lines.JP, 2000) === "If a 1-hour call costs $20.00, you get $18.48: Creator Blvd's fee for hosting is 2% ($0.40) and Stripe's payment processing fee is 5.6% ($1.12).", lines.JP);
+    check("Australia's is for an Australian card, and says what any other card can add", lines.AU !== undefined && feeLineAt(lines.AU, 2000).startsWith("If a 1-hour call costs $20.00, you get $18.67:") && lines.AU.text.endsWith("A card from another country can cost up to 1.85% more."), lines.AU);
     // (30 December 2026, the founder: a host in the United States reads the same line, with nothing to press.)
-    check("the United States has its line too: both cuts, and what a card from another country adds", lines.US !== undefined && feeLineAt(lines.US, 2500) === "If a 15-minute call costs $25.00, you get $23.47: Creator Blvd's fee for hosting is 2% ($0.50) and Stripe's payment processing fee is 2.9% plus 30 cents per call ($1.03). A card from another country can cost up to 1.5% more.", lines.US);
+    check("the United States has its line too: both cuts, and what a card from another country adds", lines.US !== undefined && feeLineAt(lines.US, 2500) === "If a 1-hour call costs $25.00, you get $23.47: Creator Blvd's fee for hosting is 2% ($0.50) and Stripe's payment processing fee is 2.9% plus 30 cents per call ($1.03). A card from another country can cost up to 1.5% more.", lines.US);
     check("under the country stands only the currency she is paid in", /^You'll be paid in your own currency, the Japanese yen\./.test(fees.JP ?? "") && !/fee/.test(fees.JP ?? ""), fees.JP);
 
     await applyFrom(aiko, "JP");

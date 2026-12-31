@@ -6,6 +6,7 @@ import { useFormStatus } from "react-dom";
 import { CountryField } from "@/app/host/country-field";
 import { PriceField } from "@/components/price-field";
 import type { FeeLine } from "@/lib/home/fee-line";
+import type { PriceBoxLines } from "@/lib/home/price-box";
 import { warm } from "@/components/warm-ui";
 import { addressStand, checkFirstPart, createFromStart, saveFromStart } from "./actions";
 
@@ -98,7 +99,7 @@ function keptIn(key: string): Kept | null {
 /** Her profile is made (or she is a host already): nothing of the form is kept in this tab any more. On every screen of `/start`. */
 export function ForgetStartDraft({ owner }: { owner: string }) {
   useEffect(() => {
-    const key = `start-profile:${owner}`;
+    const key = `start-profile-2:${owner}`;
     read = { key, kept: null };
     try {
       window.sessionStorage.removeItem(key);
@@ -126,7 +127,7 @@ export function ProfileScreens(props: {
    * The money of her price (plans/182, part 4): the money by the country she picks (a country that is not in it
    * is US dollars), the label and the limits by money, and the line under her price for a price in her own money.
    */
-  money: { byCountry: Record<string, string>; labels: Record<string, string>; limits: Record<string, { min: number; max: number }>; feeLines: Record<string, FeeLine> };
+  money: { byCountry: Record<string, string>; labels: Record<string, string>; limits: Record<string, { min: number; max: number }>; feeLines: Record<string, FeeLine>; box: PriceBoxLines };
   languageList: readonly { code: string; name: string }[];
   countries: readonly { code: string; name: string }[];
   /** Under her country, for a price in US dollars abroad: the currency she is paid in. */
@@ -135,7 +136,8 @@ export function ProfileScreens(props: {
   feeLines: Record<string, FeeLine>;
   children?: ReactNode;
 }) {
-  const key = `start-profile:${props.owner}`;
+  // ("-2": the price in a kept form is per hour since plans/194, part 2. A form kept before that, with a price for 15 minutes, is not read back.)
+  const key = `start-profile-2:${props.owner}`;
   // Only a form for a profile that is not made yet is kept, and only such a one is read back.
   const read = useSyncExternalStore(never, () => (props.made ? null : keptIn(key)), () => null);
   // A country this tab kept that is no longer on the list (the founder closed its switch in between) is not kept: the
@@ -399,7 +401,7 @@ function Screens({ said, start, part: firstPart, made, owner, addressStart, limi
           </label>
         )}
         {/* Under the field, once a price stands in it: what she gets of it, and the two cuts that explain it. */}
-        <PriceField labels={money.labels} currency={currency} price={priceShown} limits={money.limits} feeLine={Object.hasOwn(linesNow, country) ? linesNow[country] : null} />
+        <PriceField labels={money.labels} currency={currency} price={priceShown} limits={money.limits} feeLine={Object.hasOwn(linesNow, country) ? linesNow[country] : null} box={money.box} />
         {/* The question alone names the two choices: the "i" and its little box stand beside it, not inside a
             legend, so a screen reader never reads them as part of the question (Astra's check). (Positioned: the
             box hangs under the question, and greys out nothing.) */}

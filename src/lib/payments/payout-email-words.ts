@@ -153,11 +153,11 @@ export const PAYOUT_EMAIL_TERMS = {
   writeToUs: "Stripe cannot pay your bank until your bank details there are right. Please write to us at {supportEmail}, and we will help you put them right.",
 
   // Her price came down because the founder lowered her top price (plans/48). `{top}`: the new highest price,
-  // which is her price now; `{was}`: her price before. Both for 15 minutes, as a price is counted.
-  topPriceSubject: "Your price on {app} is now {top} per 15 minutes",
-  topPriceChanged: "The highest price your {app} page can charge has changed: it is now {top} per 15 minutes.",
-  topPriceWas: "Your price was {was} per 15 minutes, which is more than that, so we have set it to {top}. New requests are at the new price. Requests and calls already made keep the price they were made at.",
+  // which is her price now; `{was}`: her price before. Both per hour, as she types her price (plans/194, part 2).
+  topPriceSubject: "Your price on {app} is now {top} per hour",
+  topPriceChanged: "The highest price your {app} page can charge has changed: it is now {top} per hour.",
+  topPriceWas: "Your price was {was} per hour, which is more than that, so we have set it to {top}. New requests are at the new price. Requests and calls already made keep the price they were made at.",
   /** Over the link to her Hosting page. */
-  topPriceChange: "You can change your price on your Hosting page. The highest it can be is {top} per 15 minutes:",
+  topPriceChange: "You can change your price on your Hosting page. The highest it can be is {top} per hour:",
 } as const;
 export type PayoutEmailTerms = typeof PAYOUT_EMAIL_TERMS;

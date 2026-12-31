@@ -6,7 +6,7 @@ import { askAt } from "@/ui/ask-box";
 import type { AppChoice, AppHosting, AppHostingDone } from "../../../../src/lib/app-door/types";
 import { ask, unreachable } from "@/lib/api";
 import { useWatch } from "@/lib/here";
-import { applyBody, asksPriceFor, changeBody, countryBody, countryNoteOf, feeLineOf, moveFeeLineOf, ownFeeLineOf, priceNotesOf, guidedAfter, isHosting, isStripePayoutPage, moneyStartOf, priceInMoney, priceKeptOf, priceLabelOf, priceSignOf, startOf, tickLanguage, type ProfileForm, addressStandOf, worthAskingAbout } from "@/lib/hosting-rules";
+import { applyBody, asksPriceFor, changeBody, countryBody, countryNoteOf, feeLineOf, moveFeeLineOf, movePriceBoxOf, ownFeeLineOf, priceBoxOf, priceNotesOf, guidedAfter, isHosting, isStripePayoutPage, moneyStartOf, priceInMoney, priceKeptOf, priceLabelOf, priceSignOf, startOf, tickLanguage, type ProfileForm, addressStandOf, worthAskingAbout } from "@/lib/hosting-rules";
 import { pressParts, pressSaid, readSaid, tickSaid } from "@/lib/hosting-tick";
 import { useLanguage, useWords } from "@/lib/language";
 import { PressLine } from "@/hosting/press-line";
@@ -217,7 +217,10 @@ export default function HostProfileScreen() {
   const change = (part: Partial<ProfileForm>) => (sending ? undefined : setForm((now) => (now ? { ...now, ...part } : now)));
   const labelOf = (choices: AppChoice[], value: string) => choices.find((one) => one.value === value)?.label ?? "";
   const countryNote = form ? countryNoteOf(page, form.country, form.priceCurrency) : null;
-  const feeLine = !form ? null : applying ? feeLineOf(page, form.country, form.priceCurrency, form.price) : ownFeeLineOf(page, form.price);
+  // Under the price field while she types (plans/194, part 2): the price per minute, "Taken as …", or one red line
+  // for a price that is too low or too high, which stands alone.
+  const priceBox = form ? priceBoxOf(page, form.priceCurrency, form.price) : null;
+  const feeLine = !form || priceBox?.red ? null : applying ? feeLineOf(page, form.country, form.priceCurrency, form.price) : ownFeeLineOf(page, form.price);
   const pressLine = applying ? pressSaid(rules, own.create, agreements) : null;
   const pressLineParts = applying ? pressParts(rules, own.create, agreements) : null;
 
@@ -353,9 +356,12 @@ export default function HostProfileScreen() {
                 {/* The currency she is paid in, for a price in US dollars abroad, as soon as she picks (the server's sentence). */}
                 {newCountry && countryChange.notes?.[newCountry] ? <Words>{countryChange.notes[newCountry]}</Words> : null}
                 {/* A country that cannot be paid in the money of her price asks for her price in the money it brings (plans/189; US dollars with an older server): one field, the server's label (plans/182, part 11). */}
-                {asksPriceFor(page, newCountry) ? <Field label={countryChange.price?.byCountry?.[newCountry]?.label ?? countryChange.price?.label ?? ""} start={countryChange.price?.byCountry?.[newCountry]?.sign ?? countryChange.price?.sign} value={newPrice} onChangeText={(price) => (sending ? undefined : setNewPrice(price))} editable={!sending} keyboardType="decimal-pad" /> : null}
+                {asksPriceFor(page, newCountry) ? <Field label={countryChange.price?.byCountry?.[newCountry]?.label ?? countryChange.price?.label ?? ""} start={countryChange.price?.byCountry?.[newCountry]?.sign ?? countryChange.price?.sign} value={newPrice} onChangeText={(price) => (sending ? undefined : setNewPrice(price))} editable={!sending} keyboardType="decimal-pad" problem={movePriceBoxOf(page, newCountry, newPrice).red ?? undefined} /> : null}
+                {/* Under it as she types, as under her own price field (plans/194, part 2). */}
+                {movePriceBoxOf(page, newCountry, newPrice).perMinute ? <Words>{movePriceBoxOf(page, newCountry, newPrice).perMinute}</Words> : null}
+                {movePriceBoxOf(page, newCountry, newPrice).takenAs ? <Words soft>{movePriceBoxOf(page, newCountry, newPrice).takenAs}</Words> : null}
                 {/* What she gets of her price there, and the two cuts: for the new price once she has typed one, otherwise for the price she has. */}
-                {moveFeeLineOf(page, newCountry, newPrice) ? <Words soft>{moveFeeLineOf(page, newCountry, newPrice)}</Words> : null}
+                {!movePriceBoxOf(page, newCountry, newPrice).red && moveFeeLineOf(page, newCountry, newPrice) ? <Words soft>{moveFeeLineOf(page, newCountry, newPrice)}</Words> : null}
                 <TextLink label={open === "newCountry" ? closeList : own.choose} onPress={() => setOpen(open === "newCountry" ? null : "newCountry")} />
                 {open === "newCountry"
                   ? countryChange.countries.map((one) => (
@@ -448,10 +454,17 @@ export default function HostProfileScreen() {
       ) : null}
 
       {/* The money of her price is never asked (the founder, 28 December 2026): the label and the mark in the field name it (plans/182, part 4). */}
-      <Field label={priceLabelOf(page, form.priceCurrency)} start={priceSignOf(page, form.priceCurrency)} value={form.price} onChangeText={(price) => change({ price })} editable={!sending} keyboardType="decimal-pad" />
+      <Field label={priceLabelOf(page, form.priceCurrency)} start={priceSignOf(page, form.priceCurrency)} value={form.price} onChangeText={(price) => change({ price })} editable={!sending} keyboardType="decimal-pad" problem={priceBox?.red ?? undefined} />
+      {priceBox?.perMinute ? <Words>{priceBox.perMinute}</Words> : null}
+      {priceBox?.takenAs ? <Words soft>{priceBox.takenAs}</Words> : null}
       {/* Once a price stands in the field: what she gets of it, and the two cuts that explain it (the founder, 29 December 2026). */}
       {feeLine ? <Words soft>{feeLine}</Words> : null}
-      {applying ? null : priceNotesOf(page).map((note) => <Words key={note}>{note}</Words>)}
+      {/* (Her own top price is not said twice: not while the red line says the very same sentence.) */}
+      {applying
+        ? null
+        : priceNotesOf(page)
+            .filter((note) => note !== priceBox?.red)
+            .map((note) => <Words key={note}>{note}</Words>)}
 
       <Card>
         <SellerChoice seller={seller} chosen={form.sellerKind} onChoose={(sellerKind) => change({ sellerKind })} />

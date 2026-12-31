@@ -4,9 +4,11 @@ import type { ReactNode } from "react";
 import { useEffect, useId, useRef, useState } from "react";
 import { feeLineTyped, type FeeLine } from "@/lib/home/fee-line";
 import { moneyMark } from "@/lib/home/money";
+import { priceBoxRead, type PriceBoxLines } from "@/lib/home/price-box";
 
 /**
- * A host's price per 15 minutes, in the money it is in (plans/182-a-hosts-own-currency.md, part 4). She is never
+ * A host's price per hour, in the money it is in (plans/182-a-hosts-own-currency.md, part 4; per hour since
+ * plans/194, part 2: what is stored is still the price for 15 minutes, a quarter of it). She is never
  * asked for a money (the founder, 28 December 2026: "do native currency only", "no button anywhere"): the page
  * says which one the field is in, the money of her country where the plan has reached it and US dollars
  * otherwise. The label, the mark inside the field and the lowest and highest amount follow it.
@@ -20,8 +22,13 @@ import { moneyMark } from "@/lib/home/money";
  * the page gives for that money, which is none: what she typed in dollars does not become Australian dollars.
  * `children`: what the page says under the field about her saved price (her fee, her own top price).
  *
- * `feeLine`: where she applies or changes her country, the ONE line under the field that says what she gets of the
- * price she typed and the two cuts that explain it (home/fee-line.ts). It stands only while a price stands in the
+ * `box`: the sentences of what stands under the field while she types (home/price-box.ts): "$1.67 per minute",
+ * "Taken as $100.00 per hour." for a price that cannot be divided by four, or ONE red line in place of everything
+ * under the field when the price is too low or too high. The label names no lowest price (the founder, 30 December
+ * 2026).
+ *
+ * `feeLine`: the ONE line under the field that says what she gets of a 1-hour call at the price she typed and the
+ * two cuts that explain it (home/fee-line.ts). It stands only while a price stands in the
  * field, and follows it as she types (the founder, 29 December 2026: "this whole description shouldn't even appear
  * if nothing was in the money amount box").
  *
@@ -36,20 +43,26 @@ export function PriceField({
   className,
   sendsMoney = true,
   feeLine,
+  box,
+  topNote,
   children,
 }: {
-  /** The field's label by money: "Price per 15 minutes, in US dollars (at least $1)". */
+  /** The field's label by money: "Price per hour, in US dollars". */
   labels: Record<string, string>;
   /** The money the field is in. */
   currency: string;
   price: string;
-  /** The lowest and the highest price by money, in whole units. */
+  /** The lowest and the highest price per hour by money, in whole units. */
   limits: Record<string, { min: number; max: number }>;
   className?: string;
   /** False where the form's step takes no money with the price (a change of country always asks for US dollars). */
   sendsMoney?: boolean;
   /** The sentence and the numbers of the country's fee, for the line under the field; none where the page shows no such line. */
   feeLine?: FeeLine | null;
+  /** The sentences under the field, each with the blank {amount}. */
+  box: PriceBoxLines;
+  /** Only for a host the founder gave a higher top price than everyone's (plans/48): the sentence that says it. Not drawn while the red line says the very same. */
+  topNote?: string;
   children?: ReactNode;
 }) {
   const id = useId();
@@ -60,7 +73,7 @@ export function PriceField({
       <label htmlFor={id}>{labels[currency]}</label>
       {sendsMoney && <input type="hidden" name="priceCurrency" value={currency} />}
       {/* (Drawn anew for another money, with the price the page gives for it: a number typed in one money is never left standing under another. What was typed is forgotten with it, so the line under the field never speaks of a number that is gone.) */}
-      <Amount key={currency} id={id} currency={currency} mark={mark} price={price} min={within?.min} max={within?.max} className={className} feeLine={feeLine ?? null} />
+      <Amount key={currency} id={id} currency={currency} mark={mark} price={price} limits={within} className={className} feeLine={feeLine ?? null} box={box} topNote={topNote} />
       {children}
     </div>
   );
@@ -70,9 +83,18 @@ export function PriceField({
  * The field itself, with the money's mark inside it, and the line under it, which follows what is typed. One of
  * these lives per money (its key), so what was typed in one money is gone when the field is drawn anew for another.
  */
-function Amount({ id, currency, mark, price, min, max, className, feeLine }: { id: string; currency: string; mark: string; price: string; min?: number; max?: number; className?: string; feeLine: FeeLine | null }) {
+function Amount({ id, currency, mark, price, limits, className, feeLine, box, topNote }: { id: string; currency: string; mark: string; price: string; limits?: { min: number; max: number }; className?: string; feeLine: FeeLine | null; box: PriceBoxLines; topNote?: string }) {
   const [typed, setTyped] = useState(price);
-  const line = feeLineTyped(feeLine, typed);
+  const read = priceBoxRead(box, typed, currency, limits);
+  // A price that is too low or too high has the red line alone under the field.
+  const line = read.red ? null : feeLineTyped(feeLine, typed);
+  const redId = `${id}-red`;
+  // The browser holds the form back for exactly the prices the red line names, and says the red line's own sentence.
+  // (Not with the field's own "min" and "max": they would judge the price as typed, and hold back $3.99, which is
+  // taken as $4.00 and is fine.)
+  useEffect(() => {
+    field.current?.setCustomValidity(read.red ?? "");
+  }, [read.red]);
   // A form that is reset puts this field back to the price it opened with (React does so after a form's action), and
   // nothing is typed then: the line is read from the field again once the reset is done.
   const field = useRef<HTMLInputElement>(null);
@@ -90,11 +112,31 @@ function Amount({ id, currency, mark, price, min, max, className, feeLine }: { i
         <span aria-hidden dir="ltr" className="pointer-events-none absolute inset-y-0 left-3.5 flex items-center text-base text-[#57534e]" data-price-mark>
           {mark}
         </span>
-        <input ref={field} id={id} dir="ltr" name="price" type="number" inputMode="decimal" min={min} max={max} step="0.01" defaultValue={price} required onChange={(event) => setTyped(event.target.value)} className={`${className ?? ""} mt-0!`} style={{ paddingLeft: `calc(${mark.length}ch + 1.5rem)` }} />
+        <input ref={field} id={id} dir="ltr" name="price" type="number" inputMode="decimal" min={0} step="0.01" aria-invalid={read.red ? true : undefined} aria-describedby={read.red ? redId : undefined} defaultValue={price} required onChange={(event) => setTyped(event.target.value)} className={`${className ?? ""} mt-0!`} style={{ paddingLeft: `calc(${mark.length}ch + 1.5rem)` }} />
       </span>
+      {read.red ? (
+        <span id={redId} role="alert" className="mt-1 block text-red-700" data-price-red>
+          {read.red}
+        </span>
+      ) : null}
+      {read.perMinute ? (
+        <span className="mt-1 block" data-price-per-minute>
+          {read.perMinute}
+        </span>
+      ) : null}
+      {read.takenAs ? (
+        <span className="mt-1 block opacity-70" aria-live="polite" data-price-taken-as>
+          {read.takenAs}
+        </span>
+      ) : null}
       {line ? (
         <span className="mt-1 block opacity-70" aria-live="polite" data-fee-line={currency}>
           {line}
+        </span>
+      ) : null}
+      {topNote && topNote !== read.red ? (
+        <span className="mt-1 block text-sm" data-top-price>
+          {topNote}
         </span>
       ) : null}
     </>

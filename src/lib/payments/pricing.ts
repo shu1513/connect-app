@@ -8,6 +8,7 @@
  * All money is in whole cents. All time is in whole seconds.
  */
 import { moneyText } from "@/lib/format";
+import { hourOf } from "@/lib/home/hourly-price";
 import { Refusal } from "@/lib/home/refusal";
 import { HOST_PROFILE_REFUSALS } from "@/lib/profiles/host-profile-refusals";
 
@@ -62,9 +63,10 @@ export const STRIPE_MAX_CHARGE_CENTS = 99_999_999;
 export function hostPriceProblem(pricePer15Cents: number, topPricePer15Cents?: number, currency: PriceCurrency = "usd"): Refusal | null {
   const limits = priceLimitsOf(currency);
   if (!Number.isInteger(pricePer15Cents) || pricePer15Cents < 0) return new Refusal(HOST_PROFILE_REFUSALS.priceWhole);
-  if (pricePer15Cents < limits.minPricePer15Cents) return new Refusal(HOST_PROFILE_REFUSALS.priceAtLeast, { amount: moneyText(limits.minPricePer15Cents, currency) });
+  // (The two sentences name the limit per hour, as she types her price: plans/194, part 2.)
+  if (pricePer15Cents < limits.minPricePer15Cents) return new Refusal(HOST_PROFILE_REFUSALS.priceAtLeast, { amount: moneyText(hourOf(limits.minPricePer15Cents), currency) });
   const top = topPricePer15Cents ?? limits.maxPricePer15Cents;
-  if (pricePer15Cents > top) return new Refusal(HOST_PROFILE_REFUSALS.priceUpTo, { amount: moneyText(top, currency) });
+  if (pricePer15Cents > top) return new Refusal(HOST_PROFILE_REFUSALS.priceUpTo, { amount: moneyText(hourOf(top), currency) });
   return null;
 }
 
@@ -80,9 +82,9 @@ export function topPriceProblem(topPricePer15Cents: number, currency: PriceCurre
   const limits = priceLimitsOf(currency);
   if (!Number.isInteger(topPricePer15Cents)) return "Type the top price in dollars, for example 2000 or 1500.50.";
   if (topPricePer15Cents <= limits.maxPricePer15Cents) {
-    return `Every host can already charge up to ${moneyText(limits.maxPricePer15Cents, currency)} per 15 minutes, so a top price of a host's own must be more than that.`;
+    return `Every host can already charge up to ${moneyText(hourOf(limits.maxPricePer15Cents), currency)} per hour, so a top price of a host's own must be more than that.`;
   }
-  if (topPricePer15Cents > limits.highestTopPricePer15Cents) return `The highest top price a host can be given is ${moneyText(limits.highestTopPricePer15Cents, currency)} per 15 minutes.`;
+  if (topPricePer15Cents > limits.highestTopPricePer15Cents) return `The highest top price a host can be given is ${moneyText(hourOf(limits.highestTopPricePer15Cents), currency)} per hour.`;
   return null;
 }
 /** Our charge for one collection of earnings by a host. Covers Stripe's payout charge. */

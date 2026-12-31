@@ -28,6 +28,7 @@ import { YOUTUBE_INTRO } from "@/lib/intro/rules";
 import { isNetwork, lastingAddress, NETWORKS, readSocialName, type Network } from "./social";
 import { ACCOUNTS_REFUSALS } from "./accounts-refusals";
 import { moneyText } from "@/lib/format";
+import { hourOf } from "@/lib/home/hourly-price";
 import { APP_NAME } from "@/lib/home/app-name";
 import { BOOKING_WORDS } from "@/lib/home/booking-words";
 import type { Language } from "@/lib/home/languages";
@@ -408,20 +409,21 @@ export async function setTopPrice(input: { userId: string; topPricePer15Cents: n
     if (!person || !profile) throw new ProfileError("That host was not found. Nothing was changed.");
     // Her top price is an amount in the money of her price (plans/182): judged by that money's limits, and said in it.
     const currency = asPriceCurrency(profile.priceCurrency);
-    const dollars = (cents: number) => moneyText(cents, currency);
+    // (Every amount the founder reads here is per hour, as the host types and reads her price: plans/194, part 2.)
+    const dollars = (per15Cents: number) => moneyText(hourOf(per15Cents), currency);
     if (input.topPricePer15Cents !== null) {
       const problem = topPriceProblem(input.topPricePer15Cents, currency);
       if (problem) throw new ProfileError(problem);
     }
     const top = input.topPricePer15Cents ?? priceLimitsOf(currency).maxPricePer15Cents;
     const was = topPriceOf(profile, currency);
-    if (was === top) throw new ProfileError(`${profile.displayName}'s top price is already ${dollars(top)} per 15 minutes. Nothing was changed.`);
+    if (was === top) throw new ProfileError(`${profile.displayName}'s top price is already ${dollars(top)} per hour. Nothing was changed.`);
     const lowered = profile.pricePer15Cents > top;
     if (lowered) {
       const floor = await memberPriceFloor(tx, input.userId, currency);
       if (floor > top) {
         throw new ProfileError(
-          `${profile.displayName} has a member price of ${dollars(floor)} per 15 minutes (offered now, or in a member's month that is still open), and a regular price can never be below a member price. Nothing was changed. You can lower the top price to ${dollars(floor)} now; it can go lower once the host has lowered the member price and the months at the old price have ended.`,
+          `${profile.displayName} has a member price of ${dollars(floor)} per hour (offered now, or in a member's month that is still open), and a regular price can never be below a member price. Nothing was changed. You can lower the top price to ${dollars(floor)} now; it can go lower once the host has lowered the member price and the months at the old price have ended.`,
         );
       }
     }
@@ -437,7 +439,7 @@ export async function setTopPrice(input: { userId: string; topPricePer15Cents: n
         adminId: input.by,
         action: input.topPricePer15Cents === null ? "top price removed" : "top price set",
         targetUserId: input.userId,
-        detail: `Top price per 15 minutes: from ${dollars(was)} to ${dollars(top)}.${lowered ? ` The host's price came down from ${dollars(profile.pricePer15Cents)} to ${dollars(top)}.` : ""}`,
+        detail: `Top price per hour: from ${dollars(was)} to ${dollars(top)}.${lowered ? ` The host's price came down from ${dollars(profile.pricePer15Cents)} to ${dollars(top)}.` : ""}`,
       },
       tx,
     );

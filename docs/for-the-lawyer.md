@@ -9431,8 +9431,10 @@ and her promise that the check is her own.
 ## 146. A host would type her price per hour, while the agreements speak of a price for each 15 minutes (a plan, 30 December 2026; NOT built)
 
 From `plans/194-price-of-a-real-call-and-an-hourly-price-box.md`. **Built so far:** a host's card says the price of
-her shortest call length ("$80.00 for 30 minutes"). Everything else here, and everything the questions ask about,
-is not built yet.
+her shortest call length ("$80.00 for 30 minutes"); and the host's price box asks for a price per hour (questions
+1 to 3 are about what is built now: the Host Agreement's draft of 30 December, which was never online, says it in
+section 6.1, and names the higher top price per hour, US $10,000.00). Questions 4 to 11 are about what is not
+built yet.
 
 **What is planned.** The box where a host sets her price would ask for a **price per hour** ("Price per hour, in
 US dollars"), and show her the price per minute under it. The app would go on storing a quarter of that as her

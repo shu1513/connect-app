@@ -18,6 +18,7 @@ import { switches } from "@/lib/safety/switches";
 import { requireAdmin } from "@/lib/session";
 import { RULES } from "@/lib/terms";
 import { asPriceCurrency, topPriceOf } from "@/lib/payments/pricing";
+import { hourOf } from "@/lib/home/hourly-price";
 import { moneyText } from "@/lib/home/money";
 import { closeAccountAction, decideProfileAction, identityAsideAction, idMoveAction, lockPhotoAction, photoReportMadeAction, removePhotoAction, reopenAccountAction, setTopPriceAction, takeAccountOffAction, takeCallsAgainAsAdminAction } from "./actions";
 import { AdminFrame } from "../admin-frame";
@@ -450,19 +451,19 @@ export default async function AdminPeoplePage(props: PageProps<"/admin/people">)
                 .sort((a, b) => a.profile.displayName.localeCompare(b.profile.displayName))
                 .map(({ profile }) => (
                   <option key={profile.userId} value={profile.userId}>
-                    {profile.displayName} @{profile.handle}: price {moneyText(profile.pricePer15Cents, profile.priceCurrency)}, top price {moneyText(topPriceOf(profile, asPriceCurrency(profile.priceCurrency)), profile.priceCurrency)}
+                    {profile.displayName} @{profile.handle}: price {moneyText(hourOf(profile.pricePer15Cents), profile.priceCurrency)} per hour, top price {moneyText(hourOf(topPriceOf(profile, asPriceCurrency(profile.priceCurrency))), profile.priceCurrency)}
                   </option>
                 ))}
             </select>
           </label>
           <label className="block">
-            Top price per 15 minutes, in the money of that host&apos;s price (a number only)
+            Top price per hour, in the money of that host&apos;s price (a number only)
             <input
               name="topPrice"
               type="text"
               inputMode="decimal"
               autoComplete="off"
-              placeholder="for example 2000"
+              placeholder="for example 8000"
               className="mt-1 block w-48 rounded border border-neutral-400 bg-transparent px-2 py-1"
             />
           </label>
@@ -478,8 +479,8 @@ export default async function AdminPeoplePage(props: PageProps<"/admin/people">)
         <ul className="mt-3 space-y-1 text-sm" data-top-prices>
           {raised.map(({ profile, email }) => (
             <li key={profile.userId}>
-              {profile.displayName} <span className="opacity-70">@{profile.handle}</span>, {email}: up to {moneyText(topPriceOf(profile, asPriceCurrency(profile.priceCurrency)), profile.priceCurrency)} per 15 minutes. Their price now:{" "}
-              {moneyText(profile.pricePer15Cents, profile.priceCurrency)}.
+              {profile.displayName} <span className="opacity-70">@{profile.handle}</span>, {email}: up to {moneyText(hourOf(topPriceOf(profile, asPriceCurrency(profile.priceCurrency))), profile.priceCurrency)} per hour. Their price now:{" "}
+              {moneyText(hourOf(profile.pricePer15Cents), profile.priceCurrency)} per hour.
             </li>
           ))}
         </ul>

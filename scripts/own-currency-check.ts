@@ -128,13 +128,13 @@ async function main() {
       const fresh = await newHostCurrencies([{ code: "AU" }, { code: "US" }, { code: "GB" }, { code: "BE" }, { code: "JP" }, { code: "HU" }]);
       check("every country has its own money (plans/189): Australian dollars, pounds, euros; the United States, Japan and Hungary are US dollars", JSON.stringify(fresh) === JSON.stringify({ AU: "aud", GB: "gbp", BE: "eur" }), fresh);
       const freshField = await newPriceField([{ code: "AU" }, { code: "US" }]);
-      check("the form of someone who applies knows the limits of both moneys: $1 to $1,000 and A$1 to A$1,000", JSON.stringify(freshField.byCountry) === JSON.stringify({ AU: "aud" }) && freshField.limits.usd?.min === 1 && freshField.limits.usd.max === 1000 && freshField.limits.aud?.min === 1 && freshField.limits.aud.max === 1000, freshField);
+      check("the form of someone who applies knows the limits of both moneys, per hour: $4 to $4,000 and A$4 to A$4,000", JSON.stringify(freshField.byCountry) === JSON.stringify({ AU: "aud" }) && freshField.limits.usd?.min === 4 && freshField.limits.usd.max === 4000 && freshField.limits.aud?.min === 4 && freshField.limits.aud.max === 4000, freshField);
       const tom = await person("tom");
       const ana = await person("ana");
       const ben = await person("ben", "America/Chicago");
       check("applying from the United States in Australian dollars is refused", (await said(() => apply(ben, "US", "aud"))) === cannot && !(await profileOf(ben)));
       check("a money that is no price's money is refused", (await said(() => apply(ben, "US", "gbp"))) === cannot && (await said(() => apply(ben, "US", "constructor"))) === cannot && !(await profileOf(ben)));
-      check("applying from Australia at A$2,000.00 is refused in that money's words", (await said(() => apply(ana, "AU", "aud", 200_000))) === "Your price can be up to A$1,000.00 per 15 minutes.");
+      check("applying from Australia at A$2,000.00 is refused in that money's words", (await said(() => apply(ana, "AU", "aud", 200_000))) === "Your price can be up to A$4,000.00 per hour.");
       await apply(ana, "AU", "aud");
       check("Ana's profile is made in Australian dollars", (await profileOf(ana)).priceCurrency === "aud" && (await profileOf(ana)).pricePer15Cents === 4000);
       await apply(tom, "AU", "aud", 4500);
@@ -151,8 +151,8 @@ async function main() {
       check("Ned, who applied while the switch was closed, stays in US dollars: there is no way to change the money of a price", (await said(() => save(ned, 4000, "aud"))) === cannot && (await profileOf(ned)).priceCurrency === "usd" && priceFieldOf(await profileOf(ned)).currency === "usd");
 
       console.log("\n5. The money of Tom's price stays, and his price is his to change (part 4)");
-      check("A$0.50 is refused in his money's words", (await said(() => save(tom, 50))) === "Your price must be at least A$1.00 per 15 minutes.");
-      check("so is A$1,500.00", (await said(() => save(tom, 150_000, "aud"))) === "Your price can be up to A$1,000.00 per 15 minutes.");
+      check("A$0.50 is refused in his money's words", (await said(() => save(tom, 50))) === "Your price must be at least A$4.00 per hour.");
+      check("so is A$1,500.00", (await said(() => save(tom, 150_000, "aud"))) === "Your price can be up to A$4,000.00 per hour.");
       await save(tom, 5000);
       const [change] = await db.select().from(schema.hostPriceChanges).where(eq(schema.hostPriceChanges.hostId, tom));
       check("a new price is written for his graph, in Australian dollars", change?.currency === "aud" && change.wasPer15Cents === 4500 && change.nowPer15Cents === 5000, change);
@@ -1431,15 +1431,15 @@ async function main() {
         const cardInSydney = (await hostingFor(inApp(tom, "tom"))).profile?.countryChange;
         check(
           "the two country forms ask a host with a price in Australian dollars for one price in US dollars, for Hungary and the United States, and so does the phone apps' card",
-          priceAsked.countries.join() === "HU,US" && priceAsked.currency === "usd" && priceAsked.limits.usd.min === 1 && priceAsked.limits.usd.max === 1000 && cardInSydney?.price?.countries.includes("HU") === true && !cardInSydney.price.countries.includes("AU") && cardInSydney.price.label === "Price per 15 minutes, in US dollars (at least $1)" && cardInSydney.price.byCountry?.SE?.label === "Price per 15 minutes, in Swedish kronor (at least SEK 10)" && cardInSydney.price.byCountry?.HU?.label === "Price per 15 minutes, in US dollars (at least $1)",
+          priceAsked.countries.join() === "HU,US" && priceAsked.currency === "usd" && priceAsked.limits.usd.min === 4 && priceAsked.limits.usd.max === 4000 && cardInSydney?.price?.countries.includes("HU") === true && !cardInSydney.price.countries.includes("AU") && cardInSydney.price.label === "Price per hour, in US dollars" && cardInSydney.price.byCountry?.SE?.label === "Price per hour, in Swedish kronor" && cardInSydney.price.byCountry?.HU?.label === "Price per hour, in US dollars",
           { asked: priceAsked, card: cardInSydney?.price ?? "no price field" },
         );
         const noPrice = await said(() => changeCountryFor(tom, "HU"));
         check(`with no price the change is refused: "${COUNTRY_REFUSALS.priceNeeded}"`, noPrice === "Enter your price for your new country." && noPrice === COUNTRY_REFUSALS.priceNeeded, noPrice);
         const tooLow = await said(() => changeCountryFor(tom, "HU", 50));
-        check("with US$0.50 it is refused in the profile form's own sentence", tooLow === "Your price must be at least $1.00 per 15 minutes.", tooLow);
+        check("with US$0.50 it is refused in the profile form's own sentence", tooLow === "Your price must be at least $4.00 per hour.", tooLow);
         const tooHigh = await said(() => changeCountryFor(tom, "HU", 120_000));
-        check("with US$1,200.00 too: his top price of A$1,500.00 was an amount in the old money and does not carry over", tooHigh === "Your price can be up to $1,000.00 per 15 minutes.", tooHigh);
+        check("with US$1,200.00 too: his top price of A$1,500.00 was an amount in the old money and does not carry over", tooHigh === "Your price can be up to $4,000.00 per hour.", tooHigh);
         const inSydney = await profileOf(tom);
         check(
           "and nothing was written: no move, no change of country, his profile as it was",
