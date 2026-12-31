@@ -23,6 +23,7 @@ import { hourBox, hourOf } from "@/lib/home/hourly-price";
 import "server-only";
 import { eq } from "drizzle-orm";
 import { db, schema } from "@/db";
+import { END_MESSAGE_MAX } from "@/lib/membership/end-message";
 import { gatherHostMembership, gatherOfferChange, hostMembersByPerson, MEMBERSHIP_TIMES, type HostMember, type HostMembershipPage, type OfferChangePage } from "@/lib/membership/host-page";
 import { hostSaidIn, hostWhySaid } from "@/lib/membership/host-said";
 import type { HostSaid } from "@/lib/membership/host-words";
@@ -89,7 +90,8 @@ export function pauseSureFor(member: HostMember, language: Language = ENGLISH): 
 /** The question before "End membership", always: it cannot be undone. It names the member, so that the "yes" is for that row and no other. */
 export function endSureFor(member: HostMember, language: Language = ENGLISH): AppSure {
   const said = hostSaidIn(language);
-  return sure(said, said.endAskTitle(shownName(member.name)), [said.endAsk], said.end);
+  // With the box for a few words to the member (plans/196). An app from before it knows no such box, and ends without them.
+  return { ...sure(said, said.endAskTitle(shownName(member.name)), [said.endAsk], said.end), message: { hint: said.endAskHint(shownName(member.name)), max: END_MESSAGE_MAX } };
 }
 
 /** One member's row. `stop` and `sell`: what this host may do in the app as the switch and her own account stand. */

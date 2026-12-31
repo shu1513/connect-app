@@ -533,6 +533,11 @@ async function removeInStep(tx: Tx, file: PersonFile, cases: OpenCase[], needed:
     .update(s.membershipInvitations)
     .set({ message: null })
     .where(and(or(eq(s.membershipInvitations.hostId, me), eq(s.membershipInvitations.customerId, me)), isNotNull(s.membershipInvitations.message)));
+  // The few words a host sent with her own "End membership" (plans/196-a-message-when-she-ends-a-membership.md): the same.
+  await tx
+    .update(s.memberships)
+    .set({ endedNote: null })
+    .where(and(or(eq(s.memberships.hostId, me), eq(s.memberships.customerId, me)), isNotNull(s.memberships.endedNote)));
   await tx.delete(s.memberships).where(inArray(s.memberships.id, neverJoined));
 
   // ---- Fields that are emptied; the row stays. A record of a call or a payment only once no case about it is open.

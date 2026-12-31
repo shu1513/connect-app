@@ -2498,7 +2498,18 @@ export type AppRefundStep = { ask: { title: string; words: string; yes: string; 
  * (plans/45-phone-apps/13-memberships.md): its heading, what the step does in the server's own
  * sentence, and the two answers.
  */
-export type AppSure = { title: string; words: AppPart[]; yes: string; no: string };
+export type AppSure = {
+  title: string;
+  words: AppPart[];
+  yes: string;
+  no: string;
+  /**
+   * Only on the question before "End membership" (plans/196-a-message-when-she-ends-a-membership.md): a box for a few
+   * words to the member, with its hint and the longest message in characters. What she wrote goes back with the "yes"
+   * as `message`. Left out by a server from before it, and on every other question.
+   */
+  message?: { hint: string; max: number };
+};
 
 /** The answer of GET /api/app/memberships: a person's own memberships as a member, the newest first. */
 export type AppMembershipList = {

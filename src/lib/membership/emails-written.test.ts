@@ -141,6 +141,8 @@ const PAUSED = ["account", "host_calls", "payment", "cancel_now", "member", "hos
 const ENDED = [...Object.values(MEMBERSHIP_REASONS.ended), "the founder ended it by hand, as the two of them asked"];
 /** A reason the founder typed: no sentence of any area, so it is written as it was typed, to whoever reads it. */
 const TYPED = "Paid back by hand after a talk with the member.";
+/** A few words a host sent with her own "End membership" (plans/196): hers, put into the member's email as she wrote them. */
+const HOST_MESSAGE = "Sam, thank you for these months. I am taking a break from memberships.";
 const PAID_BACK = [HOST_CANCELLED_REASON, ...Object.values(MEMBERSHIP_REASONS.payBack).filter((reason) => !reason.includes("{")), TYPED];
 const NOTE = "You cancelled your new membership within 14 days of joining.\nNothing was charged for it: the amount that was only held on your card is let go. Your bank may still show it for a few days.";
 
@@ -173,6 +175,8 @@ const CASES: Case[] = [
   ["host takes calls again", () => E.queueHostTakesCallsAgainEmail(tx, membership(), AT)],
   ...ENDED.map((reason): Case => [`ended: ${reason}`, () => E.queueEndedEmail(tx, membership(), reason)]),
   ["ended within 14 days, with the note", () => E.queueEndedEmail(tx, membership(), MEMBERSHIP_REASONS.ended.within14Days, NOTE)],
+  // Her own "End membership" with a few words for the member (plans/196): only his copy holds them.
+  ["ended by the host, with her message", () => E.queueEndedEmail(tx, membership(), MEMBERSHIP_REASONS.ended.byHost, undefined, HOST_MESSAGE)],
   ...(["card", "by_hand"] as const).flatMap((how) => PAID_BACK.map((reason): Case => [`paid back (${how}): ${reason}`, () => E.queuePayBackEmail(tx, membership(), { id: "r1", amountCents: 1500, reason }, how)])),
   ["paid back, the way not named", () => E.queuePayBackEmail(tx, membership(), { id: "r1", amountCents: 1500, reason: MEMBERSHIP_REASONS.payBack.membershipEnded })],
   ["invited", () => E.queueInvitedEmail(tx, membership(), { inviteId: "inv1", pricePer15Cents: 1500, minutes: 90, expiresAt: LATER })],
@@ -309,8 +313,9 @@ describe("every email about a membership is written in the language of the perso
         expect(outsideTheMarks(email.subject), what).toBe("");
         // Every word of it is a sentence of an area: nothing is left written in the code. (The note of "Cancel
         // within 14 days" is handed in finished, in the member's language, by ./fourteen-days.ts; a reason the
-        // founder typed is nobody's sentence.)
-        expect(outsideTheMarks(email.body.replace(NOTE, "").replace(TYPED, "")), what).toBe("");
+        // founder typed is nobody's sentence; nor are the few words a host sent with her own "End membership", which
+        // stand in quotation marks and are signed with her name.)
+        expect(outsideTheMarks(email.body.replace(NOTE, "").replace(TYPED, "").replace(`\u201c${HOST_MESSAGE}\u201d \u2013 Maya Lopez`, "")), what).toBe("");
         // What is put in is all there: every amount, every link, both names where the English email has them.
         expect(amountsIn(`${email.subject} ${email.body}`), what).toEqual(amountsIn(`${inEnglish.subject} ${inEnglish.body}`));
         expect((email.body.match(/https:\/\/\S+/g) ?? []).map((link) => link.replace(/⟧.*$/, "")).sort(), what).toEqual((inEnglish.body.match(/https:\/\/\S+/g) ?? []).sort());
@@ -326,13 +331,13 @@ describe("every email about a membership is written in the language of the perso
   }
 
   it("a German member and an English host: every email to the member is German whole, every email to the host is the English one", async () => {
-    // Of the 160 emails the cases write, 114 are for the member.
-    expect(await oneReadsGerman(SAM)).toBe(115);
+    // Of the 164 emails the cases write, 116 are for the member.
+    expect(await oneReadsGerman(SAM)).toBe(116);
   });
 
   it("a German host and an English member: every email to the host is German whole, every email to the member is the English one", async () => {
-    // And 46 for the host.
-    expect(await oneReadsGerman(MAYA)).toBe(47);
+    // And 48 for the host.
+    expect(await oneReadsGerman(MAYA)).toBe(48);
   });
 
   it("a moment is written in the receiver's own time zone and language: the member's in Los Angeles, the host's in Berlin", async () => {

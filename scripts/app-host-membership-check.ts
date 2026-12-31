@@ -339,7 +339,8 @@ async function main() {
     /** The founder's list without Maya: memberships are open, and not for her. */
     const founderOff = () => setSwitches({ memberships: "named", membershipsHosts: [...new Set([...before.membershipsHosts, nora.id])].filter((id) => id !== maya.id) });
     const offerOn = (on: boolean) => db.update(schema.membershipOffers).set({ on }).where(eq(schema.membershipOffers.hostId, maya.id));
-    await setSwitches({ ...before, appMemberships: "on" });
+    // (Messages are on for this run: an ending with a few words for the member is refused while they are off. The switches are put back at the end.)
+    await setSwitches({ ...before, appMemberships: "on", conversationsOff: false });
     await founderOn();
     const payments = new Map<string, string>();
     for (const person of [ben, cleo, dev, gus, hal, tom, fay, jay, kai, ivy, kim]) payments.set(person.id, await talked(maya.id, person));
@@ -797,9 +798,18 @@ async function main() {
       const before7 = await monthOf(bens.monthId);
       const asked = askOf(await step(maya, id, "end"));
       const notAYes = [await step(maya, id, "end", { sure: "true" }), await step(maya, id, "end", { sure: 1 }), await step(maya, id, "end", { sure: null })].map((reply) => askOf(reply)?.ask.title);
-      check("without a real yes: the question, which names him and says it cannot be undone, and nothing is done", asked?.ask.title === HOST_WORDS.endAskTitle(ben.name) && said(asked.ask.words) === HOST_WORDS.endAsk && asked.ask.yes === "End membership" && asked.ask.no === "Not yet" && asked.pause === null && notAYes.every((title) => title === HOST_WORDS.endAskTitle(ben.name)) && (await membershipOf(id)).status === "active" && (await callOf())?.cancelledAt === null, said(asked?.ask.words).slice(0, 80));
-      const ended = pageOf(await step(maya, id, "end", { sure: true }));
+      check("without a real yes: the question, which names him and says it cannot be undone, and nothing is done", asked?.ask.title === HOST_WORDS.endAskTitle(ben.name) && said(asked.ask.words) === HOST_WORDS.endAsk && asked.ask.yes === "End membership" && asked.ask.no === "Not yet" && asked.ask.message?.hint === HOST_WORDS.endAskHint(ben.name) && asked.ask.message.max === 300 && asked.pause === null && notAYes.every((title) => title === HOST_WORDS.endAskTitle(ben.name)) && (await membershipOf(id)).status === "active" && (await callOf())?.cancelledAt === null, said(asked?.ask.words).slice(0, 80));
+      // A few words for him go with the "yes" (plans/196). One that the word filter of messages refuses, or that is too long, ends nothing.
+      const rude = await step(maya, id, "end", { sure: true, message: "you are a whore" });
+      const tooLong = await step(maya, id, "end", { sure: true, message: "a".repeat(301) });
+      check("a message with a word that is not allowed, or one that is too long, ends nothing and says so", pageOf(rude) === null && /^The membership was not ended\. Your message has words/.test(sentence(rude)) && pageOf(tooLong) === null && sentence(tooLong) === "The membership was not ended. Please keep your message under 300 characters." && (await membershipOf(id)).status === "active" && (await endedEmails(id)).member === null, `${sentence(rude)} / ${sentence(tooLong)}`);
+      const ended = pageOf(await step(maya, id, "end", { sure: true, message: "  Ben, thank you.\nI am taking a break.  " }));
       const after = await membershipOf(id);
+      const bensMail = await endedEmails(id);
+      check("her words are kept with the ended membership, and stand in his email under \"has ended.\", signed with her name; her own copy holds none of them and no reason", after.endedNote === "Ben, thank you.\nI am taking a break." && bensMail.member !== null && /has ended\.\n\n\u201cBen, thank you\. I am taking a break\.\u201d \u2013 \S/.test(bensMail.member.body) && !bensMail.member.body.includes("the host ended it") && bensMail.host !== null && bensMail.host.body.includes("'s membership with you has ended.\n") && !bensMail.host.body.includes("thank you"), bensMail.member?.body.slice(0, 200) ?? "no email");
+      // What he reads in the apps: his own membership screen, from the apps' address for it.
+      const bensScreen = (await asApp(`/api/app/memberships/${id}`, { jar: ben.jar })).text;
+      check("his own membership screen in the apps says \"Ended.\" and her words, signed with her name, and no reason", bensScreen.includes("\"Ended.\"") && bensScreen.includes("\u201cBen, thank you. I am taking a break.\u201d \u2013 ") && !bensScreen.includes("the host ended it"), bensScreen.slice(0, 300));
       const owed = await db.select().from(schema.membershipRefunds).where(eq(schema.membershipRefunds.monthId, bens.monthId));
       const owedCents = owed.reduce((sum, line) => sum + line.amountCents, 0);
       check("with it: ended at once by the host, said in the short sentence, and he is gone from her list", ended?.notice === "The membership has ended." && after.status === "ended" && after.endedBy === "host" && rowOf(ended, id) === null && !JSON.stringify(ended).includes(id), ended?.notice ?? "no answer");
@@ -813,7 +823,7 @@ async function main() {
       await E.endByHost({ membershipId: toms.membershipId, hostId: maya.id, now: new Date() });
       const [fromApp, fromSite] = [await endedEmails(hals.membershipId), await endedEmails(toms.membershipId)];
       const alike = (mail: { subject: string; body: string } | null, person: Person, membershipId: string) => (mail ? `${mail.subject}\n${mail.body}`.replaceAll(person.name, "NAME").replaceAll(membershipId, "ID").replace(/https?:\/\/localhost:\d+/g, "SITE") : null);
-      check("ending from the app queues the same two emails, word for word, as the website's own function does for a twin", fromApp.member !== null && fromApp.host !== null && alike(fromApp.member, hal, hals.membershipId) === alike(fromSite.member, tom, toms.membershipId) && alike(fromApp.host, hal, hals.membershipId) === alike(fromSite.host, tom, toms.membershipId) && fromApp.host.body.includes("has ended: the host ended it."), `${fromApp.member ? "member" : "no member"} ${fromApp.host ? "host" : "no host"} / ${fromSite.member ? "member" : "no member"} ${fromSite.host ? "host" : "no host"}${firstDifference(alike(fromApp.member, hal, hals.membershipId), alike(fromSite.member, tom, toms.membershipId), "member's")}${firstDifference(alike(fromApp.host, hal, hals.membershipId), alike(fromSite.host, tom, toms.membershipId), "host's")}`);
+      check("ending from the app queues the same two emails, word for word, as the website's own function does for a twin", fromApp.member !== null && fromApp.host !== null && alike(fromApp.member, hal, hals.membershipId) === alike(fromSite.member, tom, toms.membershipId) && alike(fromApp.host, hal, hals.membershipId) === alike(fromSite.host, tom, toms.membershipId) && fromApp.host.body.includes("'s membership with you has ended.\n") && fromApp.member.body.includes("has ended.\n") && !`${fromApp.member.body}${fromApp.host.body}`.includes("the host ended it"), `${fromApp.member ? "member" : "no member"} ${fromApp.host ? "host" : "no host"} / ${fromSite.member ? "member" : "no member"} ${fromSite.host ? "host" : "no host"}${firstDifference(alike(fromApp.member, hal, hals.membershipId), alike(fromSite.member, tom, toms.membershipId), "member's")}${firstDifference(alike(fromApp.host, hal, hals.membershipId), alike(fromSite.host, tom, toms.membershipId), "host's")}`);
 
       // A first joining that never got its payment: she can end it, and nobody is written to about an ending.
       const faysEnded = pageOf(await step(maya, fays.membershipId, "end", { sure: true }));

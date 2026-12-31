@@ -248,6 +248,8 @@ export default async function AdminMembershipsPage(props: PageProps<"/admin/memb
                   {membership.offerId && membership.offeredMinutes ? `An offer of ${timeWords(membership.offeredMinutes)} a month is open. ` : ""}
                   {membership.status === "paused" && membership.pausedReason ? `Paused: ${membership.pausedReason}. ` : ""}
                   {membership.status === "ended" && membership.endedReason ? `Ended: ${membership.endedReason}. ` : ""}
+                  {/* The few words the host sent the member with her own "End membership" (plans/196). */}
+                  {membership.status === "ended" && membership.endedNote ? `The host wrote to the member: \u201c${membership.endedNote}\u201d ` : ""}
                   {membership.status === "ended" && !membership.cleanupDoneAt ? "Its clean-up is not finished yet. " : ""}
                 </p>
                 {fourteen.has(membership.id) && (

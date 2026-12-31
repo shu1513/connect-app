@@ -181,15 +181,17 @@ export async function queueHostTakesCallsAgainEmail(tx: Writer, membership: Memb
  *
  * `reason` is the text the database keeps, in English: each of the two reads it looked up in their own language.
  *
+ * `hostMessage`: the few words the host sent with her own "End membership" (./end-message.ts); only the member reads them.
+ *
  * A host is never told that a member has a bank dispute (plans/45-phone-apps/13b-a-hosts-memberships.md):
  * when that is the reason, her copy says neutral words in its place ("it could not go on"). The member's copy keeps the reason.
  */
-export async function queueEndedEmail(tx: Writer, membership: Membership, reason: string, memberNote?: string): Promise<void> {
+export async function queueEndedEmail(tx: Writer, membership: Membership, reason: string, memberNote?: string, hostMessage: string | null = null): Promise<void> {
   const found = await peopleOf(tx, membership);
   if (!found) return;
   const { member, host, hostName } = found;
   const key = `membership-ended:${membership.id}`;
-  await queueEmail(tx, { to: member.email, key: `${key}:member`, ...(await found.toMember()).endedMember(member, { host: hostName, reason, note: memberNote, page: memberPage(membership) }) });
+  await queueEmail(tx, { to: member.email, key: `${key}:member`, ...(await found.toMember()).endedMember(member, { host: hostName, reason, note: memberNote, hostMessage, page: memberPage(membership) }) });
   await queueEmail(tx, { to: host.email, key: `${key}:host`, ...(await found.toHost()).endedHost(host, { member: member.name, reason: reason === ENDED_BY_DISPUTE ? null : reason, hostPage: hostPage() }) });
 }
 

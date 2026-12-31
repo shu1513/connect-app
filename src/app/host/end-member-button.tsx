@@ -15,10 +15,13 @@ import { useId, useRef } from "react";
  *
  * The box opens right at the red button. Even so, its own
  * "End membership" does nothing for the first half second: the second press of a double click is not a "yes".
+ *
+ * The box holds a field for a few words to the member (plans/196-a-message-when-she-ends-a-membership.md). It goes
+ * with the form only on the box's own "End membership"; empty, nothing is sent with the ending.
  */
 const TOO_SOON_MS = 500;
 
-export function EndMemberButton({ label, sure }: { label: string; sure: { title: string; words: string; yes: string; no: string } }) {
+export function EndMemberButton({ label, sure, message }: { label: string; sure: { title: string; words: string; yes: string; no: string }; /** The box for a few words to the member (plans/196): its hint, and the longest message in characters (the server counts again). */ message: { hint: string; max: number } }) {
   const id = useId();
   const box = useRef<HTMLDialogElement>(null);
   const sentence = useRef<HTMLParagraphElement>(null);
@@ -54,6 +57,8 @@ export function EndMemberButton({ label, sure }: { label: string; sure: { title:
         <p id={`${id}-sentence`} ref={sentence} tabIndex={-1} className="mt-2 outline-none">
           {sure.words}
         </p>
+        {/* A few words to the member, sent with the ending and left out when empty (plans/196; the founder, 30 December 2026: it "would soften the blow"). It is a field of the form the button stands in. */}
+        <textarea name="message" rows={2} maxLength={message.max} dir="auto" placeholder={message.hint} aria-label={message.hint} className="mt-3 block w-full rounded-2xl border border-neutral-400 bg-white p-3" data-end-message />
         <div className="mt-5 flex flex-wrap gap-3">
           <button
             type="button"

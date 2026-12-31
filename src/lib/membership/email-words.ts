@@ -32,7 +32,8 @@ import { SUPPORT_EMAIL } from "@/lib/terms";
 import { MEMBERSHIP_EMAIL, MEMBERSHIP_EMAIL_TERMS, type MembershipEmailTerms, type MembershipEmailWords } from "./email-sentences";
 import { MEMBER_TERMS, MEMBERSHIP_WORDS, type MemberTerms, type MembershipWords } from "./member-sentences";
 import { MEMBERSHIP_REASONS, membershipReasonSaid, type MembershipReasons } from "./reason-words";
-import { ACCOUNT_PAUSE, HOST_CALLS_PAUSE, keepsOwnPrice, payBackReasonFor } from "./rules";
+import { endMessageLine } from "./end-message";
+import { ACCOUNT_PAUSE, ENDED_BY_HOST, HOST_CALLS_PAUSE, keepsOwnPrice, payBackReasonFor } from "./rules";
 
 /** The sentences `membershipEmails` picks from, as said to one receiver. */
 export type MembershipEmailSet = {
@@ -250,15 +251,23 @@ export function membershipEmails(set: MembershipEmailSet, language: Language) {
     // ---- Ended for good.
 
     /** `reason`: why, as the database keeps it. `note`: more for the member alone, already written in their language (a cancellation within 14 days says what goes back and what stays paid for). */
-    endedMember: (member: Receiver, given: { host: string; reason: string; note?: string; page: string }): Written => ({
+    endedMember: (member: Receiver, given: { host: string; reason: string; note?: string; /** The few words the host sent with her own "End membership" (./end-message.ts). */ hostMessage?: string | null; page: string }): Written => ({
       subject: word("endedSubject", () => ({ host: given.host })),
-      text: text(member, word("endedMember", (i) => ({ host: given.host, reason: i.reason(given.reason) })), ...(given.note ? [given.note, T.endedNoCharge] : [together(T.endedNoCharge, T.endedPaidBack)]), given.page),
+      text: text(
+        member,
+        // Her own "End membership" is not given as a reason (the founder, 30 December 2026: "Your membership with Maya Lopez
+        // has ended." plus the host's message is sufficient). What she wrote is hers: put in whole, on one line.
+        given.reason === ENDED_BY_HOST ? word("endedMemberByHost", () => ({ host: given.host })) : word("endedMember", (i) => ({ host: given.host, reason: i.reason(given.reason) })),
+        ...(given.reason === ENDED_BY_HOST && given.hostMessage ? [endMessageLine(given.hostMessage, given.host)] : []),
+        ...(given.note ? [given.note, T.endedNoCharge] : [together(T.endedNoCharge, T.endedPaidBack)]),
+        given.page,
+      ),
     }),
 
     /** To the host. `reason`: null where she is not told it (a member's bank dispute): neutral words stand in its place. */
     endedHost: (host: Receiver, given: { member: string; reason: string | null; hostPage: string }): Written => ({
       subject: word("endedHostSubject", () => ({ member: given.member })),
-      text: text(host, given.reason === null ? word("endedHostNoReason", () => ({ member: given.member })) : word("endedHost", (i) => ({ member: given.member, reason: i.reason(given.reason ?? "") })), T.endedHostMoney, given.hostPage),
+      text: text(host, given.reason === null ? word("endedHostNoReason", () => ({ member: given.member })) : given.reason === ENDED_BY_HOST ? word("endedHostByHost", () => ({ member: given.member })) : word("endedHost", (i) => ({ member: given.member, reason: i.reason(given.reason ?? "") })), T.endedHostMoney, given.hostPage),
     }),
 
     // ---- How a membership comes to exist.

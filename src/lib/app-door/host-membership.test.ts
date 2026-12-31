@@ -265,7 +265,9 @@ describe("the questions a host is asked once more", () => {
   });
 
   it("\"End membership\" always asks, and its question names the member", () => {
-    expect(endSureFor(member())).toEqual({ title: "Are you sure you want to end Ben Carter's membership?", words: [HOST_WORDS.endAsk], yes: "End membership", no: "Not yet" });
+    // (With the box for a few words to him, plans/196: its hint names him, and a message is at most 300 characters.)
+    expect(endSureFor(member())).toEqual({ title: "Are you sure you want to end Ben Carter's membership?", words: [HOST_WORDS.endAsk], yes: "End membership", no: "Not yet", message: { hint: "Add a message to Ben Carter (optional)", max: 300 } });
+    expect(endSureFor(member({ name: null })).message).toEqual({ hint: "Add a message (optional)", max: 300 });
     expect(answerIn("use_only", page([member()])).members?.rows[0].end).toEqual({ button: "End membership", sure: endSureFor(member()) });
   });
 });

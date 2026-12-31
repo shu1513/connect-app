@@ -1,6 +1,9 @@
+import { useState } from "react";
 import type { AppHostMember } from "../../../src/lib/app-door/types";
+import { endMessageBoxOf } from "@/lib/end-ask-rules";
 import { Button, Tick, Words } from "@/ui/pieces";
 import { Sentence } from "@/ui/sentence";
+import { EndAsk } from "./end-ask";
 import type { MemberSteps } from "./member-steps";
 
 /**
@@ -9,11 +12,23 @@ import type { MemberSteps } from "./member-steps";
  * (plans/138-manage-membership-on-the-people-list.md, part 2): the same piece, so the two can never show
  * different buttons. Every sentence, figure and button is the server's. `off`: nothing can be pressed right now
  * (another button of the screen is at work).
+ *
+ * "End membership" asks first. Where the server sends a box for a few words to the member with its question
+ * (plans/196-a-message-when-she-ends-a-membership.md), the question opens in place, where the red button stood, with
+ * that box (./end-ask.tsx); from a server that sends none it is asked in the little box, as it always was.
  */
 export function MemberRow({ row, steps, off = false }: { row: AppHostMember; steps: MemberSteps; off?: boolean }) {
   const { busy, offering, setOffering, act, pause, confirm } = steps;
   const idle = busy === null && !off;
   const at = (button: string) => busy === `${button}:${row.id}`;
+  /**
+   * The membership whose question before "End membership" is open in this row. Held by the membership and not as
+   * a plain "open": the same person can be her member again later, and that new membership's row must not start
+   * with the question already open.
+   */
+  const [endingFor, setEndingFor] = useState<string | null>(null);
+  const ending = endingFor === row.id;
+  const endBox = endMessageBoxOf(row.end?.sure);
   return (
     <>
       {/* "Member since" as its day alone: the hour would only be in the way (the founder, 16 December 2026). */}
@@ -63,7 +78,12 @@ export function MemberRow({ row, steps, off = false }: { row: AppHostMember; ste
         )
       ) : null}
       {row.pause ? <Button label={row.pause.button} kind="plain" busy={at("pause")} disabled={!idle} onPress={() => pause(row)} /> : null}
-      {row.end ? <Button label={row.end.button} kind="danger" busy={at("end")} disabled={!idle} onPress={() => confirm(row.end!.sure, () => void act("end", row, { sure: true }))} /> : null}
+      {row.end && endBox && ending ? (
+        // (While the ending is on its way the question stays, at work; another button's work rests it.)
+        <EndAsk sure={row.end.sure} box={endBox} busy={at("end")} disabled={!idle && !at("end")} onEnd={(message) => void act("end", row, { sure: true, message })} onNotYet={() => setEndingFor(null)} />
+      ) : row.end ? (
+        <Button label={row.end.button} kind="danger" busy={at("end")} disabled={!idle} onPress={() => (endBox ? setEndingFor(row.id) : confirm(row.end!.sure, () => void act("end", row, { sure: true })))} />
+      ) : null}
     </>
   );
 }

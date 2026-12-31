@@ -29,7 +29,9 @@ import { agreedMoney, lockCalendar, lockForMonth, lockMembership, lockMonth, typ
 import { finishIfSettled, owePayBack, setDispute } from "./months";
 import { MEMBERSHIP_REFUSALS } from "./refusal-words";
 import { fitsMoreTime, wouldKeepPlace } from "./room";
-import { afterTheWait, ENDED_BY_DISPUTE, isFrozen, lessTimeWhy, MembershipError, MembershipNotFound, monthTotalCents, moreTimeOpen, moreTimeWhy, NO_MORE_OFFER, refusalOf } from "./rules";
+import { afterTheWait, ENDED_BY_DISPUTE, ENDED_BY_HOST, isFrozen, lessTimeWhy, MembershipError, MembershipNotFound, monthTotalCents, moreTimeOpen, moreTimeWhy, NO_MORE_OFFER, refusalOf } from "./rules";
+import { switches } from "@/lib/safety/switches";
+import { endMessageOf } from "./end-message";
 import { endMembership } from "./state";
 
 // Ending at once and pausing (the rulebook's "How the parts connect" hands them over with the clean-up).
@@ -409,17 +411,27 @@ export async function cancelNow(input: { membershipId: string; memberId: string;
  * "End membership" is open. Looked at on the locked row: an invitation, and a membership that has
  * ended already, are "not found" there, and nothing is changed. The website passes nothing, and
  * behaves as it always has.
+ *
+ * `message`: the few words she sends with it, as she typed them (./end-message.ts;
+ * plans/196-a-message-when-she-ends-a-membership.md). One that is too long or holds a word messages do not allow
+ * ends nothing, before anything is locked; so does any message while messages between hosts and customers are
+ * switched off (read under the locks). Taking an invitation back carries none: the invited person is not written to by her.
  */
-export async function endByHost(input: { membershipId: string; hostId: string; memberOnly?: boolean; now: Date }): Promise<void> {
+export async function endByHost(input: { membershipId: string; hostId: string; memberOnly?: boolean; now: Date; message?: unknown }): Promise<void> {
+  const message = endMessageOf(input.message);
   const ended = await db.transaction(async (tx) => {
     const membership = await lockedFor(tx, input.membershipId, { as: "host", id: input.hostId });
+    // Her own words are a message from a host to a customer: with the founder's switch "No messages between hosts
+    // and customers" on, they do not go. The membership can still be ended, without them. Read once the locks are
+    // held, so a switch that was set while this press waited for them counts.
+    if (message !== null && (await switches(tx)).conversationsOff) throw new MembershipError(NO.endMessageOff);
     if (input.memberOnly && (membership.status === "invited" || membership.status === "ended")) throw new MembershipNotFound(NOT_FOUND);
     if (membership.status === "invited") {
       await endInvitation(tx, membership, "taken_back", input.now);
       return false;
     }
     // The moment is taken now that the locks are held: which side of a month's end it falls on decides whether unused money is paid back.
-    return endMembership(tx, membership, { by: "host", reason: "the host ended it" }, new Date(Math.max(input.now.getTime(), Date.now())));
+    return endMembership(tx, membership, { by: "host", reason: ENDED_BY_HOST, hostMessage: message }, new Date(Math.max(input.now.getTime(), Date.now())));
   });
   if (ended) await cleanUpEnding(input.membershipId, input.now).catch((error) => console.error(`[membership] the clean-up of ended membership ${input.membershipId} did not finish; the helper will retry`, error));
 }

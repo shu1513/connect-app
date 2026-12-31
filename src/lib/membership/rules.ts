@@ -213,6 +213,12 @@ export function earlierStop(membership: { memberStoppedAt: Date | null; hostStop
  * about the ending says neutral words in its place (emails.ts), as her pages do.
  */
 export const ENDED_BY_DISPUTE = "the member's bank disputed a membership payment";
+/**
+ * The reason kept when a host ends a membership herself with "End membership" (./ending.ts). It stays as it is in the
+ * database, where the founder's pages show it; the member and the host are not told it
+ * (plans/196-a-message-when-she-ends-a-membership.md): they read "has ended." and, the member, what she wrote.
+ */
+export const ENDED_BY_HOST = "the host ended it";
 
 /**
  * The price and the time a member gets when they resume (plans/55). Resuming is like joining

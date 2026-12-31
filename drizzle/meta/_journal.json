@@ -1240,6 +1240,13 @@
       "when": 1798690717730,
       "tag": "0176_invitation_message",
       "breakpoints": true
+    },
+    {
+      "idx": 177,
+      "version": "7",
+      "when": 1798698655169,
+      "tag": "0177_ended_note",
+      "breakpoints": true
     }
   ]
 }
