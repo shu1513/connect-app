@@ -93,6 +93,11 @@ export const MEMBERSHIP_REFUSALS = {
   inviteMessageNotAllowed: "The invitation was not sent. Your message has words that {app} does not allow. Please take them out and invite again.",
   /** The founder's switch "No messages between hosts and customers" is on: her own words do not go either. */
   inviteMessageOff: "The invitation was not sent. Messages are switched off for the moment. Please invite again without a message.",
+  /** The few words she may send with her own "End membership" (./end-message.ts). Nothing was ended. */
+  endMessageTooLong: "The membership was not ended. Please keep your message under {max} characters.",
+  endMessageNotAllowed: "The membership was not ended. Your message has words that {app} does not allow. Please take them out and try again.",
+  /** The founder's switch "No messages between hosts and customers" is on: her own words do not go either. */
+  endMessageOff: "The membership was not ended. Messages are switched off for the moment. Please end it again without a message.",
   invitationNotFound: "Invitation not found.",
   invitationAnswered: "This invitation was already accepted, or is no longer open.",
 

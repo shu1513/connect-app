@@ -85,8 +85,12 @@ export const MEMBERSHIP_EMAIL = {
   // ---- Ended. {reason}: why, as the database keeps it, looked up in the email's language.
   endedSubject: "Your membership with {host} has ended",
   endedMember: "Your membership with {host} has ended: {reason}.",
+  /** After the host's own "End membership" (plans/196): no reason is said; what she wrote for the member, if anything, stands under it. */
+  endedMemberByHost: "Your membership with {host} has ended.",
   endedHostSubject: "{member}'s membership has ended",
   endedHost: "{member}'s membership with you has ended: {reason}.",
+  /** To the host after her own "End membership" (plans/196): she is not told that she ended it. */
+  endedHostByHost: "{member}'s membership with you has ended.",
   /** A host is never told that a member has a bank dispute: these words stand in the reason's place. */
   endedHostNoReason: "{member}'s membership with you has ended: it could not go on.",
 

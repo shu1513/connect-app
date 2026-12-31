@@ -24,7 +24,11 @@ export const MEMBERSHIP_REASONS = {
    * member's own page; a host is never shown one.
    */
   ended: {
-    /** Her own "End membership" (./ending.ts). */
+    /**
+     * Her own "End membership" (`ENDED_BY_HOST`, ./rules.ts). Kept in the database and shown on the founder's pages;
+     * the member and the host no longer read it (plans/196-a-message-when-she-ends-a-membership.md): their
+     * sentences say "has ended." with no reason.
+     */
     byHost: "the host ended it",
     /** The member's bank disputed one of its payments (`ENDED_BY_DISPUTE`, ./rules.ts). */
     byDispute: "the member's bank disputed a membership payment",

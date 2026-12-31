@@ -230,6 +230,8 @@ export function hostSaid(set: HostSet, language: Language, currency: string = "u
     endAskTitle: (name: string | null) => (name === null ? W.endAskTitleNoName : say(W.endAskTitle, { name }, language)),
     endAsk: T.endAsk,
     endAskNo: set.notYet,
+    /** The hint in that question's box for a few words to the member (plans/196-a-message-when-she-ends-a-membership.md): the invitation's own hint. */
+    endAskHint: (name: string | null) => (name === null ? W.messageHintNoName : say(W.inviteMessageHint, { name }, language)),
 
     // ---- The page that shows a change before it is saved.
     cannotSaveTitle: W.cannotSaveTitle,

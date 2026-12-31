@@ -35,7 +35,9 @@ describe("the sentences of a member's own membership, word for word as the websi
     expect(plain(MEMBER_WORDS.invitedOpen("Maya", at))).toBe(`Maya has invited you. The invitation is open until ${T}.`);
     expect(MEMBER_WORDS.invitationOver).toBe("The invitation has run out. You are not a member, and nothing was charged.");
     expect(MEMBER_WORDS.joining).toBe("You are at the card step: you are not a member until your card is entered and the first month is held on it.");
-    expect(plain(MEMBER_WORDS.ended("the host ended it", "Maya"))).toBe("*Ended: the host ended it.* You are not charged for it again. It cannot be resumed or switched back on; coming back needs a new invitation from Maya. Your receipts, and anything paid back, are below.");
+    expect(plain(MEMBER_WORDS.ended("one of the two accounts was closed", "Maya"))).toBe("*Ended: one of the two accounts was closed.* You are not charged for it again. It cannot be resumed or switched back on; coming back needs a new invitation from Maya. Your receipts, and anything paid back, are below.");
+    // Her own "End membership" is given as no reason (plans/196): the line says "Ended." alone.
+    expect(plain(MEMBER_WORDS.ended("the host ended it", "Maya"))).toBe("*Ended.* You are not charged for it again. It cannot be resumed or switched back on; coming back needs a new invitation from Maya. Your receipts, and anything paid back, are below.");
     expect(plain(MEMBER_WORDS.ended(null, "Maya"))).toContain("*Ended.* You are not charged");
   });
 

@@ -732,10 +732,13 @@ async function main() {
     const forErin = (form: Form) => form.fields.some(([name, value]) => name === "membershipId" && value === erin.membershipId);
     const unsure = await press(host, "/host", "End membership", { sure: null }, { where: forErin });
     check("\"End membership\" without the \"yes\" of its question ends nothing", unsure.found && (await MS(erin.membershipId)).status === "active", noticeOf(unsure));
-    const ended = await press(host, "/host", "End membership", { sure: "1" }, { where: forErin });
+    // The question's box for a few words to her (plans/196): one the word filter of messages refuses ends nothing.
+    const rudeEnd = await press(host, "/host", "End membership", { sure: "1", message: "you are a whore" }, { where: forErin });
+    check("a message with a word that is not allowed ends nothing, and says so", rudeEnd.found && /The membership was not ended\. Your message has words/.test(noticeOf(rudeEnd)) && (await MS(erin.membershipId)).status === "active", noticeOf(rudeEnd));
+    const ended = await press(host, "/host", "End membership", { sure: "1", message: "Erin, thank you for these weeks." }, { where: forErin });
     await helper();
     const erinPage = await page(`/memberships/${erin.membershipId}`, erin.person);
-    check("with the \"yes\" it ends at once: her page says why, offers no way back, and shows that nothing was charged for the month that was only held", ended.found && (await MS(erin.membershipId)).status === "ended" && erinPage.words.includes("Ended: the host ended it") && !erinPage.words.includes("Resume membership") && !erinPage.words.includes("Keep my membership") && erinPage.words.includes("Nothing was charged"), noticeOf(ended));
+    check("with the \"yes\" it ends at once: her page says \"Ended.\" with what the host wrote and no reason, offers no way back, and shows that nothing was charged for the month that was only held", ended.found && (await MS(erin.membershipId)).status === "ended" && erinPage.words.includes("Ended.") && !erinPage.words.includes("the host ended it") && erinPage.words.includes("\u201cErin, thank you for these weeks.\u201d") && !erinPage.words.includes("Resume membership") && !erinPage.words.includes("Keep my membership") && erinPage.words.includes("Nothing was charged"), noticeOf(ended));
     check("the ended member no longer reaches the joining page, and is no member on the host's page", (await page(`/@${handle}/membership`, erin.person)).status === 404 && !(await page(`/@${handle}`, erin.person)).words.includes("My membership"));
     const asOther = await press(carol.person, "/host", "End membership", { sure: "1" }, { drawn: list.text, where: (form) => form.fields.some(([name, value]) => name === "membershipId" && value === aliceId) });
     check("a host's button posted by someone else is refused, and ends nobody's membership", asOther.found && asOther.status >= 300 && asOther.status < 400 && noticeOf(asOther) !== "" && !/has ended/.test(noticeOf(asOther)) && (await MS(aliceId)).status === "active", `${asOther.found} ${asOther.status} ${noticeOf(asOther)}`);

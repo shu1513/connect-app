@@ -73,7 +73,7 @@ const GERMAN: MembershipEmailSet = {
   }),
   frame: emailFrameIn(translated(EMAIL_FRAME, { hi: [EMAIL_FRAME.hi, "Hallo {name},"] }), "de"),
   reasons: translated(MEMBERSHIP_REASONS, {
-    "ended.byHost": [MEMBERSHIP_REASONS.ended.byHost, "die Gastgeberin hat sie beendet"],
+    "ended.accountClosed": [MEMBERSHIP_REASONS.ended.accountClosed, "eines der beiden Konten wurde geschlossen"],
     "payBack.hostCancelled": [MEMBERSHIP_REASONS.payBack.hostCancelled, "Die Buchung wurde von {host} storniert."],
   }),
   lengths: translated(LENGTH_WORDS, {
@@ -100,7 +100,7 @@ describe("the two areas of the emails about a membership", () => {
     expect(AREAS["membership-email"]).toBe(MEMBERSHIP_EMAIL);
     expect(AREAS["membership-email-terms"]).toBe(MEMBERSHIP_EMAIL_TERMS);
     expect(words("en", "membership-email")).toBe(MEMBERSHIP_EMAIL);
-    expect([sentencesOf(W).length, sentencesOf(T).length]).toEqual([61, 115]);
+    expect([sentencesOf(W).length, sentencesOf(T).length]).toEqual([63, 115]);
     for (const { name, english: sentence } of [...sentencesOf(W), ...sentencesOf(T)]) expect(faultsOfEnglish(sentence), name).toEqual([]);
   });
 
@@ -259,15 +259,23 @@ describe("an email about a membership for a German receiver (made-up translation
   });
 
   it("ended: the reason the database keeps in English is looked up, in the language of the sentence it stands in", () => {
-    const ended = german.endedMember(SAM, { host: "Maya", reason: MEMBERSHIP_REASONS.ended.byHost, page: PAGE });
+    const ended = german.endedMember(SAM, { host: "Maya", reason: MEMBERSHIP_REASONS.ended.accountClosed, page: PAGE });
     expect(ended.subject).toBe("Beendet: deine Mitgliedschaft bei Maya");
-    expect(ended.text).toBe(`Hallo Sam Park,\n\nGrund: die Gastgeberin hat sie beendet. Deine Mitgliedschaft bei Maya ist beendet.\n\n${T.endedNoCharge} ${T.endedPaidBack}\n\n${PAGE}\n`);
+    expect(ended.text).toBe(`Hallo Sam Park,\n\nGrund: eines der beiden Konten wurde geschlossen. Deine Mitgliedschaft bei Maya ist beendet.\n\n${T.endedNoCharge} ${T.endedPaidBack}\n\n${PAGE}\n`);
     // A reason that has no German sentence yet is said in English; one that the founder typed, as it was typed.
     expect(german.endedMember(SAM, { host: "Maya", reason: MEMBERSHIP_REASONS.ended.cannotGoOn, page: PAGE }).text).toContain("Grund: it can no longer go on. Deine Mitgliedschaft bei Maya ist beendet.");
     expect(german.endedMember(SAM, { host: "Maya", reason: "ended by hand", page: PAGE }).text).toContain("Grund: ended by hand. Deine");
     // While the sentence itself waits in English, the reason inside it is English too, also one that has a German sentence.
     const waiting = membershipEmails({ ...GERMAN, words: translated(W, {}) }, "de");
-    expect(waiting.endedMember(SAM, { host: "Maya", reason: MEMBERSHIP_REASONS.ended.byHost, page: PAGE }).text).toContain("\n\nYour membership with Maya has ended: the host ended it.\n\n");
+    expect(waiting.endedMember(SAM, { host: "Maya", reason: MEMBERSHIP_REASONS.ended.accountClosed, page: PAGE }).text).toContain("\n\nYour membership with Maya has ended: one of the two accounts was closed.\n\n");
+    // Her own "End membership" is given as no reason (plans/196): "has ended." and, under it, what she wrote for the
+    // member, on one line, in quotation marks and signed with her name. Her own copy says no reason either.
+    const byHost = MEMBERSHIP_REASONS.ended.byHost;
+    expect(english.endedMember(SAM, { host: "Maya", reason: byHost, page: PAGE }).text).toBe(`Hi Sam Park,\n\nYour membership with Maya has ended.\n\n${T.endedNoCharge} ${T.endedPaidBack}\n\n${PAGE}\n`);
+    expect(english.endedMember(SAM, { host: "Maya", reason: byHost, hostMessage: "Sam, thank you.\nI am taking a break.", page: PAGE }).text).toBe(`Hi Sam Park,\n\nYour membership with Maya has ended.\n\n\u201cSam, thank you. I am taking a break.\u201d \u2013 Maya\n\n${T.endedNoCharge} ${T.endedPaidBack}\n\n${PAGE}\n`);
+    expect(english.endedHost(MAYA, { member: "Sam", reason: byHost, hostPage: HOST_PAGE }).text).toContain("\n\nSam's membership with you has ended.\n\n");
+    // Words that came with any other ending are never shown: only her own ending carries them.
+    expect(english.endedMember(SAM, { host: "Maya", reason: MEMBERSHIP_REASONS.ended.accountClosed, hostMessage: "x", page: PAGE }).text).not.toContain("\u201c");
     // The note of "Cancel within 14 days" takes the place of what goes back.
     expect(german.endedMember(SAM, { host: "Maya", reason: MEMBERSHIP_REASONS.ended.within14Days, note: "DIE NOTIZ", page: PAGE }).text).toContain(`\n\nDIE NOTIZ\n\n${T.endedNoCharge}\n\n${PAGE}\n`);
     // A host is never told of a member's bank dispute: neutral words, a sentence of its own.

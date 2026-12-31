@@ -123,7 +123,8 @@ export async function POST(request: Request, ctx: RouteContext<"/api/app/host/me
         const body: AppHostAsk = { ask: endSureFor(member, language), pause: null };
         return answer(body);
       }
-      notice = await endMember({ membershipId, hostId: me.id, sure: true, memberOnly: true, forApp: true, now, language });
+      // (With the few words she wrote for the member, if any: a refused message ends nothing, and is said in its own sentence.)
+      notice = await endMember({ membershipId, hostId: me.id, sure: true, memberOnly: true, forApp: true, message: sent.message, now, language });
     } else if (step === "undo-pause") {
       // "Undo" is for the pause the row showed: its moment goes back with the press. A press that names none, or
       // something that is no moment, is held to nothing, and refused.

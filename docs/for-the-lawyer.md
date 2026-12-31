@@ -9549,3 +9549,31 @@ do not need approval. This invitation is open until ...". The buttons are "Accep
     message kept with an invitation is emptied, also where the invitation's line itself stays as a record of a
     membership that was joined. Is anything in it needed as a record?
 
+## 148. A host can send a few words when she ends a member's membership; nobody is told "the host ended it" (new, 30 December 2026; plan 196; the founder's decision; built on the website and in the phone apps)
+
+**What changed.** A host who presses "End membership" is asked "Are you sure you want to end Sam Carter's
+membership?", as before. The question now holds a box, "Add a message to Sam Carter (optional)", for up to 300
+characters. The member's email used to say "Your membership with Maya Lopez has ended: the host ended it." It now
+says "Your membership with Maya Lopez has ended." and, when she wrote something, her words under it in quotation
+marks, signed with her name. The member's own membership page says "Ended." (it said "Ended: the host ended it.")
+and shows her words. The host's own email says "Sam Carter's membership with you has ended." The rest of both
+emails is unchanged: not charged again, coming member calls cancelled, unused time paid back to the card.
+
+**Points to check.**
+
+1. **The member is no longer told in words that it was the host who ended the membership.** The founder found
+   "the host ended it" cold. The email still names the host ("Your membership with Maya Lopez has ended."), says
+   that unused time is paid back, and the page says that coming back needs a new invitation from her. Is it enough
+   that the reason is not stated, or must a consumer be told who ended a paid, renewing agreement? Our records keep
+   it: the membership's line still holds "the host ended it" and who ended it, and the founder's page shows both.
+2. **The host's words are user-written text that we store and send by email**, as the few words sent with an
+   invitation are (section 147, point 4). They pass the same word filter as a message; one that is refused ends
+   nothing. They are not part of the conversation between the two, so the member cannot use a message's "report" on
+   them; the member can report the host's page or block her. The founder's page for memberships shows the words, so
+   a complaint can be looked at.
+3. **A host could write something untrue or unkind about why she ends it.** The filter only stops slurs and crude
+   words. Do the Community Rules need to name this text?
+4. **A deleted account.** When the host or the member deletes their account, her words are emptied from the
+   membership's line; the line itself stays as a record of what was paid.
+5. **While the founder's switch "No messages between hosts and customers" is on**, an ending with words is refused
+   ("Please end it again without a message"); an ending without words still works.

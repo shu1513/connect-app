@@ -2889,6 +2889,11 @@ export const memberships = pgTable(
     /** host, admin, or the account ID of whoever caused it. */
     endedBy: text("ended_by"),
     endedReason: text("ended_reason"),
+    /**
+     * The few words the host sent with her own "End membership" (plans/196-a-message-when-she-ends-a-membership.md;
+     * src/lib/membership/end-message.ts), as the member reads them. Null when she wrote nothing, and for every other ending.
+     */
+    endedNote: text("ended_note"),
     /** Set once the clean-up after an ending is finished: open payment cancelled, free money owed back, upcoming member calls cancelled. */
     cleanupDoneAt: timestamp("cleanup_done_at", { withTimezone: true }),
     /**

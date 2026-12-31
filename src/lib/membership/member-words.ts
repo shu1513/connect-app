@@ -38,7 +38,7 @@ import { FOURTEEN_DAYS_TERMS } from "./fourteen-days-words";
 import { hostInside, MEMBER_REFUSALS, MEMBER_TERMS, MEMBERSHIP_WORDS, type MemberTerms, type MembershipWords } from "./member-sentences";
 import { MEMBERSHIP_REFUSALS } from "./refusal-words";
 import { MEMBERSHIP_REASONS, membershipReasonSaid, type MembershipReasons } from "./reason-words";
-import { ACCOUNT_PAUSE, HOST_CALLS_PAUSE, isFrozen, keepsOwnPrice } from "./rules";
+import { ACCOUNT_PAUSE, ENDED_BY_HOST, HOST_CALLS_PAUSE, isFrozen, keepsOwnPrice } from "./rules";
 
 const bold = (words: string): Part => ({ bold: words });
 
@@ -299,7 +299,8 @@ export function memberSaid(set: MemberSet, language: Language, currency: string 
     cannotResume: W.cannotResume,
 
     // ---- Ended. `reason`: why, as the database keeps it; it is shown through the look-up.
-    ended: (reason: string | null, hostName: string): Part[] => (reason ? parts(T.endedWhy, { reason: reasonShown(reason, reasonsIn(into(T.endedWhy, MEMBER_TERMS.endedWhy)), into(T.endedWhy, MEMBER_TERMS.endedWhy)), host: hostName }) : parts(T.ended, { host: hostName })),
+    // (Her own "End membership" is not given as a reason, plans/196: the line then says "Ended." alone.)
+    ended: (reason: string | null, hostName: string): Part[] => (reason && reason !== ENDED_BY_HOST ? parts(T.endedWhy, { reason: reasonShown(reason, reasonsIn(into(T.endedWhy, MEMBER_TERMS.endedWhy)), into(T.endedWhy, MEMBER_TERMS.endedWhy)), host: hostName }) : parts(T.ended, { host: hostName })),
 
     // ---- A host's offer of less time.
     offerLinkOver: W.offerLinkOver,

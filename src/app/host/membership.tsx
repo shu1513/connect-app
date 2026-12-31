@@ -7,6 +7,7 @@ import { LocalTime } from "@/components/local-time";
 import type { Part } from "@/lib/booking/book-words";
 import { gatherHostMembership, gatherOfferChange, MEMBERSHIP_TIMES, type HostMember } from "@/lib/membership/host-page";
 import { hoursGridOf } from "@/lib/membership/add-time-invite";
+import { END_MESSAGE_MAX } from "@/lib/membership/end-message";
 import { membershipRow, type MembershipRowStep, type MembershipTyped } from "@/lib/membership/row-address";
 import { hoursGridSaid } from "@/lib/hours-grid-said";
 import { HoursGrid } from "@/components/hours-grid";
@@ -410,7 +411,7 @@ export function MemberDetails({ member, person = null, said }: { member: HostMem
         <form action={endMemberAction} className="flex flex-wrap items-center gap-2">
           <input type="hidden" name="membershipId" value={membership.id} />
           {from}
-          <EndMemberButton label={said.end} sure={{ title: said.endAskTitle(person?.name ?? member.name), words: said.endAsk, yes: said.end, no: said.endAskNo }} />
+          <EndMemberButton label={said.end} sure={{ title: said.endAskTitle(person?.name ?? member.name), words: said.endAsk, yes: said.end, no: said.endAskNo }} message={{ hint: said.endAskHint(person?.name ?? member.name), max: END_MESSAGE_MAX }} />
         </form>
       </div>
     </>

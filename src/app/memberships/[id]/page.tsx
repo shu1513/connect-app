@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { InvitationMessage } from "@/components/invitation-message";
 import { LocalTime } from "@/components/local-time";
 import { SitePage } from "@/components/site-page";
 import type { MembershipMonth, MembershipRefund } from "@/db/schema";
@@ -9,7 +10,7 @@ import { viewerLanguage } from "@/lib/language";
 import { gatherMembership, pausingAfterMonth, type RunningFacts } from "@/lib/membership/member-page";
 import { memberSaidIn } from "@/lib/membership/member-said";
 import { payBackState, type MemberSaid } from "@/lib/membership/member-words";
-import { isFrozen, monthTotalCents } from "@/lib/membership/rules";
+import { ENDED_BY_HOST, isFrozen, monthTotalCents } from "@/lib/membership/rules";
 import { readNotice } from "@/lib/notice";
 import { requireUser } from "@/lib/session";
 import { words } from "@/words/areas";
@@ -195,6 +196,8 @@ export default async function MembershipPage(props: PageProps<"/memberships/[id]
             <Parts parts={said.ended(membership.endedReason, hostName)} />
           </p>
         )}
+        {/* What the host wrote when she ended it herself (plans/196-a-message-when-she-ends-a-membership.md), signed with her name as the words of an invitation are. */}
+        {membership.status === "ended" && membership.endedReason === ENDED_BY_HOST && membership.endedNote && <InvitationMessage message={membership.endedNote} from={hostName} />}
       </section>
 
       {membership.offerId && membership.offeredMinutes && started && (
