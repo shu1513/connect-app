@@ -9452,9 +9452,19 @@ Customers would not be shown an hourly price: a host's card would say the price 
    The payment company's fixed 30 cents weigh less on a long call, so the share shown is a little higher than
    for her short calls (94.8% against 93.9% in that example). Is an example for one hour fair, or should the
    sentence be worked out for her shortest call?
-4. Two places are not decided and keep "per 15 minutes" for now: the member price, and a call that starts right
-   now with no fixed length. For the second, the founder is asked whether the screens may say only "$1.33 a
-   minute", with the price for 15 minutes kept in the sentence the customer agrees to and in the Payment Terms.
-   May the screen that shows the price before the customer asks name only the price by the minute, which is
-   rounded, when the charge is counted from the price for 15 minutes?
+4. **A call that starts right now** (the founder's decision of 30 December): the screens would say only the price
+   by the minute ("$1.67 a minute. You pay for the minutes you talk."). The sentence the customer agrees to beside
+   the button and the Payment Terms keep the price for 15 minutes as well, until you answer. May the screen that
+   shows the price before the customer asks name only the price by the minute, which is rounded to the cent, when
+   the charge is counted to the second from the price for 15 minutes? And may the agreed sentence then drop the
+   price for 15 minutes too?
+5. **An invitation to a membership** (the founder's decision of 30 December): the heading would read "$60.00 a
+   month for 2 hours of call time", and under it only "70% off Maya's regular price." in place of "Your member
+   price is $7.50 per 15 minutes. Maya's regular price is $25.00 per 15 minutes, so the same time would cost
+   $200.00 the ordinary way." The percentage is the member price against her regular price on that day, rounded
+   down. Her regular price can change later, while a member's price stays. Is a percentage alone enough beside
+   the sentences a person agrees to, or must the two prices stay somewhere on that page? Are there rules on
+   announcing a price reduction that such a line must follow, for a service, in the countries we open in?
+6. **The host's member price** would be typed per hour as well, and stored as a quarter of it. The Host Agreement,
+   section 10.1, says "a member price for each 15 minutes": the same question as point 1.
 

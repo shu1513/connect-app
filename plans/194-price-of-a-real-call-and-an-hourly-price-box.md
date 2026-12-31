@@ -38,23 +38,21 @@ Astra was asked once, before the pictures, and came to the same split on its own
 customers read the price of a call they can really buy. It would write "From $25" on a card. The word "From" is
 left out, as the founder left "at most" out of the booking page on 13 December.
 
-## For the founder to answer
+## The founder's answers (30 December 2026, after a second set of pictures)
 
-Each has the builder's pick first. Parts 1 and 3 need none of these answers.
+The plan first asked him three things. He answered from pictures.
 
-1. **The fee sentence under the price box.** Today it says "If a 15-minute call costs $25.00, you get $23.47: …".
-   With an hourly price in the box it would say **"If a 1-hour call costs $100.00, you get $94.80: …"** (the
-   builder's pick, and what the picture showed). One thing to know: the payment company's 30 cents are taken
-   once per call, so they weigh less on a long call. Maya keeps 94.8% of a 1-hour call and 93.9% of a 15-minute
-   call. The other choice is to work the sentence out for her shortest call. Yes to the 1-hour sentence?
-2. **Memberships.** A host types "Member price per 15 minutes". The builder's pick: her box becomes "Member price
-   per hour", like her regular price. What a member reads ("2 hours a month at $7.50 per 15 minutes") is a
-   customer's screen, so it stays as it is until the founder says how he wants it: per hour, or the month's
-   total alone. Yes to the host's box, and which wording for the member?
-3. **A call that starts right now.** It has no fixed length, and today the customer reads "$20.00 per 15 minutes
-   ($1.33 a minute)". The builder's pick: the screens say only **"$1.33 a minute"**. The sentence the customer
-   agrees to beside the button, and the Payment Terms, keep the price for 15 minutes as well until the lawyer
-   has answered, because that is the exact number the charge is counted from. Yes?
+1. **The fee sentence under the price box** is worked out for a 1-hour call: "If a 1-hour call costs $100.00, you
+   get $94.80: …". ("go with your pick, the 1 hour call". He was shown that the 30 cents per call weigh less on an
+   hour: Maya keeps 94.8% of a 1-hour call and 93.9% of a 15-minute call.)
+2. **What a member reads in an invitation.** He does not want "Your member price is $7.50 per 15 minutes. Maya's
+   regular price is $25.00 per 15 minutes, so the same time would cost $200.00 the ordinary way.": "this is
+   ridiculously long. If there is a discount, we just say what percentage of discount it is." And the heading:
+   "instead of '$60 a month for 2 hours of calls', how about '$60 a month for 2 hours of call time'". See part 4.
+3. **A call that starts right now** says only the price per minute on the screens ("we can go with your idea").
+   See part 5.
+4. **No "(at least $4)" in the label of the price box.** "if it is below $4, we can just have a red warning". The
+   same rule as in the refund box of 24 December (no "(50 cents or more)", a red line only when it is too much).
 
 ## Part 1: a host's card says her shortest real call and its price
 
@@ -86,13 +84,18 @@ booking page, so the sentence exists once.
 
 ## Part 2: the host types her price per hour
 
-**The box.** Its label is **"Price per hour, in US dollars (at least $4)"**; for another money, "Price per hour,
-in {money} (at least {lowest})". Maya types 100.
+**The box.** Its label is **"Price per hour, in US dollars"**; for another money, "Price per hour, in {money}".
+Maya types 100. The label names no lowest price (the founder's answer 4).
+
+**A price that is too low or too high** gets one red line under the box as she types, in place of the two lines
+below: "Your price must be at least $4.00 per hour." or "Your price can be up to $4,000.00 per hour." These are
+the sentences the server refuses such a price with today, said per hour.
 
 **Under the box, as she types:**
 
 - **"$1.67 per minute"**: her hourly price divided by 60, to the nearest cent.
-- The fee sentence (question 1), worked out for the price as it is taken, not as it was typed.
+- The fee sentence for a 1-hour call (the founder's answer 1), worked out for the price as it is taken, not as
+  it was typed.
 
 **What is stored does not change.** The app goes on keeping her price as cents per 15 minutes: a quarter of what
 she typed. Every price, hold, charge, receipt and refund is counted exactly as today.
@@ -117,8 +120,7 @@ are multiplied by four in the same way. A new host's form starts at $80 per hour
 - the form that asks for her price again when she moves to a country with another money, and the steps after
   "Start".
 
-**Not changed by this part:** what a customer reads (part 1 settles the cards; call now and a
-member's screens wait for questions 2 and 3), the evidence sent to a bank in a dispute, and her Insights, which
+**Not changed by this part:** what a customer reads (parts 1, 4 and 5), the evidence sent to a bank in a dispute, and her Insights, which
 already name a real call ("your price changed from $50.00 to $60.00 for 30 minutes").
 
 **Phone apps.** The same box, the same two lines under it. The label and the fee sentence come from the server;
@@ -140,9 +142,46 @@ On the host's "Available hours" page (website and phone apps):
 - Unchanged: the length in words under a box from 1 hour on ("1 hour", "2 hours 15 minutes"), "Add length", and
   the prices themselves.
 
+## Part 4: memberships
+
+**Maya's own box** reads "Member price", the money's sign, her number, and **"per hour"** behind it (today: "per 15
+minutes"). She types 30. (The builder's pick; he saw the picture and did not object.) The app stores a quarter
+of it, as for her regular price, with the same "Taken as …" line. Her own lines follow: "Members pay $60.00 a
+month for 2 hours ($30.00 per hour).", the line of a member on her people list, and the sentences that refuse a
+member price.
+
+**Sam's invitation** (the founder's wording):
+
+- The heading is **"$60.00 a month for 2 hours of call time"** (it was "… of calls").
+- Under it stands only the discount: **"70% off Maya's regular price."** The long sentence with both prices per
+  15 minutes goes. The percentage is a whole number, rounded down, so it never promises more than is true. With
+  no discount (her member price is her regular price) no line stands there.
+
+**Still to show him in pictures before this part is built** (not asked yet):
+
+- The other sentences with "of calls" (the card step: "$60.00 a month for 2 hours of calls with Maya") would
+  say "of call time" too. The box that shows an invitation once says "of talk time with Maya": "call time" there
+  as well?
+- A member's other lines still name the price per 15 minutes: "2 hours left this month … Your price is $7.50 per
+  15 minutes.", the next payment, the receipt of a month, the screen before cancelling, and the invitation
+  email. The builder's pick: the price goes wherever the line says everything without it.
+
+## Part 5: a call that starts right now
+
+Such a call has no fixed length, so there is no real call length to name.
+
+- **The customer** reads only the price per minute: **"$1.67 a minute. You pay for the minutes you talk."**
+  (today: "$25.00 per 15 minutes ($1.67 a minute). You pay for the minutes you talk."). The same on the call's own
+  page and in the room.
+- **The host** reads her hourly price in the request and in the room ("no fixed length, $100.00 per hour"), as
+  everywhere else on her screens.
+- **Kept as it is until the lawyer answers:** the sentence the customer agrees to beside the button ("… charge it
+  $1.67 a minute ($25.00 per 15 minutes) …") and the Payment Terms. The charge is counted to the second from the
+  price for 15 minutes; the price per minute is that price rounded to the cent.
+
 ## How it is built, and in which order
 
-Three pull requests, each with its tests, the older check scripts that name the changed screens, Astra's look
+Five pull requests, one per part in the order 1, 3, 2, 4, 5, each with its tests, the older check scripts that name the changed screens, Astra's look
 at the code, and CodeRabbit.
 
 1. **Part 1 (cards).** One function gives the card's price line from her price and her lengths; `cardPrice` in
@@ -169,13 +208,18 @@ at the code, and CodeRabbit.
    The admin page is `src/app/admin/people` (`readSum` in its `actions.ts`). The database and
    `src/lib/payments/pricing.ts` keep counting per 15 minutes. Phone app: `mobile/src/app/hosting/profile.tsx`.
 
+Parts 4 and 5 are words in `src/lib/membership/host-sentences.ts`, `member-sentences.ts` and `member-words.ts`,
+`src/app/host/membership.tsx`, `src/lib/home/call-now-words.ts`, `call-words.ts`, `room-words.ts` and
+`host-requests-words.ts`, with the member-price box read and filled like the price box of part 2.
+
 About thirty check scripts name "per 15 minutes" or one of these screens (`git grep -l` finds them). Each one
 that pins a changed sentence is changed and run in the same pull request.
 
 ## What is not built, and why (kept up to date)
 
 - **Everything.** This is a plan. The founder has not yet said "build it".
-- **Memberships and a call that starts right now** keep "per 15 minutes" until questions 2 and 3 are answered.
+- **A receipt and the page of a booked call** still say "per 15 minutes" to the customer ("Price: $20.00 per 15
+  minutes"; "This call costs $20.00 per 15 minutes, up to $40.00 in total."). Found while planning, not asked yet.
 - **The Payment Terms** keep "the host's price for each 15 minutes". That is still true (it is what is stored and
   what a charge is counted from), and customers are not shown an hourly price.
 - **Translations.** A changed sentence shows in English in every language until the founder says "translate"
@@ -183,7 +227,7 @@ that pins a changed sentence is changed and run in the same pull request.
   English, never stand as the old "per 15 minutes" in another language beside an hourly number.
 - **Phone apps built before part 2** would show the server's new label over the old box. Nobody uses the apps
   yet; the test phones get a new build with part 2.
-- **A member's own screens** keep "per 15 minutes" until question 2 is answered.
+- **A member's other lines** (part 4, "Still to show him") keep "per 15 minutes" until he has seen them.
 
 ## Astra's check of this plan (30 December 2026)
 
@@ -197,4 +241,5 @@ search engines and Insights keep the length closest to 30 minutes, and the plan 
 
 Point 146 of `docs/for-the-lawyer.md`: the Host Agreement says a host sets a price for each 15 minutes, while
 the screen would ask for a price per hour; the rounding of an hourly price to one that can be divided by four;
-and the fee sentence worked out for a 1-hour call.
+the fee sentence worked out for a 1-hour call; "70% off Maya's regular price." in an invitation; and a call now
+that shows only the price per minute.
