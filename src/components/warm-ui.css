@@ -159,7 +159,7 @@
 }
 
 /*
-  The magnifying glass: search, for a signed-in person (plans/200-search-glass-in-the-top-bar.md). It comes after
+  The magnifying glass: search, for a signed-in person (plans/201-search-glass-in-the-top-bar.md). It comes after
   the links and before the greeting. A picture 22 pixels wide in a place 44 by 44 to press.
 
   A press opens a small search box (find-glass.tsx). It hangs over the page under the whole bar, at the bar's far

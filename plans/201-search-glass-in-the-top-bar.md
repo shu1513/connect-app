@@ -1,4 +1,4 @@
-# Plan 200: search is a magnifying glass in the top bar
+# Plan 201: search is a magnifying glass in the top bar
 
 Decided by the founder on 31 December 2026, over several rounds of real pictures of a draft. This file records
 what he chose, what is the builder's, and what is not built.

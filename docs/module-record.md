@@ -28264,11 +28264,11 @@ they see 3.2% they would be confused and not be happy".
   "Pause after this month"; no new email; the new sentences are English until the founder says "translate"; the
   Android test phone was not walked (the same screen code runs on both).
 
-## Search is a magnifying glass in the top bar (31 December 2026; plan 200)
+## Search is a magnifying glass in the top bar (31 December 2026; plan 201)
 - **The founder asked for it** ('I feel that "Find a host" takes up an entire heading, which in itself is just a
   search bar', then: 'I wonder if the search bar should appear smaller and near the magnifying glass', and: 'I agree
   with "I would simply not show the glass on a page that already has the big box"'). Plan:
-  `plans/200-search-glass-in-the-top-bar.md`. He saw every step in pictures first.
+  `plans/201-search-glass-in-the-top-bar.md`. He saw every step in pictures first.
 - **What was built.** For a signed-in person the words "Find a host" left the top bar. A magnifying glass stands
   before "Sign out" (on a phone between the site's name and "Menu"); a press opens a small search box just under the
   bar, with the cursor in it (`src/components/find-glass.tsx`, the search box of the site in its `compact` shape).

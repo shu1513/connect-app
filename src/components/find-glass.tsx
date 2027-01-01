@@ -7,7 +7,7 @@ import { SearchBox } from "@/components/search-box";
 import { warm } from "@/components/warm-ui";
 
 /**
- * Search in the top bar, for a signed-in person: a magnifying glass (plans/200-search-glass-in-the-top-bar.md).
+ * Search in the top bar, for a signed-in person: a magnifying glass (plans/201-search-glass-in-the-top-bar.md).
  * A press opens a small search box under the bar, with the cursor in it. Matching hosts drop down under the box as
  * on the search page, and Enter leads to that page with its full results.
  *

@@ -187,7 +187,7 @@ async function SiteHeader({ bare, home }: { bare: boolean; home: boolean }) {
           </nav>
         )}
         {/* Search, for a signed-in person: a magnifying glass, not a word in the row (the founder, 31 December 2026;
-            plans/200-search-glass-in-the-top-bar.md). It comes after the links, where it is drawn, so the keyboard
+            plans/201-search-glass-in-the-top-bar.md). It comes after the links, where it is drawn, so the keyboard
             reaches it in that order; on a phone the styles put it beside "Menu", always in view. A press opens a
             small search box under the bar (find-glass.tsx). A screen reader hears the search page's own name. */}
         {user && (() => {

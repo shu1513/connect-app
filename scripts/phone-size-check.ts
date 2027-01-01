@@ -22,7 +22,7 @@
  *   - the top bar is one line for a visitor (on the front page, which draws its own bar, and on a host's page, which
  *     has the shared one) and for a signed-in person; "Menu" opens, also with scripts switched off, and every link
  *     in it works;
- *   - the magnifying glass of a signed-in person (plans/200-search-glass-in-the-top-bar.md): where it stands on a
+ *   - the magnifying glass of a signed-in person (plans/201-search-glass-in-the-top-bar.md): where it stands on a
  *     phone and on a computer, its small search box (opening, searching from it, closing, the keyboard, a real
  *     tap), no glass on a page with the large search box, a host's bar, narrow computer screens, and a page
  *     written from the right;
@@ -441,7 +441,7 @@ async function main() {
     const endOf = async (selector: string) => (await placeOf(selector))?.bottom ?? Infinity;
     const menuOpen = () => inPage<boolean>(`document.querySelector("[data-site-menu]").open`);
     const pathNow = () => inPage<string>("location.pathname");
-    // The magnifying glass and its small search box (plans/200-search-glass-in-the-top-bar.md).
+    // The magnifying glass and its small search box (plans/201-search-glass-in-the-top-bar.md).
     type Place = { top: number; bottom: number; left: number; right: number };
     const placeNow = (selector: string) => inPage<Place | null>(`(() => { const found = document.querySelector(${JSON.stringify(selector)}); if (!found || found.getClientRects().length === 0) return null; const box = found.getBoundingClientRect(); return { top: box.top, bottom: box.bottom, left: box.left, right: box.right }; })()`);
     const glassPlace = () => placeNow("[data-find-link]");
@@ -505,7 +505,7 @@ async function main() {
     // She is greeted on the home page only (the founder, 21 December 2026: less to read): this page has no second line under the bar.
     const hello = await drawnIn("[data-site-header] .warm-hello");
     check("she is not greeted here: only the home page greets", hello.length === 0, JSON.stringify(hello));
-    // The magnifying glass (plans/200): between the site's name and "Menu", always in view.
+    // The magnifying glass (plans/201): between the site's name and "Menu", always in view.
     const glass = await glassPlace();
     const glassIs = await inPage<string>(`(() => { const a = document.querySelector("[data-find-link]"); return a ? [a.getAttribute("aria-label"), a.getAttribute("aria-expanded"), a.getAttribute("href")].join(" / ") : ""; })()`);
     check('a magnifying glass stands between them on the same line, at least 44 by 44 pixels; a screen reader hears "Find a host", and that its box is closed', glass !== null && glass.left >= closedBar[0].right - 1 && glass.right <= closedBar[1].left + 1 && oneLine([closedBar[0], { ...glass, words: "" }, closedBar[1]]) && glass.right - glass.left >= 44 && glass.bottom - glass.top >= 44 && glassIs === "Find a host / false / /search", `${JSON.stringify(glass)}; ${glassIs}`);
@@ -717,7 +717,7 @@ async function main() {
     const cells = Object.values(wide).filter((one) => one !== null);
     check("\"Past calls\" is a table: its heading row is drawn, and a call's cells stand side by side in one row", named(await drawnIn("[data-calls] th")).startsWith("Started | With | Status | Payment | My rating") && wide.role === null && cells.every((one) => one?.shown === "table-cell") && cells.every((one, at) => at === 0 || one!.left >= cells[at - 1]!.right - 1) && (await inPage<string>(`getComputedStyle(document.querySelector("[data-call]")).display`)) === "table-row");
     check('its cells say only their own words (nothing for an ordinary charge, "Rate"), and the link says "Details"', wide.payment!.words === "" && wide.payment!.before === "" && wide.rating!.words === "Rate" && wide.rating!.before === "" && wide.link!.words === "Details", `${wide.payment!.before}${wide.payment!.words} / ${wide.rating!.before}${wide.rating!.words} / ${wide.link!.words}`);
-    // The magnifying glass on a computer (plans/200).
+    // The magnifying glass on a computer (plans/201).
     const wideGlass = await glassPlace();
     const accountLink = wideBar.find((piece) => piece.words === "My account");
     const signOut = wideBar.at(-1);
