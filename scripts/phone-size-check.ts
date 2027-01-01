@@ -452,6 +452,14 @@ async function main() {
       await chromeDo("Input.dispatchKeyEvent", { type: "keyUp", key: name, code: name, windowsVirtualKeyCode: code });
       await pause(250);
     };
+    /** A press as a mouse or a finger makes it, down and then up at the thing's middle, not a call of its `click()`: what the press does on the way (taking the cursor out of a box, say) happens too. */
+    const realPress = async (selector: string) => {
+      const at = await inPage<{ x: number; y: number }>(`(() => { const box = document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect(); return { x: box.left + box.width / 2, y: box.top + box.height / 2 }; })()`);
+      await chromeDo("Input.dispatchMouseEvent", { type: "mouseMoved", ...at });
+      await chromeDo("Input.dispatchMouseEvent", { type: "mousePressed", ...at, button: "left", clickCount: 1 });
+      await chromeDo("Input.dispatchMouseEvent", { type: "mouseReleased", ...at, button: "left", clickCount: 1 });
+      await pause(250);
+    };
     const SUGGESTED = "[data-find-box] [data-search-suggestions] li";
     /** Opens the box on a page and types a host's handle into it; whether she then stands under the box. */
     const searchFromGlass = async (path: string, typed: string) => {
@@ -523,7 +531,7 @@ async function main() {
     await key("Escape", 27);
     check("a second Escape closes the box, and the glass has the keyboard again", (await boxPlace()) === null && (await inPage<boolean>(`document.activeElement?.matches("[data-find-link]") === true`)) && (await mainTop()) === mainBefore);
     const shownAgain = await searchFromGlass("/calls", mia.handle);
-    await press(SUGGESTED);
+    await realPress(SUGGESTED);
     check("a press on her in the list opens her page", shownAgain && (await onHostPage(mia.handle)), await pathNow());
     const shownThird = await searchFromGlass("/calls", mia.handle);
     await key("Enter", 13, "\r");
@@ -713,8 +721,14 @@ async function main() {
     const wideGlass = await glassPlace();
     const accountLink = wideBar.find((piece) => piece.words === "My account");
     const signOut = wideBar.at(-1);
-    const keyboardOrder = await inPage<string>(`(() => { const all = [...document.querySelectorAll("[data-site-header] :is(a, button)")].filter((piece) => piece.getClientRects().length > 0); const at = all.findIndex((piece) => piece.matches("[data-find-link]")); return [all[at - 1]?.innerText.trim(), all[at + 1]?.innerText.trim()].join(" / "); })()`);
-    check('the glass stands between "My account" and "Sign out" on the same line, and the keyboard reaches it in that order', wideGlass !== null && Boolean(accountLink && signOut) && wideGlass.left >= accountLink!.right && wideGlass.right <= signOut!.left && oneLine([accountLink!, { ...wideGlass, words: "" }, signOut!]) && keyboardOrder === "My account / Sign out", `${JSON.stringify(wideGlass)}; ${keyboardOrder}`);
+    // The Tab key itself, from "My account": it lands on the glass, and from there on "Sign out".
+    const focused = () => inPage<string>(`(() => { const at = document.activeElement; return at?.matches("[data-find-link]") ? "the glass" : (at?.innerText ?? "").trim(); })()`);
+    await inPage(`document.querySelector('[data-site-header] nav a[href="/account"]').focus()`);
+    await key("Tab", 9);
+    const afterAccount = await focused();
+    await key("Tab", 9);
+    const keyboardOrder = `${afterAccount} / ${await focused()}`;
+    check('the glass stands between "My account" and "Sign out" on the same line, and the keyboard reaches it in that order', wideGlass !== null && Boolean(accountLink && signOut) && wideGlass.left >= accountLink!.right && wideGlass.right <= signOut!.left && oneLine([accountLink!, { ...wideGlass, words: "" }, signOut!]) && keyboardOrder === "the glass / Sign out", `${JSON.stringify(wideGlass)}; ${keyboardOrder}`);
     const barEnds = async () => (await placeNow("[data-site-header]"))?.bottom ?? Infinity;
     const wideMain = await mainTop();
     await press("[data-find-link]");

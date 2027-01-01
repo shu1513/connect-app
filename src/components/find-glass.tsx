@@ -58,6 +58,8 @@ export function FindGlass({ label, min, max, said }: { /** What a screen reader 
         aria-label={label}
         aria-expanded={open}
         data-find-link
+        // It leads nowhere: a page that asks before it is left with something unsaved (the hours calendar, a person's notes) does not ask for this press.
+        data-stays
         onClick={(event) => {
           // A press with a key held opens the search page in a new tab, as for any link.
           if (event.metaKey || event.ctrlKey || event.shiftKey) return;

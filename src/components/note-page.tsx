@@ -178,10 +178,11 @@ export function NotePage({ hostId, customerId, name, text, max, call, heading, p
       if (waiting()) event.preventDefault();
     };
     // ...and a link inside Connect, "Sign out" (marked `data-leaves`) or "Message" (the form marked `data-write-to`,
-    // which opens the conversation's page), is asked here, as on the hours grid.
+    // which opens the conversation's page), is asked here, as on the hours grid. (Not the magnifying glass of the top
+    // bar, marked `data-stays`: it opens its search box on this page.)
     const leaving = (event: MouseEvent) => {
       if (!waiting()) return;
-      const link = event.target instanceof Element ? event.target.closest("a[href], [data-leaves], [data-write-to]") : null;
+      const link = event.target instanceof Element ? event.target.closest("a[href]:not([data-stays]), [data-leaves], [data-write-to]") : null;
       if (!link || link.getAttribute("target") === "_blank" || event.defaultPrevented || askedAbout === event) return;
       // A link opened in a new tab or window leaves this page where it is.
       if (link.matches("a[href]") && (event.metaKey || event.ctrlKey || event.shiftKey)) return;

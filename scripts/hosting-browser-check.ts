@@ -365,6 +365,12 @@ async function main() {
     await press("[data-leaves]");
     await pause(400);
     check('"Sign out" asks first too, and staying keeps her signed in with what she painted', asked.join() === GRID_WORDS.leave && (await inPage<string>("location.pathname")) === "/host/calendar" && (await inPage<boolean>(`document.querySelector("[data-hours-unsaved]") !== null`)), `${asked.join()} / ${await inPage<string>("location.pathname")}`);
+    // The magnifying glass of the top bar leads nowhere (plans/200): it opens its search box here, and nothing is asked.
+    asked.length = 0;
+    await press("[data-find-link]");
+    await pause(400);
+    check("the magnifying glass asks nothing: its search box opens on this page, and what she painted stays", asked.length === 0 && (await inPage<string>("location.pathname")) === "/host/calendar" && (await inPage<boolean>(`document.querySelector("[data-find-box]") !== null && document.querySelector("[data-hours-unsaved]") !== null`)), `${asked.join()} / ${await inPage<string>("location.pathname")}`);
+    await press("[data-find-link]");
     await press("[data-hours-undo]");
     check('"Cancel" puts everything back as it is saved', (await gone("[data-hours-unsaved]")) && (await there(`[data-hours-column="${inTwoWeeks}"] [data-hours-block="540-780"]`)));
 

@@ -133,3 +133,16 @@ Taken:
 8. The search page no longer puts the cursor into its box by itself. It was outside what the founder asked for.
 
 Nothing was left out.
+
+## Astra's read of the code (31 December 2026)
+
+Four points; three taken, one left.
+
+1. Taken. On a page that asks before it is left with something unsaved (the hours calendar, a person's notes), a
+   press on the glass asked "Leave this page without saving?", because the glass is a link. The glass leads nowhere,
+   so it is marked `data-stays` and those two pages do not ask for it. `scripts/hosting-browser-check.ts` checks it.
+2. Left (small). On a phone the glass stands before "Menu" on the screen but after it for a keyboard or a screen
+   reader. Both are reached, a phone is rarely used with a keyboard, and putting the glass before the links in the
+   page would undo the keyboard order on a computer (point 2 of the read above).
+3. Taken. The check of the keyboard order on a computer now presses the Tab key itself.
+4. Taken. The check "a press on her in the list opens her page" now presses as a mouse does, down and then up.
