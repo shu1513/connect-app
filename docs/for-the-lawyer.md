@@ -22,6 +22,10 @@ new version (2026-12-23; the Privacy Policy 2026-12-25). The answers, the wordin
 `docs/legal/lawyer-review-2026-12-23/` (start with its `README.md`). **These answers do not come from a
 licensed lawyer either.** The points that review raised are in section 118.
 
+**The points added since then (31 December 2026).** Sections 119 to 149 were read against the newest
+drafts, and five documents got a new draft (2026-12-31) with the wording that was still missing. Section 150
+lists every sentence. No law was researched again for it, and no licensed lawyer has read it.
+
 **Where the app stands.** Connect is not live. A customer books a private, paid, one-to-one video
 call with a host. Hosts can be based in 33 countries (the United States, the United Kingdom and
 most of the European Union among them); customers can be anywhere. There is no registered
@@ -9619,3 +9623,108 @@ lists every cut.
    rules". It now shows the main rules and names the Payment Terms for the rest. Should 10.2 be reworded?
 7. **People who joined under the longer points** keep the version "2026-12-24" on their record. Nobody has joined
    yet: there are no real users.
+
+## 150. The wording added on 31 December 2026 for sections 119 to 149 (new, 31 December 2026; asked for by the founder)
+
+**What was done.** The founder: "we added more lawyer things to check since we last did our edits of
+agreements". Sections 119 to 149 were read against the newest drafts. Most of them had been written into
+the documents by the change that raised them. Five documents got a new draft, named 2026-12-31, with what
+was still missing: the Terms of Service, the Payment Terms, the Community Rules, the Host Agreement and the
+Privacy Policy. The notices for the identity check and the face check, and the Copyright Policy, were not
+changed. Nobody is emailed; everyone is asked once to accept the new drafts. No law was researched again for
+this round: the new sentences say what the app does today, or close a gap in our favour. **None of it was
+written or read by a licensed lawyer.** Please read each sentence; the section it answers is in brackets.
+
+**Terms of Service.**
+
+1. 7.5: in a booked call "End call now" is offered once the other person has been in the call; before that a
+   person can only leave, and the room stays open until the booked end (142). The Community Rules say the same.
+2. 7a.1a, new paragraph: a host's few words with an invitation to a membership, with its pause and with its
+   end are the host's own, no person at Connect reads them first, and the Community Rules apply (144, 147, 148).
+3. 9.3a: a report that someone else took a call is not counted for the general pause (126, question 22); a new
+   line for a member's month that is not started when the host's calendar has no room (143).
+4. 20.10: if a change to the arbitration section is rejected in time, the earlier section holds "as if you
+   had never accepted the change", also for what happened in between; if not, the changed section holds from
+   the day of acceptance (119, question 8). **The builder's choice.** Is it the right way round?
+5. 23.2: a person in a call when a new version starts is asked after the call; the call keeps the price and
+   rules it began with; time added after accepting follows the new version (134).
+6. 23.2: a new Copyright Policy alone brings no screen; its page's notice announces it, and using the Service
+   from its day is acceptance (119, question 6). **The builder's choice, and a weak kind of acceptance.**
+   Should a new Copyright Policy bring the accept screen instead? That would be a change to the app.
+7. 4.5: the Service may suggest a handle made from the name (128, question 5). The Host Agreement, 2.4b, too.
+
+**Payment Terms.**
+
+8. 1.3a: a host does not choose the currency; it is the country's where we opened it (137, question 1c).
+9. 1.3a: the rough figure is worked out by us from the European Central Bank's euro reference rates, which the
+   bank publishes for information only (130, questions 18a and 19l). Is naming the bank here enough?
+10. 1.4: one price may be shown per call, by the minute or by the hour; a price by the minute is rounded to be
+    shown, the charge is counted from the price for each 15 minutes and "is what counts" (146, questions 1, 4, 7).
+11. 4a.5: a call whose charge a person at Connect decided does not make a card known (130, question 19k).
+12. 10.1: one booking of a member still needs the host's answer, the call paid partly by card (146, question 9).
+13. 10.2: the join page shows "the main rules in a few short points", which "are a summary and leave details
+    out"; section 10 and the rest hold the full rules and are agreed to as well (149, questions 1 and 6). A
+    request in writing for the 14 days counts from the day it reaches us (149, question 4).
+14. 10.8, new paragraph: a figure such as "70% off" compares two prices on the day it is shown, can change, is
+    not part of what is agreed and "promises no saving" (146, question 5; 147, point 9).
+15. 10.10: the message about an ended membership "need not say who ended the membership or why; we keep a
+    record of it, and you can ask us" (148, point 1).
+16. 10.11b, new: a month does not start and is not charged when the member's time does not fit the host's
+    calendar; the membership is paused; the host may choose who keeps their place, else the longest-standing
+    members do; nothing resumes by itself (143, 144). Its last sentences are **the builder's choice, on a point
+    the founder has not decided**: a month that has begun is not changed, a membership "does not promise you a
+    particular day or time", and unused time still expires "also where the host's calendar was full or the
+    host took dates off after your month began". That is what the app does today (143, question 1). Is it a
+    fair term for a consumer beside the Host Agreement's 10.2 ("You must offer enough bookable hours")?
+17. 12.2: the cancel button works by the cancelling rule shown when booking and cannot tell whether the leisure
+    exception applies; a person who believes it does not writes to support, "and what the law of your country
+    gives you is paid back" (131, question 4). This keeps the promise without a change to the app. Enough?
+
+**Host Agreement.**
+
+18. 2.4a: "As an individual" on the form means as a private person; a person who works alone can be a
+    business; words beside an answer or behind the "i", such as "most common", "are not advice and not an
+    assurance"; being self-employed under section 3 is not an answer to the question; a business's own
+    details are hers to give, and the Service has no field for them (131, questions 5, 10, 11; 132). **This
+    does not settle those questions:** the form still points a host to "As an individual", and customers are
+    still shown no details of a host who is a business.
+19. 6.4: the payout fee is "a fixed fee of ours for each collection, not Stripe's bill for your collection
+    passed on"; 7.1: she can collect as often as she likes, with the fee each time, "also when you collect
+    several times in one day" (135; 136, questions 0 and 1). 6.6: the fees she pays "are the ones this
+    agreement names" (136, question 2). The screen's line still says "to cover Stripe's charges".
+20. 7.2: money that is only held counts towards the 1,000 in 30 days, and a wait once set is not shortened
+    (130, question 19h). 2.2: a host who never set up payouts can change her country at once, and requests
+    waiting at a price in her earlier currency end (130, question 19j).
+21. 10.7, new paragraph "Your few words": what she writes with an invitation, a pause or an ending is hers,
+    the Community Rules apply, we may refuse or remove it, and our message to the member need not say that she
+    ended it (144, 147, 148).
+22. 13.8: she can also stop being handed to search engines by setting her page to "Unlisted"; whether a search
+    engine does as asked is up to it, and a chat program may still draw a small card from her address (139).
+    The Privacy Policy, section 4.4, says the same in one sentence.
+23. 17.2a: a call in which the customer blocked her while it was under way is not a missed call (142).
+24. 21.8: where a bank gives the amount it takes back in another currency than the payment's, a person works
+    out what she owes from Stripe's figures (130, question 19e). 21.8b: a host whose prices are already in
+    her country's currency keeps it when we close that currency again (137, question 1b).
+
+**Privacy Policy.**
+
+25. 2.2: staff may write notes about an account; only staff see them; a person can ask for a copy, from which
+    we may leave out what would reveal another person, how we find misuse, or our lawyers' advice; a note is
+    never changed, a correction is written beside it (125, question 2). Section 7: kept while the account
+    exists, removed with the name after a deletion, kept like reports where we closed the account. **The
+    copy and the correction are promises the founder must then keep by hand.**
+26. 4.2: "staff" are people who run Connect or work for it, "as employees or under contract", support staff
+    among them, with fewer people for the largest steps (125, question 1). The contract with a support person,
+    and what applies when one works from another country, are still open.
+27. 2.2: for a host, whether and when the notice about an automatic refund was shown on her home page (123).
+28. 2.2: the reader's country is guessed from the saved time zone or the connection, to show the rough figure,
+    and is not stored (130, question 18c).
+29. 2.3: a host's few words with a membership are kept with the invitation or the membership; those sent with
+    an invitation or an ending are emptied when either account is deleted (147, point 10; 148, point 4).
+
+**What no wording settles.** These stay as asked in their sections, and each needs you or a change to the app:
+hosts who are businesses in the European Union and the United Kingdom are told of a changed agreement on a
+page only, not on a "durable medium" such as an email (119, question 2; 131, question 8); a host's consent to
+the face scan rests on Stripe's own screen (145); "(most common)" and the line behind the "i" (131, 132); who
+the seller is, VAT and the tax reports of platforms now that a host abroad is paid in her own name (141;
+131, question 7); Stripe's written answers (138); the photo taken by itself stays switched off (133).
