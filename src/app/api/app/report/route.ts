@@ -4,7 +4,9 @@ import type { AppReportSent } from "@/lib/app-door/types";
 import { isUuid } from "@/lib/booking/rules";
 import { errorSummary } from "@/lib/email";
 import { messagePlace } from "@/lib/safety/kept-messages";
-import { sendReportFor } from "@/lib/safety/report-form";
+import { hostProfileSaidIn } from "@/lib/profiles/host-profile-said";
+import { idChoiceShownFor } from "@/lib/safety/id-offer";
+import { reportedOf, sendReportFor } from "@/lib/safety/report-form";
 import { takesPicture } from "@/lib/safety/report-picture";
 import { ReportError } from "@/lib/safety/reports";
 import { blockSaidIn, reportSaidIn } from "@/lib/safety/said";
@@ -74,9 +76,17 @@ export async function POST(request: Request) {
     // And the button "Add a picture on the website", which opens the report's own page in the phone's browser
     // (plans/62-stand-in-hosts.md, part 2, decision 17). Not for the two reasons that take no picture.
     const said = reportSaidIn(asked.language);
-    const picture = takesPicture({ context: given.place, reason: given.reason }) ? { button: said.own.picture.onWebsite, href: `/report/saved/${reference}` } : null;
+    // A picture chosen on the app's form is sent right after the report, to the report's own address (plans/203, part C).
+    const picture = takesPicture({ context: given.place, reason: given.reason })
+      ? { button: said.own.picture.onWebsite, href: `/report/saved/${reference}`, upload: `/api/app/report/saved/${reference}/picture`, lost: words(asked.language, "report-refusals").pictureNotAdded }
+      : null;
+    // A host's ID choice, when this report made it two of the people of her last calls (plans/203, part B). The
+    // report stands whether or not this can be read.
+    const reported = await reportedOf(asked.person!.id, reference).catch(() => null);
+    // (Not for a paused person: the Hosting address that saves it is for an account that is not paused.)
+    const choice = reported && !asked.person!.paused && (await idChoiceShownFor(asked.person!.id, reported).catch(() => false)) ? hostProfileSaidIn(asked.language) : null;
     // ("Block this person" is a block's word: the area "block".)
-    const body: AppReportSent = { notice, receipt: receipt ? { reference, words: said.terms.receiptBlock, button: blockSaidIn(asked.language).own.labelNobody } : null, picture };
+    const body: AppReportSent = { notice, receipt: receipt ? { reference, words: said.terms.receiptBlock, button: blockSaidIn(asked.language).own.labelNobody } : null, picture, idChoice: choice ? { title: choice.said.verifiedTitle, label: choice.said.verifiedLabel, save: choice.smallSave } : null };
     return answer(body);
   } catch (error) {
     // Not taken, in the form's own sentence ("Choose a reason.", "Call not found.", the day's limit).

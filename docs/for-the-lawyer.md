@@ -9860,3 +9860,18 @@ that those have ended, never that you blocked them." The founder shortened it (p
    send.)
 4. A host now reads "Your booked calls with Sam are cancelled." and no longer "at no charge".
 
+## 154. A report's picture can be chosen in the phone apps (new, 1 January 2027; plan 203, part 3)
+
+Until now the phone apps took no picture for a report: the thank-you had a button that opened the website
+(plans/62-stand-in-hosts.md, decision 17). The apps' report form now has the website's button "Add a picture
+(optional)", which opens the phone's own pictures.
+
+1. The picture is handled exactly as one added on the website: only the team sees it, it is Creator Blvd's own
+   clean copy, and it is deleted 6 months after the report is closed (plans/80). Not for "Someone under 18" and
+   "Nudity or sexual content".
+2. A call's screen is still blacked out for screenshots in the apps. The Terms' sentence "except one still picture
+   that you send only to Creator Blvd with a report" now also covers a picture sent from the app.
+3. **To check before the apps go to the stores:** the stores' privacy forms must name pictures a person chooses to
+   send (the apps already send a profile photo, so "Photos" should be named there already), with the purpose
+   "safety reports".
+

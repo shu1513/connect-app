@@ -60,6 +60,16 @@ function isSummary(value: unknown): boolean {
   return isThing(block) && said(block.label) && said(block.sure) && said(block.yes) && said(block.no);
 }
 
+/**
+ * Whether "Report" and "Block" also stand right under the stars (plans/203-after-a-bad-call.md, part A): after 1
+ * or 2 stars, by the server's word. `block`: false for someone who has blocked already, who gets "Report" alone.
+ * Null for a server from before it, and whenever the word is not whole.
+ */
+export function underStars(actions: NonNullable<NonNullable<AppResults["summary"]>["actions"]>): { block: boolean } | null {
+  const under: unknown = (actions as { under?: unknown }).under;
+  return isThing(under) && typeof under.block === "boolean" ? { block: under.block } : null;
+}
+
 /** Whether an answer really is the results of a call, with every part the screen reads. */
 export function isResults(data: unknown): data is AppResults {
   if (!isThing(data) || !isId(data.id) || !(data.role === "customer" || data.role === "host") || !said(data.title) || !said(data.who) || !said(data.roleWords) || !isSentence(data.booked)) return false;

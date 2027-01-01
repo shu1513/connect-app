@@ -130,7 +130,7 @@ const nothingForbidden = (text: string) => !/\btips?\b|tipped|project|contribut|
 // ("write": "Write to …", added with messages in the apps: plans/45-phone-apps/17b-messages-between-two-people.md.)
 // (`invite`: inviting the customer to a membership right after the call, plans/124; null in a customer's answer.)
 // (`summary`: the one page after a call, plans/153-after-a-call-less-to-read.md.)
-const PARTS = "afterEnd,block,bookAgain,booked,cancelled,coming,datedNotes,ended,follow,free,id,invite,note,periods,rating,receipts,record,report,role,roleWords,summary,title,who,write";
+const PARTS = "afterEnd,block,bookAgain,booked,cancelled,coming,datedNotes,ended,follow,free,id,idChoice,invite,note,periods,rating,receipts,record,report,role,roleWords,summary,title,who,write";
 /** A host's answer has one part more wherever she may keep notes about the customer: `callAt`, the call's start, the day a touch on her notes writes (plans/139, rule 7). Never in a customer's answer. */
 // A host's answer has two more: the call's start, for an app from before plans/164, and her notes for each call (plans/164, part 4).
 const HOST_PARTS = [...PARTS.split(","), "callAt", "callNotes", "ownNoteHint"].sort().join(",");
@@ -416,6 +416,13 @@ async function main() {
       // Plans/157: for five minutes from the first press another star changes the rating; after them it stands.
       const changed = await rate(fin.id, cust.jar, 1);
       check("another star right away changes the rating: still one row", changed.status === 200 && (await ratingsOf(fin.id)).length === 1 && (await ratingsOf(fin.id))[0].stars === 1);
+      // After 1 or 2 stars "Report" and "Block" also stand right under the stars (plans/203-after-a-bad-call.md, part A).
+      {
+        const low = (await results(fin.id, cust.jar)).body;
+        check("after 1 star \"Report\" and \"Block\" stand under the stars too; nobody gets an ID choice who has none to make", JSON.stringify(low?.summary?.actions?.under) === JSON.stringify({ block: true }) && low?.idChoice === null && (await results(fin.id, host.jar)).body?.summary?.actions?.under === null, JSON.stringify(low?.summary?.actions));
+        check("and after 2 stars", (await rate(fin.id, cust.jar, 2)).status === 200 && JSON.stringify((await results(fin.id, cust.jar)).body?.summary?.actions?.under) === JSON.stringify({ block: true }));
+        check("after 3 stars they are behind the three dots only", (await rate(fin.id, cust.jar, 3)).status === 200 && (await results(fin.id, cust.jar)).body?.summary?.actions?.under === null);
+      }
       check("and back to 4", (await rate(fin.id, cust.jar, 4)).status === 200 && (await ratingsOf(fin.id))[0].stars === 4);
       await db.update(schema.ratings).set({ createdAt: new Date(Date.now() - 6 * 60_000) }).where(eq(schema.ratings.id, mine.id));
       const again = await rate(fin.id, cust.jar, 1);

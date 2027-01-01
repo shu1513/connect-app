@@ -156,5 +156,7 @@ export const REPORT_REFUSALS = {
   pictureAlready: "This report already has a picture. A report can have one.",
   pictureClosed: "This report is closed, so no picture can be added to it.",
   pictureNotForThis: "A picture cannot be added to a report for this reason.",
+  /** In the phone apps, after a report that was saved: its picture did not get through (plans/203, part 3). */
+  pictureNotAdded: "Your picture was not added to this report.",
 } as const;
 export type ReportRefusals = typeof REPORT_REFUSALS;

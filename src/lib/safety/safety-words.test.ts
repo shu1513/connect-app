@@ -40,7 +40,7 @@ describe("where the sentences of a report, a block and the face check stand", ()
     // Nothing in an area is a function or a number.
     const count = (thing: unknown): number => (typeof thing === "string" ? 1 : thing !== null && typeof thing === "object" ? Object.values(thing).reduce((sum: number, one) => sum + count(one), 0) : Number.NaN);
     for (const area of mine) expect(count(AREAS[area]), area).toBe(sentencesOf(AREAS[area]).length);
-    expect(mine.map((area) => sentencesOf(AREAS[area]).length)).toEqual([28, 22, 12, 17, 11, 2, 2, 9, 9, 20, 4]);
+    expect(mine.map((area) => sentencesOf(AREAS[area]).length)).toEqual([28, 22, 13, 17, 11, 2, 2, 9, 9, 20, 4]);
     for (const area of mine) for (const one of sentencesOf(AREAS[area])) expect(one.english.trim(), `${area} ${one.name}`).not.toBe("");
   });
 
@@ -409,6 +409,8 @@ describe("the English reads word for word as the code before the move wrote it",
       pictureAlready: "This report already has a picture. A report can have one.",
       pictureClosed: "This report is closed, so no picture can be added to it.",
       pictureNotForThis: "A picture cannot be added to a report for this reason.",
+      // New with the apps' picture button (plans/203, part 3): the report stands, its picture did not get through.
+      pictureNotAdded: "Your picture was not added to this report.",
     });
     expect(new Refusal(REPORT_REFUSALS.tooLong, { max: REPORT_TEXT_MAX }).message).toBe("Please keep it under 2000 characters.");
     expect(new Refusal(REPORT_REFUSALS.tooMany, { supportEmail: "help@example.test" }).message).toBe("You have sent a lot of reports today. If something urgent is happening, write to help@example.test.");

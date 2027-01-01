@@ -2194,6 +2194,13 @@ export type AppReportForm = {
   textMax: number;
   send: string;
   danger: string;
+  /**
+   * One picture, chosen on the form (plans/203-after-a-bad-call.md, part C): the button's two labels, what is said
+   * in red about a picture that cannot be used, the largest one in bytes, and the reasons that take no picture
+   * (the button is not there while one of them is chosen). Null for a report that takes none (one about a video
+   * or a text post); left out by a server from before it.
+   */
+  picture?: { add: string; change: string; wrongKind: string; tooLarge: string; maxBytes: number; noReasons: string[] } | null;
 };
 
 /**
@@ -2211,8 +2218,14 @@ export type AppReportSent = {
    * page of the report on the website, which the app opens in the phone's browser. Null, or missing, for a report
    * that takes no picture.
    */
-  picture: { button: string; href: string } | null;
+  /** `upload`: where the app sends the picture that was chosen on the form (plans/203, part C); `lost`: what it says when that did not get through. */
+  picture: { button: string; href: string; upload?: string; lost?: string } | null;
+  /** A host's ID choice, when this report made it two people (plans/203, part B): the same box as after a call. */
+  idChoice?: AppIdChoice | null;
 };
+
+/** The answer of POST /api/app/report/saved/[reference]/picture: what became of the picture, and whether it was added. */
+export type AppReportPicture = { said: string; added: boolean };
 
 /**
  * One payment of a call as its results show it: the call's own, or one for time added during the
@@ -2376,9 +2389,24 @@ export type AppResults = {
     details: string;
     open: boolean;
     more: string;
-    actions: { front: boolean; report: string; block: { label: string; sure: string; yes: string; no: string } } | null;
+    /**
+     * `under`: after 1 or 2 stars, "Report" and "Block" also stand right under the stars
+     * (plans/203-after-a-bad-call.md, part A); `block`: false for someone who has blocked already, who gets
+     * "Report" alone there. Null, or left out by a server from before it: nothing stands under the stars.
+     */
+    actions: { front: boolean; report: string; block: { label: string; sure: string; yes: string; no: string }; under?: { block: boolean } | null } | null;
   };
+  /**
+   * A host's choice "Only people who have confirmed their ID." (plans/203, part B): the box "Who can ask me for a
+   * call", with its tick and "Save", once she has blocked or reported two of the people of her last five calls, on
+   * the screen of the call with the second of them. Saved at the Hosting screen's own address. Null, or left out:
+   * no box.
+   */
+  idChoice?: AppIdChoice | null;
 };
+
+/** The box "Who can ask me for a call" outside the Hosting screen (plans/203, part B): its heading, its tick and "Save". */
+export type AppIdChoice = { title: string; label: string; save: string };
 
 /** The answer of POST /api/app/calls/[id]/rate: the rating was saved. */
 export type AppRated = { notice: string };

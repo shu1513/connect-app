@@ -17,10 +17,11 @@ import { isRefund } from "@/lib/refund-rules";
 import { holdNextCall, nextCallWords } from "@/lib/next-call-words";
 import { MoreMenu } from "@/results/more-menu";
 import { localTime } from "@/lib/home-rules";
-import { comingCall, isInvitedAfterCall, isResults, isRated, nextStep, whenWords } from "@/lib/results-rules";
+import { comingCall, isInvitedAfterCall, isResults, isRated, nextStep, underStars, whenWords } from "@/lib/results-rules";
 import { useStarsSoon } from "@/lib/stars-soon";
 import { Stars } from "@/results/stars";
-import { isBlocked } from "@/lib/room-rules";
+import { idChoiceOf, isBlocked } from "@/lib/room-rules";
+import { IdChoice } from "@/ui/id-choice";
 import { WriteTo } from "@/messages/write-to";
 import { callNotesOf } from "@/lib/people-rules";
 import { CallNotes, LastingNote, NotePage } from "@/requests/note-page";
@@ -90,6 +91,10 @@ function Results({ id, plain, fresh, sent }: { id: string; plain: boolean; fresh
   const [asking, setAsking] = useState(false);
   /** What the server said about the last step, shown beside the part of the screen it belongs to. */
   const [said, setSaid] = useState<{ about: "rate" | "invite" | "follow" | "block"; words: string } | null>(null);
+  /** What saving her ID choice answered (plans/203, part B). */
+  const [idSaid, setIdSaid] = useState<string | null>(null);
+  /** Switched on: the box has done its work and goes at once, whatever becomes of the next reading. */
+  const [idDone, setIdDone] = useState(false);
   /** The three dots, and "Details": closed until pressed. (Null: "Details" as the server says it stands.) */
   const [detailsOpen, setDetailsOpen] = useState<boolean | null>(null);
   /** Every reading gets a number when it is asked for; only the answer to the newest is used. */
@@ -319,6 +324,10 @@ function Results({ id, plain, fresh, sent }: { id: string; plain: boolean; fresh
     </Card>
   ) : null;
   const actions = summary?.actions ?? null;
+  // After 1 or 2 stars, "Report" and "Block" also stand right under the stars (plans/203-after-a-bad-call.md, part A).
+  const under = actions && !actions.front ? underStars(actions) : null;
+  // A host's choice "Only people who have confirmed their ID." (plans/203, part B).
+  const idChoice = idDone ? null : idChoiceOf(page.idChoice);
   // (A server from before plans/153 has no "Details" to press: what is in it stands open, as it did.)
   // (While a refund request stands they are open: its words point to the payments.)
   const showDetails = summary ? (detailsOpen ?? (summary.open || Boolean(refund?.request))) : true;
@@ -365,7 +374,7 @@ function Results({ id, plain, fresh, sent }: { id: string; plain: boolean; fresh
           />
         ) : null}
       </View>
-      {actions && !actions.front ? saying("block") : null}
+      {actions && !actions.front && !under ? saying("block") : null}
       {problem ? <Notice>{problem}</Notice> : null}
       {/* A request made on "Next call with …" has reached her (plans/157): said once, in the server's words. */}
       {sent ? <Notice>{sent}</Notice> : null}
@@ -412,6 +421,28 @@ function Results({ id, plain, fresh, sent }: { id: string; plain: boolean; fresh
         </Card>
       ) : null}
 
+
+      {/* After 1 or 2 stars: "Report" and "Block", right under the stars. They stay behind the three dots as well. */}
+      {actions && under ? (
+        <>
+          {saying("block")}
+          <Button label={actions.report} kind="plain" disabled={busy !== null} onPress={toReport} />
+          {under.block ? <Button label={actions.block.label} kind="danger" busy={busy === "block"} disabled={busy !== null} onPress={() => askBlock(actions.block)} /> : null}
+        </>
+      ) : null}
+      {/* Her ID choice, once she has blocked or reported two of the people of her last calls. What saving it answered stands in its place. */}
+      {idSaid ? <Notice>{idSaid}</Notice> : null}
+      {idChoice ? (
+        <IdChoice
+          choice={idChoice}
+          disabled={busy !== null}
+          onSaved={(words, on) => {
+            setIdSaid(words);
+            if (on) setIdDone(true);
+            void load();
+          }}
+        />
+      ) : null}
 
       {/* (Her first membership's box, for a host who gives stars: under them.) */}
       {page.createMembership?.above === true ? null : firstBox}

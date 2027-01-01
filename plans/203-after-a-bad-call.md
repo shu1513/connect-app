@@ -176,6 +176,33 @@ Not taken:
 - Part 2, the box before a block (D), on the website and in the phone apps (the apps are sent the box's words).
 - Part 3, the phone apps: A, B and C.
 
+### Part 3: how the phone apps got it
+
+- **A.** The screen after a call draws "Report Sam" and "Block Sam" as two buttons right under the stars when the
+  server says so (`summary.actions.under`), and "Report Sam" alone for someone who has blocked already. They stay
+  behind the three dots.
+- **B.** The box "Who can ask me for a call" (`mobile/src/ui/id-choice.tsx`) stands on the screen after the call
+  and on a report's thank-you. It is the Hosting screen's own tick, saved at the Hosting screen's own address.
+- **C.** The report form has the button "Add a picture (optional)", which opens the phone's own pictures. The
+  picture chosen stands small beside the button, which then reads "Change the picture". The report is sent first,
+  then the picture, to a new address of the door (`/api/app/report/saved/[reference]/picture`), on the website's
+  own function. What became of the picture stands after the thank-you.
+- **This changes plan 62, decision 17** ("the app itself takes no picture"). What that decision protected stays: a
+  call's screen is still blacked out for screenshots. A picture comes from the phone's own pictures only. The
+  button "Add a picture on the website" stays on the thank-you while the report has no picture.
+- Builder's choices: the picture is chosen from the phone's pictures, not taken with the camera; the app shows the
+  picture small in place of a file name (a phone's file names say nothing).
+- An app that is already installed keeps working: every new part of an answer is one it does not read. A new app
+  with a server from before draws none of the three.
+- **Astra read the code (7 points, 5 taken):** the picture's address follows the report form's own rule for
+  someone with terms still to accept; a picker that fails lets the picture chosen before go; the ID box goes at
+  once when it was switched on; no ID box for a paused host (the address that saves it refuses her); and the
+  lawyer's note said 30 days where the pictures are kept 6 months. Not taken: checking a picture's size before the
+  phone reads it (the profile photo is read the same way), and the minutes of a deployment in which a new form
+  meets a server from before.
+- Not built: taking the picture with the camera; trying the upload again from the thank-you inside the app (the
+  button to the website does that).
+
 ## For the lawyer (goes into `docs/for-the-lawyer.md` with part 1)
 
 - The sentence about a report's picture (who sees it, when it is deleted) is no longer shown before a picture is
