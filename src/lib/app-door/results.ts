@@ -194,7 +194,7 @@ export async function resultsFor(person: { id: string; paused?: boolean }, callI
     // place (plans/199-first-membership-after-a-call.md). A part of its own, sent only where there is such a box: an
     // app from before it reads nothing of it. Where she may sell in the apps, and never to a paused host.
     ...(results.invite?.kind === "create" && !person.paused && mayInApp(switches.memberships, "host_sell")
-      ? { createMembership: { button: hostSaidIn(language).offerAfterCall((inside) => named(otherName, "customer", inside).inWords), title: hostSaidIn(language).myMembership, notNow: words(language, "app").notNow } }
+      ? { createMembership: { button: hostSaidIn(language).offerAfterCall((inside) => named(otherName, "customer", inside).inWords), title: hostSaidIn(language).myMembership, notNow: words(language, "app").notNow, ...(results.invite.above ? { above: true } : {}) } }
       : {}),
     // (Nothing while the follow that comes by itself is still to come: "Unfollow" on her page is the way out. The founder, 21 December 2026.)
     follow:

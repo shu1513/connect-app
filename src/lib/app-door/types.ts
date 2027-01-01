@@ -2264,7 +2264,7 @@ export type AppResults = {
    * button "Offer Sam a membership", and the heading and "Not now" of the form it opens in place. The form itself is
    * the Membership screen's, asked of its own address. Left out where there is no such box, and by an older server.
    */
-  createMembership?: { button: string; title: string; notNow: string } | null;
+  createMembership?: { button: string; title: string; notNow: string; /** Drawn above the stars, for a host who leaves her calls unrated (the founder, 31 December 2026); an app from before it draws the box under them. Sent only when true. */ above?: boolean } | null;
   invite?: { kind: "invite"; button: string; hours?: AppInviteHours | null; /** What the button asks before anything is sent (plans/195-invite-with-a-message.md). Left out by an older server, and where her offer could not be read: the button then invites at once. */ ask?: AppInviteAsk | null } | { kind: "invited"; words: AppPart[] } | null;
   /**
    * For the customer: the follow box. `handle` names the host at the addresses for following
