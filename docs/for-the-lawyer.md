@@ -9817,3 +9817,26 @@ check already carries. Not the birth date, not Stripe's reason for any other "no
    Stripe gives no such promise of time. After three minutes the screen says "This is taking longer than usual.
    You can come back later."
 
+## 152. After a bad call: a report's picture is chosen on the report's form, and a host is shown her ID choice after two blocks or reports (new, 1 January 2027; plan 203, part 1; the founder's decisions)
+
+What changed, and the questions it leaves (plans/203-after-a-bad-call.md):
+
+1. **The sentence about a report's picture is no longer shown before a picture is chosen.** Until now the page
+   where a picture is added said, above the field: "You can add one picture to this report, for example a
+   screenshot. Only Creator Blvd's team sees it. It is deleted 6 months after we close the report, unless it is
+   still needed for an open case." The founder took it out, with the line "(JPEG, PNG or WebP, up to 10 MB)". The
+   picture is now chosen on the report's own form with a button "Add a picture (optional)". After a picture was
+   added the person reads "Your picture was added to this report. Only Creator Blvd's team sees it.", and the
+   report's page says from then on "This report has a picture. Only Creator Blvd's team sees it, and it is deleted
+   6 months after we close the report, unless it is still needed for an open case." The Privacy Policy is
+   unchanged. Is it enough that who sees the picture and when it is deleted is said after it was added, and in the
+   Privacy Policy, and not before?
+2. **A host is shown her choice "Only people who have confirmed their ID." after she has blocked or reported two
+   different customers within her last 5 calls** (only customers who had not confirmed their ID count). It is the
+   Hosting page's own row, drawn on the page she is on; nothing is switched on for her. The app keeps, for that
+   host, which customer's block or report made it two, and when, to show the box on that one page. No customer is
+   told anything, and nothing about a customer changes. Does keeping that one fact need a line in the Privacy
+   Policy?
+3. **"Report" and "Block" stand right under the stars after a rating of 1 or 2.** The same buttons and the same
+   boxes as before, only nearer. Nothing is blocked or reported by the rating itself.
+

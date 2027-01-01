@@ -20,6 +20,7 @@ import { endFollowInBlock } from "@/lib/follows/follows";
 import { Refusal } from "@/lib/home/refusal";
 import { cancelsAsOwn } from "./block-cost";
 import { BLOCK_REFUSALS } from "./block-sentences";
+import { offerIdChoice } from "./id-offer";
 
 /**
  * A block was refused, in a sentence the person can read. Nothing was changed.
@@ -128,6 +129,9 @@ export async function block(input: { blockerId: string; blockedId: string; now: 
   await cleanUpEndedMemberships(endedMemberships, now);
   // And the holds of the contributions that ended with it (the helper repeats this too).
   await letGoAll(givenUpPayments, now);
+  // A host who has now blocked or reported two of the people of her last calls is shown her ID choice where she is
+  // (plans/203, part B). The block stands whether or not this can be worked out.
+  await offerIdChoice(blockerId, blockedId, now).catch((error) => console.error("[safety] the ID choice could not be worked out after a block", error instanceof Error ? error.name : "error"));
   return { callsNotCancelled, callsChargedLate };
 }
 

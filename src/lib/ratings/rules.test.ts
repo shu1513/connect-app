@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { SMALL_WORDS } from "@/lib/home/small-words";
-import { RATING, averageText, callIsOver, changeDeadline, countedUpTo, rateState, ratingDeadline, shownAverage, validStars, type CountedRating } from "./rules";
+import { RATING, averageText, callIsOver, changeDeadline, countedUpTo, isLowRating, rateState, ratingDeadline, shownAverage, validStars, type CountedRating } from "./rules";
 
 const endsAt = new Date("2026-11-10T20:00:00Z");
 const after = (minutes: number) => new Date(endsAt.getTime() + minutes * 60_000);
@@ -123,5 +123,11 @@ describe("changing the stars after the first press (plans/157)", () => {
     const first = new Date("2026-12-21T20:00:00.000Z");
     expect(RATING.changeMinutes).toBe(5);
     expect(changeDeadline(first).toISOString()).toBe("2026-12-21T20:05:00.000Z");
+  });
+});
+
+describe("the stars that bring Report and Block out (plans/203, part A)", () => {
+  it("are 1 and 2, and never no rating", () => {
+    expect([null, 1, 2, 3, 4, 5].map(isLowRating)).toEqual([false, true, true, false, false, false]);
   });
 });

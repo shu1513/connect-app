@@ -10,6 +10,7 @@ import { redirect } from "next/navigation";
 import { db, schema } from "@/db";
 import { setVerifiedOnly } from "@/lib/booking/bookings";
 import { withNotice } from "@/lib/notice";
+import { idChoicePage } from "@/lib/safety/id-choice-page";
 import { hostPartAddress, type HostPart } from "@/lib/profiles/host-part";
 import { collectEarnings } from "@/lib/payments/collect";
 import { earningsSaidIn } from "@/lib/payments/earnings-said";
@@ -221,7 +222,11 @@ export async function saveVerifiedOnly(formData: FormData) {
   const on = formData.get("verifiedOnly") === "on";
   await setVerifiedOnly(user.id, on);
   const mine = await hostProfileSaid();
-  back(on ? mine.said.verifiedOn : mine.said.verifiedOff, "who-can-ask");
+  const said = on ? mine.said.verifiedOn : mine.said.verifiedOff;
+  // Saved from the box on the page after a call, or on the page of a report (plans/203, part B): she stays there.
+  const from = idChoicePage(formData.get("back"));
+  if (from) redirect(withNotice(from, said));
+  back(said, "who-can-ask");
 }
 
 /** Every language box that was ticked, as the form sent it. What is allowed is decided where the profile is written. */

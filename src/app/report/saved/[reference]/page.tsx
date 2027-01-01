@@ -2,9 +2,14 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BlockSure } from "@/components/block-sure";
+import { IdChoiceBox } from "@/components/id-choice-box";
+import { PictureButton } from "@/components/picture-button";
 import { SitePage } from "@/components/site-page";
 import { viewerLanguage } from "@/lib/language";
 import { readNotice } from "@/lib/notice";
+import { hostProfileSaid } from "@/lib/profiles/host-profile-said";
+import { PICTURE } from "@/lib/projects/rules";
+import { idChoiceShownFor } from "@/lib/safety/id-offer";
 import { reportedOf } from "@/lib/safety/report-form";
 import { reportPictureState } from "@/lib/safety/report-picture";
 import { pictureSaid, yourReportSaid } from "@/lib/safety/report-words";
@@ -42,7 +47,8 @@ export default async function ReportSavedPage(props: PageProps<"/report/saved/[r
   const reference = /^[0-9]{1,12}$/.test(given) ? Number(given) : 0;
   const user = await requireUser(`/report/saved/${reference}`);
   // Someone else's report, and a number that is no report, give the same answer.
-  if (!(await reportedOf(user.id, reference))) notFound();
+  const reported = await reportedOf(user.id, reference);
+  if (!reported) notFound();
   const query = await props.searchParams;
   const notice = readNotice(`/report/saved/${reference}`, query);
   // The picture: a form while the report is open and has none; nothing at all for the two reasons that take none.
@@ -53,6 +59,10 @@ export default async function ReportSavedPage(props: PageProps<"/report/saved/[r
   const said = reportSaidIn(language);
   const blocking = blockSaidIn(language);
   const pictures = pictureSaid(said);
+  const photo = words(language, "photo-refusals");
+  // A host's choice "Only people who have confirmed their ID.", once: when this report made it two of the people of
+  // her last calls (plans/203-after-a-bad-call.md, part B). The same box as on the page after the call.
+  const idChoice = (await idChoiceShownFor(user.id, reported)) ? await hostProfileSaid() : null;
 
   return (
     <SitePage className="mx-auto w-full max-w-xl px-4 py-12">
@@ -63,13 +73,9 @@ export default async function ReportSavedPage(props: PageProps<"/report/saved/[r
       {picture === "may_add" && (
         // A plain form to an address of its own: a picture does not fit into the app's ordinary forms.
         <form method="post" action={`/api/report/${reference}/picture${block ? "?block=1" : ""}`} encType="multipart/form-data" className="mt-6 text-sm" data-report-picture="form">
-          <h2 className="font-semibold">{pictures.title}</h2>
-          <p className="mt-1 opacity-70">{pictures.words}</p>
-          <label className="mt-2 block">
-            {pictures.choose}
-            <input name="picture" type="file" accept="image/jpeg,image/png,image/webp" required className="mt-1 block w-full" />
-          </label>
-          <button type="submit" className="mt-2 rounded border border-neutral-500 px-3 py-1.5">
+          {/* The same button as on the report's form, and no sentence about pictures (plans/203, part C). */}
+          <PictureButton name="picture" required maxBytes={PICTURE.uploadMaxBytes} said={{ add: pictures.title, change: pictures.change, wrongKind: photo.wrongKind, tooLarge: photo.tooLarge }} />
+          <button type="submit" className="mt-3 rounded border border-neutral-500 px-3 py-1.5">
             {pictures.button}
           </button>
         </form>
@@ -79,6 +85,7 @@ export default async function ReportSavedPage(props: PageProps<"/report/saved/[r
           {pictures.has}
         </p>
       )}
+      {idChoice && <IdChoiceBox back={`/report/saved/${reference}`} said={{ title: idChoice.said.verifiedTitle, label: idChoice.said.verifiedLabel, save: idChoice.smallSave }} />}
       {block && (
         <form action={blockReportedAction} className="mt-6 text-sm">
           <input type="hidden" name="reference" value={reference} />

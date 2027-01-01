@@ -145,3 +145,15 @@ export function averageText(words: typeof SMALL_WORDS, shown: ShownAverage | nul
 export function validStars(value: unknown): value is number {
   return typeof value === "number" && Number.isInteger(value) && value >= 1 && value <= 5;
 }
+
+/**
+ * The stars after which "Report" and "Block" stand right under the stars (plans/203-after-a-bad-call.md, part A):
+ * 1 or 2. (Lyft goes by 3 or fewer and Uber by 1; here nothing is done by itself, the buttons are only brought
+ * out from behind "More".)
+ */
+export const LOW_STARS = 2;
+
+/** Whether this person has rated the call that low. Null: they have not rated. */
+export function isLowRating(stars: number | null): boolean {
+  return stars !== null && stars >= 1 && stars <= LOW_STARS;
+}

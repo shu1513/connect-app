@@ -33,7 +33,9 @@ describe("the one picture a reporter may add", () => {
   it("is kept 6 months after the report is closed, and the page says so, and that only Connect's team sees it", () => {
     expect(REPORT_PICTURE_MONTHS).toBe(6);
     // plans/81-do-not-delete-yet.md: the timer waits while a case is open, and both sentences say so.
-    expect(REPORT_PICTURE_WORDS.words).toContain(`Only ${APP_NAME}'s team sees it. It is deleted 6 months after we close the report, unless it is still needed for an open case.`);
+    // (Said once a picture is there: nothing about pictures is said before one is chosen, plans/203, part C.)
+    expect(Object.keys(REPORT_PICTURE_WORDS)).not.toContain("words");
+    expect(REPORT_PICTURE_WORDS.added).toBe(`Your picture was added to this report. Only ${APP_NAME}'s team sees it.`);
     expect(REPORT_PICTURE_WORDS.has).toBe(`This report has a picture. Only ${APP_NAME}'s team sees it, and it is deleted 6 months after we close the report, unless it is still needed for an open case.`);
     expect(REPORT_PICTURE_WORDS.onWebsite).toBe("Add a picture on the website");
   });

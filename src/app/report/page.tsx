@@ -8,10 +8,12 @@ import { openTextPost } from "@/lib/posts/text";
 import { endedScreenFor } from "@/lib/call-page/ended";
 import { viewerLanguage } from "@/lib/language";
 import { callStopState, reportReasonsFor } from "@/lib/safety/report-form";
-import { aboutSaid, REPORT_TEXT_MAX, rulesParts } from "@/lib/safety/report-words";
+import { PICTURE } from "@/lib/projects/rules";
+import { aboutSaid, isAboutAPost, NO_PICTURE_REASONS, pictureSaid, REPORT_TEXT_MAX, rulesParts } from "@/lib/safety/report-words";
+import { words } from "@/words/areas";
 import { reportSaidIn } from "@/lib/safety/said";
 import { requireUser } from "@/lib/session";
-import { sendReport } from "./actions";
+import { ReportForm } from "./report-form";
 import { SitePage } from "@/components/site-page";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -55,7 +57,8 @@ export default async function ReportPage(props: PageProps<"/report">) {
   const money = ended && ended !== "not_ended" ? ended.report.money : null;
   // The reasons depend on who asks and from where: "Someone else took my call" is only for the customer of a call he was in with the host.
   const reasons = await reportReasonsFor(user.id, context, contextId, new Date(), language);
-  const field = "mt-1 w-full rounded border border-neutral-400 bg-transparent px-3 py-2";
+  const pictures = pictureSaid(said);
+  const photo = words(language, "photo-refusals");
 
   return (
     <SitePage className="mx-auto w-full max-w-xl px-4 py-12">
@@ -87,30 +90,15 @@ export default async function ReportPage(props: PageProps<"/report">) {
           {notice}
         </p>
       )}
-      <form action={sendReport} className="mt-6 space-y-4 text-sm">
-        <input type="hidden" name="context" value={context} />
-        <input type="hidden" name="contextId" value={contextId} />
-        <label className="block">
-          {own.what}
-          <select name="reason" required className={field} defaultValue="">
-            <option value="" disabled>
-              {own.choose}
-            </option>
-            {reasons.map((reason) => (
-              <option key={reason.key} value={reason.key}>
-                {reason.label}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="block">
-          {own.more}
-          <textarea dir="auto" name="text" rows={5} maxLength={REPORT_TEXT_MAX} className={field} />
-        </label>
-        <button type="submit" className="w-full rounded bg-blue-600 px-4 py-2 font-medium text-white">
-          {own.send}
-        </button>
-      </form>
+      <ReportForm
+        context={context}
+        contextId={contextId}
+        reasons={reasons.map((reason) => ({ key: reason.key, label: reason.label }))}
+        textMax={REPORT_TEXT_MAX}
+        // One picture, chosen here (plans/203-after-a-bad-call.md, part C). Never for a report about a post.
+        picture={isAboutAPost(context) ? null : { noReasons: NO_PICTURE_REASONS, maxBytes: PICTURE.uploadMaxBytes, said: { add: pictures.title, change: pictures.change, wrongKind: photo.wrongKind, tooLarge: photo.tooLarge } }}
+        said={{ what: own.what, choose: own.choose, more: own.more, send: own.send }}
+      />
       <p className="mt-6 text-sm opacity-70">{own.danger}</p>
     </SitePage>
   );

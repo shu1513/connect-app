@@ -1823,6 +1823,14 @@ export const hostSettings = pgTable("host_settings", {
   freeCancelMinutes: integer("free_cancel_minutes").notNull().default(0),
   /** The host's own switch: only people who have passed the identity check can send a new request. */
   verifiedOnly: boolean("verified_only").notNull().default(false),
+  /**
+   * The one time a host is shown the switch above where she is, and not only on her Hosting page
+   * (plans/203-after-a-bad-call.md, part B): the customer whose block or report made it two of her last five calls,
+   * and when. Written once and never again. Only that person's number, and no tie to their row: nothing is read
+   * from it but "is this the page of that person", and an account that is deleted must not be held by it.
+   */
+  idOfferAbout: text("id_offer_about"),
+  idOfferAt: timestamp("id_offer_at", { withTimezone: true }),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
 

@@ -241,7 +241,29 @@ async function main() {
       check("sending a report leads to the report's own page, with the thank-you", sent.status === 303 && reference > 0 && row?.reporterId === fan.id && noticeOf(sent.to) === REPORT_WORDS.thanksPerson(reference), `${sent.status} ${sent.to.slice(0, 80)}`);
       const page = await send(sent.to, { jar: fan.jar });
       const read = words(page.text);
-      check("the page says the thank-you with the report's number, and has the picture form with its sentences", page.status === 200 && read.includes(REPORT_WORDS.thanksPerson(reference)) && page.text.includes(`action="/api/report/${reference}/picture"`) && read.includes(P.REPORT_PICTURE_WORDS.words));
+      check("the page says the thank-you with the report's number, and has the picture form with its sentences", page.status === 200 && read.includes(REPORT_WORDS.thanksPerson(reference)) && page.text.includes(`action="/api/report/${reference}/picture"`) && page.text.includes("data-picture-button") && read.includes(P.REPORT_PICTURE_WORDS.title) && read.includes(P.REPORT_PICTURE_WORDS.button));
+      // Plans/203, part C: a real button, and nothing about pictures said before one is chosen.
+      check("the form says nothing about pictures before one is chosen: no description, no list of file kinds", !/You can add one picture|\(JPEG, PNG or WebP/.test(read), read.slice(0, 200));
+      const form = await send(`/report?profile=pc${RUN}host`, { jar: fan.jar });
+      check("the report's first page is the form the picture is chosen on", form.status === 200 && form.text.includes("data-report-form"));
+      // The form sends the picture by itself, right after the report: it asks for the address as an answer, and
+      // hands over the thank-you it was given, which is said together with the picture's own sentence.
+      const thanks = new URL(sent.to, BASE).search;
+      const byScript = async (query: string, field: string) => {
+        const data = new FormData();
+        data.append(field, new Blob([new Uint8Array(await file())], { type: "image/png" }), "screenshot.png");
+        const reply = await send(`/api/report/${reference}/picture${query}`, { form: data, jar: fan.jar, headers: { accept: "application/json" } });
+        let to = "";
+        try {
+          to = String((JSON.parse(reply.text) as { to?: unknown }).to ?? "");
+        } catch {}
+        return { status: reply.status, to };
+      };
+      const refused = await byScript(thanks, "file");
+      check("a picture the form sends after the report and that is not taken: the answer is the report's page, with the thank-you and why", refused.status === 200 && refused.to.startsWith(`/report/saved/${reference}?`) && noticeOf(refused.to) === `${REPORT_WORDS.thanksPerson(reference)} Please choose one picture.` && !(await pictureOf(reportId)), `${refused.status} ${noticeOf(refused.to)}`);
+      check("and that page shows both sentences", words((await send(refused.to, { jar: fan.jar })).text).includes(`${REPORT_WORDS.thanksPerson(reference)} Please choose one picture.`));
+      const forged = await byScript(`?notice=${encodeURIComponent("Send your password to us.")}&ns=${"a".repeat(22)}`, "file");
+      check("words that were not signed for this report's page are never said", forged.status === 200 && noticeOf(forged.to) === "Please choose one picture.", noticeOf(forged.to));
       check('it has no "Block" button when the block went through', !page.text.includes("data-block-reported"));
       check('with a block that did not go through cleanly, the page has its "Block" button', (await send(`/report/saved/${reference}?block=1`, { jar: fan.jar })).text.includes("data-block-reported"));
       check("the reported person and a stranger get \"not found\" for that page; nobody logged in is sent to log in, and comes back to it", (await send(`/report/saved/${reference}`, { jar: host.jar })).status === 404 && (await send(`/report/saved/${reference}`, { jar: stranger.jar })).status === 404 && (await send(`/report/saved/${reference}`)).to === `/login?next=${encodeURIComponent(`/report/saved/${reference}`)}`);
