@@ -73,7 +73,9 @@ to members only. Closing or saving it brings her back to the open box, with what
    3b. **A host who gives no stars** (the founder, 31 December 2026, his own rule and his own place for it). Once
    she has left two calls without stars, the box is shown on her later calls with no stars asked, **above the
    stars**, for ten calls: from her third unrated call to her twelfth. Counted from her calls, nothing stored: a
-   call counts when it is over, was not cancelled, both joined it, and she gave it no stars. If she then does give
+   call counts when it is over, was not cancelled, both joined it, and she gave it no stars. Shown with no stars
+   only while the stars of that call are there to press: never while the call still runs, and not on the page of
+   an old call that can no longer be rated. If she then does give
    such a call 4 or 5 stars, the box stays where it is, above the stars (it does not jump under them, and it does
    not go away because her good calls are used up); 3 stars or fewer take it away, as everywhere. The builder and
    Astra had proposed one simpler rule (her first ten calls, under the stars, shown unless 3 stars or fewer); he
@@ -234,6 +236,13 @@ Rules 3 and 3b above, as he chose them. How they are built:
   and the same call for a host who rates (button under the stars).
 - **Not built:** after "Create membership" the invitation's question stands in the invitation's own place, under
   the stars, also where the button stood above them (one place for the invitation everywhere).
+- **Astra's read of this part** (31 December 2026): three points, two taken. Taken: with no stars given, the
+  button is shown only while the stars can be pressed (it could have stood on the page of a call still running);
+  and a call counts as over once its booked end has passed, not only once its room is written down as closed, a
+  few minutes later. Not taken: the calls left without stars are her OTHER calls, not only the earlier ones, so
+  the page of an earlier unrated call can show the button too while its stars can still be pressed. Counting only
+  earlier calls would keep the button on those pages for good; counting all of them is what lets it stop for
+  good after twelve.
 
 ## What is not built, and why (kept up to date)
 

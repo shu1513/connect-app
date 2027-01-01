@@ -10,7 +10,7 @@
  * Making it is the Hosting row's own saving (host-steps.ts, `saveMembership`), which checks everything again.
  */
 import "server-only";
-import { and, count, eq, gte, inArray, isNotNull, isNull, ne, sql } from "drizzle-orm";
+import { and, count, eq, gte, inArray, isNotNull, isNull, lte, ne, or, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { stripeConfigured } from "@/lib/payments/stripe";
 import { holdCounts } from "@/lib/safety/hold";
@@ -62,7 +62,8 @@ export async function firstMembershipRead(input: { hostId: string; customerIds: 
       .where(
         and(
           eq(schema.calls.hostId, hostId),
-          isNotNull(schema.calls.closedAt),
+          // Over: its room is closed, or its booked end has passed (a room is written down as closed a little after).
+          or(isNotNull(schema.calls.closedAt), lte(schema.calls.endsAt, sql`now()`)),
           isNull(schema.calls.cancelledAt),
           ...(exceptCallId === null ? [] : [ne(schema.calls.id, exceptCallId)]),
           sql`not exists (select 1 from ${schema.ratings} where ${schema.ratings.callId} = ${schema.calls.id} and ${schema.ratings.raterId} = ${hostId})`,

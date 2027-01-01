@@ -51,7 +51,7 @@ describe("what a host is shown about her membership right after a call", () => {
 });
 
 describe("a host with no membership, right after a call (plans/199)", () => {
-  const good = { tookPlace: true, oldStop: false, blocked: false, myStars: 5 as number | null, able: true, personOpen: true, otherGoodCalls: 0, otherUnratedCalls: 0 };
+  const good = { tookPlace: true, oldStop: false, blocked: false, myStars: 5 as number | null, starsOpen: true, able: true, personOpen: true, otherGoodCalls: 0, otherUnratedCalls: 0 };
   it("is shown the way to make one after 4 or 5 stars, and not before she rates or after 3 or fewer", () => {
     expect(createAfterCallOf(good)).toBe(true);
     expect(createAfterCallOf({ ...good, myStars: 4 })).toBe(true);
@@ -70,6 +70,8 @@ describe("a host with no membership, right after a call (plans/199)", () => {
     expect(createAfterCallOf({ ...unrated, otherUnratedCalls: 2 })).toBe(true);
     expect(createAfterCallOf({ ...unrated, otherUnratedCalls: 11 })).toBe(true);
     expect(createAfterCallOf({ ...unrated, otherUnratedCalls: 12 })).toBe(false);
+    // Only while the stars are there to press: not while the call still runs, nor on the page of a call too old to rate.
+    expect(createAfterCallOf({ ...unrated, otherUnratedCalls: 2, starsOpen: false })).toBe(false);
     // Then it stands above the stars, and only then.
     expect([1, 2, 11, 12].map(leavesCallsUnrated)).toEqual([false, true, true, false]);
   });

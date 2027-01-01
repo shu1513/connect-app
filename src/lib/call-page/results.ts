@@ -226,6 +226,7 @@ export async function gatherResults(userId: string, callId: string, now: Date, o
           joined: new Set(attendance.events.flatMap((event) => (event.type === "participant_joined" && event.participantIdentity ? [event.participantIdentity] : []))),
           oldStop,
           myStars: rating?.mine ?? null,
+          starsOpen: rating?.state === "open",
           now,
         })
       : null;

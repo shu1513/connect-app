@@ -63,16 +63,18 @@ export function leavesCallsUnrated(otherUnratedCalls: number): boolean {
  * the facts. Plain, so it can be tested on its own.
  *
  * - After 4 or 5 stars: through her first ten good calls.
- * - With no stars given: only for a host who leaves her calls unrated (`leavesCallsUnrated`). For her it also stays
- *   when she then gives 4 or 5 stars, so it never goes away under a good rating.
+ * - With no stars given: only for a host who leaves her calls unrated (`leavesCallsUnrated`), and only while the
+ *   stars of this call are there to press (`starsOpen`): never while the call still runs, and not on the page of an
+ *   old call that can no longer be rated. For her it also stays when she then gives 4 or 5 stars, so it never goes
+ *   away under a good rating.
  * - After 3 stars or fewer: never.
  *
  * `able`: she could make a first membership now. `personOpen`, `otherGoodCalls`, `otherUnratedCalls`: what
  * `firstMembershipRead` said, without this call.
  */
-export function createAfterCallOf(input: { tookPlace: boolean; oldStop: boolean; blocked: boolean; myStars: number | null; able: boolean; personOpen: boolean; otherGoodCalls: number; otherUnratedCalls: number }): boolean {
+export function createAfterCallOf(input: { tookPlace: boolean; oldStop: boolean; blocked: boolean; myStars: number | null; starsOpen: boolean; able: boolean; personOpen: boolean; otherGoodCalls: number; otherUnratedCalls: number }): boolean {
   if (!input.tookPlace || input.oldStop || input.blocked || !input.able || !input.personOpen) return false;
-  if (input.myStars === null) return leavesCallsUnrated(input.otherUnratedCalls);
+  if (input.myStars === null) return input.starsOpen && leavesCallsUnrated(input.otherUnratedCalls);
   if (input.myStars <= LOW_STARS) return false;
   return input.otherGoodCalls < FIRST_GOOD_CALLS || leavesCallsUnrated(input.otherUnratedCalls);
 }
@@ -144,7 +146,7 @@ export async function inviteAskFacts(hostId: string): Promise<{ monthlyCents: nu
 }
 
 /** For the host of a call, on its page afterwards. `joined`: the accounts that joined the call's room. */
-export async function inviteAfterCall(input: { hostId: string; customerId: string; /** The call whose page this is: her other good calls are counted without it. */ callId: string; startsAt: Date; cancelled: boolean; joined: ReadonlySet<string>; oldStop: boolean; myStars: number | null; now: Date }): Promise<InviteAfterCall | null> {
+export async function inviteAfterCall(input: { hostId: string; customerId: string; /** The call whose page this is: her other good calls are counted without it. */ callId: string; startsAt: Date; cancelled: boolean; joined: ReadonlySet<string>; oldStop: boolean; myStars: number | null; /** The stars of this call can be pressed now (it is over, and not too old to rate). */ starsOpen: boolean; now: Date }): Promise<InviteAfterCall | null> {
   const { hostId, customerId, now } = input;
   const tookPlace = !input.cancelled && input.startsAt <= now && input.joined.has(hostId) && input.joined.has(customerId);
   if (!tookPlace || input.oldStop) return null;
@@ -154,9 +156,9 @@ export async function inviteAfterCall(input: { hostId: string; customerId: strin
   const answer = inviteAfterCallOf({ standing, tookPlace, oldStop: input.oldStop, blocked, week, myStars: input.myStars });
   // Nothing to say about a membership she has. For a host who has none at all, on or off: the way to make one
   // (plans/199). Her whole Hosting row is read only where the cheap facts allow it.
-  if (answer || standing || canInvite || blocked || (input.myStars !== null && input.myStars <= LOW_STARS) || (await offerOfHost(db, hostId))) return answer;
+  if (answer || standing || canInvite || blocked || (input.myStars === null ? !input.starsOpen : input.myStars <= LOW_STARS) || (await offerOfHost(db, hostId))) return answer;
   const read = await firstMembershipRead({ hostId, customerIds: [customerId], exceptCallId: input.callId });
-  const facts = { tookPlace, oldStop: input.oldStop, blocked, myStars: input.myStars, personOpen: read.hostOpen && read.openPeople.has(customerId), otherGoodCalls: read.goodCalls, otherUnratedCalls: read.unratedCalls };
+  const facts = { tookPlace, oldStop: input.oldStop, blocked, myStars: input.myStars, starsOpen: input.starsOpen, personOpen: read.hostOpen && read.openPeople.has(customerId), otherGoodCalls: read.goodCalls, otherUnratedCalls: read.unratedCalls };
   if (!createAfterCallOf({ ...facts, able: true }) || !(await firstMembershipForm(hostId, now))) return null;
   return { kind: "create", above: leavesCallsUnrated(read.unratedCalls) };
 }
