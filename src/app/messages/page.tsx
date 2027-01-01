@@ -3,6 +3,7 @@ import Link from "next/link";
 import { LocalTime } from "@/components/local-time";
 import { HostNote } from "@/components/host-note";
 import { ProposalChoice } from "@/components/proposal-choice";
+import { CONFIRMED_MARK } from "@/lib/safety/identity-rules";
 import { hostNotesFor } from "@/lib/booking/host-notes";
 import { SitePage } from "@/components/site-page";
 import { warm } from "@/components/warm-ui";
@@ -136,7 +137,7 @@ export default async function MessagesPage(props: PageProps<"/messages">) {
                         {notice}
                       </p>
                     )}
-                    <ProposalChoice page={proposal} base={messagesPathOf(proposal.proposal.id)} start={mine ? askedStart : null} on="messages" now={now} />
+                    <ProposalChoice page={proposal} base={messagesPathOf(proposal.proposal.id)} start={mine ? askedStart : null} on="messages" now={now} confirmed={mine && query[CONFIRMED_MARK] === "1"} />
                   </div>
                 ) : (
                   <p className="mt-3 whitespace-pre-line">{storedSaid(said, message.body)}</p>

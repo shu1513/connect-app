@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { HostNote } from "@/components/host-note";
 import { ProposalChoice } from "@/components/proposal-choice";
+import { CONFIRMED_MARK } from "@/lib/safety/identity-rules";
 import { TimedSentence } from "@/components/timed-sentence";
 import { hostNoteOfProposal } from "@/lib/booking/host-notes";
 import { SitePage } from "@/components/site-page";
@@ -70,7 +71,7 @@ export default async function ProposalPage(props: PageProps<"/proposals/[id]">) 
       {role === "chooser" ? (
         <div className="mt-2">
           {hostNote && <HostNote note={hostNote} report={words(language, "videos").report} />}
-          <ProposalChoice page={page} base={`${here}?choose=1`} start={askedStart} on="page" now={now} />
+          <ProposalChoice page={page} base={`${here}?choose=1`} start={askedStart} on="page" now={now} confirmed={query[CONFIRMED_MARK] === "1"} />
         </div>
       ) : state !== "open" ? (
         // A proposal for a booked call (part 2): the call stays as it is unless a time is chosen, and the sentences say so.

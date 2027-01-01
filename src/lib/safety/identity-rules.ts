@@ -95,6 +95,46 @@ export function adultAt(born: { year: number; month: number; day: number }, now:
  * (plans/82-id-check-before-the-first-call.md). The rule itself is "passed", asked on the server by every step
  * that fixes a call or takes money for her: accepting, "available now", a membership, a kept or proposed time.
  */
+/**
+ * What the box shows where a customer must confirm their ID before asking for a call (plans/200, rule 5):
+ *   - "start": the two sentences and the button that opens Stripe's check at once;
+ *   - "checking": Stripe is looking at their check. The two lines of the waiting screen, and no button;
+ *   - "see": there is something to read first on the page "Verify who I am" (why the last check did not go
+ *     through, how many tries are left, or that none is): the button is a link to that page.
+ */
+export type IdBoxStand = "start" | "checking" | "see";
+export function idBoxStand(state: { checking: boolean; triesLeft: number; ageRefused: boolean; failedId: string | null; refused: unknown }): IdBoxStand {
+  if (state.checking) return "checking";
+  return state.triesLeft > 0 && !state.ageRefused && state.failedId === null && state.refused === null ? "start" : "see";
+}
+
+/**
+ * Where a person goes once Stripe has been asked how their check stands (plans/200, rule 6): coming back from
+ * Stripe's pages, and from the waiting screen each time it looks.
+ *   - "back_confirmed": passed, and there is a page they came from: that page, which says "Your identity is confirmed.";
+ *   - "wait": Stripe is still looking: the waiting screen;
+ *   - "back": the check was opened and not sent in: the page they came from, where the box stands as before;
+ *   - "id_page": everything else, which the page "Verify who I am" says: passed with no page to go back to, a
+ *     "no" with its reason, no tries left, an ID that is refused.
+ * (An account that was paused goes to the page that says why; the caller looks at that first.)
+ */
+export type AfterCheck = "back_confirmed" | "wait" | "back" | "id_page";
+export function afterCheck(state: { passed: boolean; checking: boolean; triesLeft: number; ageRefused: boolean; failedId: string | null; refused: unknown }, hasNext: boolean): AfterCheck {
+  if (state.passed) return hasNext ? "back_confirmed" : "id_page";
+  if (state.checking) return "wait";
+  return hasNext && idBoxStand(state) === "start" ? "back" : "id_page";
+}
+
+/** The mark in a page's address that says "you have just come back from the check" (rule 6). It shows nothing by itself: the page also looks whether the person reading has passed. */
+export const CONFIRMED_MARK = "confirmed";
+/** `path` (a page of ours, perhaps with a place on it after "#") with that mark, once: a mark it already carries is not written a second time (the page reads one value). */
+export function withConfirmedMark(path: string): string {
+  const [before, place] = path.split("#", 2);
+  const [page, query = ""] = before.split("?", 2);
+  const kept = query.split("&").filter((part) => part !== "" && part.split("=", 1)[0] !== CONFIRMED_MARK);
+  return `${page}?${[...kept, `${CONFIRMED_MARK}=1`].join("&")}${place === undefined ? "" : `#${place}`}`;
+}
+
 export type HostIdStand = "passed" | "pending" | "age_refused" | "no_tries" | "to_do";
 /**
  * "pending": Stripe has her check and is looking at it (`checking`). A check she opened and did not send in is

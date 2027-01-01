@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { afterWelcome, returnPath, safeNext } from "./safe-next";
+import { afterWelcome, returnPath, safeNext, pathBeforeCheck } from "./safe-next";
 
 describe("safeNext", () => {
   it("keeps a path on this site", () => {
@@ -42,6 +42,27 @@ describe("returnPath", () => {
   it("drops a path too long to carry in an address", () => {
     expect(returnPath(`/@${"a".repeat(497)}`)).toBe(`/@${"a".repeat(497)}`);
     expect(returnPath(`/@${"a".repeat(499)}`)).toBeNull();
+  });
+});
+
+describe("pathBeforeCheck: the page to go back to after the identity check (plans/200, rule 6)", () => {
+  it("keeps a host's page, with the chosen time and the place on it", () => {
+    expect(pathBeforeCheck("/@maya?length=30&start=2027-01-02T10%3A00%3A00.000Z#request")).toBe("/@maya?length=30&start=2027-01-02T10%3A00%3A00.000Z#request");
+  });
+  it("is never one of the check's own pages, however the address is written", () => {
+    for (const own of ["/identity", "/identity?next=/@maya", "/identity/wait", "/identity/return?next=%2F%40maya", "/Identity/wait", "/x/../identity", "/%69dentity"]) expect(pathBeforeCheck(own)).toBeNull();
+    // (A page whose name only begins the same is not one of them.)
+    expect(pathBeforeCheck("/identity-notice")).toBe("/identity-notice");
+  });
+  it("drops what returnPath drops", () => {
+    for (const none of ["https://evil.example/x", "/", undefined]) expect(pathBeforeCheck(none)).toBeNull();
+  });
+  it("reads an address that Stripe's \"Go back\" link encoded once or twice more, and judges what comes out", () => {
+    const page = "/@maya?length=30&start=2027-01-07T19%3A00%3A00.000Z#request";
+    expect(pathBeforeCheck(encodeURIComponent(page))).toBe(page);
+    expect(pathBeforeCheck(encodeURIComponent(encodeURIComponent(page)))).toBe(page);
+    for (const bad of ["//evil.example", "/identity/wait", "/api/x", "/"]) expect(pathBeforeCheck(encodeURIComponent(encodeURIComponent(bad)))).toBeNull();
+    expect(pathBeforeCheck("%2F%E0%A4%A")).toBeNull();
   });
 });
 

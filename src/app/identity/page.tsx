@@ -10,8 +10,9 @@ import { STRIPE_ID_HELP } from "@/lib/home/id-check-words";
 import { directionOf } from "@/lib/home/languages";
 import { viewerLanguage } from "@/lib/language";
 import { readNotice } from "@/lib/notice";
-import { returnPath } from "@/lib/safe-next";
+import { pathBeforeCheck } from "@/lib/safe-next";
 import { idPageState, IDENTITY_TRIES, refreshIdentity } from "@/lib/safety/identity";
+import { withConfirmedMark } from "@/lib/safety/identity-rules";
 import { idCheckTitle } from "@/lib/safety/identity-said";
 import { noTriesSaid, refusalWords, triesSaid } from "@/lib/safety/identity-words";
 import { requireUser } from "@/lib/session";
@@ -31,14 +32,15 @@ export async function generateMetadata(): Promise<Metadata> {
  * A short page (plans/176-two-steps-to-start.md, part 4; the founder, 25 December 2026): its title, one sentence,
  * the button with one small line under it, and the tries left once one is used. The Identity Check Notice is a link in that line,
  * no longer shown in full, and no box is ticked: pressing the button is the agreement. A host reaches Stripe's
- * check straight from her Hosting page or from a request; this page is still where a customer starts the check,
- * and where a result that is not a plain yes is said (why it was refused, how many tries are left, "Stripe is
- * still checking").
+ * check straight from her Hosting page or from a request, and a customer from the box where they ask for a call
+ * (plans/200-confirm-id-where-you-book.md). This page is what the Account page's link opens, and where a result
+ * that is not a plain yes is said: why the last check did not go through, how many tries are left, an ID that is
+ * refused. While Stripe is looking at a check the waiting screen stands in its place (./wait/page.tsx).
  */
 export default async function IdentityPage(props: PageProps<"/identity">) {
   const query = await props.searchParams;
   // The page the person was on (a booking they had started), to go back to once the check is passed.
-  const next = returnPath(query.next);
+  const next = pathBeforeCheck(query.next);
   const user = await requireUser(next ? `/identity?next=${encodeURIComponent(next)}` : undefined);
   // In the reader's language (plans/171, piece 3g). A host and a customer read the same page.
   const language = await viewerLanguage();
@@ -53,6 +55,12 @@ export default async function IdentityPage(props: PageProps<"/identity">) {
   // read before). A paused person is shown why, not "Start the check".
   const [now] = await db.select({ pausedAt: schema.user.pausedAt }).from(schema.user).where(eq(schema.user.id, user.id));
   if (now?.pausedAt) redirect("/paused");
+  // While Stripe is looking at a check, the waiting screen is the page (plans/200, rules 7 and 8): no button ever
+  // stands beside a check that is running.
+  // (Not for someone who has passed: a second check of theirs that is still running changes nothing for them.)
+  if (!state.passed && state.checking) redirect(`/identity/wait${next ? `?next=${encodeURIComponent(next)}` : ""}`);
+  // Someone who has passed and was on their way somewhere goes back there at once (decision 5): no "Continue where I was".
+  if (state.passed && next) redirect(withConfirmedMark(next));
   // The Identity Check Notice in effect, linked in the small line under the button: pressing the button agrees to it (plans/46, decision 9).
   const agreement = idAgreement(language);
   // Someone who has agreed to it already reads no line: a host did with the Host Agreement, anyone else at an earlier press.
@@ -76,21 +84,19 @@ export default async function IdentityPage(props: PageProps<"/identity">) {
         </p>
       )}
       {state.passed ? (
-        <>
-          <p className="mt-4 text-sm text-green-700">{said.passed}</p>
-          {next && (
-            <p className="mt-4 text-sm">
-              <Link href={next} className="rounded bg-blue-600 px-4 py-2 font-medium text-white">
-                {said.goOnWhere}
-              </Link>
-            </p>
-          )}
-        </>
+        <p className="mt-4 text-sm text-green-700">{said.passed}</p>
       ) : (
         <>
           {refused && (
             <p role="status" className="mt-4 rounded border border-red-600 p-3 text-sm" data-id-refused={state.refused}>
               {refused}
+            </p>
+          )}
+          {/* The newest check Stripe ran did not go through: why, where Stripe says so and the person can do something
+              about it (rule 3). Read from Stripe for this page, and kept nowhere. Not beside "no tries left". */}
+          {state.failedId && !refused && state.triesLeft > 0 && (
+            <p role="status" className="mt-4 rounded border border-red-600 p-3 text-sm" data-id-why={state.why ?? "none"}>
+              {state.why ? said.why[state.why] : said.backNotThrough}
             </p>
           )}
           <p className="mt-4 text-sm" data-id-what>
@@ -105,16 +111,14 @@ export default async function IdentityPage(props: PageProps<"/identity">) {
               }}
             />
           </p>
-          {/* While Stripe is looking at a check there is no button: the server would start nothing (plans/200, rule 2). */}
-          {state.checking ? (
-            <p className="mt-3 text-sm">{said.pendingReload}</p>
-          ) : state.triesLeft === 0 ? (
+          {state.triesLeft === 0 ? (
             <p className="mt-3 text-sm">{noTriesSaid(said, language, state.ageRefused)}</p>
           ) : (
             <form action={startIdentity} className="mt-4">
               {next && <input type="hidden" name="next" value={next} />}
               {/* The form names the notice only where its line is drawn: a press agrees to nothing the page did not show. */}
               {!noticeAgreed && <input type="hidden" name="shown" value={shownValue([{ name: agreement.name, version: agreement.version }])} />}
+              <input type="hidden" name="owner" value={user.id} />
               <button type="submit" className="rounded bg-blue-600 px-4 py-2 font-medium text-white">
                 {idCheckTitle(language)}
               </button>

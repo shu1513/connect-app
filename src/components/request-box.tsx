@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ConfirmIdBox, IdConfirmedLine } from "@/components/confirm-id-box";
 import { RequestForm } from "@/components/request-form";
 import { Sentence } from "@/components/sentence";
 import { warm } from "@/components/warm-ui";
@@ -6,7 +7,7 @@ import { gatherBookPage } from "@/lib/booking/book-page";
 import { partOfferLine } from "@/lib/membership/part-words";
 import { memberTimeSaid } from "@/lib/membership/time-said";
 import { bookSaid } from "@/lib/booking/book-said";
-import { bookPoints, cardTermsMore, cardWords, confirmIdWordsSaid, formWords, keptOwnTakenSaid, pointsInView, tooSoonKeptWhySaid, tooSoonWhySaid } from "@/lib/booking/book-words";
+import { bookPoints, cardTermsMore, cardWords, formWords, keptOwnTakenSaid, pointsInView, tooSoonKeptWhySaid, tooSoonWhySaid } from "@/lib/booking/book-words";
 import { CARD_CONSENT_VERSION, LIMITS } from "@/lib/booking/rules";
 import { MAX_SAVED_CARDS } from "@/lib/booking/saved-card-rules";
 import { savedCardsOf } from "@/lib/booking/saved-cards";
@@ -29,7 +30,7 @@ import { words } from "@/words/areas";
  * Every sentence is said in the reader's language (plans/171, piece 2g): the box's own (the area "booking") and
  * what the press agrees to about the card (the area "card-terms"). What stays English is named where it stands.
  */
-export async function RequestBox({ profile, asked, here, now, sentTo }: { profile: { userId: string; handle: string; displayName: string }; asked: { start?: unknown; length?: unknown; kept?: unknown; /** With the person's member time and the rest by card (plans/169). */ part?: unknown; /** A proposal of this host's to the person, with `start`: the start they chose out of it (plans/131). */ proposal?: unknown }; here: string; now: Date; /** Where to go once the request has reached the host, in place of the request's own page (request-form.tsx). Written by the page that draws the box, never read from the address. */ sentTo?: string }) {
+export async function RequestBox({ profile, asked, here, now, sentTo, confirmed }: { /** The address says the person has just come back from the identity check (plans/200, rule 6). The green line is shown only if the server also sees that they have passed. */ confirmed?: boolean; profile: { userId: string; handle: string; displayName: string }; asked: { start?: unknown; length?: unknown; kept?: unknown; /** With the person's member time and the rest by card (plans/169). */ part?: unknown; /** A proposal of this host's to the person, with `start`: the start they chose out of it (plans/131). */ proposal?: unknown }; here: string; now: Date; /** Where to go once the request has reached the host, in place of the request's own page (request-form.tsx). Written by the page that draws the box, never read from the address. */ sentTo?: string }) {
   const box = `mt-4 rounded-xl border border-neutral-400 p-4`;
   const person = await getSignedIn();
   const language = await viewerLanguage();
@@ -65,16 +66,8 @@ export async function RequestBox({ profile, asked, here, now, sentTo }: { profil
     return (
       <div className={box} data-request-box={page.kind} role="status">
         {page.kind === "confirm_id" ? (
-          <>
-            <p className="font-semibold">{book.confirmId.title}</p>
-            <p className="mt-2 text-sm">{confirmIdWordsSaid(said, page.reason, profile.displayName)}</p>
-            <p className="mt-2 text-sm opacity-70">{say(book.confirmId.small, { host: profile.displayName }, language)}</p>
-            <p className="mt-4">
-              <Link href={`/identity?next=${encodeURIComponent(here)}`} className={`${warm.button} ${warm.reserve}`}>
-                {book.confirmId.button}
-              </Link>
-            </p>
-          </>
+          // Back from the check, the person lands on this box again (`#request`: the calendar brings it on screen).
+          <ConfirmIdBox userId={person.id} reason={page.reason} hostName={profile.displayName} next={`${here}#request`} stand={page.stand} />
         ) : page.kind === "own" ? (
           <p>{book.own}</p>
         ) : page.kind === "too_soon" ? (
@@ -124,6 +117,7 @@ export async function RequestBox({ profile, asked, here, now, sentTo }: { profil
 
   return (
     <section className={box} data-request-box="ok">
+      {confirmed && page.idConfirmed && <IdConfirmedLine />}
       {/* No title over a time out of a proposal (the founder, 15 December 2026): the message it stands in is its title. */}
       {!proposed && <h3 className="font-semibold">{forKept ? book.keptPointsTitle : say(book.pointsTitle, { host: profile.displayName }, language)}</h3>}
       {/* A call with member time (plans/169, rule 1): the two parts, always in view. (A sentence of the area "member-time": plans/171, part 4, piece 4c.) */}

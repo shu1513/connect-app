@@ -58,10 +58,12 @@ export const HOST_WORDS = {
   notTakingYet: "{name} is not taking calls yet.",
   /** She has hours, and none of them is open for the chosen length. */
   noTimes: "There are no open times for this length right now. Please look again later.",
-  /** A host who only takes calls from people with a confirmed ID. */
+  /**
+   * A host who only takes calls from people with a confirmed ID: the first sentence of the box where someone who
+   * has not confirmed theirs asks for a call (plans/200-confirm-id-where-you-book.md, decision 2). Until that plan
+   * it stood above her calendar for everyone, with a link "Confirm mine".
+   */
   verifiedOnly: "{name} only takes calls from people who have confirmed their ID.",
-  /** After that sentence on the website, for someone who has not confirmed theirs: the link to the check. */
-  confirmLink: "Confirm mine",
   /** Over her call lengths. */
   callLength: "Call length",
   /** One length with its price, where the two are said in one line: "30 minutes, $40.00". */

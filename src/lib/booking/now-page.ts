@@ -7,7 +7,8 @@
 import "server-only";
 import { bookedTotalCents } from "@/lib/payments/pricing";
 import { isBlockedEitherWay } from "@/lib/safety/block-check";
-import { identityState } from "@/lib/safety/identity";
+import { idBoxStandOf, identityState } from "@/lib/safety/identity";
+import type { IdBoxStand } from "@/lib/safety/identity-rules";
 import { instantOffer, isHostToo, type Offer } from "./bookings";
 import { PAY_AFTER } from "./now-rules";
 
@@ -17,7 +18,7 @@ export type NowPage =
   /** The person is looking at their own page. */
   | { kind: "own" }
   /** The identity check comes first: before a free call, or because this host asks it of everyone. */
-  | { kind: "confirm_id"; reason: "free" | "host" }
+  | { kind: "confirm_id"; reason: "free" | "host"; /** What the box shows (plans/200, rule 5). */ stand: IdBoxStand }
   | {
       kind: "ok";
       offer: Offer;
@@ -42,7 +43,12 @@ export async function gatherNowPage(person: { id: string }, host: { userId: stri
   if (person.id === host.userId) return { kind: "own" };
   const totalCents = bookedTotalCents(open.offer.pricePer15Cents, minutes * 60);
   const paid = totalCents > 0;
-  const idConfirmed = (await identityState(person.id)).passed;
-  if ((!paid || open.offer.verifiedOnly) && !idConfirmed) return { kind: "confirm_id", reason: paid ? "host" : "free" };
+  let idConfirmed = (await identityState(person.id)).passed;
+  if ((!paid || open.offer.verifiedOnly) && !idConfirmed) {
+    // Stripe is asked how a check of theirs stands before the box is drawn (plans/200, rule 5): it may have passed meanwhile.
+    const stand = await idBoxStandOf(person.id);
+    if (stand !== "passed") return { kind: "confirm_id", reason: paid ? "host" : "free", stand };
+    idConfirmed = true;
+  }
   return { kind: "ok", offer: open.offer, minutes, totalCents, paid, idConfirmed, hostToo: await isHostToo(person.id), payAfter: open.payAfter };
 }
