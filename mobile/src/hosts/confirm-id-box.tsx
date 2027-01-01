@@ -110,9 +110,11 @@ export function IdWaiting({ box, onRead, whole = false }: { box: Pick<AppIdBox, 
   const [calm, setCalm] = useState(false);
   useEffect(() => {
     let live = true;
-    void AccessibilityInfo.isReduceMotionEnabled().then((on) => {
-      if (live) setCalm(on);
-    });
+    AccessibilityInfo.isReduceMotionEnabled()
+      .then((on) => {
+        if (live) setCalm(on);
+      })
+      .catch(() => {});
     const listener = AccessibilityInfo.addEventListener("reduceMotionChanged", setCalm);
     return () => {
       live = false;
