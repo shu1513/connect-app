@@ -59,11 +59,16 @@ export function ConfirmIdBox({ box, onRead }: { box: AppIdBox; /** Reads the scr
     acting.current = true;
     setBusy(true);
     setSaid(null);
-    await start(watch()).catch(() => setSaid(unreachable()));
-    // The button stays busy until the screen has been read again: until then it still shows what was true before.
-    await Promise.resolve(onRead()).catch(() => {});
-    acting.current = false;
-    setBusy(false);
+    // The same watch through the whole press: someone who has left this screen, or signed out, is asked nothing more.
+    const still = watch();
+    try {
+      await start(still).catch(() => setSaid(unreachable()));
+      // The button stays busy until the screen has been read again: until then it still shows what was true before.
+      if (still()) await Promise.resolve(onRead()).catch(() => {});
+    } finally {
+      acting.current = false;
+      setBusy(false);
+    }
   }
 
   if (box.stand === "checking") return <IdWaiting box={box} onRead={onRead} />;

@@ -172,6 +172,7 @@ function OneSummary({ handle, time }: { handle: string; time: { start: string; l
     return (
       <Page>
         <BackLink onBack={back} />
+        {problem ? <Notice>{problem}</Notice> : null}
         <ConfirmIdBox box={summary.id} onRead={load} />
       </Page>
     );

@@ -95,7 +95,7 @@ describe("what a customer reads before asking", () => {
     expect(isBookSummary({ ...first, id: { ...box, stand: "checking", agree: null } })).toBe(true);
     expect(isBookSummary({ ...first, id: { ...box, stand: "see", agree: null } })).toBe(true);
     // A button that would start a check without its notice; a notice where nothing can be started; a part missing.
-    for (const broken of [{ ...box, agree: null }, { ...box, agree: { ...agree, version: "" } }, { ...box, stand: "see" }, { ...box, stand: "wait" }, { ...box, agreed: false }, { ...box, what: "" }, { ...box, long: undefined }, { ...box, rule: 3 }, "box", null]) expect(isBookSummary({ ...first, id: broken })).toBe(false);
+    for (const broken of [{ ...box, agree: null }, { ...box, agree: { ...agree, version: "" } }, { ...box, agree: { ...agree, href: "/identity-notice?version=2026-11-01" } }, { ...box, agree: { ...agree, name: "terms" } }, { ...box, agree: { ...agree, line: "By continuing you agree." } }, { ...box, stand: "see" }, { ...box, stand: "wait" }, { ...box, agreed: false }, { ...box, what: "" }, { ...box, long: undefined }, { ...box, rule: 3 }, "box", null]) expect(isBookSummary({ ...first, id: broken })).toBe(false);
     expect(isBookSummary({ ...summary, confirmed: "Your identity is confirmed." })).toBe(true);
     expect(isBookSummary({ ...summary, confirmed: null })).toBe(true);
     expect(isBookSummary({ ...summary, confirmed: true })).toBe(false);

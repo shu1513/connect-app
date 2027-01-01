@@ -6,7 +6,7 @@
  */
 import type { AppBookCard, AppBooking, AppBookSummary, AppCards, AppCardStep, AppDatedNoteDone, AppDatedNotes, AppIdentity, AppNoteSaved, AppPart, AppRequests, AppWaitingOne } from "../../../src/lib/app-door/types";
 import { isHeading } from "./host-rules";
-import { isIdentityNotice } from "./legal-rules";
+import { identityNoticePage, isIdentityNotice } from "./legal-rules";
 
 const isThing = (value: unknown): value is Record<string, unknown> => value !== null && typeof value === "object" && !Array.isArray(value);
 const isText = (value: unknown): value is string => typeof value === "string";
@@ -178,7 +178,8 @@ export function isIdBox(value: unknown): boolean {
   if (value.agreed !== undefined && value.agreed !== true) return false;
   const agree = value.agree;
   if (value.stand !== "start") return agree === null;
-  return isThing(agree) && [agree.line, agree.name, agree.version, agree.href].every((words) => isText(words) && words !== "");
+  // It is that notice and no other, and its link leads to exactly the version a press agrees to (as `isIdentityNotice`).
+  return isThing(agree) && isText(agree.line) && agree.line.includes("<notice>") && agree.name === "identity-check-notice" && isText(agree.version) && /^[0-9A-Za-z-]+$/.test(agree.version) && agree.href === identityNoticePage(agree.version);
 }
 
 /** Whether an answer really is what a customer reads before asking for a call, with the parts the screen reads. */

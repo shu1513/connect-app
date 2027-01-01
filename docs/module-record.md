@@ -28410,5 +28410,14 @@ they see 3.2% they would be confused and not be happy".
   reason, while Stripe is checking, after a "no", and the ID screen's box and tries). The field lists in
   `app-booking-check` and `app-now-check` know the new fields. Tests: `src/lib/app-door/member-book.test.ts`,
   `mobile/src/lib/book-rules.test.ts`, `mobile/src/lib/membership-rules.test.ts`.
+- **Astra's read of the code (GPT-6.3 Astra, high, 31 December 2026): "ready with changes", six points, three
+  taken.** Taken: (1) the app takes the box only if its notice is the Identity Check Notice and its link leads to
+  exactly the version a press agrees to; (2) a press asks nothing more once the person has left the screen or
+  signed out, and always gives the button back; (5) a member's booking screen shows it when the re-read failed.
+  Not taken: (3) how the app learns that an Android phone is back from the browser tab, which is the helper the
+  host's button has used since plan 176 and was walked on Android then; (4) the host's screen re-reads the box
+  when it refreshes itself once a minute, which is one small question a minute; (6) the green line on a screen
+  that showed the box and now shows the form, also when the pass was done on another screen: it is true for the
+  person reading it, and every chosen time has a box of its own.
 - **Walked on the iPhone simulator** with Stripe's test version; the plan's "Part 3 as built" lists what was seen
   and what was not (the Android phone, the member's and call-now screens in the app, the three-minute end).
