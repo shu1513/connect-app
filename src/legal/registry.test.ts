@@ -1156,12 +1156,22 @@ describe("the drafts of 1 January 2027: tries, a check refused for age, and a ho
       expect(notice, part).toContain(part);
   });
 
-  it("what a person consents to has not changed by a word, nor has anything after section 3 but the new line of section 7", () => {
+  it("what a person consents to has not changed by a word, nor has anything after section 3 but two points of section 7", () => {
     const [before, now] = [textOf("identity-check-notice", "2026-12-30")!, textOf("identity-check-notice", "2027-01-01")!];
     expect(now.slice(now.indexOf("## 3a. "), now.indexOf("## 7. "))).toBe(before.slice(before.indexOf("## 3a. "), before.indexOf("## 7. ")));
     expect(now.slice(now.indexOf("## 2. "), now.indexOf("## 3. "))).toBe(before.slice(before.indexOf("## 2. "), before.indexOf("## 3. ")));
     const added = now.slice(now.indexOf("## 7. ")).split("\n").filter((line) => !before.includes(line));
-    expect(added).toEqual(["- **Your three tries are used up, or Stripe will not check your ID because of your age:** write", "  to [SUPPORT EMAIL]. A person looks at it. Please do not send us the ID."]);
+    expect(added).toEqual([
+      "- **Your three tries are used up, or Stripe will not check your ID because of your age:** write",
+      "  to [SUPPORT EMAIL]. A person looks at it. Please do not send us the ID.",
+      // The founder, 1 January 2027: a person who refuses the face check gets no other way to confirm their ID.
+      "- **You cannot or do not want to have your face compared:** do not start the check. Connect",
+      "  offers no other way to confirm who you are. Section 6 says what you can still use without",
+      "  the check.",
+    ]);
+    expect(now).not.toContain("another way to confirm who you are is available");
+    // What a person can still use without the check is said where the sentence points.
+    expect(now.replace(/\s+/g, " ")).toContain("You do not have to do the check. If you choose not to, you can still use Connect as a customer for paid calls with hosts who do not ask for it; you cannot take calls as a host.");
   });
 
   it("the Privacy Policy's draft of 31 December, never online, says the same in place, and what is kept for a host's ID choice", () => {

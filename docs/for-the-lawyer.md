@@ -9966,6 +9966,10 @@ answers, which choices were the builder's, and what no wording settles.
    word "age_refused", and "18 or older: no".)
 6. Section 7, new: "**Your three tries are used up, or Stripe will not check your ID because of your age:** write
    to [SUPPORT EMAIL]. A person looks at it. Please do not send us the ID."
+7. Section 7, changed after the founder's decision in part E, point 2: "**You cannot or do not want to have your
+   face compared:** do not start the check. Connect offers no other way to confirm who you are. Section 6 says
+   what you can still use without the check." Until then it said: "write to [PRIVACY EMAIL] before you start,
+   and we will tell you whether another way to confirm who you are is available."
 
 **B. The Privacy Policy: the draft of 31 December, corrected in place.** It had never been online
 (creatorblvd.com/privacy?version=2026-12-31 answered "not found" on 1 January 2027; the newest one online was the
@@ -10039,12 +10043,17 @@ Terms' sentence on the one still picture covers a picture sent from an app.
    gives 1 July 2025 as its start) does not let a company refuse a service to a person who refuses, unless the
    face data is necessary for that service. Stripe lists a check of the document alone as a check of its own
    (docs.stripe.com/identity/verification-checks). Our notice says today: "write to [PRIVACY EMAIL] before you
-   start, and we will tell you whether another way to confirm who you are is available." **Not built:** no other
-   way exists. The builder's recommendation, which the founder has not decided: for a host, keep the face
-   comparison as necessary (the customer pays to talk to this one person); for a customer of a host who only
-   takes people with a confirmed ID, offer on request a check of the document alone, with no picture of the
-   face. **Is the face comparison "necessary" for a host in the sense of those laws, and is a document-only check
-   an acceptable other way for a customer?**
+   start, and we will tell you whether another way to confirm who you are is available." No other way existed.
+   The builder's recommendation was: for a host, keep the face comparison as necessary (the customer pays to
+   talk to this one person); for a customer of a host who only takes people with a confirmed ID, offer on
+   request a check of the document alone, with no picture of the face. **The founder decided on 1 January 2027:
+   "a person who refuses the face check doesn't get another way to confirm their ID."** The notice now says so
+   (section A, point 7). A person who refuses can still pay for calls with hosts who ask for no confirmed ID, and
+   cannot host. So the questions for the lawyer are now: **is the face comparison "necessary" in the sense of
+   those laws, for a host and for a customer of a host who asks for a confirmed ID? Where it is not, is a
+   consent given under "no check, no hosting" still freely given in the European Union and the United Kingdom,
+   and may the check be refused to nobody in Colorado? If another way must be offered in some places, in
+   which?**
 3. **The blank "[VERIFIED PERIOD FROM STRIPE]" in the notice's section 5.** Stripe's help page says of the
    measurements of a face: "those identifiers will be removed from our systems within one year", and that a
    person can opt out by writing to Stripe. Is one year the period to write there, and must our notice name the

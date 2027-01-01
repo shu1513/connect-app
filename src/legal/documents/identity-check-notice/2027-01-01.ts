@@ -231,8 +231,9 @@ privacy policy.
   it. Please do not send us the ID.
 - **Your three tries are used up, or Stripe will not check your ID because of your age:** write
   to [SUPPORT EMAIL]. A person looks at it. Please do not send us the ID.
-- **You cannot or do not want to have your face compared:** write to [PRIVACY EMAIL] before you
-  start, and we will tell you whether another way to confirm who you are is available.
+- **You cannot or do not want to have your face compared:** do not start the check. Connect
+  offers no other way to confirm who you are. Section 6 says what you can still use without
+  the check.
 - **You want the data deleted, or you withdraw your consent:** write to [PRIVACY EMAIL]. We ask
   Stripe to delete what it can. This does not undo a check that was already made, and we may
   have to keep the result, and the mark of your ID in the cases section 5 names. The mark does
