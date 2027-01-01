@@ -28309,6 +28309,32 @@ they see 3.2% they would be confused and not be happy".
 - **Not built:** parts 2 and 3; no email; no tool for staff to give tries back; no change to the legal texts
   (docs/for-the-lawyer.md, section 151).
 
+## Search is a magnifying glass in the top bar (31 December 2026; plan 201)
+- **The founder asked for it** ('I feel that "Find a host" takes up an entire heading, which in itself is just a
+  search bar', then: 'I wonder if the search bar should appear smaller and near the magnifying glass', and: 'I agree
+  with "I would simply not show the glass on a page that already has the big box"'). Plan:
+  `plans/201-search-glass-in-the-top-bar.md`. He saw every step in pictures first.
+- **What was built.** For a signed-in person the words "Find a host" left the top bar. A magnifying glass stands
+  before "Sign out" (on a phone between the site's name and "Menu"); a press opens a small search box just under the
+  bar, with the cursor in it (`src/components/find-glass.tsx`, the search box of the site in its `compact` shape).
+  Typing lists hosts as everywhere; Enter opens the search page. It closes on a second press, Escape, Tab, or a press
+  elsewhere. A page whose main part has the large search box (the search page; Home while it shows the large box)
+  has no glass: one style rule (`:has`). With scripts off the glass is a plain link to the search page.
+- **Not changed:** a visitor still reads "Find a host" (he was not asked about it); the phone apps, which have their
+  Search tab; no new words, so nothing to translate.
+- **Astra read the plan (eight points, all taken) and the code (four points, three taken);** both lists are at the
+  end of the plan. The point that mattered: on the hours calendar and a person's notes, a press on the glass asked
+  "Leave this page without saving?"; it no longer does.
+- **CodeRabbit's read: two points (minor), both taken.** A host picked from the small box on the hours calendar or
+  a person's notes left the page without the question, and what was not saved was lost: it asks now, by a press
+  and by the keyboard. The check script removes its temporary follow even when it stops halfway.
+- **Checked:** `scripts/phone-size-check.ts` (27 new lines: phone at 375 and 360 pixels, computer, 640 and 700
+  pixels, a host's bar with "Available now", a page written from the right, a real tap, scripts off) and two new
+  lines in `scripts/hosting-browser-check.ts`; typecheck, lint and the unit tests.
+- **Not built, not checked:** a browser from before 2023 (no `:has`) shows the glass on the search page too; on an
+  iPhone a tap on an empty part of the page may not close the box (a tap on anything that can be pressed does); no
+  real iPhone was used, and the right-to-left check turns the page's direction without switching to Arabic.
+
 ## A customer confirms their ID right where they book: the website (31 December 2026; plan 200, part 2)
 
 - **What the founder asked for** (plans/200-confirm-id-where-you-book.md, decisions 1 to 7; his yes to choices A

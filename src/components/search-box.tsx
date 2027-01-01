@@ -25,7 +25,10 @@ export function SearchBox({
   className = "mt-6",
   inputClassName = "",
   describedBy,
+  compact = false,
 }: {
+  /** The small box of the magnifying glass in the top bar (find-glass.tsx): one short line with no button (Enter searches), and the cursor is in it as it opens. */
+  compact?: boolean;
   typed?: string;
   min: number;
   max: number;
@@ -97,13 +100,14 @@ export function SearchBox({
       setActive(-1);
     } else if (event.key === "Enter" && shown && active >= 0) {
       event.preventDefault();
-      go(hosts[active]);
+      // As a press on that line, so a page that asks before it is left with something unsaved asks here too (see `data-leaves` below).
+      document.getElementById(`${listId}-${active}`)?.click();
     }
   }
 
   return (
     <div className={`relative ${className}`}>
-      <form action="/search" method="get" className={warm.searchPill} onSubmit={() => setOpen(false)}>
+      <form action="/search" method="get" className={compact ? `${warm.searchPill} ${warm.searchSmall}` : warm.searchPill} onSubmit={() => setOpen(false)}>
         <label className="min-w-0 flex-1">
           <span className="sr-only">{said.label}</span>
           <input
@@ -128,13 +132,16 @@ export function SearchBox({
             aria-autocomplete="list"
             aria-activedescendant={shown && active >= 0 ? `${listId}-${active}` : undefined}
             placeholder={said.placeholder}
+            autoFocus={compact}
             aria-describedby={describedBy}
             className={`${warm.searchInput} w-full ${inputClassName}`}
           />
         </label>
-        <button type="submit" className={`${warm.button} ${inputClassName}`}>
-          {said.button}
-        </button>
+        {!compact && (
+          <button type="submit" className={`${warm.button} ${inputClassName}`}>
+            {said.button}
+          </button>
+        )}
       </form>
       {shown && (
         <ul id={listId} role="listbox" data-search-suggestions className="absolute inset-x-0 top-full z-20 mt-2 overflow-hidden rounded-3xl border border-[#e7e5e4] bg-white text-start shadow-lg">
@@ -144,6 +151,9 @@ export function SearchBox({
               id={`${listId}-${i}`}
               role="option"
               aria-selected={i === active}
+              // It leads to her page. From the small box of the top bar that can be away from the hours calendar or a
+              // person's notes with something unsaved: marked like "Sign out", those pages ask first (plans/201).
+              data-leaves
               onMouseDown={(event) => event.preventDefault()}
               onClick={() => go(host)}
               onMouseEnter={() => setActive(i)}

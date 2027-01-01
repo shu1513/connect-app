@@ -166,6 +166,64 @@
   font-size: 14px;
 }
 
+/*
+  The magnifying glass: search, for a signed-in person (plans/201-search-glass-in-the-top-bar.md). It comes after
+  the links and before the greeting. A picture 22 pixels wide in a place 44 by 44 to press.
+
+  A press opens a small search box (find-glass.tsx). It hangs over the page under the whole bar, at the bar's far
+  end: under a host's "Available now" line too, and never off the screen, wherever the glass itself stands in a
+  bar whose links have wrapped.
+*/
+.warm-headerInner {
+  position: relative;
+}
+
+.warm-findWrap {
+  display: flex;
+  flex: none;
+}
+
+.warm-find {
+  display: flex;
+  width: 44px;
+  height: 44px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  color: #44403c;
+}
+
+.warm-find:hover,
+.warm-find[aria-expanded="true"] {
+  background: #f5f5f4;
+  color: #1c1917;
+}
+
+.warm-findBox {
+  position: absolute;
+  top: 100%;
+  inset-inline-end: 24px;
+  z-index: 30;
+  width: 340px;
+  margin-top: 8px;
+}
+
+/* A page that already has the large search box shows no glass (the founder, 31 December 2026): the search page, and the home page of someone new. */
+.warm-page:has(main form[action="/search"]) .warm-findWrap {
+  display: none;
+}
+
+.warm-searchPill.warm-searchSmall {
+  flex-direction: row;
+  border: 1px solid #e7e5e4;
+  border-radius: 9999px;
+  padding: 3px;
+}
+
+.warm-searchSmall .warm-searchInput {
+  padding: 8px 16px;
+}
+
 /* "Menu" is only for a phone (see the end of this file). */
 .warm-menu {
   display: none;
@@ -830,6 +888,38 @@
     display: block;
     /* Pushed to the bar's far end: the right; the left on a page written from right to left (plans/171, part 6). */
     margin-inline-start: auto;
+  }
+
+  /* The magnifying glass stands between the site's name and "Menu" (it comes after the links in the page, so the
+     order is set here), and is the one that is pushed to the far end. Its search box is a line of the bar as wide
+     as the screen, under everything else in it: it moves the page down and covers nothing. */
+  .warm-brand {
+    order: -2;
+  }
+
+  .warm-findWrap {
+    display: contents;
+  }
+
+  .warm-find {
+    order: -1;
+    margin-inline-start: auto;
+  }
+
+  .warm-headerInner:has(.warm-find) .warm-menu {
+    margin-inline-start: 0;
+  }
+
+  /* Where the glass is not shown, "Menu" is the one pushed to the far end again. */
+  .warm-page:has(main form[action="/search"]) .warm-menu {
+    margin-inline-start: auto;
+  }
+
+  .warm-findBox {
+    position: static;
+    order: 5;
+    width: 100%;
+    margin-top: 10px;
   }
 
   .warm-menu > summary {
