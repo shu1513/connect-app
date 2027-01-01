@@ -1101,7 +1101,7 @@ describe("the versions of 30 December 2026: every host country's own currency (p
     expect(flat("host-agreement", "2026-12-29")).not.toContain("identity-check-notice.md");
     expect(versionsOf("host-agreement").find((one) => one.version === "2026-12-30")!.summary).toContain("New section 2.1b");
     // The notice: a new draft, which says how a host agrees and how anyone else does.
-    expect(versionsOf("identity-check-notice").at(-1)).toMatchObject({ version: "2026-12-30", effectiveFrom: "2026-12-30", draft: true });
+    expect(versionsOf("identity-check-notice").find((one) => one.version === "2026-12-30")).toMatchObject({ version: "2026-12-30", effectiveFrom: "2026-12-30", draft: true });
     const notice = flat("identity-check-notice", "2026-12-30");
     for (const part of [
       "A host agrees to it by accepting the [Host Agreement](host-agreement.md), whose section 2.1b names it.",
@@ -1127,5 +1127,51 @@ describe("the versions of 30 December 2026: every host country's own currency (p
     expect(newLines.length).toBe(oldLines.length);
     expect(changed.length).toBe(1);
     expect(changed[0]).toContain("a host gives it by accepting the Host Agreement, whose section 2.1b names the Identity Check Notice; anyone else, and a host after the notice has changed, gives it by pressing a button beside which the notice is linked or named.");
+  });
+});
+
+// The lawyer's sections 151 to 154 (docs/for-the-lawyer.md, section 156): the identity check's new rules of
+// plans/200-confirm-id-where-you-book.md, and what is kept for a host's ID choice after two blocks or reports
+// (plans/203-after-a-bad-call.md, part B).
+describe("the drafts of 1 January 2027: tries, a check refused for age, and a host's ID choice", () => {
+  const flat = (name: "identity-check-notice" | "privacy-policy", version: string) => textOf(name, version)!.replace(/\s+/g, " ");
+
+  it("the Identity Check Notice has a new draft, because the one before had been online", () => {
+    expect(versionsOf("identity-check-notice").find((one) => one.version === "2027-01-01")).toMatchObject({ version: "2027-01-01", effectiveFrom: "2027-01-01", addedOn: "2027-01-01", draft: true });
+    const notice = flat("identity-check-notice", "2027-01-01");
+    for (const part of [
+      "**You have three tries.** A try is a check that Stripe ran and answered.",
+      "Stripe checks nobody who is younger than the age at which a person becomes an adult where they live.",
+      "Where a check did not pass, Stripe also tells Connect its reason.",
+      "That Stripe would not check a person pauses nobody.",
+      "**We do not keep Stripe's reason for a check that did not pass,** except the one fact above.",
+      "**Your three tries are used up, or Stripe will not check your ID because of your age:** write to [SUPPORT EMAIL].",
+      // Still true, and still said: a check refused for a linked ID was run by Stripe.
+      "It counts as one of your tries.",
+    ])
+      expect(notice, part).toContain(part);
+  });
+
+  it("what a person consents to has not changed by a word, nor has anything after section 3 but the new line of section 7", () => {
+    const [before, now] = [textOf("identity-check-notice", "2026-12-30")!, textOf("identity-check-notice", "2027-01-01")!];
+    expect(now.slice(now.indexOf("## 3a. "), now.indexOf("## 7. "))).toBe(before.slice(before.indexOf("## 3a. "), before.indexOf("## 7. ")));
+    expect(now.slice(now.indexOf("## 2. "), now.indexOf("## 3. "))).toBe(before.slice(before.indexOf("## 2. "), before.indexOf("## 3. ")));
+    const added = now.slice(now.indexOf("## 7. ")).split("\n").filter((line) => !before.includes(line));
+    expect(added).toEqual(["- **Your three tries are used up, or Stripe will not check your ID because of your age:** write", "  to [SUPPORT EMAIL]. A person looks at it. Please do not send us the ID."]);
+  });
+
+  it("the Privacy Policy's draft of 31 December, never online, says the same in place, and what is kept for a host's ID choice", () => {
+    const policy = flat("privacy-policy", "2026-12-31");
+    for (const part of [
+      "Where a check did not pass, Stripe also tells us its reason: we read it when we show you the result, to tell you what to do, and do not keep it.",
+      "keep only the fact that Stripe would not check them.",
+      "That Stripe would not check a person pauses nobody.",
+      "**No further identity check:** after three tries that did not pass, or where Stripe will not check a person because of their age, the Service starts no further check for that person by itself.",
+      '**If you host, the one time your choice "Only people who have confirmed their ID" was shown to you where you were:**',
+      "The number is removed when you switch the choice on.",
+      "The time: while you have your account. The account number: until you switch the choice on",
+    ])
+      expect(policy, part).toContain(part);
+    expect(versionsOf("privacy-policy").find((one) => one.version === "2026-12-31")!.summary).toContain("Added on 1 January 2027, before this draft was shown to anyone");
   });
 });
