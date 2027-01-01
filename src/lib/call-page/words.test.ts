@@ -233,7 +233,7 @@ describe("the page's words as a words object (plans/171, piece 2k)", () => {
     expect(callTitle(CALL_WORDS, "Maya Chen", "en")).toBe("Call with Maya Chen");
     expect(youAreWords("host")).toBe("(you are the host)");
     // The heading of a host's notes about a customer stands once, in the area "person" (plans/171, piece 3a).
-    expect(notesWithSaid(PERSON_WORDS, "Sam", "en")).toBe("My notes with Sam");
+    expect(notesWithSaid(PERSON_WORDS, "Sam", "en")).toBe("My notes on Sam");
     expect(paidHowWords(E, { kind: null, role: "customer", pricePer15: null, upTo: null })).toBe("Free call");
     expect(paidHowWords(E, { kind: "member_call", role: "customer", pricePer15: "$20.00", upTo: "$40.00" })).toBe("paid from your membership, up to $40.00");
     expect(paidHowWords(E, { kind: "member_call", role: "host", pricePer15: "$20.00", upTo: "$40.00" })).toBe("paid from the customer's membership, up to $40.00");

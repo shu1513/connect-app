@@ -8,7 +8,7 @@
  * Sentences only: the functions that fill one stand below. A person's name is never translated: it goes into its
  * blank as it is.
  *
- * Not here, because each stands once: "My notes with Sam" (the area "person"), "← Home" (the area "call"), her
+ * Not here, because each stands once: "My notes on Sam" (the area "person"), "← Home" (the area "call"), her
  * notes' own words (the area "notes"). What she reads about managing a membership on this list (an invitation,
  * "Manage membership", "Invite Sam to my membership") is part 4 and stays in src/lib/people/people-words.ts.
  *
@@ -54,7 +54,7 @@ export const PEOPLE_WORDS = {
   noFollowers: "Nobody follows you yet. People follow you from your page, and a customer follows you after a call.",
   /** A follower whose name may not be shown: none, or one that holds an email address. */
   aFollower: "A follower",
-  /** The same follower inside a title: "My notes with this follower". */
+  /** The same follower inside a title: "My notes on this follower". */
   thisFollower: "this follower",
   /** `day`: "Dec 2, 2026", in her own time zone. */
   since: "Follows me since {day}",

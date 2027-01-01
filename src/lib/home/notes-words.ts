@@ -4,7 +4,7 @@
  * (plans/139-a-persons-box-and-notes.md: no boxes and no "Save"), the latest note beside a coming call, and her
  * notes for each call of the two (plans/164-we-talked.md, rules 8 to 15).
  *
- * Sentences only. Not here, because each stands once: the heading "My notes with Sam" (the area "person",
+ * Sentences only. Not here, because each stands once: the heading "My notes on Sam" (the area "person",
  * `notesWithSaid`), "Saving…" and "Something went wrong. Please try again." (the area "sign-in").
  *
  * In this folder, importing nothing outside it, because the phone app reads it too.
@@ -17,7 +17,7 @@ export const NOTES_WORDS = {
   /**
    * The small words over a call's own note on the page after that call, in place of its bare day (the founder,
    * 24 December 2026: a date over one box and "Notes" over the next, "this part is confusing"). "My notes", as people
-   * say it and as her lasting note is headed ("My notes with Sam"): the founder, 31 December 2026.
+   * say it and as her lasting note is headed ("My notes on Sam"): the founder, 31 December 2026.
    */
   thisCall: "My notes on this call",
   /**
@@ -42,7 +42,7 @@ export const NOTES_WORDS = {
   showMore: "Show more",
   /** Over the calls of her notes that stand folded away (plans/164, rule 11). */
   earlierCalls: "{count, plural, one {# earlier call} other {# earlier calls}}",
-  /** What a screen reader hears for one call's own note in the phone apps: the heading her notes have, and that call's day. "My notes with Sam, Dec 2". */
+  /** What a screen reader hears for one call's own note in the phone apps: the heading her notes have, and that call's day. "My notes on Sam, Dec 2". */
   callNote: "{title}, {day}",
 } as const;
 export type NotesWords = typeof NOTES_WORDS;

@@ -170,7 +170,7 @@ export async function resultsFor(person: { id: string; paused?: boolean }, callI
                   : rating.state === "never" && result.status !== "in_progress"
                     ? { state: "never", words: W.rateNever }
                     : null,
-    // Her notepad about the customer, each word from the area that wrote it first: "My notes with Sam" ("person"), the hint and "Nothing was saved…" ("host-requests"), "Save" ("account").
+    // Her notepad about the customer, each word from the area that wrote it first: "My notes on Sam" ("person"), the hint and "Nothing was saved…" ("host-requests"), "Save" ("account").
     note: results.note?.allowed ? { title: notesWithSaid(words(language, "person"), otherName, language), hint: words(language, "host-requests").noteHint, text: results.note.text, max: NOTE_MAX, save: words(language, "account").save, notSaved: words(language, "host-requests").noteNotSaved } : null,
     // The call's start, with her notes: a touch on them writes this day as a line to type under (plans/139, rule 7).
     ...(results.note?.allowed ? { callAt: call.startsAt.toISOString() } : {}),

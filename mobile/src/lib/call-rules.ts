@@ -99,7 +99,7 @@ export function togetherOf(value: unknown): NonNullable<AppCallPage["together"]>
   return value as NonNullable<AppCallPage["together"]>;
 }
 
-/** Her latest note on that screen, with its heading ("My notes with Sam"): read as it is, or not at all (null). */
+/** Her latest note on that screen, with its heading ("My notes on Sam"): read as it is, or not at all (null). */
 export function latestNoteOf(value: unknown): NonNullable<AppCallPage["latestNote"]> | null {
   return isThing(value) && isText(value.title) && value.title !== "" && isLatestNote(value) ? (value as NonNullable<AppCallPage["latestNote"]>) : null;
 }

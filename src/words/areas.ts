@@ -308,7 +308,7 @@ export const AREAS = {
   time: TIME_WORDS,
   /** Several names said in a row: "Sam and Priya", "Sam, Priya and Leo" (piece 3a). The phone apps say it too. */
   lists: LIST_WORDS,
-  /** What a person is called where a name cannot be said ("this customer", "The other person"), beside the stand-ins part 2 already has, and the heading "My notes with Sam" (piece 3a). The phone apps say it too. */
+  /** What a person is called where a name cannot be said ("this customer", "The other person"), beside the stand-ins part 2 already has, and the heading "My notes on Sam" (piece 3a). The phone apps say it too. */
   person: PERSON_WORDS,
   /** The identity check, "Verify who I am", for a host and a customer alike: its page, the two pages Stripe sends a person back to, and the line a host reads where a button would be until she has passed (piece 3g). Its name, "Confirm who I am", is the request box's word (the area "booking"). The phone apps say it too. */
   "id-check": ID_CHECK_WORDS,
@@ -434,7 +434,7 @@ export const AREAS = {
   "dated-note-refusals": DATED_NOTE_REFUSALS,
   /** A host's people: "People I have talked to" with its rows and the page about one person, "My followers" with the line of her followers on "Insights", and a customer's newest videos for his host with his own slide for it (piece 3t). What she reads about managing a membership on that list is part 4 and is not in it. The phone apps say it too. */
   people: PEOPLE_WORDS,
-  /** A host's notes about a person and about a call: the page she writes on, with no "Save", the latest note beside a coming call, and her notes for each call of the two (piece 3t). The heading "My notes with Sam" is the area "person". The phone apps say it too. */
+  /** A host's notes about a person and about a call: the page she writes on, with no "Save", the latest note beside a coming call, and her notes for each call of the two (piece 3t). The heading "My notes on Sam" is the area "person". The phone apps say it too. */
   notes: NOTES_WORDS,
   /** What the server refuses with when a host saves a note about a person or about a call (piece 3t). Only the server says it. */
   "notes-refusals": NOTE_REFUSALS,

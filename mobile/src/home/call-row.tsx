@@ -28,7 +28,7 @@ import { AddNote, LatestNote, PersonLink, TwoPhotos, WeTalkedLines } from "./we-
  *
  * In the language in effect (plans/171, part 3), each sentence from the area that wrote it first: "ID confirmed",
  * "My member", "First call with me" and "3 calls before, the last on …" are the words of "Requests for calls" (the
- * area "host-requests"), "My notes with Sam" the area "person"; "We talked 7 times", her latest note and "Sam's
+ * area "host-requests"), "My notes on Sam" the area "person"; "We talked 7 times", her latest note and "Sam's
  * page" say their own (./we-talked.tsx).
  */
 export function AboutLines({ name, about, short = false, photoId = null, box = false, link = false, onPerson, callId }: { name: string; about: AppAbout; /** The call these lines stand beside: the box asks for the customer's newest videos by it. */ callId?: string; short?: boolean; photoId?: string | null; box?: boolean; /** "Sam's page" also where the note stays folded: the card of her next call. */ link?: boolean; onPerson?: (person: string) => void }) {

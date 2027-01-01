@@ -33,8 +33,8 @@ export const PERSON_WORDS = {
   theMember: "the member",
   /** The same at the start of a sentence. */
   theMemberFirst: "The member",
-  /** The heading of a host's own notes about one person, wherever they are shown: "My notes with Sam". */
-  notesWith: "My notes with {name}",
+  /** The heading of a host's own notes about one person, wherever they are shown: "My notes on Sam". */
+  notesWith: "My notes on {name}",
 } as const;
 export type PersonWords = typeof PERSON_WORDS;
 
@@ -55,7 +55,7 @@ export function nameIn(name: NameIn, said: string, english: string, language: La
   return typeof name === "string" ? name : name(sentenceLanguage(said, english, language));
 }
 
-/** "My notes with Sam": the heading her notes about a person have on every screen. */
+/** "My notes on Sam": the heading her notes about a person have on every screen. */
 export function notesWithSaid(words: Pick<PersonWords, "notesWith">, name: string, language: string): string {
   return say(words.notesWith, { name }, language);
 }

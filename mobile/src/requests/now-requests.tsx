@@ -19,7 +19,7 @@ import { notesWithSaid } from "../../../src/lib/home/person-words";
  * (plans/89-available-now-everywhere.md, decision 15; first plans/45-phone-apps/11-available-now.md).
  *
  * Everything on it is the server's: the people, the words, and every clock (counted down from the server's own
- * "now"). Accepting leads to the call's page. The one line the app says itself, "My notes with Sam", is the area
+ * "now"). Accepting leads to the call's page. The one line the app says itself, "My notes on Sam", is the area
  * "person" in the reader's language (plans/171, part 3, piece 3q).
  *
  * `watch`: says, when the answer to "Accept" is in, whether to go on to the call. For a screen, its own watch

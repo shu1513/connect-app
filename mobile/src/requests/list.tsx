@@ -156,7 +156,7 @@ function lineOf(request: AppWaitingOne, words: Pick<HostRequestsWords, "line" | 
  * `onLeave`: called right before a press leads to another screen. A box that lies over the screen puts itself away
  * first, or the other screen would open underneath it.
  *
- * What the app says by itself here ("Answer by …", "3 calls before, the last on …", "My notes with Anna", the way
+ * What the app says by itself here ("Answer by …", "3 calls before, the last on …", "My notes on Anna", the way
  * to "Available now") is in the language in effect (plans/171, part 3, piece 3o), each from the area that wrote it
  * first; the rest is the server's.
  */

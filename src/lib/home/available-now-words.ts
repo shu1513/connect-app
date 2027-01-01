@@ -8,7 +8,7 @@
  *  - "Available now", the slide's own name: what a host's card says of her (the area "host-card");
  *  - "Close" (the area "home-calendar") and "Decline" (the area "more-time");
  *  - "One moment…" and "Try again" in the phone apps (the area "app");
- *  - "My notes with Sam" (the area "person");
+ *  - "My notes on Sam" (the area "person");
  *  - "15 minutes, free" after a name the apps draw themselves, "Declined. The customer has been told." and
  *    "Rating: New": the words of the list "Requests for calls" (the area "host-requests");
  *  - "Public", the Hosting page's word that shows her page again, inside the hidden-page sentence (the area "host-profile");
