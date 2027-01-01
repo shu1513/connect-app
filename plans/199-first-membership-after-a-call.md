@@ -193,6 +193,10 @@ after her call does not meet the button again), and said: "Add it".
   `createMembership` beside a person in the answer of `/api/app/contacts` (`src/lib/app-door/people.ts`), drawn by
   the same `FirstMembership` as after a call (`mobile/src/app/contacts.tsx`).
 - **Checked by** `scripts/app-people-check.ts`, part 9b.
+- **Astra's read of this part** (31 December 2026): two points, both about speed, both taken. A host whose
+  membership is switched off no longer has her whole Hosting row read each time her list of people loads (one small
+  reading of her offer comes first). And her good calls are counted by way of her own calls, which the database
+  finds by their host, instead of looking through everyone's ratings.
 
 ## What is not built, and why (kept up to date)
 

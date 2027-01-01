@@ -72,7 +72,8 @@ export function createForPersonOf(input: { able: boolean; personOpen: boolean; g
  * cheap facts allow it.
  */
 export async function firstMembershipForPeople(hostId: string, customerIds: string[], now: Date): Promise<{ form: FirstMembershipForm; people: ReadonlySet<string> } | null> {
-  if (customerIds.length === 0) return null;
+  // A host who has a membership, on or off, is never shown it: one small reading, before anything else is asked.
+  if (customerIds.length === 0 || (await offerOfHost(db, hostId))) return null;
   const read = await firstMembershipRead({ hostId, customerIds, exceptCallId: null });
   if (read.openPeople.size === 0 || !createForPersonOf({ able: true, personOpen: read.hostOpen, goodCalls: read.goodCalls })) return null;
   const form = await firstMembershipForm(hostId, now);

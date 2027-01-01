@@ -48,10 +48,12 @@ export async function firstMembershipRead(input: { hostId: string; customerIds: 
   const [people, [profile], [good]] = await Promise.all([
     db.select({ id: schema.user.id, pausedAt: schema.user.pausedAt, closedAt: schema.user.closedAt }).from(schema.user).where(inArray(schema.user.id, [hostId, ...customerIds])),
     db.select({ status: schema.hostProfiles.status, callsPausedAt: schema.hostProfiles.callsPausedAt, onHoldAt: schema.hostProfiles.onHoldAt }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, hostId)),
+    // (Found by way of her own calls, which have an index by their host; the ratings have none by who gave them.)
     db
       .select({ calls: count() })
-      .from(schema.ratings)
-      .where(and(eq(schema.ratings.raterId, hostId), eq(schema.ratings.ratedAs, "customer"), gte(schema.ratings.stars, 4), ...(exceptCallId === null ? [] : [ne(schema.ratings.callId, exceptCallId)]))),
+      .from(schema.calls)
+      .innerJoin(schema.ratings, and(eq(schema.ratings.callId, schema.calls.id), eq(schema.ratings.raterId, hostId)))
+      .where(and(eq(schema.calls.hostId, hostId), eq(schema.ratings.ratedAs, "customer"), gte(schema.ratings.stars, 4), ...(exceptCallId === null ? [] : [ne(schema.calls.id, exceptCallId)]))),
   ]);
   const open = new Set(people.filter((person) => !person.pausedAt && !person.closedAt).map((person) => person.id));
   const hostOpen = open.has(hostId) && profile?.status === "approved" && !profile.callsPausedAt && !(await holdCounts(db, profile.onHoldAt));
