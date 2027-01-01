@@ -51,21 +51,33 @@ export type BlockingWords = typeof BLOCKING_WORDS;
  * host are cancelled as his own cancellations, and one past its free time is charged in full. Agreed wording, so
  * an area of its own that a round of translating can leave out until a lawyer has read it.
  *
- * One whole question for each case, never put together from halves. These are the phone apps' questions too, so
- * none of them names a contribution: `…Members` names a membership, and is said in the apps only while
- * memberships are on for them (plans/45-phone-apps/09a-what-is-built-put-right.md, decision 2).
+ * Whole sentences, never put together from halves. These are the phone apps' sentences too, so none of them names
+ * a contribution; a membership is named in the apps only while memberships are on for them
+ * (plans/45-phone-apps/09a-what-is-built-put-right.md, decision 2).
  */
 export const BLOCK_TERMS = {
   /** The phone app's question on a request whose details are withheld: nobody can be named there. */
   sureNobody: "This person and you will have no more calls with each other, and any requests or future calls between you end.",
-  /** A host blocks a customer. */
-  customer: "{first} can no longer ask you for calls or write to you. Your other calls with {name} that are still to come are cancelled at no charge. {first} is told that those have ended, never that you blocked them.",
-  customerMembers:
-    "{first} can no longer ask you for calls or write to you. Your other calls with {name} that are still to come are cancelled at no charge, and any membership between you ends. {first} is told that those have ended, never that you blocked them.",
-  /** A customer blocks a host: a host does not ask a customer for calls, so it is said the other way round (plans/61). */
-  host: "You will have no more calls with {name}, and {name} can no longer write to you. Your calls with {name} that are still to come are cancelled as if you had cancelled them yourself: one you can no longer cancel for free is charged in full. {first} is told that those have ended, never that you blocked them.",
-  hostMembers:
-    "You will have no more calls with {name}, and {name} can no longer write to you. Your calls with {name} that are still to come are cancelled as if you had cancelled them yourself: one you can no longer cancel for free is charged in full. Any membership between you ends. {first} is told that those have ended, never that you blocked them.",
+  /**
+   * What a block ends between the two, piece by piece (plans/203-after-a-bad-call.md, part D). The founder, 1
+   * January 2027: a piece "only appears if" it is true for these two people, "request calls from you" and not
+   * "ask you for calls", and one last line in every case. Each piece is one whole sentence.
+   */
+  what: {
+    /** A host blocks a customer. */
+    customer: "{first} can no longer request calls from you or write to you.",
+    /** A customer blocks a host: a host does not ask a customer for calls, so it is said the other way round (plans/61). */
+    host: "You will have no more calls with {name}, and {name} can no longer write to you.",
+    /** Only when calls between the two are booked. */
+    calls: "Your booked calls with {name} are cancelled.",
+    /** Only when one of them is a call the reader booked that is past its free time (plans/143). */
+    charged: "A call you can no longer cancel for free is charged in full.",
+    /** Only with a membership, by whose it is. */
+    theirMembership: "{first}'s membership with you ends.",
+    myMembership: "Your membership with {name} ends.",
+    /** Last, always. */
+    notTold: "{first} is not told that you blocked them.",
+  },
   /** Under "Block [name] again": what blocking again does, with nothing claimed about what the first block managed. */
   again: "Blocking again tries once more to cancel any calls with {name} that are still to come. {first} is not told.",
   /** For a customer the try can cost what the first block would have: a call of his past its free time. */

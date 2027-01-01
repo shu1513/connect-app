@@ -806,10 +806,10 @@ async function main() {
       const future = await call({ hostId: hana.id, customerId: ben.id, startsInDays: 4 });
       const page = await pageOf(ben, withBen);
       const name = hana.displayName;
-      check("\"Block\" asks first in the app's own words: that she can no longer ask for calls or write, and that a membership ends", page.block?.label === `Block ${name}` && page.block.sure === END_WORDS.blockWhat(name, { memberships: true }, "host") && page.block.sure.includes("write to you") && page.block.sure.includes("membership") && page.block.yes === BLOCK_WORDS.yes && page.block.no === BLOCK_WORDS.no);
+      check("\"Block\" asks first in the app's own words, and says only what stands between the two (plans/203, part D): that writing stops, and that she is not told", page.block?.label === `Block ${name}` && page.block.sure.startsWith(`You will have no more calls with ${name}, and ${name} can no longer write to you.`) && page.block.sure.endsWith(`${name} is not told that you blocked them.`) && page.block.yes === BLOCK_WORDS.yes && page.block.no === BLOCK_WORDS.no);
       await setSwitches({ appMemberships: "off" });
       const withoutMemberships = (await pageOf(ben, withBen)).block?.sure ?? "";
-      check("with memberships off for the apps the question names no membership; it never names anything else that ends", withoutMemberships === END_WORDS.blockWhat(name, { memberships: false }, "host") && !withoutMemberships.includes("membership") && !/contribut/i.test(`${withoutMemberships} ${page.block?.sure}`));
+      check("with memberships off for the apps the question names no membership; it never names anything else that ends", withoutMemberships.startsWith(`You will have no more calls with ${name}, and ${name} can no longer write to you.`) && !withoutMemberships.includes("membership") && !/contribut/i.test(`${withoutMemberships} ${page.block?.sure}`));
       await setSwitches({ appMemberships: "on" });
       const blocked = await post(ben, `/${withBen}/block`);
       const after = blocked.json as AppConversation;
@@ -894,7 +894,7 @@ async function main() {
       const withEve = await conversation(hana.id, eve.id);
       await raw(withEve, eve.id, 1);
       const page = await pageOf(hana, withEve);
-      check("a customer whose name is her email address is \"A customer\" in the heading and \"this customer\" in every sentence", page.name === "A customer" && page.box?.label === "Message this customer" && page.block?.label === "Block this customer" && (page.block?.sure ?? "").startsWith("This customer can no longer ask you for calls or write to you.") && (page.block?.sure ?? "").includes(". This customer is told"));
+      check("a customer whose name is her email address is \"A customer\" in the heading and \"this customer\" in every sentence", page.name === "A customer" && page.box?.label === "Message this customer" && page.block?.label === "Block this customer" && (page.block?.sure ?? "").startsWith("This customer can no longer request calls from you or write to you.") && (page.block?.sure ?? "").endsWith(" This customer is not told that you blocked them."));
       check("...and in her list", (await listOf(hana)).list.find((one) => one.id === withEve)?.name === "A customer");
       await raw(withEve, hana.id, 5);
       const limit = await send(hana, withEve, "One more");

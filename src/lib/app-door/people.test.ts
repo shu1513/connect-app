@@ -53,12 +53,12 @@ describe("a name with an email address in it is never sent to the app", () => {
       inSentences(refusalWords(MESSAGE_REFUSALS, "not_taking", cory.inWords, "en"), cory),
       inSentences(refusalWords(MESSAGE_REFUSALS, "page_not_public", cory.inWords, "en"), cory),
       inSentences(limitWords(MESSAGE_REFUSALS, "in_a_row", cory.inWords, "en"), cory),
-      inSentences(END_WORDS.blockWhat(cory.inWords, { memberships: true }), cory),
+      inSentences(END_WORDS.blockWhat(cory.inWords, { memberships: true }, "customer", { calls: true, theirMembership: true }), cory),
     ];
     expect(said[0]).toBe("This customer is not taking messages right now.");
     expect(said[1]).toBe("Your page is not public right now, so you can write to this customer only around a call.");
     expect(said[2]).toBe("You have sent 5 messages in a row. You can write again when this customer has answered.");
-    expect(said[3]).toBe("This customer can no longer ask you for calls or write to you. Your other calls with this customer that are still to come are cancelled at no charge, and any membership between you ends. This customer is told that those have ended, never that you blocked them.");
+    expect(said[3]).toBe("This customer can no longer request calls from you or write to you. Your booked calls with this customer are cancelled. This customer's membership with you ends. This customer is not told that you blocked them.");
     expect(said.join(" ")).not.toContain("@");
   });
 

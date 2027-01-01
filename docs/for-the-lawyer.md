@@ -9840,3 +9840,23 @@ What changed, and the questions it leaves (plans/203-after-a-bad-call.md):
 3. **"Report" and "Block" stand right under the stars after a rating of 1 or 2.** The same buttons and the same
    boxes as before, only nearer. Nothing is blocked or reported by the rating itself.
 
+## 153. The box before a block says only what applies to these two people (new, 1 January 2027; plan 203, part 2; the founder's decisions)
+
+Until now the box "Block Sam?" said one fixed paragraph in every case: that Sam can no longer ask for calls or
+write, that calls still to come are cancelled (for a customer: "as if you had cancelled them yourself: one you can
+no longer cancel for free is charged in full"), that any membership or monthly contribution ends, and "Sam is told
+that those have ended, never that you blocked them." The founder shortened it (plans/203-after-a-bad-call.md, D):
+
+1. **The charge is said only when there is one.** A customer who blocks a host reads "A call you can no longer
+   cancel for free is charged in full." only when, at the moment the page is drawn, one of his booked calls with
+   her has a price and is past its free time. A call that passes its free time while the box stands open is
+   charged without that sentence having been shown before the press. What the block did is said right after it
+   ("One call was cancelled after its free cancellation time, so it is charged in full."). Is the sentence after
+   the block enough for that case, or must the charge always be said before the press?
+2. **A membership and a monthly contribution are named only when there is one**, and booked calls only when some
+   are booked.
+3. **"Sam is told that those have ended" is no longer said.** The last line is always "Sam is not told that you
+   blocked them." (Sam is still told that a call was cancelled or a membership ended, by the emails those steps
+   send.)
+4. A host now reads "Your booked calls with Sam are cancelled." and no longer "at no charge".
+

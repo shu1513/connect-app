@@ -49,6 +49,7 @@ import { callNowRuns, moneyLine, receiptSaysTogether, receiptWords, RESULTS_WORD
 import { callTitle } from "@/lib/call-page/words";
 import { FRAME_WORDS } from "@/lib/home/frame-words";
 import { hasBlocked } from "@/lib/follows/follows";
+import { blockWebFactsBetween } from "@/lib/safety/block-facts";
 import { blockWhatWebSaid } from "@/lib/safety/block-web";
 import { blockAgainSaid, blockAgainWhatSaid, blockLabelSaid, blockTitleSaid, byName } from "@/lib/safety/block-words";
 import { reportPersonSaid } from "@/lib/safety/report-words";
@@ -187,7 +188,7 @@ export default async function ResultsPage(props: PageProps<"/calls/[id]/results"
   const blockLabel = blockedByMe ? blockAgainSaid(blocking, otherName) : blockLabelSaid(blocking, otherName);
   const blockSure = {
     title: blockedByMe ? blockAgainSaid(blocking, otherName, true) : blockTitleSaid(blocking, otherName),
-    words: blockedByMe ? blockAgainWhatSaid(blocking, byName(otherName), blocked) : blockWhatWebSaid(blockWebSaidIn(language), byName(otherName), blocked),
+    words: blockedByMe ? blockAgainWhatSaid(blocking, byName(otherName), blocked) : blockWhatWebSaid(blockWebSaidIn(language), blocking, byName(otherName), blocked, await blockWebFactsBetween(user.id, otherId, now, blocked)),
     yes: blocking.own.yes,
     no: blocking.shared.notNow,
   };

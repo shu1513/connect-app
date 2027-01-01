@@ -33,7 +33,8 @@ import { comingDatedNotes } from "@/lib/people/dated-notes";
 import { owedPaymentOf } from "@/lib/payments/owing";
 import { hasBlocked } from "@/lib/follows/follows";
 import { isBlockedEitherWay } from "@/lib/safety/block-check";
-import { blockAgainSaid, blockAgainWhatSaid, blockLabelSaid, blockWhatSaid, byName, reportOrBlockSaid } from "@/lib/safety/block-words";
+import { blockFactsBetween } from "@/lib/safety/block-facts";
+import { blockAgainSaid, blockAgainWhatSaid, blockLabelSaid, blockWhatSaid, byName, NOTHING_BETWEEN, reportOrBlockSaid } from "@/lib/safety/block-words";
 import { reportPersonSaid } from "@/lib/safety/report-words";
 import { blockSaidIn, reportSaidIn } from "@/lib/safety/said";
 import { conversationsOn } from "@/lib/safety/switches";
@@ -123,6 +124,8 @@ export async function resultsFor(person: { id: string; paused?: boolean }, callI
   const other = role === "host" ? "customer" : "host";
   // A block that stands can be made again: that tries once more to cancel the calls still to come, and is safe.
   const blockedByMe = gone ? false : await hasBlocked(person.id, otherId);
+  // What stands between the two right now: the question before a block says only that (plans/203, part D).
+  const blockFacts = gone ? NOTHING_BETWEEN : await blockFactsBetween(person.id, otherId, now, role === "host" ? "customer" : "host", switches.memberships !== "off");
 
   return {
     id: call.id,
@@ -233,7 +236,7 @@ export async function resultsFor(person: { id: string; paused?: boolean }, callI
     afterEnd: choices && !gone ? { label: reportOrBlockSaid(blocking, otherName) } : null,
     report: choices || gone ? null : { label: reportPersonSaid(reportSaidIn(language), otherName) },
     // The question before blocking is the app's own sentence about what blocking ends (plans/45-phone-apps/09a, decision 2).
-    block: choices || gone ? null : { label: blockLabelSaid(blocking, otherName), sure: blockWhatSaid(blocking, byName(otherName), role === "host" ? "customer" : "host", switches.memberships !== "off"), yes: blocking.own.yes, no: blocking.shared.notNow },
+    block: choices || gone ? null : { label: blockLabelSaid(blocking, otherName), sure: blockWhatSaid(blocking, byName(otherName), role === "host" ? "customer" : "host", blockFacts), yes: blocking.own.yes, no: blocking.shared.notNow },
     receipts,
     free: receipts.length === 0 ? W.free : null,
     // The record, as the two people need it (the founder, 21 December 2026): nothing while it is complete, but the
@@ -263,7 +266,7 @@ export async function resultsFor(person: { id: string; paused?: boolean }, callI
             report: reportPersonSaid(reportSaidIn(language), otherName),
             block: {
               label: blockedByMe ? blockAgainSaid(blocking, otherName) : blockLabelSaid(blocking, otherName),
-              sure: blockedByMe ? blockAgainWhatSaid(blocking, byName(otherName), other) : blockWhatSaid(blocking, byName(otherName), other, switches.memberships !== "off"),
+              sure: blockedByMe ? blockAgainWhatSaid(blocking, byName(otherName), other) : blockWhatSaid(blocking, byName(otherName), other, blockFacts),
               yes: blocking.own.yes,
               no: blocking.shared.notNow,
             },

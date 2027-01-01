@@ -41,6 +41,7 @@ import { appMessagesOf } from "@/lib/messages/messages";
 import { say } from "@/lib/home/say";
 import { memberBookingView } from "@/lib/membership/book";
 import { callStillToCome } from "@/lib/safety/block-check";
+import { blockFactsBetween } from "@/lib/safety/block-facts";
 import { blockAfterSaid, blockLabelSaid, blockWhatSaid } from "@/lib/safety/block-words";
 import { block, BlockError } from "@/lib/safety/blocks";
 import { blockSaidIn } from "@/lib/safety/said";
@@ -206,12 +207,12 @@ export async function conversationPageFor(person: { id: string }, id: string, sw
     mute: showSwitch
       ? { button: namedSaid(said, facts.muted ? "unmute" : "mute", name, language), explanation: null, set: !facts.muted }
       : null,
-    // The question before blocking is the app's own sentence about what blocking ends: it says that writing stops,
-    // names a membership only while memberships are in the apps, and never names anything else that ends.
+    // The question before blocking is the app's own about what blocking ends between these two (plans/203, part D):
+    // it says that writing stops, names a membership only while memberships are in the apps, and never a contribution.
     // (Where a name cannot be shown, "this customer" inside a sentence and "This customer" at the start of one: each
     // its own form, in the asker's language.)
     block: mayBlock
-      ? { label: blockLabelSaid(blocking, other.inWords), sure: blockWhatSaid(blocking, { name: other.inWords, first: other.first }, role === "host" ? "customer" : "host", switches.memberships !== "off"), yes: blocking.own.yes, no: blocking.shared.notNow }
+      ? { label: blockLabelSaid(blocking, other.inWords), sure: blockWhatSaid(blocking, { name: other.inWords, first: other.first }, role === "host" ? "customer" : "host", await blockFactsBetween(person.id, view.other.id, now, role === "host" ? "customer" : "host", switches.memberships !== "off")), yes: blocking.own.yes, no: blocking.shared.notNow }
       : null,
     // ("Report" stands once, under a host's video: the area "videos".)
     report: words(language, "videos").report,

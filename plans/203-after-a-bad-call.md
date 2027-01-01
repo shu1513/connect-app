@@ -105,18 +105,45 @@ Asked for while part 1 was being built, about the box "Block Sam?": "the descrip
 - The founder: the sentence about calls "only appears if there are more calls scheduled between the host and
   Sam", the one about a membership "only appears if Sam has a membership". "I prefer 'request calls from you' over
   'ask you for calls'." And the last line is one line in every case.
-- A host blocks Sam: always "Sam can no longer request calls from you or write to you."; with a booked call, or
-  a request that waits: "Your booked calls with Sam are cancelled at no charge."; with a membership: "Sam's
-  membership with you ends."; with a monthly contribution (website only): "Sam's monthly contribution to you
-  ends."; last, always: "Sam is not told that you blocked them."
-- Sam blocks a host: always "You will have no more calls with Maya, and Maya can no longer write to you."; with a
-  booked call or a waiting request: "Your booked calls with Maya are cancelled as if you had cancelled them
-  yourself: one you can no longer cancel at no charge is charged in full."; "Your membership with Maya ends.";
-  "Your monthly contribution to Maya ends."; the same last line.
-- Astra agreed with saying only what applies, and wanted the customer's charge sentence kept on every block of
-  a host until the app checks again at the press. Builder's choice: it is shown whenever a call or a waiting
-  request stands between the two, and the facts are read when the page is drawn, not again at the press (a call
-  booked in those seconds is still cancelled by its own rule, and what the block did is said right after it).
+- He did not like "cancelled as if you had cancelled them yourself" and proposed "Your booked calls with Maya
+  are cancelled." with the charge said only when it applies.
+- **A host blocks Sam.** Always: "Sam can no longer request calls from you or write to you." With a booked call:
+  "Your booked calls with Sam are cancelled." With a membership: "Sam's membership with you ends." With a monthly
+  contribution (the website only): "Sam's monthly contribution to you ends." Last, always: "Sam is not told that
+  you blocked them."
+- **Sam blocks a host.** Always: "You will have no more calls with Maya, and Maya can no longer write to you."
+  With a booked call: "Your booked calls with Maya are cancelled." Only when one of them is a call he booked, with
+  a price, that is past its free time: "A call you can no longer cancel for free is charged in full." Then "Your
+  membership with Maya ends.", "Your monthly contribution to Maya ends.", and the same last line.
+- The same box everywhere a block asks first: the page after a call, the screen after "End call now", a
+  conversation, a host's page, a request; on the website and in the phone apps (the apps are sent the words, so
+  no new version of the apps is needed). The apps never name a contribution, and a membership only while
+  memberships are on for them, as before.
+- Not changed: "Block Sam again" and its sentence, the box on "My report", what is said after a block (with the
+  number of calls that were charged), and what a block does.
+- Astra agreed with saying only what applies, and wanted the charge sentence kept on every block of a host until
+  the app checks again at the press. Builder's choices: the charge sentence is shown when a call of his is past
+  its free time at the moment the page is drawn (the founder's "only if this applies"); nothing is checked again
+  at the press. A call that passes its free time while the box is open is charged without that sentence having
+  been shown, and the sentence after the block says so. The words "A call you can no longer cancel for free is
+  charged in full." are the builder's, from the sentence the box had ("one you can no longer cancel for free is
+  charged in full").
+
+- **Only in the direction the box is asked in** (taken from Astra's read of the code): a host about her
+  customer, a customer about his host. Two people can be each other's host and customer under two names, and the
+  app keeps that link private; a box on a host's page must not show that she is also the reader's member. What
+  stands between the two the other way round ends with the block all the same.
+
+### Part 2 (D): Astra's read of the code (1 January 2027)
+
+Six points. Four taken: a try at the card form for a monthly contribution was named as a contribution; an open
+invitation was named as a membership; the box named what stands between the two in both directions (see above);
+and the charge sentence was shown for a call with a price but no hold, or one a report of his covers (the box now
+asks the one rule that decides the charge when the block cancels the call).
+
+Not taken: a request that is accepted inside its late time while the box stands open is charged without the
+sentence having been shown (said right after the block; checking again at the press is not built). And "Block …
+again" on a request whose details are withheld keeps its short sentence, as before this plan.
 
 ## Part 1: Astra's read of the code (1 January 2027)
 

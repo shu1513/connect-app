@@ -113,35 +113,29 @@ describe("what the call's page says about the money", () => {
   });
 });
 
-describe("what blocking ends, said before it is done", () => {
-  it("the website's sentence names calls, a membership and a monthly contribution", () => {
-    expect(END_WORDS.blockWhat("Maya")).toBe(
-      "Maya can no longer ask you for calls or write to you. Your other calls with Maya that are still to come are cancelled at no charge, and any membership or monthly contribution between you ends. Maya is told that those have ended, never that you blocked them.",
-    );
+describe("what blocking ends, said before it is done (plans/203, part D: only what stands between the two)", () => {
+  const all = { calls: true, charged: true, theirMembership: true, myMembership: true, theirContribution: true, myContribution: true };
+  it("with nothing between them: who can no longer reach whom, and that the other is not told", () => {
+    expect(END_WORDS.blockWhat("Maya")).toBe("Maya can no longer request calls from you or write to you. Maya is not told that you blocked them.");
+    // A customer who blocks a host is told it the other way round: a host does not ask a customer for calls (plans/61).
+    expect(END_WORDS.blockWhat("Hana", undefined, "host")).toBe("You will have no more calls with Hana, and Hana can no longer write to you. Hana is not told that you blocked them.");
   });
-  it("a customer who blocks a host is told it the other way round: a host does not ask a customer for calls (plans/61)", () => {
-    const said = END_WORDS.blockWhat("Hana", undefined, "host");
-    // And his calls with her are his own cancellations, not free ones (plans/143): the sentence says so before he blocks.
-    expect(said).toBe(
-      "You will have no more calls with Hana, and Hana can no longer write to you. Your calls with Hana that are still to come are cancelled as if you had cancelled them yourself: one you can no longer cancel for free is charged in full. Any membership or monthly contribution between you ends. Hana is told that those have ended, never that you blocked them.",
+  it("the website's names booked calls, a call that is charged, a membership and a monthly contribution, each only when it is there", () => {
+    expect(END_WORDS.blockWhat("Maya", undefined, "customer", { calls: true, theirMembership: true })).toBe("Maya can no longer request calls from you or write to you. Your booked calls with Maya are cancelled. Maya's membership with you ends. Maya is not told that you blocked them.");
+    // His calls with her are his own cancellations (plans/143): one past its free time is said before he blocks.
+    expect(END_WORDS.blockWhat("Hana", undefined, "host", all)).toBe(
+      "You will have no more calls with Hana, and Hana can no longer write to you. Your booked calls with Hana are cancelled. A call you can no longer cancel for free is charged in full. Hana's membership with you ends. Your membership with Hana ends. Hana's monthly contribution to you ends. Your monthly contribution to Hana ends. Hana is not told that you blocked them.",
     );
-    expect(said).not.toContain("ask you for calls");
-    expect(said).not.toContain("at no charge");
-    expect(END_WORDS.blockWhat("Hana", { memberships: true }, "host")).toContain("in full. Any membership between you ends. Hana is told");
-    expect(END_WORDS.blockWhat("Hana", { memberships: false }, "host")).toContain("in full. Hana is told");
-    // A host who blocks a customer reads what she always read.
-    expect(END_WORDS.blockWhat("Maya", undefined, "customer")).toBe(END_WORDS.blockWhat("Maya"));
+    expect(END_WORDS.blockWhat("Hana", undefined, "host", { calls: true })).not.toContain("charged");
   });
-
-  it("the phone app's sentence never names a contribution, and a membership only while memberships are on for the apps", () => {
-    const on = END_WORDS.blockWhat("Maya", { memberships: true });
-    const off = END_WORDS.blockWhat("Maya", { memberships: false });
-    expect(on).toBe("Maya can no longer ask you for calls or write to you. Your other calls with Maya that are still to come are cancelled at no charge, and any membership between you ends. Maya is told that those have ended, never that you blocked them.");
-    expect(off).toBe("Maya can no longer ask you for calls or write to you. Your other calls with Maya that are still to come are cancelled at no charge. Maya is told that those have ended, never that you blocked them.");
-    for (const words of [on, off]) expect(words).not.toMatch(/contribution|project|diary|tip/i);
-    expect(off).not.toMatch(/membership/i);
+  it("the phone app's never names a contribution, and a membership only while memberships are on for the apps", () => {
+    const on = END_WORDS.blockWhat("Maya", { memberships: true }, "customer", all);
+    const off = END_WORDS.blockWhat("Maya", { memberships: false }, "customer", all);
+    expect(on).toBe("Maya can no longer request calls from you or write to you. Your booked calls with Maya are cancelled. A call you can no longer cancel for free is charged in full. Maya's membership with you ends. Your membership with Maya ends. Maya is not told that you blocked them.");
+    expect(off).toBe("Maya can no longer request calls from you or write to you. Your booked calls with Maya are cancelled. A call you can no longer cancel for free is charged in full. Maya is not told that you blocked them.");
   });
 });
+
 
 describe("a report is about safety, not about money (plans/57)", () => {
   it("no sentence promises a lower charge for a report", () => {

@@ -80,15 +80,34 @@ export function reportOrBlockSaid(said: BlockSaid, name: NameIn): string {
 }
 
 /**
- * What blocking ends between the two, said before it is done: the phone apps' question, which never names a
- * contribution (the website's is `blockWhatWebSaid`, ./block-web.ts). `other`: who is being blocked. A host does
- * not ask a customer for calls, so a customer who blocks a host is told it the other way round; and his calls
- * with her are cancelled as his own cancellations, not for free (plans/143-a-block-follows-the-cancelling-rule.md).
- * `memberships`: whether a membership is named, which the apps do only while memberships are on for them.
+ * What stands between the reader and the other person at this moment, which a block would end
+ * (`blockFactsBetween`, ./block-facts.ts). `charged`: one of the booked calls is the reader's own and past its
+ * free time, so his block costs what cancelling it costs (plans/143-a-block-follows-the-cancelling-rule.md).
  */
-export function blockWhatSaid(said: BlockSaid, who: Named, other: "host" | "customer", memberships: boolean): string {
-  const entry = other === "host" ? (memberships ? "hostMembers" : "host") : memberships ? "customerMembers" : "customer";
-  return withName(said, said.terms[entry], BLOCK_TERMS[entry], who);
+export type BlockFacts = { calls: boolean; charged: boolean; theirMembership: boolean; myMembership: boolean };
+
+/** Nothing stands between them. */
+export const NOTHING_BETWEEN: BlockFacts = { calls: false, charged: false, theirMembership: false, myMembership: false };
+
+/**
+ * What blocking ends between the two, said before it is done, and only what is true for these two
+ * (plans/203-after-a-bad-call.md, part D): who can no longer reach whom, then a sentence for booked calls, for a
+ * call that is charged, for a membership, and last that the other person is not told. This is the phone apps'
+ * question; it never names a contribution (the website's is `blockWhatWebSaid`, ./block-web.ts, which hands its
+ * own sentences over as `more`). `other`: who is being blocked. A host does not ask a customer for calls, so a
+ * customer who blocks a host is told it the other way round.
+ */
+export function blockWhatSaid(said: BlockSaid, who: Named, other: "host" | "customer", facts: BlockFacts, more: readonly string[] = []): string {
+  const one = (entry: keyof typeof BLOCK_TERMS.what) => withName(said, said.terms.what[entry], BLOCK_TERMS.what[entry], who);
+  return [
+    one(other),
+    ...(facts.calls ? [one("calls")] : []),
+    ...(facts.calls && facts.charged ? [one("charged")] : []),
+    ...(facts.theirMembership ? [one("theirMembership")] : []),
+    ...(facts.myMembership ? [one("myMembership")] : []),
+    ...more,
+    one("notTold"),
+  ].join(" ");
 }
 
 /** Under "Block [name] again": what blocking again does. For a customer the try can cost what the first block would have. */

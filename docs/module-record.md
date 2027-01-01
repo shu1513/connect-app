@@ -28541,3 +28541,29 @@ pages say, and what Astra said. Part 1 is the website and the server.
   browser without scripts (read in the page's source only); `end-now-check` could not finish on the private
   test database (a seeded host has no page there).
 
+## The box before a block says only what applies (plan 203, part 2; 1 January 2027)
+
+The founder found the paragraph in the box "Block Sam?" too long. It now says only what stands between these two
+people (plans/203-after-a-bad-call.md, D).
+
+- **The sentences** are the area "block-terms" (`BLOCK_TERMS.what`, src/lib/safety/block-sentences.ts): who can
+  no longer reach whom ("Sam can no longer request calls from you or write to you."), then "Your booked calls with
+  Sam are cancelled." only with booked calls, "A call you can no longer cancel for free is charged in full." only
+  when a call the reader booked is past its free time, a membership only when there is one, and last, always,
+  "Sam is not told that you blocked them." The two sentences about a monthly contribution are the website's alone
+  (`BLOCK_WEB_TERMS`).
+- **What stands between the two** is read by `blockFactsBetween` / `blockWebFactsBetween`
+  (src/lib/safety/block-facts.ts) when the page or the screen is drawn.
+- **Everywhere a block asks first:** the page after a call, the screen after "End call now", a conversation, a
+  host's page, a request; website and phone apps. The apps are sent the finished words, so an app that is already
+  installed shows the new box.
+- **Not changed:** "Block … again" and its sentence, the box on "My report", the sentence after a block, what a
+  block does.
+- **Checked:** the unit tests (rewritten for the pieces), typecheck, and the check scripts that read the box,
+  brought up to date: `app-conversations-check`, `app-hosts-check`, `app-requests-check`, `app-results-check`,
+  `app-room-check`, `conversation-check`, `journey-check`; and real pictures of the box on the website in four
+  cases (nothing between them; a booked call and a membership, for a host and for a customer; a call past its
+  free time).
+- **Not checked:** `end-now-check` could not finish on the private test database (a seeded host has no page
+  there); the box inside the phone apps was read from the server's answers, not looked at on a phone.
+
