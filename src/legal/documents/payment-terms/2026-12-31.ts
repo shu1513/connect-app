@@ -76,8 +76,9 @@ of your card company. The price is the amount shown with its own currency.
 you book, rounded to the nearest cent. **The same price may be shown in more than one way:** as
 the price of a call of one length ("$50.00 for 30 minutes"), by the minute ("$1.67 a minute")
 or by the hour. These are one price, not several. A price by the minute is rounded to the cent
-to be shown; the charge is counted from the price for each 15 minutes, so it can differ by a
-cent or two from the minutes multiplied by the figure shown, and the charge is what counts. A host offers up to three lengths, and the page shows
+to be shown. The charge is counted from the price for each 15 minutes, so the figure shown by
+the minute, multiplied by the minutes, can come to a different amount; the charge counted from
+the price for each 15 minutes is the one that holds. A host offers up to three lengths, and the page shows
 the price of each before you ask. A
 host may change their price, but not for a call you have already been shown and asked for. A
 call now with no fixed length has no booked length: section 4a says what it costs.
@@ -599,10 +600,15 @@ copy. We keep a record of what you were shown and of your tick.
 
 **Changing your mind in the first 14 days.** Wherever you live, you can cancel your first
 membership with a host within 14 days of joining, with the button on the membership's page or
-in writing to [SUPPORT EMAIL]. A request in writing counts from the day it reaches us. The membership then ends, your calls ahead that use it are
+in writing to [SUPPORT EMAIL]. For this right, which we give every member, a request in writing counts from the day it
+reaches us (section 12.3 says what holds near the end of the 14th day). Where the law of your
+country gives you a right to cancel, sending your request before the law's time runs out is
+enough. The membership then ends, your calls ahead that use it are
 cancelled, and what you paid is given back, less the price at the member rate of time you used.
-A call you cancelled late or did not come to counts as time you used. This is for your first
-membership with that host, not for one you resumed.
+A call you cancelled late or did not come to counts as time you used, as far as it was charged
+under its booking's rules. This is for your first
+membership with that host, not for one you resumed. Pressing "Accept" on an invitation only
+opens the page where you join: it starts no membership and no payment.
 
 10.3 **The monthly payment.** Your card is kept for the membership. At the start of each month
 the amount is first only held on your card. It is taken when you make your first booking of
@@ -657,11 +663,10 @@ the host's regular price. Section 10.13 says what applies if the host's prices a
 another currency.
 
 **A figure such as "70% off".** An invitation, a page or an email may say how much lower the
-member price is than the host's regular price. It compares the two prices on the day it is
-shown, in whole percent, rounded down. The host can change the regular price at any time, so
-the figure can change, and an email keeps the figure of the day it was sent. It is not part of
-what you agree to and promises no saving. What you agree to is the monthly amount and the
-time.
+member price is than the host's regular price. It compares the two prices at the moment the page is shown or the email is written, in whole
+percent, rounded down. The host can change the regular price at any time, so the figure can
+change, and an email keeps the figure it was written with. It promises no saving later on.
+What you agree to is the monthly amount and the time, which the page shows before you join.
 
 **More time.** The host may offer you more time each month at your same price for each 15
 minutes. It takes effect only if you accept it on the Service. Before you accept, the page
@@ -706,19 +711,23 @@ takes calls again you can resume it yourself, with the time you had, at the pric
 the host's member price of that day if that is lower.
 
 10.11b **When the host's hours have no room.** Before a month starts, the Service counts the
-hours that stand on the host's calendar in that month. If your time does not fit in them, that
+hours that stand on the host's calendar in that month (never more than four weeks of the
+host's usual hours). If your time does not fit in them, that
 month does not start and is not charged. At a renewal your membership is then paused, and we
-tell you by email and on your membership's page. A request to join or to resume is refused, and
-nothing is held or charged. The Service does this by itself, with no person deciding. When a
-host's hours are too short for all members, the host may choose which members keep their
-place; where the host does not choose, the members who have been members longest keep theirs.
+tell you by email and on your membership's page. A request to join or to resume is refused.
+Nothing is charged; if your bank had already been asked to hold the amount, the hold is let
+go. The Service does this by itself, with no person deciding. When a
+host's hours are too short for all members, the host may choose which members give way first.
+Among the others, and then among those, the Service goes from the longest-standing member to
+the newest and keeps each membership whose time still fits.
 The host may send you a few words with the pause. Nothing is charged while a membership is
 paused, and it never resumes by itself: when there is room again we may tell you, once, and you
 can resume as section 10.12 says while the room is still there. **A month that has begun is not
 changed by any of this.** A host may change their hours during a month, and a membership does
-not promise you a particular day or time: book early. Time you did not use still expires at the
-month's end (section 10.6), also where the host's calendar was full or the host took dates off
-after your month began, except where these terms say that an amount is paid back.
+not promise you a particular day or time: book early. Time you did not use expires as section
+10.6 says. If you could not use your time because the host took their hours away after your
+month began, write to [SUPPORT EMAIL]. Nothing in this section takes away a right the law
+gives you against a host who did not provide the service.
 
 10.12 **Pausing and resuming.** A membership you cancelled, or that was paused for a failed
 payment, can be resumed by you under the host's offer at that time, the host's price included.

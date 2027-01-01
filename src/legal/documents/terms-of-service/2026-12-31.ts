@@ -542,9 +542,9 @@ between you and the other person (section 19), and for the customer a matter for
 request (Payment Terms, section 9).
 
 7.5 **Ending a call.** Either person can end a call at once with "End call now". The call ends
-for both, and nobody can rejoin it. In a booked call the Service offers this once the other
-person has been in the call. Before that you can only leave, and the room stays open for the
-other person until the booked end. In a call now the button reads "End call", and leaving the
+for both, and nobody can rejoin it. In a booked call you can end it for both only while the other person is in the room, or has
+been in it since the booked start. Otherwise you can only leave, and the room stays open for
+the other person until the booked end. In a call now the button reads "End call", and leaving the
 call ends it too (Payment Terms, section 4a.1). You can then report the other person, block
 them, or do neither. What is charged for a call ended this way is set out in the Payment Terms,
 section 8. **If you are the customer and you end a booked call yourself, the price does not go
@@ -590,10 +590,13 @@ a note is kept with the request it belongs to, as the Privacy Policy says.
 **A host's few words with a membership.** A host may add a few words of their own to an
 invitation to their membership, to the pause of your membership when the host's hours are too
 short, and to its end. You read them on the Service and in our email about it. They are the
-host's own words, not ours, and no person at Connect reads them before you do. The Community
-Rules apply to them. You cannot answer them there; you can report the host's page, block the
-host, or write to [SUPPORT EMAIL]. They are kept with the invitation or the membership, as the
-Privacy Policy says.
+host's own words, not ours. They are notices about a membership, apart from your conversation
+with the host: sections 7a.3 to 7a.6 do not apply to them. We do not check them as a matter of
+routine before they are sent. The words sent with an invitation or with an ending pass our
+word check; those sent with a pause may not. Our staff can read them, for example when
+someone complains. The Community Rules apply to them. You cannot answer them there; you can
+report the host's page, block the host, or write to [SUPPORT EMAIL]. They are kept with the
+invitation or the membership, as the Privacy Policy says.
 
 7a.2 **Switching a host off.** A customer can stop a host from writing to them between calls,
 in the conversation with that host. Around a call the customer has booked with that host, the
@@ -1440,7 +1443,8 @@ contains it; this section as you had accepted it before then keeps applying to y
 change in time, the earlier section applies as if you had never accepted the change, also to
 anything that happened between your acceptance and your rejection. If you do not, the changed
 section applies from the day you accepted it. Rejecting the change does not undo your
-acceptance of the rest of that version.
+acceptance of the rest of that version. For a change to this section 20, this section 20.10
+decides from when it applies to you, and section 23.4 stays as it is.
 
 20.11 **If part of this section fails.** If a part of this section cannot be enforced, the
 rest stays, with two special rules. If 20.6 cannot be enforced for a claim or a remedy, that
@@ -1602,10 +1606,10 @@ notice on that document's page on the Service at least 30 days before it takes e
 the law or a security risk requires it sooner. We do not send an email about it. When the new
 version takes effect you are asked to accept it
 the next time you open the Service while signed in, and you cannot go on using the Service
-until you have. **If you are in a call at the moment a new version takes effect,** you are
-asked when that call is over, or before you can come back into it or ask for more time. The
-call itself keeps the price and the rules it began with (section 23.3); time you add after
-accepting follows the new version. If for any
+until you have. **If you are in a call at the moment a new version takes effect,** the call
+may go on. You are asked when you leave the call and the screens that follow it, or before you
+can come back into it or ask for more time. The call keeps its price, its cancelling rule and
+its refund rules, as section 23.3 says; time you add after accepting follows the new version. If for any
 reason you were not asked, then using the Service after the day the new version took effect
 counts as accepting it. The 30 days count from the day the notice is first shown on that page,
 not from the day it is read. A version takes effect at the
@@ -1620,10 +1624,9 @@ to [SUPPORT EMAIL] before it: we may then cancel it without a charge. **The summ
 not the change.** The notice says in a sentence or two what changes. That
 summary is a help: the new version itself, which the notice links, is what you accept.
 **The Copyright Policy.** A new version of the Copyright Policy alone brings no screen: the
-notice on its page is its announcement, it applies from its day, and using the Service from
-that day on is your acceptance of it. Where the law of your country does not let a change
-take effect that way, the earlier version stays in force for you until you accept a new
-version of these Terms.
+notice on its page is its announcement, and it applies from its day as far as the law allows.
+A change in it that needs your express agreement takes effect for you when you next accept a
+version of these Terms, which the Copyright Policy is part of.
 
 23.3 **If you do not agree,** stop using the Service and ask us to close your account before
 the change takes effect (section 24.1 says what closing does to booked calls). **What a

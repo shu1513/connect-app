@@ -187,13 +187,14 @@ call and in their own notes and reminders (section 6).
   into your account may write a short note about it (for example what you wrote to us about
   and what was done). Each note is kept with who wrote it and when. Only our staff see these
   notes, and a member of staff does not see notes about their own account. You can ask us for
-  a copy of the notes about you (section 9.2); we may leave out what would reveal another
-  person, how we find misuse, or advice from our lawyers. A note is not changed or removed
-  once it is written: if one is wrong, tell us, and we write your correction as a further note
-  beside it.
+  a copy of the notes about you (section 9.2); we may leave out only what the law lets us
+  leave out, for example what would reveal another person. Staff cannot change a note through
+  the Service once it is written: if one is wrong, tell us, and we record your correction as a
+  further note. Notes are removed as section 7 says, or sooner where the law requires it.
 - **If you host, a notice on your home page about an automatic refund:** on how many of your
-  looks at your home page it was shown (none, one or two), when the last of those looks
-  began, and when you put it away. It is kept with the refund request.
+  looks at your home page it was shown (none, one or two; looks within the same hour count as
+  one), when the last of those looks began, and when you put the notice away or opened it. It
+  is kept with the refund request.
 - **Your country, guessed, to show a rough figure in your own currency beside a price:** the
   Service takes it from the time zone you saved, or else from the country your connection
   comes from. It is used for that page and not stored.
@@ -387,6 +388,11 @@ steps can change:
   within a set time, and stays hidden unless a person at Connect restores it; and a host two
   of whose posts were taken down cannot post until we allow it again.
 - **Suggestions,** where the Service shows them, are put in order.
+- **A membership and the host's hours:** before a member's month starts, the Service checks
+  whether the host's calendar has room for it, going by the host's own choice of who gives way
+  first and by how long each person has been a member. Where there is no room, the month is
+  not started and not charged, and the membership is paused or the joining refused (Payment
+  Terms, section 10.11b).
 - **Under 18:** an account is paused when an identity check gives an age under 18.
 - **One ID, one account:** an identity check is refused when the ID is already linked to
   another account. You are told so, and the other account, if it is open, gets a short email

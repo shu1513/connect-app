@@ -135,8 +135,10 @@ country on your profile, and Stripe never changes the country of a payout accoun
 of country means a new payout account with Stripe. Until your first request or booking you can
 change your country yourself, at once, on the Service. After that a change needs a new payout
 account first; the Service or our support tells you how. (If you have never set up a payout
-account, there is none to replace: you can change your country at once, and requests that
-still wait for your answer at a price in your earlier currency then end.) If you move to a country where we
+account, there is none to replace, and you can normally change your country at once. Where
+money waits for you, or a tip, a contribution or a monthly contribution to you is still under
+way, you may have to set up payouts first. If the currency of your prices changes with the
+move, requests that still wait for your answer at a price in your earlier currency end.) If you move to a country where we
 cannot pay hosts, we can no longer pay you and you cannot take paid calls. We go by the country
 on your profile and need not check it ourselves; if it is wrong, what follows from that is
 yours to bear (section 18.2). After a move your earnings are sent to your new payout account
@@ -190,8 +192,9 @@ behind a small "i", such as "most common", are not advice and not an assurance: 
 yours alone, and you answer for it (section 18.2). Being self-employed under section 3 says
 what you are to us; it is not an answer to this question. **A business owes its customers
 details about itself** under the law of some places (in the European Union and the United
-Kingdom, for example, its name and an address). Giving them is your duty, not ours: the
+Kingdom, for example, its name and an address). Giving the details the law asks of you is your responsibility: the
 Service shows customers your display name and your answer, and has no field for such details.
+This does not remove a duty the law places on us directly.
 
 2.4b **Your name and your handle.** The name on your page must be your own name or the name
 you are publicly known by. You choose it and your handle yourself (the form may fill in a handle made from your name;
@@ -387,7 +390,7 @@ order to be paid for it, and do not press a customer to add time, to contribute 
 use a customer's distress or loneliness to get them to pay more.
 
 4.7 **Safety.** If something on a call breaks the Community Rules, end it with "End call now"
-(in a call now: "End call") and report the person on the next screen. If you believe a person on a call is under 18, end
+(in a call now: "End call"; the Terms of Service, section 7.5, say when it ends a booked call for both) and report the person on the next screen. If you believe a person on a call is under 18, end
 the call and report it at once.
 
 4.8 **No recording.** You may not record a call, take pictures of it, or let anyone else do
@@ -978,8 +981,9 @@ used, is then given back out of your share and our fee.
 **Your few words.** Where the Service offers it, you may add a few words of your own for the
 person when you invite them, when your hours pause their membership, and when you end it. They
 are your words, sent in our email and shown on the Service under your name: the Community
-Rules and section 4.11 apply to them, and you answer for them (section 18.2). We may refuse
-them, remove them, and look at them when someone complains. Our message to a member whose
+Rules and section 4.11 apply to them, and you answer for them (section 18.2). They are notices
+about a membership, apart from your conversation with that person. We may check them with our
+word check, refuse them, remove them, and read them, for example when someone complains. Our message to a member whose
 membership you ended need not say that it was you who ended it; our records keep it, and we
 may tell the member.
 
@@ -1689,9 +1693,10 @@ the amount from the bank account of your Stripe account, and you authorise that.
 open after 30 days you owe us, and section 9.4 applies to it. If money is owed back to a
 customer or a member and cannot come out of your Stripe account, because the account is
 closed, restricted or empty, and we pay it in your place, you owe us that amount. Where a bank gives the amount of a
-payment it takes back in another currency than the payment's, the Service takes nothing by
-itself: a person at Connect works out what you owe from Stripe's figures, in the currency and
-at the rate Stripe used, and section 9.4 applies to that amount.
+payment it takes back in another currency than the payment's, the Service takes nothing from
+you by itself. We may work out what you owe from Stripe's records, tell you the sum and how
+we reached it in writing, and give you 14 days to object by email before we take it back; the
+other protections of section 9.4 apply.
 
 21.8a **Amounts in your own money.** The amounts in this agreement are in US dollars. For you
 they are taken, or given back, in your country's money, at the exchange rate Stripe used for

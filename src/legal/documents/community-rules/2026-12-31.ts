@@ -106,9 +106,10 @@ mean a paused or closed account.
 ## If someone breaks the rules
 
 - **On a call:** press **"End call now"** (in a call now: **"End call"**). The call ends for
-  both of you at once, and nobody can come back in. In a booked call the button is there once
-  the other person has been in the call. Before that you can only leave, and the room stays
-  open for the other person until the booked end. The next screen lets you report the other
+  both of you at once, and nobody can come back in. In a booked call you can end it
+  for both only while the other person is in the room, or has been in it since the booked
+  start. Otherwise you can only leave, and the room stays open for the other person until the
+  booked end. The next screen lets you report the other
   person, block them, or do neither. Reporting someone also blocks them. A report does not
   change what a call is charged (Payment Terms, section 8).
 - **In a message:** use "Report" in the conversation. A copy of the messages you report is kept
