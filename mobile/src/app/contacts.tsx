@@ -1,3 +1,4 @@
+import { FirstMembership } from "@/memberships/first-membership";
 import { InviteAsk } from "@/memberships/invite-ask";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useRef, useState } from "react";
@@ -477,6 +478,18 @@ export default function ContactsScreen() {
                     busy={busy === `invite:${one.key}`}
                     disabled={!idle}
                     onPress={() => (one.inviteHours ? router.push({ pathname: "/invite-hours", params: { key: one.key } }) : one.inviteAsk ? setAsking(one.key) : void step(one.key, "invite", {}))}
+                  />
+                ) : one.createMembership ? (
+                  // A host who has no membership yet (plans/199): the one button, which opens the form of her first one in
+                  // place. Made, the list is read again and the question before an invitation stands open for this person.
+                  <FirstMembership
+                    said={one.createMembership}
+                    plain
+                    disabled={!idle}
+                    onCreated={async () => {
+                      setAsking(one.key);
+                      await read();
+                    }}
                   />
                 ) : null}
                 {whole ? <WeTalkedLines talked={one.talked!} name={together ? null : one.name} /> : null}

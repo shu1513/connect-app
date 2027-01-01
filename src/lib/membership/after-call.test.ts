@@ -6,10 +6,14 @@ vi.mock("@/lib/attendance/load", () => ({ inTheCallNow: async () => ({ host: fal
 vi.mock("@/lib/safety/block-check", () => ({ isBlockedEitherWay: async () => false }));
 vi.mock("./access", () => ({ hostForMember: async () => null, invitingFor: async () => ({ canInvite: false, byCustomer: new Map() }) }));
 vi.mock("./offers", () => ({ offerOfHost: async () => null }));
-vi.mock("./first-membership", () => ({ firstMembershipFacts: async () => ({ able: false, personOpen: false, otherGoodCalls: 0 }) }));
+vi.mock("./first-membership", () => ({
+  firstMembershipFacts: async () => ({ able: false, personOpen: false, otherGoodCalls: 0 }),
+  firstMembershipForm: async () => null,
+  firstMembershipRead: async () => ({ hostOpen: false, openPeople: new Set(), goodCalls: 0 }),
+}));
 vi.mock("./room", () => ({ hostMinutes: async () => 0, promisedMinutes: async () => 0 }));
 
-import { createAfterCallOf, FIRST_GOOD_CALLS, inviteAfterCallOf, LOW_STARS } from "./after-call";
+import { createAfterCallOf, createForPersonOf, FIRST_GOOD_CALLS, inviteAfterCallOf, LOW_STARS } from "./after-call";
 
 const until = new Date("2026-12-15T23:03:00.000Z");
 const can = { standing: { kind: "invite" } as const, tookPlace: true, oldStop: false, blocked: false, week: null, myStars: null };
@@ -68,5 +72,23 @@ describe("a host with no membership, right after a call (plans/199)", () => {
     expect(createAfterCallOf({ ...good, tookPlace: false })).toBe(false);
     expect(createAfterCallOf({ ...good, oldStop: true })).toBe(false);
     expect(createAfterCallOf({ ...good, blocked: true })).toBe(false);
+  });
+});
+
+describe("the way to a first membership on the page about a person (plans/199)", () => {
+  const can = { able: true, personOpen: true, goodCalls: 0 };
+
+  it("is shown to a host who could make one, before she has rated anyone", () => {
+    expect(createForPersonOf(can)).toBe(true);
+  });
+
+  it("is shown through her first three good calls, and not after", () => {
+    expect(createForPersonOf({ ...can, goodCalls: FIRST_GOOD_CALLS })).toBe(true);
+    expect(createForPersonOf({ ...can, goodCalls: FIRST_GOOD_CALLS + 1 })).toBe(false);
+  });
+
+  it("is not shown where she could not make one, or could not invite this person afterwards", () => {
+    expect(createForPersonOf({ ...can, able: false })).toBe(false);
+    expect(createForPersonOf({ ...can, personOpen: false })).toBe(false);
   });
 });

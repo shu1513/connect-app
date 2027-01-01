@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { CustomerAccounts } from "@/components/customer-accounts";
 import { CustomerVideos } from "@/components/customer-videos";
+import { FirstMembershipBox, FirstMembershipHours, firstMembershipShown } from "@/components/first-membership-box";
 import { HostPhoto } from "@/components/host-photo";
 import { InviteHours } from "@/components/invite-hours";
 import { MessageAndBell } from "@/components/check-in-bell";
@@ -15,7 +16,7 @@ import { notesWithSaid } from "@/lib/home/person-words";
 import { personPage, photosTogether } from "@/lib/home/we-talked";
 import { viewerLanguage } from "@/lib/language";
 import { invitingFor } from "@/lib/membership/access";
-import { inviteAskFacts, weekNeededToInvite } from "@/lib/membership/after-call";
+import { firstMembershipForPeople, inviteAskFacts, weekNeededToInvite } from "@/lib/membership/after-call";
 import { hostMembersByPerson, type HostMember } from "@/lib/membership/host-page";
 import { hostSaidIn } from "@/lib/membership/host-said";
 import { readNotice, withNotice } from "@/lib/notice";
@@ -28,6 +29,7 @@ import { accountsForHost, openPhotosOf, photosForHost, photosOf } from "@/lib/pr
 import { conversationsOn } from "@/lib/safety/switches";
 import { requireUser } from "@/lib/session";
 import { words } from "@/words/areas";
+import { createMembershipForPersonAction, openMemberHoursForPersonAction } from "../actions";
 import { Membership } from "../membership";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -81,6 +83,11 @@ export default async function PersonPage(props: PageProps<"/contacts/[id]">) {
   const week = inviting.canInvite && !user.paused ? await weekNeededToInvite(user.id, now) : null;
   // What "Invite Sam to my membership" asks first (plans/195-invite-with-a-message.md).
   const askFacts = inviting.canInvite ? await inviteAskFacts(user.id) : null;
+  // A host who has no membership at all: the way to her first one, as on the page after a call (plans/199; the
+  // founder, 31 December 2026: "Add it"). Asked only where she has nothing to invite to and this person stands nowhere.
+  const firstFor = !inviting.canInvite && !link && !user.paused ? await firstMembershipForPeople(user.id, [contact.userId], now) : null;
+  const firstMembership = firstFor?.people.has(contact.userId) ? firstFor.form : null;
+  const memberShown = firstMembership ? firstMembershipShown(firstMembership, params) : null;
   // The box "Invite Sam": only when the address asks for it, and only for someone she can invite now.
   const hoursOpen = week !== null && params.hours !== undefined && membershipStanding(link, inviting.canInvite, now)?.kind === "invite";
   const [memberRows, customerPhotos, accounts, ownPhotos, hostPhotos, checkIns, canWrite, notes, paid] = await Promise.all([
@@ -144,12 +151,30 @@ export default async function PersonPage(props: PageProps<"/contacts/[id]">) {
         <MessageAndBell key={user.id} hostId={user.id} customerId={contact.userId} name={contact.name} checkIn={checkIns.get(contact.userId) ?? null}>
           {canWrite && <WriteTo customerId={contact.userId} name={contact.name} back={here} short />}
         </MessageAndBell>
-        {notice && (
+        {/* (Why a first membership was not saved is said in its own box, below.) */}
+        {notice && !memberShown?.step && (
           <p role="status" className="mt-3 rounded border border-neutral-400 p-3">
             {notice}
           </p>
         )}
-        <Membership link={link} canInvite={inviting.canInvite} customerId={contact.userId} name={contact.name} now={now} member={memberRows.get(contact.userId) ?? null} open={notice !== null} week={week} ask={askFacts ? hostSaidIn(language, askFacts.currency).inviteAsk(() => contact.name, askFacts.monthlyCents, askFacts.minutes) : null} said={hostSaidIn(language)} people={said} />
+        {firstMembership && memberShown && (
+          <div className="mt-3" data-first-membership>
+            <FirstMembershipBox
+              language={language}
+              first={firstMembership}
+              shown={memberShown}
+              page={here}
+              action={createMembershipForPersonAction}
+              hoursAction={openMemberHoursForPersonAction}
+              hidden={{ customerId: contact.userId, owner: user.id }}
+              button={hostSaidIn(language).offerAfterCall(() => contact.name)}
+              buttonClass="inline-flex min-h-11 items-center rounded border border-neutral-500 px-3 py-1.5 text-sm"
+              problem={notice}
+            />
+          </div>
+        )}
+        {firstMembership && memberShown && <FirstMembershipHours user={user} now={now} first={firstMembership} shown={memberShown} page={here} />}
+        <Membership askOpen={params.invite === "1"} link={link} canInvite={inviting.canInvite} customerId={contact.userId} name={contact.name} now={now} member={memberRows.get(contact.userId) ?? null} open={notice !== null} week={week} ask={askFacts ? hostSaidIn(language, askFacts.currency).inviteAsk(() => contact.name, askFacts.monthlyCents, askFacts.minutes) : null} said={hostSaidIn(language)} people={said} />
         <div className="mt-4">
           <WeTalkedLines talked={{ times: contact.calls, firstAt: firstAt.toISOString(), lastAt: contact.lastCallAt.toISOString() }} name={together ? null : contact.name} said={words(language, "we-talked")} language={language} />
           {/* "Sam supported me with $420.00 in total" (rule 23): only here, never beside a call. Nothing while nothing was paid. */}

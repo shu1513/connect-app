@@ -11,8 +11,8 @@ const PATH = "/api/app/host/membership";
 const CHANGE = "/api/app/host/membership/change";
 
 /**
- * "Offer Sam a membership", for a host who has no membership yet, on the screen after a good call
- * (plans/199-first-membership-after-a-call.md; the founder, 31 December 2026). The button opens, where it stood, the
+ * "Offer Sam a membership", for a host who has no membership yet, on the screen after a good call and on the screen
+ * about a person (plans/199-first-membership-after-a-call.md; the founder, 31 December 2026). The button opens, where it stood, the
  * form of her membership: the very form of the Membership screen, asked of the same address. No box over the screen
  * (plans/172-no-centre-pop-ups.md), and no sentence beside the button (his: "the button is enough").
  *
@@ -24,7 +24,7 @@ const CHANGE = "/api/app/host/membership/change";
  *
  * Every word is the server's: `said` came with the screen, the form's with the form.
  */
-export function FirstMembership({ said, disabled, onCreated }: { said: NonNullable<AppResults["createMembership"]>; /** Another step of the screen is on its way. */ disabled: boolean; /** Her membership is made: the screen reads itself again. The form stays locked until that is done. */ onCreated: () => Promise<void> }) {
+export function FirstMembership({ said, plain = false, disabled, onCreated }: { said: NonNullable<AppResults["createMembership"]>; /** On the screen about a person: the button looks as "Invite Sam to my membership" does there. */ plain?: boolean; /** Another step of the screen is on its way. */ disabled: boolean; /** Her membership is made: the screen reads itself again. The form stays locked until that is done. */ onCreated: () => Promise<void> }) {
   const [open, setOpen] = useState(false);
   const [page, setPage] = useState<AppHostMembership | null>(null);
   const [typed, setTyped] = useState<Typed | null>(null);
@@ -97,7 +97,7 @@ export function FirstMembership({ said, disabled, onCreated }: { said: NonNullab
     return (
       <>
         {problem ? <Notice>{problem}</Notice> : null}
-        <Button label={said.button} busy={working === "open"} disabled={disabled} onPress={() => void begin()} />
+        <Button label={said.button} kind={plain ? "plain" : "main"} busy={working === "open"} disabled={disabled} onPress={() => void begin()} />
       </>
     );
   }

@@ -23,7 +23,7 @@ import { CalendarError } from "@/lib/booking/calendar";
 import { CALENDAR_WORDS } from "@/lib/booking/calendar-words";
 import { invitingFor } from "@/lib/membership/access";
 import { addTimeThenInvite } from "@/lib/membership/add-time-invite";
-import { inviteAskFacts, weekNeededToInvite } from "@/lib/membership/after-call";
+import { firstMembershipForPeople, inviteAskFacts, weekNeededToInvite } from "@/lib/membership/after-call";
 import { INVITE_MESSAGE_MAX } from "@/lib/membership/invite-message";
 import { hostSaidIn } from "@/lib/membership/host-said";
 import type { HostSaid } from "@/lib/membership/host-words";
@@ -149,6 +149,12 @@ export async function contactsFor(person: Asker, position: AppMemberships, now: 
   const week = inviting?.canInvite && sells && !person.paused ? await weekNeededToInvite(person.id, now) : null;
   // What "Invite" asks first, in place (plans/195-invite-with-a-message.md): what her members pay and get.
   const askFacts = inviting?.canInvite && sells && !person.paused ? await inviteAskFacts(person.id) : null;
+  // A host who has no membership at all: beside whom the way to her first one is shown (plans/199), as on the
+  // website's page about a person. Asked only where she has nothing to invite to, about people who stand nowhere.
+  const first =
+    inviting && !inviting.canInvite && sells && !person.paused
+      ? await firstMembershipForPeople(person.id, contacts.filter((contact) => contact.wasMyCustomer && !inviting.byCustomer.has(contact.userId)).map((contact) => contact.userId), now)
+      : null;
   // Her members' rows, as her own membership screen is sent them, for "Manage membership" (plans/138, part 2). Read only when she has someone beyond an invitation.
   const customers = new Map(contacts.filter((contact) => contact.wasMyCustomer).map((contact) => [contact.userId, contact.name]));
   const rows = inviting && [...inviting.byCustomer.values()].some((link) => link.status !== "invited") ? await memberRowsByPerson(person, position, now, (customerId) => customers.get(customerId) ?? null, language) : new Map<string, AppHostMember>();
@@ -222,6 +228,9 @@ export async function contactsFor(person: Asker, position: AppMemberships, now: 
           standing?.kind === "invite" && sells && !person.paused && askFacts
             ? { ...hostSaidIn(language, askFacts.currency).inviteAsk((inside) => named(contact.name, "customer", inside).inWords, askFacts.monthlyCents, askFacts.minutes), max: INVITE_MESSAGE_MAX }
             : null,
+        ...(first?.people.has(contact.userId) && !standing
+          ? { createMembership: { button: hers.offerAfterCall((inside) => named(contact.name, "customer", inside).inWords), title: hers.myMembership, notNow: words(language, "app").notNow } }
+          : {}),
         // "Write to …", for a host beside someone who was her customer, as on the website's page (plans/45-phone-apps/17b).
         // The app hands this person's mark to POST /api/app/conversations.
         write: write && contact.wasMyCustomer ? messageToSaid(message, inMessage, language) : null,

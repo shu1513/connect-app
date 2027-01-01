@@ -3360,6 +3360,13 @@ export type AppContact = {
   inviteHours?: AppInviteHours | null;
   /** With `invite` (plans/195-invite-with-a-message.md): what the button asks before anything is sent. Left out by an older server. */
   inviteAsk?: AppInviteAsk | null;
+  /**
+   * For a host who has no membership, beside someone who was her customer (plans/199-first-membership-after-a-call.md;
+   * the founder, 31 December 2026: "Add it"): the one button "Offer Sam a membership", and the heading and "Not now"
+   * of the form it opens in place, as on the screen after a call (`AppResults.createMembership`). The form itself is
+   * the Membership screen's (GET /api/app/host/membership). Sent only where there is such a box; never with `invite`.
+   */
+  createMembership?: { button: string; title: string; notNow: string };
   /** "Write to Ben", for a host beside someone who was her customer, while messages are on: the app names this person by `key` to POST /api/app/conversations. Null otherwise. */
   write: string | null;
   note: { title: string; hint: string; text: string | null; max: number; save: string; notSaved: string } | null;

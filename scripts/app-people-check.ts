@@ -810,6 +810,61 @@ async function main() {
     check("and they are still on each other's list of people: following and having talked are two things", personOn((await contacts(ben)).body, maya.displayName) !== null && personOn((await contacts(maya)).body, ben.name) !== null);
 
     // ----------------------------------------------------------------------
+    console.log("\n9b. A host who has no membership yet: the way to her first one, beside a person (plans/199)");
+    {
+      // Nora could offer a membership (a page with a price, paid out, her ID confirmed, memberships open for her) and has never made one.
+      const nora = await asHost(await newPerson("nora"), "nora", `Nora New ${RUN}`, { price: 2000 });
+      const cody = await account("cody");
+      const others = [await account("o1"), await account("o2"), await account("o3"), await account("o4")];
+      await db.insert(schema.hostSettings).values({ userId: nora.id, payoutsReady: true }).onConflictDoUpdate({ target: schema.hostSettings.userId, set: { payoutsReady: true } });
+      await db.insert(schema.hostCalendars).values({ userId: nora.id, timeZone: "America/New_York", lengths: "30", noticeHours: 24, noticeMinutes: 1440, horizonWeeks: 4, breakMinutes: 5 });
+      await db.insert(schema.weeklyHours).values([1, 2, 3, 4, 5].map((weekday) => ({ hostId: nora.id, weekday, startMinute: 540, endMinute: 1020 })));
+      await db.insert(schema.identityChecks).values({ userId: nora.id, stripeSessionId: `vs_apppeople_${RUN}`, status: "verified", adult: true, checkedAt: now });
+      await setSwitches({ membershipsHosts: [...new Set([...(await switches()).membershipsHosts, nora.id])] });
+      await talked(nora.id, cody.id, 2);
+      const otherCalls = [];
+      for (const [at, other] of others.entries()) otherCalls.push(await talked(nora.id, other.id, 3 + at));
+      const first = async () => personOn((await contacts(nora)).body, cody.name)?.createMembership ?? null;
+      const web = async (query = "") => (await asBrowser(`/contacts/${cody.id}${query}`, { jar: nora.jar })).text;
+
+      const shown = personOn((await contacts(nora)).body, cody.name);
+      check('beside her customer: the one button "Offer … a membership", the form\'s heading and "Not now", and no "Invite"', JSON.stringify(shown?.createMembership) === JSON.stringify({ button: `Offer ${cody.name} a membership`, title: "My membership", notNow: "Not now" }) && shown?.invite === null, JSON.stringify(shown?.createMembership));
+      check("a host who has a membership is sent none, and neither is a customer about his host", (await contacts(maya)).body?.people.every((one) => !("createMembership" in one)) === true && (await contacts(ben)).body?.people.every((one) => !("createMembership" in one)) === true);
+      const closed = await web();
+      check("the website's page about him has the same one button, and the form is not drawn until it is asked for", closed.includes("data-first-membership") && closed.includes("data-create-ask") && closed.includes(`>Offer ${cody.name} a membership<`) && !closed.includes("data-create-membership"));
+      const opened = await web("?member=open");
+      check('asked for, the form stands there: "My membership", her regular price per hour in the field, "Add members-only hours", "Create membership" and "Not now"', opened.includes("data-create-membership") && opened.includes(">My membership<") && opened.includes('value="80.00"') && opened.includes(">Add members-only hours<") && opened.includes(">Create membership<") && opened.includes("data-create-not-now"));
+
+      await setSwitches({ appMemberships: "off" });
+      const appOff = await first();
+      await setSwitches({ appMemberships: "on" });
+      check("with memberships off for the apps her list has none; the website's page still has it", appOff === null && (await web()).includes("data-first-membership"));
+      await setPaused(cody, true);
+      const codyPaused = await first();
+      const pageWhilePaused = await web();
+      await setPaused(cody, false);
+      check("not beside a customer whose account is paused: she could not invite them afterwards", codyPaused === null && !pageWhilePaused.includes("data-first-membership") && (await first()) !== null);
+
+      // Through her first three good calls, then never again: counted by the calls she gave 4 or 5 stars as their host.
+      await db.insert(schema.ratings).values(otherCalls.map((call, at) => ({ callId: call.id, raterId: nora.id, ratedId: others[at].id, ratedAs: "customer" as const, stars: at === 3 ? 3 : 5 })));
+      check("after three good calls it is still there (3 stars are no good call)", (await first()) !== null && (await web()).includes("data-first-membership"));
+      await db.update(schema.ratings).set({ stars: 4 }).where(and(eq(schema.ratings.callId, otherCalls[3].id), eq(schema.ratings.raterId, nora.id)));
+      check("after a fourth it is gone, in the app's answer and on the website's page", (await first()) === null && !(await web()).includes("data-first-membership"));
+      await db.update(schema.ratings).set({ stars: 3 }).where(and(eq(schema.ratings.callId, otherCalls[3].id), eq(schema.ratings.raterId, nora.id)));
+
+      // She makes it, the way the app's box does: the Membership screen's own two steps.
+      const asked = await asApp("/api/app/host/membership/change?on=1&price=60&minutes=60", { who: nora });
+      const change = asked.json as { kind?: string; atOnce?: boolean; save?: { on: boolean; priceCents: number; minutes: number; mark: string } } | null;
+      const saved = change?.save ? await asApp("/api/app/host/membership/change", { who: nora, body: { on: change.save.on, priceCents: change.save.priceCents, minutes: change.save.minutes, mark: change.save.mark } }) : null;
+      const [made1] = await db.select().from(schema.membershipOffers).where(eq(schema.membershipOffers.hostId, nora.id));
+      check("a first membership touches nobody: the server says it may be saved at once, and it is", change?.kind === "ok" && change.atOnce === true && saved?.status === 200 && made1?.on === true && made1.pricePer15Cents === 1500 && made1.includedMinutes === 60, `${asked.status} ${saved?.status}`);
+      const after = personOn((await contacts(nora)).body, cody.name);
+      check('then the button is gone and "Invite …" stands in its place, with its question', after !== null && !("createMembership" in after) && after.invite !== null && Boolean(after.inviteAsk), JSON.stringify(after?.invite));
+      const invitePage = await web("?invite=1");
+      check('the website\'s page, come back from "Create membership", has the question before an invitation open and no form of a first membership', invitePage.includes('data-invite-confirm="open"') && !invitePage.includes("data-first-membership"));
+    }
+
+    // ----------------------------------------------------------------------
     console.log("\n10. What no answer holds");
     const all = answered.map((one) => one.text).join("\n");
     // What the server wrote itself: every answer without the text of a note. (A note's text is the only part named "text"; Maya typed it, and it is looked at on its own below.)
@@ -864,6 +919,8 @@ async function main() {
     await quietly(db.delete(schema.bookingCards).where(inArray(schema.bookingCards.bookingId, bookingIds)));
     await quietly(db.delete(schema.bookings).where(inArray(schema.bookings.id, bookingIds)));
     await quietly(db.delete(schema.messages).where(inArray(schema.messages.userId, ids)));
+    await quietly(db.delete(schema.ratings).where(inArray(schema.ratings.raterId, ids)));
+    await quietly(db.delete(schema.identityChecks).where(inArray(schema.identityChecks.userId, ids)));
     await quietly(db.delete(schema.attendanceEvents).where(inArray(schema.attendanceEvents.callId, callIds)));
     await quietly(db.delete(schema.calls).where(inArray(schema.calls.id, callIds)));
     await quietly(db.delete(schema.membershipInvitations).where(inArray(schema.membershipInvitations.membershipId, membershipIds)));

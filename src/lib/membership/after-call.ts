@@ -26,7 +26,7 @@ import { CLOSE_LATE_SECONDS, OPEN_EARLY_SECONDS } from "@/lib/calls";
 import { membershipStanding, type MembershipStanding } from "@/lib/people/people-words";
 import { isBlockedEitherWay } from "@/lib/safety/block-check";
 import { hostForMember, invitingFor } from "./access";
-import { firstMembershipFacts } from "./first-membership";
+import { firstMembershipFacts, firstMembershipForm, firstMembershipRead, type FirstMembershipForm } from "./first-membership";
 import { offerOfHost } from "./offers";
 import { WHOLE_WEEK_MINUTES, weekNeededFor } from "@/lib/home/invite-hours";
 import { hostMinutes, promisedMinutes } from "./room";
@@ -53,6 +53,30 @@ export function createAfterCallOf(input: { tookPlace: boolean; oldStop: boolean;
   if (!input.tookPlace || input.oldStop || input.blocked) return false;
   if (input.myStars === null || input.myStars <= LOW_STARS) return false;
   return input.able && input.personOpen && input.otherGoodCalls < FIRST_GOOD_CALLS;
+}
+
+/**
+ * The same way, on the page about one person she was the host for (the founder, 31 December 2026: "Add it"): a host
+ * who closed the page after the call meets it again there. No stars are asked of this one person, as the button
+ * "Invite Sam to my membership" asks none there. Shown through her first three good calls, as after a call (there the
+ * call being rated is the third at most; here it is counted with the others), so a host who does not want
+ * memberships is left alone after that.
+ */
+export function createForPersonOf(input: { able: boolean; personOpen: boolean; goodCalls: number }): boolean {
+  return input.able && input.personOpen && input.goodCalls <= FIRST_GOOD_CALLS;
+}
+
+/**
+ * For a host with no membership, about people she was the host for: the form of her first membership and those of
+ * `customerIds` it is shown beside, or null when it is shown beside nobody. Her Hosting row is read only where the
+ * cheap facts allow it.
+ */
+export async function firstMembershipForPeople(hostId: string, customerIds: string[], now: Date): Promise<{ form: FirstMembershipForm; people: ReadonlySet<string> } | null> {
+  if (customerIds.length === 0) return null;
+  const read = await firstMembershipRead({ hostId, customerIds, exceptCallId: null });
+  if (read.openPeople.size === 0 || !createForPersonOf({ able: true, personOpen: read.hostOpen, goodCalls: read.goodCalls })) return null;
+  const form = await firstMembershipForm(hostId, now);
+  return form ? { form, people: read.openPeople } : null;
 }
 
 /**
