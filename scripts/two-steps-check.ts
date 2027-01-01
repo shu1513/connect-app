@@ -465,11 +465,12 @@ async function main() {
     check("and her agreement to the notice stays written down once: the press adds no second line", (await db.select().from(schema.agreementAcceptances).where(and(eq(schema.agreementAcceptances.userId, maya.id), eq(schema.agreementAcceptances.document, "identity-check-notice")))).length === 1);
     const back = (checkId: string, jar: Jar) => send(`/identity/return?next=${encodeURIComponent("/start")}&then=payouts&check=${encodeURIComponent(checkId)}`, { jar });
     const early = await back(checkRow.id, maya.jar);
-    check("coming back before the check is sent in leads nowhere but to \"Verify who I am\": no payout account is made", /^\/identity(\?|$)/.test(new URL(early.to, BASE).pathname + new URL(early.to, BASE).search) && !(await settingsOf(maya.id))?.stripeAccountId, `${early.status} ${early.to}`);
+    // (Since plans/200-confirm-id-where-you-book.md, rule 6: a check that was not sent in leads back to the page she pressed on, where the button stands as before.)
+    check("coming back before the check is sent in leads nowhere but back to the page she pressed on: no payout account is made", new URL(early.to, BASE).pathname + new URL(early.to, BASE).search === "/start" && !(await settingsOf(maya.id))?.stripeAccountId, `${early.status} ${early.to}`);
     const madeUp = await back(randomUUID(), maya.jar);
-    check("a made-up number leads nowhere either", new URL(madeUp.to, BASE).pathname === "/identity" && !(await settingsOf(maya.id))?.stripeAccountId, madeUp.to);
+    check("a made-up number leads nowhere either", new URL(madeUp.to, BASE).pathname === "/start" && !(await settingsOf(maya.id))?.stripeAccountId, madeUp.to);
     const strangers = await back(checkRow.id, sam.jar);
-    check("and her number in someone else's hands does nothing", new URL(strangers.to, BASE).pathname === "/identity" && (await db.select().from(schema.hostSettings).where(eq(schema.hostSettings.userId, sam.id))).every((row) => !row.stripeAccountId), strangers.to);
+    check("and her number in someone else's hands does nothing", new URL(strangers.to, BASE).pathname === "/start" && (await db.select().from(schema.hostSettings).where(eq(schema.hostSettings.userId, sam.id))).every((row) => !row.stripeAccountId), strangers.to);
 
     // Pretended: Stripe's ID check went through (its pages cannot be walked by a script).
     await stripe().identity.verificationSessions.cancel(checkRow.stripeSessionId).catch(() => undefined);
@@ -491,7 +492,8 @@ async function main() {
     check("her payout account was made at Stripe by that step", Boolean(account), account ?? "none");
     await db.update(schema.identityChecks).set({ createdAt: new Date(Date.now() - 61 * 60_000) }).where(eq(schema.identityChecks.id, checkRow.id));
     const late = await back(checkRow.id, maya.jar);
-    check("after an hour the same address no longer leads on", new URL(late.to, BASE).pathname === "/identity", late.to);
+    // (She has passed, so she goes back to the page she pressed on, which has the button for what is left.)
+    check("after an hour the same address no longer leads on: it goes back to the page she pressed on", new URL(late.to, BASE).pathname === "/start", late.to);
     const goOn = await press("/host/requests", ['data-accept-setup="payouts"'], maya.jar);
     check("the button on her requests leads to Stripe's payout form too", goOn.status === 303 && /^https:\/\/connect\.stripe\.com\//.test(goOn.to), `${goOn.status} ${goOn.to.slice(0, 60)}`);
 

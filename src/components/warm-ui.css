@@ -40,6 +40,14 @@
   max-width: 100%;
 }
 
+/* A link inside a sentence of the box where a customer confirms their ID (confirm-id-box.tsx): part of the line,
+   not a button of its own height, or the line it stands in is pushed away from the others. */
+.warm-page .warm-slots [data-id-box] a[class~="underline"] {
+  display: inline;
+  min-height: 0;
+  min-width: 0;
+}
+
 .warm-page a:hover {
   color: #9a3412;
 }

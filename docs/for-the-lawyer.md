@@ -9756,7 +9756,7 @@ drafts before they were merged; the list above is the wording after that. The on
 the Host Agreement say that the 25 cents is limited to the largest share collected and point to other
 thresholds by currency (sections 6.4, 7.1, 7.2), which is about sentences this round did not write.
 
-## 151. The identity check: what counts as a try, and a check Stripe will not run because of the person's age (new, 31 December 2026; plan 200; the founder's decisions; part 1, the rules on the server, is built)
+## 151. The identity check: what counts as a try, and a check Stripe will not run because of the person's age (new, 31 December 2026; plan 200; the founder's decisions; parts 1 and 2, the rules on the server and the website, are built)
 
 **What changed.** plans/200-confirm-id-where-you-book.md. Four rules of the identity check changed:
 
@@ -9798,7 +9798,20 @@ check already carries. Not the birth date, not Stripe's reason for any other "no
 5. **Stripe's own page for businesses says, of a person who declines its check: ask your lawyer whether another
    way to verify, without face measurements, must be offered.** We offer none (section 46 asked this already
    for hosts; it now matters for customers of a host who only takes people with a confirmed ID).
-6. **The agreement to the Identity Check Notice** will be given by the button in the box on the host's page (part
-   2 of the plan, not built yet), with the notice linked under it, and no longer on a page of its own. The notice
-   already says "by pressing a button that starts an identity check and takes you to Stripe".
+6. **The agreement to the Identity Check Notice** is now given by the button in the box where a customer asks a
+   host for a call (part 2, built on the website), with the notice linked under it ("By continuing you agree to
+   the Identity Check Notice."), and no longer on a page of its own. The line is left out for someone who has
+   agreed to the notice in force already. The notice already says "by pressing a button that starts an identity
+   check and takes you to Stripe". Is the line under the button enough there too?
+7. **What a customer reads before the check is shorter** (the founder's words, 31 December 2026). The box says:
+   "Maya only takes calls from people who have confirmed their ID. To confirm who you are and that you are 18 or
+   older, follow Stripe's identity confirmation steps." It no longer says, before the press, "a photo of your ID
+   and a selfie on Stripe's own pages", "We never keep the photos", "needed once", or "Maya will see only that
+   your ID is confirmed, never your ID or the name on it". All of that stands in the linked notice, and Stripe's
+   own first page asks for the person's consent to the photos and the face check. Must any of it stand in the box
+   itself? (After a pass the form still says: "Maya can see that your ID is confirmed, never your ID or the name
+   on it.")
+8. **While Stripe is checking, the person reads "Stripe is verifying…" and "This may take 1 to 2 minutes."**
+   Stripe gives no such promise of time. After three minutes the screen says "This is taking longer than usual.
+   You can come back later."
 

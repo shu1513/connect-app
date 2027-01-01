@@ -15,7 +15,8 @@ import type { Membership, MembershipMonth, MembershipOffer, MembershipRefund } f
 import { isHostToo, tooSoonToAsk } from "@/lib/booking/bookings";
 import { formatMoney } from "@/lib/payments/access";
 import { isBlockedEitherWay } from "@/lib/safety/block-check";
-import { identityState } from "@/lib/safety/identity";
+import { idBoxStandOf, identityState } from "@/lib/safety/identity";
+import type { IdBoxStand } from "@/lib/safety/identity-rules";
 import { membershipsOnFor } from "@/lib/safety/switches";
 import { hostForMember, membershipFor, type HostForMember } from "./access";
 import { memberBookingView, memberCallCents, memberOpenTimes, type MemberBookingView } from "./book";
@@ -245,7 +246,7 @@ export type MemberBookPage =
    * rule 9). Said only to a member who may book from this membership; everyone else reads "gone".
    */
   | { kind: "too_soon"; noticeMinutes: number }
-  | { kind: "confirm_id" }
+  | { kind: "confirm_id"; /** What the box shows (plans/200, rule 5). */ stand: IdBoxStand }
   | { kind: "ok"; view: MemberBookingView; membersOnly: boolean; cents: number; /** The member is a host too: nobody can book them during this call. */ hostToo: boolean; /** The host's time for free cancelling has passed already for this start (rule 4). */ cancelPassed: boolean };
 
 export async function gatherMemberBook(person: { id: string }, host: { userId: string }, minutes: number, startsAt: Date, now: Date): Promise<MemberBookPage> {
@@ -254,6 +255,10 @@ export async function gatherMemberBook(person: { id: string }, host: { userId: s
   const time = open.find((o) => o.startsAt.getTime() === startsAt.getTime());
   if (view && !time && view.lengths.includes(minutes) && !Number.isNaN(startsAt.getTime()) && tooSoonToAsk(view.offer, startsAt, now)) return { kind: "too_soon", noticeMinutes: view.offer.noticeMinutes };
   if (!view || !time) return { kind: "gone" };
-  if (view.offer.verifiedOnly && !(await identityState(person.id)).passed) return { kind: "confirm_id" };
+  if (view.offer.verifiedOnly && !(await identityState(person.id)).passed) {
+    // Stripe is asked how a check of theirs stands before the box is drawn (plans/200, rule 5): it may have passed meanwhile.
+    const stand = await idBoxStandOf(person.id);
+    if (stand !== "passed") return { kind: "confirm_id", stand };
+  }
   return { kind: "ok", view, membersOnly: time.membersOnly, cents: memberCallCents(view.month.pricePer15Cents, minutes), hostToo: await isHostToo(person.id), cancelPassed: startsAt.getTime() - view.offer.freeCancelMinutes * 60_000 <= now.getTime() };
 }

@@ -26,7 +26,7 @@ type Found = Extract<ProposalPage, { kind: "found" }>;
  * Every sentence is said in the reader's language (plans/171, part 3, piece 3p), on both pages: it asks for the
  * language itself, as the request box under a chosen time does.
  */
-export async function ProposalChoice({ page, base, start, on, now }: { page: Found; base: string; start: string | null; on: "messages" | "page"; now: Date }) {
+export async function ProposalChoice({ page, base, start, on, now, confirmed }: { page: Found; base: string; start: string | null; on: "messages" | "page"; now: Date; /** The address says the person has just come back from the identity check (plans/200, rule 6): the request box's green line. */ confirmed?: boolean }) {
   const { proposal, host, otherName, state } = page;
   const language = await viewerLanguage();
   const said = proposalSaid(language);
@@ -96,7 +96,7 @@ export async function ProposalChoice({ page, base, start, on, now }: { page: Fou
                   </button>
                 </form>
               ) : (
-                <RequestBox profile={host} asked={{ start, proposal: proposal.id }} here={`${base}&start=${encodeURIComponent(start)}`} now={now} />
+                <RequestBox profile={host} asked={{ start, proposal: proposal.id }} here={`${base}&start=${encodeURIComponent(start)}`} now={now} confirmed={confirmed} />
               ),
             }}
           />

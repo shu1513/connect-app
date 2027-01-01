@@ -76,7 +76,6 @@ describe("what a host's page says to someone who looks at it (plans/171, piece 2
       availableNow: "Available now",
       nowLength: "Length",
       noTimes: "There are no open times for this length right now. Please look again later.",
-      confirmLink: "Confirm mine",
       callLength: "Call length",
       notify: "Notify me when a time opens",
       report: "Report this page",

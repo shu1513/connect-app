@@ -32,10 +32,31 @@ export const ID_CHECK_WORDS = {
    * (`STRIPE_ID_HELP`).
    */
   what: "To confirm who you are and that you are 18 or older, follow <stripe>Stripe</stripe>'s identity confirmation steps.",
-  /** In the phone apps, which ask again by themselves. */
+  /** In the phone apps, which ask again by themselves. (The website has its waiting screen: `verifying`.) */
   pending: "Your last check is still being looked at. This usually takes a minute or two.",
-  /** The same on the website, where the person has to look again. */
-  pendingReload: "Your last check is still being looked at. This usually takes a minute or two. Reload this page to see the result.",
+  /**
+   * While Stripe is looking at a check (the founder, 31 December 2026; plans/200-confirm-id-where-you-book.md,
+   * decision 6): the two lines of the waiting screen, and of the box on a host's page. Nothing to press: the
+   * screen moves on by itself.
+   */
+  verifying: "Stripe is verifying…",
+  verifyingHow: "This may take 1 to 2 minutes.",
+  /** In their place once the screen has asked for three minutes and stops asking. */
+  verifyingLong: "This is taking longer than usual. You can come back later.",
+  /**
+   * In green above the form for a request, for someone who has just come back from the check and passed (decision
+   * 5; his was "My identity is confirmed."; a sentence keeps "you").
+   */
+  confirmed: "Your identity is confirmed.",
+  /**
+   * Why the last check did not go through, where Stripe says so and the person can do something about it (decision
+   * 7, rule 3), each in the place of `backNotThrough`.
+   */
+  why: {
+    expired: "Your ID has expired. Please use one that is still valid.",
+    selfie: "Your selfie did not match the photo on your ID. Please try again.",
+    kind: "This ID cannot be checked. Please use a passport, a driving licence or an ID card.",
+  },
   noTries: "You have used all {tries, plural, one {# try} other {# tries}}. Please write to us.",
   /**
    * In its place for someone Stripe will not check because of their age (plans/200-confirm-id-where-you-book.md,
@@ -62,12 +83,12 @@ export const ID_CHECK_WORDS = {
   unreadable: "We could not read the number on this ID. Please try again, or use another ID (a passport, a driving licence or an ID card). This did not use up one of your tries.",
 
   // What only the website's page says: the way back to the page the person came from.
+  // ("Continue where I was" stood here until plans/200: someone who has passed is sent back at once.)
   backWhere: "Back to where I was",
-  goOnWhere: "Continue where I was",
 
   // Back from Stripe's pages, on the website: what the page "Verify who I am" then says at its top.
-  backPassed: "Thank you. Your identity is confirmed.",
-  backPending: "Thank you. Stripe is still checking; this usually takes a minute or two. Reload this page in a moment.",
+  // ("Thank you. Your identity is confirmed." travelled in the address until plans/200: the page says `passed` by itself.)
+  /** Under the page's title while the newest check Stripe ran did not go through, when Stripe gives no reason to say (`why`). */
   backNotThrough: "The check did not go through. You can try again.",
   backNotRead: "We could not read the result from Stripe just now. Please reload this page in a minute.",
 

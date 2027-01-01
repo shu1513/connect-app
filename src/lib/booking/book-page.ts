@@ -8,7 +8,8 @@ import "server-only";
 import { and, eq } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { isBlockedEitherWay } from "@/lib/safety/block-check";
-import { identityState } from "@/lib/safety/identity";
+import { idBoxStandOf, identityState } from "@/lib/safety/identity";
+import type { IdBoxStand } from "@/lib/safety/identity-rules";
 import { otherPartWaiting, partOfferFor } from "@/lib/membership/part-call";
 import type { PartCall } from "@/lib/membership/rules";
 import { bookedTotalCents } from "@/lib/payments/pricing";
@@ -27,7 +28,7 @@ export type BookPage =
   /** The person is looking at their own page. */
   | { kind: "own" }
   /** The identity check comes first: before a free call, or because this host asks it of everyone. */
-  | { kind: "confirm_id"; reason: "free" | "host" }
+  | { kind: "confirm_id"; reason: "free" | "host"; /** What the box shows (plans/200, rule 5). */ stand: IdBoxStand }
   | {
       kind: "ok";
       offer: Offer;
@@ -121,8 +122,13 @@ export async function gatherBookPage(person: { id: string }, host: { userId: str
 
   const totalCents = part ? part.parts.cardCents : bookedTotalCents(offer.pricePer15Cents, minutes * 60);
   const paid = totalCents > 0;
-  const idConfirmed = (await identityState(person.id)).passed;
-  if ((!paid || offer.verifiedOnly) && !idConfirmed) return { kind: "confirm_id", reason: paid ? "host" : "free" };
+  let idConfirmed = (await identityState(person.id)).passed;
+  if ((!paid || offer.verifiedOnly) && !idConfirmed) {
+    // Stripe is asked how a check of theirs stands before the box is drawn (plans/200, rule 5): it may have passed meanwhile.
+    const stand = await idBoxStandOf(person.id);
+    if (stand !== "passed") return { kind: "confirm_id", reason: paid ? "host" : "free", stand };
+    idConfirmed = true;
+  }
   return {
     kind: "ok",
     offer,

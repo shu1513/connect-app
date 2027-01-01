@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { currentVersion, textOf } from "@/legal/registry";
 import { DOCUMENTS } from "@/legal/versions";
-import { adultAt, AGE_CODE, hostIdStand, ID_MARK_NOTICE, noReason, notPassedAs, tooLateToRead, wantsMark } from "./identity-rules";
+import { adultAt, afterCheck, AGE_CODE, CONFIRMED_MARK, hostIdStand, ID_MARK_NOTICE, idBoxStand, noReason, notPassedAs, tooLateToRead, wantsMark, withConfirmedMark } from "./identity-rules";
 
 // Born on 2 December 2008: the 18th birthday is 2 December 2026.
 const born = { year: 2008, month: 12, day: 2 };
@@ -58,6 +58,45 @@ describe("one ID, one account (plans/86): which checks get a mark, and when a ch
   });
 
   // (That each refusal has its own sentence, and that none names an account, is held with the sentences: ./identity-words.test.ts.)
+});
+
+describe("the box where a customer confirms their ID, and where a person goes after the check (plans/200, rules 5 and 6)", () => {
+  const fresh = { passed: false, checking: false, triesLeft: 3, ageRefused: false, failedId: null, refused: null };
+  it("the box: the button that opens Stripe, the waiting lines, or the way to the page that says what happened", () => {
+    expect(idBoxStand(fresh)).toBe("start");
+    expect(idBoxStand({ ...fresh, checking: true })).toBe("checking");
+    // While Stripe is checking, nothing else is said: the check that is running may be the one that passes.
+    expect(idBoxStand({ ...fresh, checking: true, triesLeft: 0 })).toBe("checking");
+    expect(idBoxStand({ ...fresh, triesLeft: 2, failedId: "a" })).toBe("see");
+    expect(idBoxStand({ ...fresh, triesLeft: 0 })).toBe("see");
+    expect(idBoxStand({ ...fresh, triesLeft: 0, ageRefused: true })).toBe("see");
+    expect(idBoxStand({ ...fresh, refused: "same_id" })).toBe("see");
+    // A try was used earlier, and the newest check was only opened: nothing new to read, so the button stands there.
+    expect(idBoxStand({ ...fresh, triesLeft: 2 })).toBe("start");
+  });
+  it("after the check: back with the green line, the waiting screen, back to the box, or the page \"Verify who I am\"", () => {
+    expect(afterCheck({ ...fresh, passed: true }, true)).toBe("back_confirmed");
+    expect(afterCheck({ ...fresh, passed: true }, false)).toBe("id_page");
+    expect(afterCheck({ ...fresh, checking: true }, true)).toBe("wait");
+    expect(afterCheck({ ...fresh, checking: true }, false)).toBe("wait");
+    // Opened and not sent in: the box as before, with no sentence about it.
+    expect(afterCheck(fresh, true)).toBe("back");
+    expect(afterCheck(fresh, false)).toBe("id_page");
+    // A "no" is said on the page "Verify who I am", wherever the person came from.
+    expect(afterCheck({ ...fresh, triesLeft: 2, failedId: "a" }, true)).toBe("id_page");
+    expect(afterCheck({ ...fresh, triesLeft: 0 }, true)).toBe("id_page");
+    expect(afterCheck({ ...fresh, triesLeft: 0, ageRefused: true }, true)).toBe("id_page");
+    expect(afterCheck({ ...fresh, refused: "unreadable" }, true)).toBe("id_page");
+  });
+  it("the mark goes into the address before the place on the page", () => {
+    expect(withConfirmedMark("/@maya?length=30&start=2027-01-02T10%3A00%3A00.000Z#request")).toBe("/@maya?length=30&start=2027-01-02T10%3A00%3A00.000Z&confirmed=1#request");
+    expect(withConfirmedMark("/@maya/book?kept=1")).toBe("/@maya/book?kept=1&confirmed=1");
+    expect(withConfirmedMark("/@maya#call-now")).toBe("/@maya?confirmed=1#call-now");
+    // An address that carries the mark already (someone who came back once before) gets it once.
+    expect(withConfirmedMark("/@maya?confirmed=1#request")).toBe("/@maya?confirmed=1#request");
+    expect(withConfirmedMark("/@maya?confirmed=1&length=30&confirmed=0")).toBe("/@maya?length=30&confirmed=1");
+    expect(CONFIRMED_MARK).toBe("confirmed");
+  });
 });
 
 describe("a check that has not passed: what Stripe's answer is written down as (plans/200, rules 1, 2 and 4)", () => {
