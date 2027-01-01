@@ -86,8 +86,6 @@ export function hostProfileLines(said: typeof HOST_PROFILE_WORDS, terms: typeof 
     freeNoMore: say(terms.freeNoMore, { lowest }, language),
     /** One choice of the cancelling rule, by its minutes before the start. Every choice but "any time" is a whole number of hours (src/lib/payments/rules.ts; a test holds that). */
     cancelChoice: (minutes: number): string => (minutes === 0 ? terms.cancelAnyTime : say(terms.cancelUntil, { hours: minutes / 60 }, language)),
-    /** `free`: her price is zero, from before 19 November 2026. */
-    verifiedHint: (free: boolean): string => (free ? said.verifiedHintFree : said.verifiedHint),
   };
 }
 

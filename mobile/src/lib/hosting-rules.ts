@@ -164,7 +164,8 @@ export function isHosting(value: unknown): value is AppHosting {
   if (!isThing(rules) || !isThing(rules.cancel) || !isThing(rules.verified)) return false;
   const { cancel, verified } = rules;
   if (!isText(cancel.title) || !isText(cancel.intro) || !isText(cancel.save) || !isLimit(cancel.chosen) || !Array.isArray(cancel.choices) || !cancel.choices.every((one) => isThing(one) && isLimit(one.minutes) && isText(one.label))) return false;
-  return isText(verified.title) && isText(verified.label) && isText(verified.hint) && typeof verified.on === "boolean";
+  // (`hint` is no longer read: nothing stands under the tick since 31 December 2026.)
+  return isText(verified.title) && isText(verified.label) && typeof verified.on === "boolean";
 }
 
 /** What the form holds while it is being filled in. Everything as typed: the server tidies and judges it. */

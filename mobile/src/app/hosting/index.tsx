@@ -296,7 +296,6 @@ export default function HostingScreen() {
         </Row>
         <Row name={rules.verified.title} value={rules.verified.value}>
           <Tick label={rules.verified.label} checked={chosenVerified} onChange={setVerified} />
-          <Words soft>{rules.verified.hint}</Words>
           <Button label={save} kind="plain" busy={busy === "verified-only"} onPress={() => void step("verified-only", { on: chosenVerified })} />
         </Row>
       </Rows>

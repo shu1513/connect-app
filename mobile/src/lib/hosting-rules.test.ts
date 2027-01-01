@@ -36,6 +36,10 @@ describe("the server's answer for the Hosting screens", () => {
   it("is taken when it is whole, with or without a profile, a box or a list of steps", () => {
     expect(isHosting(hosting())).toBe(true);
     expect(isHosting(hosting({ profile, start: null, box: { title: "One thing", words: "…" }, paused: "Paused." }))).toBe(true);
+    // Nothing stands under the tick "Only people who have confirmed their ID." any more: its line may be empty or not sent.
+    const rules = hosting().rules;
+    expect(isHosting(hosting({ rules: { ...rules, verified: { ...rules.verified, hint: "" } } }))).toBe(true);
+    expect(isHosting(hosting({ rules: { ...rules, verified: { title: "…", label: "…", on: true } } }))).toBe(true);
   });
 
   it("the box of a host who is not taking calls after missed calls: whole, or not there (plans/99)", () => {
