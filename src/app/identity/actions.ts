@@ -30,6 +30,10 @@ export async function startIdentity(formData: FormData) {
   const user = await requireActiveUser();
   const next = pathBeforeCheck(formData.get("next"));
   const carry = next ? `?next=${encodeURIComponent(next)}` : "";
+  // A form that names whose it is (the box where a customer asks for a call) does nothing for anyone else: a tab
+  // left open after another account signed in must not agree to the notice, or start a check, for that account.
+  const owner = formData.get("owner");
+  if (typeof owner === "string" && owner !== user.id) redirect(next ?? "/identity");
   let url: string;
   try {
     const noticeVersion = await acceptIdentityNotice({ userId: user.id, shown: readShown(formData.get("shown")), now: new Date() });

@@ -57,7 +57,8 @@ export default async function IdentityPage(props: PageProps<"/identity">) {
   if (now?.pausedAt) redirect("/paused");
   // While Stripe is looking at a check, the waiting screen is the page (plans/200, rules 7 and 8): no button ever
   // stands beside a check that is running.
-  if (state.checking) redirect(`/identity/wait${next ? `?next=${encodeURIComponent(next)}` : ""}`);
+  // (Not for someone who has passed: a second check of theirs that is still running changes nothing for them.)
+  if (!state.passed && state.checking) redirect(`/identity/wait${next ? `?next=${encodeURIComponent(next)}` : ""}`);
   // Someone who has passed and was on their way somewhere goes back there at once (decision 5): no "Continue where I was".
   if (state.passed && next) redirect(withConfirmedMark(next));
   // The Identity Check Notice in effect, linked in the small line under the button: pressing the button agrees to it (plans/46, decision 9).
@@ -117,6 +118,7 @@ export default async function IdentityPage(props: PageProps<"/identity">) {
               {next && <input type="hidden" name="next" value={next} />}
               {/* The form names the notice only where its line is drawn: a press agrees to nothing the page did not show. */}
               {!noticeAgreed && <input type="hidden" name="shown" value={shownValue([{ name: agreement.name, version: agreement.version }])} />}
+              <input type="hidden" name="owner" value={user.id} />
               <button type="submit" className="rounded bg-blue-600 px-4 py-2 font-medium text-white">
                 {idCheckTitle(language)}
               </button>

@@ -121,8 +121,8 @@ describe('the page "Verify who I am" reads in English as it always did', () => {
   });
 
   it("back from Stripe's pages, on the website and for someone who came from the phone app", () => {
-    expect([ID_CHECK_WORDS.backPassed, ID_CHECK_WORDS.backNotThrough, ID_CHECK_WORDS.backNotRead]).toEqual([
-      "Thank you. Your identity is confirmed.",
+    expect(ID_CHECK_WORDS).not.toHaveProperty("backPassed");
+    expect([ID_CHECK_WORDS.backNotThrough, ID_CHECK_WORDS.backNotRead]).toEqual([
       "The check did not go through. You can try again.",
       "We could not read the result from Stripe just now. Please reload this page in a minute.",
     ]);

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { CallLengths } from "@/components/call-lengths";
 import { RequestBox } from "@/components/request-box";
+import { CONFIRMED_MARK } from "@/lib/safety/identity-rules";
 import { SitePage } from "@/components/site-page";
 import { SlotPicker } from "@/components/slot-picker";
 import { warm } from "@/components/warm-ui";
@@ -117,6 +118,7 @@ export default async function NextCallPage(props: PageProps<"/calls/[id]/next">)
                         asked={{ start: boxStart, length: ordinary.chosen }}
                         here={`${here}?length=${ordinary.chosen}&start=${encodeURIComponent(boxStart)}`}
                         now={new Date()}
+                        confirmed={query[CONFIRMED_MARK] === "1"}
                         sentTo={withNotice(onward, nextSentSaid(said, profile.displayName))}
                       />
                     ) : null,

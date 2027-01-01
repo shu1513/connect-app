@@ -66,6 +66,8 @@ export async function ConfirmIdBox({ userId, reason, hostName, next, stand }: { 
       </p>
       <form action={startIdentity} className="mt-4">
         <input type="hidden" name="next" value={next} />
+        {/* Whose box this is: pressed from a tab left open after someone else signed in, it starts nothing. */}
+        <input type="hidden" name="owner" value={userId} />
         {/* The form names the notice only where its line is drawn: a press agrees to nothing the box did not show. */}
         {!noticeAgreed && <input type="hidden" name="shown" value={shownValue([{ name: agreement.name, version: agreement.version }])} />}
         <button type="submit" className={`${warm.button} ${warm.reserve} w-full justify-center`}>

@@ -69,6 +69,8 @@ export default async function IdentityReturnPage(props: PageProps<"/identity/ret
   if (to === "back_confirmed") redirect(withConfirmedMark(next!));
   if (to === "wait") redirect(`/identity/wait${carry}`);
   if (to === "back") redirect(next!);
-  // The page "Verify who I am" says the rest by itself: why a check did not go through, the tries left, an ID that is refused.
-  redirect(state.passed ? withNotice(`/identity${carry}`, said.backPassed) : `/identity${carry}`);
+  // The page "Verify who I am" says the rest by itself, to the person it is true of: that they have passed, why a
+  // check did not go through, the tries left, an ID that is refused. (No message travels in the address for it: an
+  // address that says someone has passed could be handed to someone else.)
+  redirect(`/identity${carry}`);
 }

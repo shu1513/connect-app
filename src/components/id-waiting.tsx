@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 
 /** How often the server is asked again, and for how long (plans/200-confirm-id-where-you-book.md, choice E). */
 const ASK_EVERY_MS = 5_000;
@@ -18,18 +18,25 @@ export function IdWaiting({ said }: { said: { verifying: string; how: string; lo
   const router = useRouter();
   const began = useRef<number | null>(null);
   const [long, setLong] = useState(false);
+  // One question at a time: while the server is still answering (it asks Stripe), no second one is sent after it.
+  const [asking, startAsking] = useTransition();
+  const busy = useRef(false);
+  useEffect(() => {
+    busy.current = asking;
+  }, [asking]);
   useEffect(() => {
     began.current ??= Date.now();
     const over = () => Date.now() - began.current! >= ASK_FOR_MS;
+    const askAgain = () => {
+      if (document.visibilityState === "visible" && !busy.current) startAsking(() => router.refresh());
+    };
     const tick = window.setInterval(() => {
       if (over()) {
         window.clearInterval(tick);
         setLong(true);
-      } else if (document.visibilityState === "visible") router.refresh();
+      } else askAgain();
     }, ASK_EVERY_MS);
-    const back = () => {
-      if (document.visibilityState === "visible") router.refresh();
-    };
+    const back = () => askAgain();
     document.addEventListener("visibilitychange", back);
     return () => {
       window.clearInterval(tick);

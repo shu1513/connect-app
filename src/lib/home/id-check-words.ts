@@ -87,7 +87,7 @@ export const ID_CHECK_WORDS = {
   backWhere: "Back to where I was",
 
   // Back from Stripe's pages, on the website: what the page "Verify who I am" then says at its top.
-  backPassed: "Thank you. Your identity is confirmed.",
+  // ("Thank you. Your identity is confirmed." travelled in the address until plans/200: the page says `passed` by itself.)
   /** Under the page's title while the newest check Stripe ran did not go through, when Stripe gives no reason to say (`why`). */
   backNotThrough: "The check did not go through. You can try again.",
   backNotRead: "We could not read the result from Stripe just now. Please reload this page in a minute.",

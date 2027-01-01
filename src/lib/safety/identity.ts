@@ -138,9 +138,15 @@ export async function idBoxStandOf(userId: string): Promise<IdBoxStand | "passed
   let state = await identityState(userId);
   if (state.passed) return "passed";
   if (state.open) {
-    await refreshIdentity(userId).catch(() => undefined);
+    // (Not as the person's own look at their ID page: an ID that was refused as another account's and has become
+    // free is given only to whoever opens that page, plans/86. A booking box claims nothing.)
+    await refreshIdentity(userId, undefined, false).catch(() => undefined);
     state = await identityState(userId);
     if (state.passed) return "passed";
+    // The look may have found an age under 18, which pauses the account: no button that the server would refuse.
+    // The page "Verify who I am" sends a paused person to the page that says why.
+    const [person] = await db.select({ pausedAt: schema.user.pausedAt }).from(schema.user).where(eq(schema.user.id, userId));
+    if (person?.pausedAt) return "see";
   }
   // (As the press will judge it: `mayStart`.)
   return idBoxStand(await idPageState(userId));

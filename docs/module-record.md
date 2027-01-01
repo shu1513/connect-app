@@ -28344,6 +28344,16 @@ they see 3.2% they would be confused and not be happy".
   in goes back to the page she pressed on). Passing: `verified-check`, `id-before-call-check`, `one-id-check`,
   `app-booking-check`, `app-now-check`, `app-hosts-check`, `stand-in-check`, `face-check-check`, `safety-check`,
   `confirm-id-check`.
+- **Astra's read of the code (GPT-6.3 Astra, high, 31 December 2026): "not ready", seven points, all taken but one
+  half.** (1) The box's form now names whose it is, and does nothing when pressed from a tab left open after
+  another account signed in. (2) "Verify who I am" no longer sends someone who has passed, and has a second check
+  running, to the waiting screen and back in a circle. (3) When the box's own look at Stripe has just paused the
+  account (an age under 18), it shows no button to start a check. (4) That look no longer counts as the person
+  opening their ID page, so a freed ID is claimed only there (plans/86). (5) The waiting part sends one question
+  at a time. Not taken from this point: keeping Stripe's answer for a short while, which is more machinery than a
+  rare case needs. (6) A pass with no page to go back to carries no message in the address any more; the page
+  says it itself. (7) The green line also on the two other places of the request box (a time out of a proposal,
+  and "book the next call" after a call).
 - **Found on the way, not from this change:** `scripts/member-calls-check.ts` stops in its journey 16 with
   "createContext is not a function", on main too. Its journey 1 passes alone.
 - **What no check here shows.** The three reason sentences with a real check (Stripe's test version has no such
