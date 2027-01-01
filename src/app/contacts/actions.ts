@@ -11,7 +11,9 @@ import { viewerLanguage } from "@/lib/language";
 import { personPage } from "@/lib/home/we-talked";
 import { addTimeThenInvite } from "@/lib/membership/add-time-invite";
 import { hostRefusalSaid, hostSaidIn } from "@/lib/membership/host-said";
+import { makeFirstMembership } from "@/lib/membership/first-membership-step";
 import { invite, takeBackInvitation } from "@/lib/membership/join";
+import { firstMembershipAt, membershipRow, membershipTyped } from "@/lib/membership/row-address";
 import { MembershipError } from "@/lib/membership/rules";
 import { withNotice } from "@/lib/notice";
 import { callForParticipant } from "@/lib/payments/access";
@@ -202,6 +204,29 @@ function membershipProblem(error: unknown, language: Language): string {
   if (error instanceof MembershipError) return hostRefusalSaid(error, language);
   console.error("[membership] an invitation action failed", error);
   return words(language, "call").wentWrong;
+}
+
+/**
+ * "Create membership" in the box on the page about a person (plans/199-first-membership-after-a-call.md; the
+ * founder, 31 December 2026: "Add it"): a host who has no membership makes her first one, there, exactly as on the
+ * page after a call (src/app/calls/[id]/actions.ts). Saved, she is back on that person's page with the question
+ * before an invitation open; a refusal is said in the box, with what she typed still in its fields.
+ */
+export async function createMembershipForPersonAction(formData: FormData) {
+  const user = await requireActiveUser();
+  const here = toPerson(String(formData.get("customerId") ?? ""));
+  // A tab left open while someone else signed in in this browser saves nothing to that other account.
+  if (here === "/contacts" || formData.get("owner") !== user.id) redirect(here);
+  const typed = membershipTyped(formData.get("price"), formData.get("minutes"));
+  const step = await makeFirstMembership({ hostId: user.id, typed, language: await viewerLanguage() });
+  redirect(step.kind === "saved" ? `${here}?invite=1` : step.kind === "row" ? membershipRow(typed, "ask-on") : withNotice(firstMembershipAt(here, typed, "open"), step.said));
+}
+
+/** "Add members-only hours" in that box: the page again, with her calendar over it and what she typed still in the fields. Nothing is saved. */
+export async function openMemberHoursForPersonAction(formData: FormData) {
+  await requireActiveUser();
+  const here = toPerson(String(formData.get("customerId") ?? ""));
+  redirect(here === "/contacts" ? here : firstMembershipAt(here, membershipTyped(formData.get("price"), formData.get("minutes")), "hours"));
 }
 
 /**

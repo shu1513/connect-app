@@ -77,6 +77,8 @@ export function isContacts(value: unknown): value is AppContacts {
     if (one.inviteHours !== undefined && one.inviteHours !== null && (inviteHoursOf(one.inviteHours) === null || one.invite === null)) return false;
     // What the button asks first (plans/195-invite-with-a-message.md; an older server sends none): whole, and only with the button.
     if (one.inviteAsk !== undefined && one.inviteAsk !== null && (inviteAskOf(one.inviteAsk) === null || one.invite === null)) return false;
+    // The way to a first membership (plans/199; sent only where there is such a box): whole, and never with the button "Invite".
+    if (one.createMembership !== undefined && !(hasLabels(one.createMembership, ["button", "title", "notNow"]) && one.invite === null)) return false;
     const { page, membership, note } = one;
     if (page !== null && !hasLabels(page, ["handle", "label"])) return false;
     if (membership !== null && !(isThing(membership) && isSentence(membership.words) && (membership.takeBack === null || hasLabels(membership.takeBack, ["label", "invitation"])))) return false;

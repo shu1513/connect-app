@@ -27,7 +27,7 @@ function Parts({ parts, dateOnly = false }: { parts: Part[]; dateOnly?: boolean 
  * In the reader's language (plans/171, part 4, piece 4d). `said`: a host's membership sentences (`hostSaidIn`);
  * `people`: the three words for where a person stands, which her list of people says too (the area "people").
  */
-export function Membership(props: { link: MembershipRow | null; canInvite: boolean; customerId: string; name: string; now: Date; member: HostMember | null; open: boolean; week: number | null; /** What the button asks before anything is sent (plans/195-invite-with-a-message.md); null where her offer could not be read: the button then invites at once, as before. */ ask: Omit<InviteAskSaid, "button"> | null; said: HostSaid; people: Pick<typeof PEOPLE_WORDS, "joining" | "member" | "pausedMember"> }) {
+export function Membership(props: { /** The question before an invitation starts open: she has just made her first membership here (plans/199). */ askOpen?: boolean; link: MembershipRow | null; canInvite: boolean; customerId: string; name: string; now: Date; member: HostMember | null; open: boolean; week: number | null; /** What the button asks before anything is sent (plans/195-invite-with-a-message.md); null where her offer could not be read: the button then invites at once, as before. */ ask: Omit<InviteAskSaid, "button"> | null; said: HostSaid; people: Pick<typeof PEOPLE_WORDS, "joining" | "member" | "pausedMember"> }) {
   const { said, people } = props;
   const button = "rounded border border-neutral-500 px-3 py-1.5 text-sm";
   // Which of these it is, is chosen in one place, which the phone app asks too.
@@ -81,7 +81,7 @@ export function Membership(props: { link: MembershipRow | null; canInvite: boole
   if (props.ask) {
     return (
       <div className="mt-3">
-        <InviteAsk action={inviteAction} fields={{ customerId: props.customerId }} max={INVITE_MESSAGE_MAX} buttonClass={button} said={{ button: said.invite(() => props.name), ...props.ask }} />
+        <InviteAsk startOpen={props.askOpen === true} action={inviteAction} fields={{ customerId: props.customerId }} max={INVITE_MESSAGE_MAX} buttonClass={button} said={{ button: said.invite(() => props.name), ...props.ask }} />
       </div>
     );
   }

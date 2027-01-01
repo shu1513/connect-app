@@ -39,7 +39,12 @@ export function membershipRow(typed: MembershipTyped | null, step: MembershipRow
 export type AfterCallMemberStep = "open" | "hours";
 
 export function afterCallMembership(callId: string, typed: MembershipTyped | null, step: AfterCallMemberStep): string {
-  return `/calls/${callId}/results?member=${step}${typed ? `&memberPrice=${encodeURIComponent(typed.price)}&memberMinutes=${encodeURIComponent(typed.minutes)}` : ""}`;
+  return firstMembershipAt(`/calls/${callId}/results`, typed, step);
+}
+
+/** The same on any page that has the box (the page after a call, the page about a person): `page` is its address, without a question mark. */
+export function firstMembershipAt(page: string, typed: MembershipTyped | null, step: AfterCallMemberStep): string {
+  return `${page}?member=${step}${typed ? `&memberPrice=${encodeURIComponent(typed.price)}&memberMinutes=${encodeURIComponent(typed.minutes)}` : ""}`;
 }
 
 /** The step such an address names, or null. */

@@ -170,9 +170,38 @@ Four points, all small, none taken:
   Typing then changes nothing that is saved, and the page is drawn anew when the save is done. Dimming them means
   a frame around the fields that older Safari lays out differently.
 
+## The same button on the page about a person (the founder, 31 December 2026: "Add it")
+
+He asked what "not built: the same button on the people list" meant, saw it in pictures (a host who closed the page
+after her call does not meet the button again), and said: "Add it".
+
+- **Where.** On the page about one person she was the host for (website `/contacts/<person>`, the apps' screen
+  about a person), in the place where a host who has a membership sees "Invite Sam Lee to my membership". Same
+  words, "Offer Sam Lee a membership", and the look of that other button (an outlined one: this page has no
+  one loud button).
+- **What it opens.** The same form, in place, with "Add members-only hours", "Create membership" and "Not now".
+  Made, she is back on that person's page with "Invite Sam Lee to be my member?" open.
+- **Who sees it.** A host with no membership at all who could make one now and could plainly invite this person
+  (the same facts as after a call), beside a person who stands nowhere with a membership of hers. No stars are asked
+  of this one person: "Invite Sam Lee to my membership" asks none on this page either.
+- **When it stops.** Through her first three good calls (4 or 5 stars from her), as after a call: after a fourth,
+  it is shown nowhere, and a host who does not want memberships is left alone. (After a call the count leaves out
+  the call being rated, which is the third at most; here all are counted, so "three or fewer".)
+- **How it is built.** One box for both pages: `src/components/first-membership-box.tsx`. One saving for both:
+  `src/lib/membership/first-membership-step.ts`. The rule: `createForPersonOf` and `firstMembershipForPeople`
+  (`src/lib/membership/after-call.ts`). The page's two actions: `src/app/contacts/actions.ts`. The apps:
+  `createMembership` beside a person in the answer of `/api/app/contacts` (`src/lib/app-door/people.ts`), drawn by
+  the same `FirstMembership` as after a call (`mobile/src/app/contacts.tsx`).
+- **Checked by** `scripts/app-people-check.ts`, part 9b.
+- **Astra's read of this part** (31 December 2026): two points, both about speed, both taken. A host whose
+  membership is switched off no longer has her whole Hosting row read each time her list of people loads (one small
+  reading of her offer comes first). And her good calls are counted by way of her own calls, which the database
+  finds by their host, instead of looking through everyone's ratings.
+- **CodeRabbit's read of this part**: one point, taken. Part 9b of the check script is skipped, and says so, where
+  Stripe is not set up (nobody can offer a membership there), as the script's part about inviting already is.
+
 ## What is not built, and why (kept up to date)
 
-- **The same box on her list of people** ("People I have talked to"). The idea is about the moment after a call.
 - **Remembering "Not now" across devices, or whether she ever opened the Membership row.** The count of three good
   calls does the job without storing anything.
 - **Teaching other features the same way** (Astra's idea: notes after a repeat call, members-only hours when the
