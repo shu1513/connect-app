@@ -508,6 +508,15 @@ async function main() {
       const [hana] = await db.select().from(schema.user).where(eq(schema.user.email, "host@test.local"));
       const [cory] = await db.select().from(schema.user).where(eq(schema.user.email, "customer@test.local"));
       if (!hana || !cory) throw new Error("Run `npm run seed` first.");
+      // The test host's page. A freshly seeded database gives her none (on the shared check database it was made by
+      // hand), and this part then stopped at its first line: so one is made for the run, and taken away after it.
+      const [pageBefore] = await db.select().from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, hana.id));
+      const madePage = !pageBefore;
+      const [settingsBefore] = await db.select({ userId: schema.hostSettings.userId }).from(schema.hostSettings).where(eq(schema.hostSettings.userId, hana.id));
+      if (madePage) {
+        const handle = `endnow${randomUUID().slice(0, 8)}`;
+        await db.insert(schema.hostProfiles).values({ userId: hana.id, handle, handleKey: handle, displayName: "Hana Host", pricePer15Cents: 2000, status: "approved", usConfirmedAt: new Date() });
+      }
       const [hanaPage] = await db.select().from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, hana.id));
       const login = async (email: string) => {
         const jar: Jar = new Map();
@@ -670,6 +679,11 @@ async function main() {
           await db.delete(schema.attendanceEvents).where(inArray(schema.attendanceEvents.callId, madeHere));
           await db.delete(schema.bookings).where(inArray(schema.bookings.callId, madeHere));
           await db.delete(schema.calls).where(inArray(schema.calls.id, madeHere));
+        }
+        // The page this run made for the test host, and the settings row that opening her pages wrote beside it.
+        if (madePage) {
+          if (!settingsBefore) await db.delete(schema.hostSettings).where(eq(schema.hostSettings.userId, hana.id));
+          await db.delete(schema.hostProfiles).where(eq(schema.hostProfiles.userId, hana.id));
         }
       }
     }

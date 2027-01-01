@@ -28592,3 +28592,30 @@ The three changes of part 1, in the apps (plans/203-after-a-bad-call.md, "Part 3
   only the rule that refuses it is tested. An upload that fails on the way was not tried at all: the tests only
   check that the sentence for it arrives with the thank-you, not that the screen shows it (CodeRabbit on #819).
 
+## After a bad call: what was left unchecked, checked (plan 203, 1 January 2027)
+
+The founder asked for the three things the record above named as not checked. Nothing in the app changed: two
+older check scripts did.
+
+- **The Android test phone, as a host** (the same code as the iPhone, a private database): 2 stars, "Report Sam"
+  and "Block Sam" under the stars; the report form; a GIF chosen: "Please use a JPEG, PNG or WebP picture." in red;
+  a JPEG of 12.9 MB: "A picture can be up to 10 MB."; a good picture, shown small beside "Change the picture";
+  sent: the thank-you with "Your picture was added to this report.", the picture's row in the database, the ID
+  box; ticked and saved: "Saved. From now on, only people who have confirmed their ID can ask you for a call.",
+  the box gone, the switch on in the database; 1 star for Lee, "Block Lee", the box with its two sentences, blocked,
+  "Report Lee" only.
+- **An upload that fails on the way, on both phones:** a small go-between in front of the website cut the
+  picture's upload off. The report stayed (its row is there, with no picture), and the thank-you says "Your picture
+  was not added to this report." with the button "Add a picture on the website".
+- **A refused picture on the iPhone simulator:** over 10 MB gives the red line, and the picture chosen before is let
+  go. A GIF is NOT refused there: the iPhone hands it to the app as a still JPEG (we ask for the "compatible"
+  form), so it is taken and sent as one. "Wrong kind" can in practice only be seen on Android.
+- **`scripts/app-door-check.ts`:** its two lists of a sign-up step's parts had fallen behind by one part
+  (`whole`, the sentence beside the button); both now name it. All its checks pass.
+- **`scripts/end-now-check.ts`:** part 5 read the test host's page, which a freshly seeded database does not
+  have (on the shared check database it was once made by hand), and stopped there. It now makes a page for the
+  run when there is none and takes it away afterwards, with the settings row her pages write. All its checks
+  pass on a fresh database, and the two rows are gone after the run.
+- **Still not checked:** a real phone (only the Android test phone and the iPhone simulator); the customer's side
+  on a phone (the server's checks cover it); a language read from the right.
+
