@@ -51,7 +51,12 @@ export default async function IdentityReturnPage(props: PageProps<"/identity/ret
         : // Refused for its ID (plans/86): the ID page says why, in its own box, so nothing is said twice here.
           state.refused
           ? ""
-          : said.backNotThrough;
+          : // Only for a check Stripe ran and that did not go through (plans/200, rule 1). Someone who opened Stripe's
+            // page and came back without sending it in is told nothing; someone Stripe will not check because of
+            // their age reads the page's own sentence.
+            state.failedId
+            ? said.backNotThrough
+            : "";
   } catch (error) {
     // Never the error itself: nothing Stripe answered about a check may reach a log (plans/86).
     console.error(`[identity] could not read the result (${error instanceof Error ? error.name : "unknown error"})`);

@@ -53,7 +53,7 @@ async function main() {
   type Born = { year: number | null; month: number | null; day: number | null } | null;
   type Session = { userId: string; status: string; errorCode: string | null; ran: boolean; processedHoursAgo: number; born: Born; refuse: boolean; onCancel: "cancel" | "refuse" | "unreachable"; onLook: null | (() => Promise<void>) };
   const sessions = new Map<string, Session>();
-  const byKey = new Map<string, string>();
+  const byKey = new Map<string, { id: string; returnUrl: string }>();
   const asked = { look: [] as string[], cancel: [] as string[], create: [] as string[], sensitive: [] as string[] };
   let stripeDown = false;
   const lookedOf = (s: Session): Looked => ({ status: s.status, userId: s.userId, errorCode: s.errorCode, ran: s.ran, processedAt: s.ran ? new Date(Date.now() - s.processedHoursAgo * HOUR) : null, kind: null, country: null, region: null, firstName: null, lastName: null });
@@ -76,14 +76,17 @@ async function main() {
       s.status = "canceled";
       return lookedOf(s);
     },
-    async create({ userId, idempotencyKey }) {
+    async create({ userId, returnUrl, idempotencyKey }) {
       asked.create.push(idempotencyKey);
       if (stripeDown) throw new Error("Stripe cannot be reached");
-      // As Stripe does: the same label gives the same check.
-      let id = byKey.get(idempotencyKey);
-      if (!id) {
-        id = `vs_confid_${randomUUID()}`;
-        byKey.set(idempotencyKey, id);
+      // As Stripe does: the same label with the same request gives the same check, and the same label with another
+      // request is refused. (The real Stripe may also refuse the second of two requests that arrive in the same
+      // instant under one label. Either way there are never two checks; that refusal is not played here.)
+      const known = byKey.get(idempotencyKey);
+      if (known && known.returnUrl !== returnUrl) throw new Error("This label was used for another request");
+      const id = known?.id ?? `vs_confid_${randomUUID()}`;
+      if (!known) {
+        byKey.set(idempotencyKey, { id, returnUrl });
         sessions.set(id, { userId, status: "requires_input", errorCode: null, ran: false, processedHoursAgo: 0.01, born: null, refuse: false, onCancel: "cancel", onLook: null });
       }
       return { id, status: sessions.get(id)!.status, url: `https://verify.stripe.test/${id}` };
@@ -191,7 +194,7 @@ async function main() {
 
       const gus = await person("gus");
       const both = await Promise.all([start(gus), start(gus)]);
-      check("two presses at the same moment are given one and the same check", both[0].checkId === both[1].checkId && (await rowsOf(gus)).length === 1);
+      check("two presses at the same moment ask Stripe under one label, so there is one check and never two", both[0].checkId === both[1].checkId && (await rowsOf(gus)).length === 1 && new Set(asked.create.slice(-2)).size === 1);
 
       const hal = await person("hal");
       const h1 = await written(hal, "processing", { status: "processing" });
@@ -229,6 +232,47 @@ async function main() {
       await written(lee, "started");
       check("Stripe cannot be reached at all: nothing is started", (await tried(lee)).startsWith("failed: ") && (await statuses(lee)) === "started");
       stripeDown = false;
+
+      // The helper writes down his third failure between the look and the one reading (Astra's read of the code, point 1).
+      const zed = await person("zed");
+      for (let n = 0; n < IDENTITY_TRIES - 1; n++) await written(zed, "failed", { errorCode: "document_unverified_other", ran: true }, 60 - n);
+      const z3 = await written(zed, "started");
+      sessions.get(z3.sessionId)!.onLook = async () => {
+        const s = sessions.get(z3.sessionId)!;
+        s.onLook = null;
+        // Right after this look, Stripe finishes the check and the helper writes it down.
+        Object.assign(s, { errorCode: "document_unverified_other", ran: true });
+        setTimeout(() => void db.update(schema.identityChecks).set({ status: "failed" }).where(eq(schema.identityChecks.id, z3.id)), 0);
+      };
+      const zedCreates = asked.create.length;
+      const zedTried = await tried(zed);
+      check("a third failure written down while the press is on its way: no fourth check is asked for", asked.create.length === zedCreates && (await rowsOf(zed)).length === IDENTITY_TRIES && !zedTried.startsWith("started"), zedTried);
+
+      // The check he is about to cancel has passed at Stripe in that very moment.
+      const abe = await person("abe");
+      const ab1 = await written(abe, "started");
+      // (Started under the notice from before the ID's number was named: it passes without a mark, so this script needs no number.)
+      await db.update(schema.identityChecks).set({ noticeVersion: "2026-12-04" }).where(eq(schema.identityChecks.id, ab1.id));
+      sessions.get(ab1.sessionId)!.onLook = async () => {
+        const s = sessions.get(ab1.sessionId)!;
+        s.onLook = null;
+        Object.assign(s, { status: "verified", ran: true, born: yearsAgo(30) });
+      };
+      const abeTried = await tried(abe);
+      const abeState = await I.identityState(abe.id);
+      check("a check that passed at that very moment is read as passed, and no second one is started", abeState.passed && (await rowsOf(abe)).length === 1 && abeTried === "refused: You have already passed the identity check.", abeTried);
+
+      // An old failed check that Stripe cannot show any more does not stop a start.
+      const cy = await person("cy");
+      const cy1 = await written(cy, "failed", { errorCode: "document_unverified_other", ran: true }, 600);
+      sessions.delete(cy1.sessionId);
+      const cyTried = await tried(cy);
+      check("one old failed check that cannot be read keeps its try used, and does not stop a new check", cyTried.startsWith("started ") && (await I.identityState(cy.id)).triesLeft === IDENTITY_TRIES - 1, cyTried);
+      // Nor does it keep the look from reaching a newer check of the same person.
+      const cy2 = (await rowsOf(cy)).find((row) => row.status === "started")!;
+      Object.assign(sessions.get(cy2.stripeSessionId)!, { errorCode: AGE_CODE, ran: true, born: yearsAgo(16) });
+      await look(cy).catch(() => undefined);
+      check("and the look still reaches his newer check: an age under 18 found there pauses the account", (await pausedAt(cy)) !== null && (await rowOf(cy2.id)).status === I.AGE_REFUSED);
 
       const mia = await person("mia");
       for (let n = 0; n < IDENTITY_TRIES; n++) await written(mia, "failed", { errorCode: "document_unverified_other", ran: true }, 60 - n);

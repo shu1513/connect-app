@@ -118,12 +118,14 @@ export async function identityState(userId: string, reader: Reader = db): Promis
  * keeps reading `identityState`: she passed, and stays a host with a confirmed ID.
  */
 export async function idPageState(userId: string, reader: Reader = db): Promise<IdentityState> {
-  const state = await identityState(userId, reader);
+  return pageStateFrom(await reader.select().from(schema.identityChecks).where(eq(schema.identityChecks.userId, userId)).orderBy(desc(schema.identityChecks.createdAt)), userId, reader);
+}
+
+/** The same from checks that were read already (all of the person's, newest first): the step that starts a check decides everything from one reading. */
+async function pageStateFrom(checks: (typeof schema.identityChecks.$inferSelect)[], userId: string, reader: Reader): Promise<IdentityState> {
   // (Also when staff set her first check aside meanwhile: the new check keeps its own three tries.)
   const { askedAt } = await newIdMarks(reader, userId);
-  if (!askedAt) return state;
-  const since = await reader.select().from(schema.identityChecks).where(and(eq(schema.identityChecks.userId, userId), gt(schema.identityChecks.createdAt, askedAt))).orderBy(desc(schema.identityChecks.createdAt));
-  return stateFrom(since, userId, reader);
+  return stateFrom(askedAt ? checks.filter((c) => c.createdAt.getTime() > askedAt.getTime()) : checks, userId, reader);
 }
 
 async function stateFrom(checks: (typeof schema.identityChecks.$inferSelect)[], userId: string, reader: Reader): Promise<IdentityState> {
@@ -199,17 +201,20 @@ export async function startIdentityCheck(user: { id: string; email: string }, re
  * checks, so the two presses also ask Stripe for one and the same address.
  */
 export async function startNumberedCheck(user: { id: string; email: string }, returnUrlFor: (checkId: string) => string, noticeVersion: string, outside: StartOutside = atStripe): Promise<{ url: string; checkId: string }> {
+  const read = () => db.select().from(schema.identityChecks).where(eq(schema.identityChecks.userId, user.id)).orderBy(desc(schema.identityChecks.createdAt));
   // As things are written down (plans/200, rule 2): someone who has passed, has no try left, or whose check Stripe
   // is looking at is answered at once, and Stripe is not asked.
-  await mayStart(user.id);
-  // Then every check of theirs that can still change is looked at once more at Stripe, and the same is asked
-  // again. If Stripe cannot be asked, this throws and nothing is started.
-  await refreshIdentity(user.id, outside, false);
-  await mayStart(user.id);
-  // ONE reading of the person's checks decides everything below: which open checks are cancelled, and the label
-  // the new one is asked for under. So two presses sent at the same moment read the same, ask Stripe under the
-  // same label, and are given one and the same check.
-  const checks = await db.select().from(schema.identityChecks).where(eq(schema.identityChecks.userId, user.id)).orderBy(desc(schema.identityChecks.createdAt));
+  await mayStart(user.id, await read());
+  // Then every check of theirs that can still change is looked at once more at Stripe. A check that cannot be read
+  // just now does not stop the rest, and needs no care here: one that is still "not sent in" is cancelled below or
+  // nothing is started, one Stripe was looking at keeps the person waiting, and a failed one stays a used try.
+  await refreshIdentity(user.id, outside, false).catch(() => undefined);
+  // ONE reading of the person's checks decides everything below: whether they may start, which open checks are
+  // cancelled, and the label the new one is asked for under. So two presses sent at the same moment read the same,
+  // ask Stripe under the same label, and are given one and the same check; and an answer that the helper writes
+  // down in between is either in this reading or turns up when its check is cancelled.
+  const checks = await read();
+  await mayStart(user.id, checks);
   // Numbered by every check ever started for this person, so a key is never used twice; and tied to the notice's
   // version, so two presses under different versions never share one check.
   // (NOT tied to where Stripe returns to. With the return address in the key, presses sent at the same moment from
@@ -223,19 +228,22 @@ export async function startNumberedCheck(user: { id: string; email: string }, re
   const again = newest && newest.status === "started" && Date.now() - newest.createdAt.getTime() < SAME_PRESS_SECONDS * 1000 && newest.id === checkNumber(label(checks.length)) ? newest : null;
   // Every other check that was opened and not sent in is cancelled at Stripe first: there is never more than one
   // open, so nobody can open several, which cost nothing, and then send them all in.
-  let looked = false;
-  for (const check of checks) {
-    if (check.status !== "started" || check.id === again?.id) continue;
-    // If Stripe will not cancel it (it was sent in at this very moment, or another press has cancelled it), Stripe
-    // is asked how it stands. If that fails too, this throws and nothing is started.
-    const seen = await outside.cancel(check.stripeSessionId).catch(() => outside.look(check.stripeSessionId));
-    if (seen.userId !== user.id) continue;
+  const toCancel = checks.filter((check) => check.status === "started" && check.id !== again?.id);
+  for (const check of toCancel) {
+    const seen = await outside.cancel(check.stripeSessionId).catch(() => null);
+    // Stripe will not cancel it: it was sent in at this very moment, or another press has cancelled it. How it
+    // stands now is read the ordinary way, which also knows what to do with a check that has passed.
+    if (seen === null) await refreshIdentity(user.id, outside, false);
+    else if (seen.userId !== user.id) throw new Error("A check of this person's is not theirs at Stripe. Nothing was started.");
     // What Stripe hands back is read too: a check it ran after all is written down as that, never as cancelled.
-    const as = await recordNotPassed(check, seen, outside);
-    if (as === "started") throw new Error("An identity check that was not sent in could not be cancelled at Stripe.");
-    looked = true;
+    else await recordNotPassed(check, seen, outside);
   }
-  if (looked) await mayStart(user.id);
+  if (toCancel.length > 0) {
+    // Read again: what the cancelling turned up decides (a check Stripe ran after all may have used the last try).
+    const now = await read();
+    if (now.some((check) => check.status === "started" && toCancel.some((one) => one.id === check.id))) throw new Error("An identity check that was not sent in could not be cancelled at Stripe. Nothing was started.");
+    await mayStart(user.id, now);
+  }
   const idempotencyKey = label(checks.length + (again ? 0 : 1));
   const checkId = checkNumber(idempotencyKey);
   const session = await outside.create({ userId: user.id, returnUrl: returnUrlFor(checkId), idempotencyKey });
@@ -248,13 +256,13 @@ export async function startNumberedCheck(user: { id: string; email: string }, re
 const SAME_PRESS_SECONDS = 10;
 
 /**
- * Whether this person may start a check as things stand now, asked after Stripe was looked at (plans/200, rule 2).
- * Throws what the caller says or does instead.
- * (A host who is asked to do the check again may start one although she passed before: `idPageState`.)
+ * Whether this person may start a check, going by these checks of theirs (all of them, newest first, as just
+ * read): plans/200, rule 2. Throws what the caller says or does instead.
+ * (A host who is asked to do the check again may start one although she passed before: `pageStateFrom`.)
  */
-async function mayStart(userId: string): Promise<void> {
-  const state = await idPageState(userId);
-  // (The look at Stripe may have found an age under 18, which pauses the account.)
+async function mayStart(userId: string, checks: (typeof schema.identityChecks.$inferSelect)[]): Promise<void> {
+  const state = await pageStateFrom(checks, userId, db);
+  // (A look at Stripe may have found an age under 18, which pauses the account.)
   const [person] = await db.select({ pausedAt: schema.user.pausedAt }).from(schema.user).where(eq(schema.user.id, userId));
   if (person?.pausedAt) throw new IdentityHeld("paused");
   if (state.passed) throw new IdentityError(ID_CHECK_REFUSALS.passedAlready);
@@ -406,19 +414,35 @@ export async function refreshIdentity(userId: string, outside: IdentityOutside =
     .from(schema.identityChecks)
     .where(and(eq(schema.identityChecks.userId, userId)));
   const codes = new Map<string, string | null>();
+  // Each check on its own: one that cannot be read just now (Stripe not reached, a key set up wrongly) must not
+  // keep the others from being read, among them a newer one with an age under 18. What went wrong first is thrown
+  // at the end, so the caller still learns that not everything could be read.
+  let failed: unknown = null;
   for (const check of open) {
+    try {
+      await readOne(check);
+    } catch (error) {
+      failed ??= error;
+    }
+  }
+  if (failed) throw failed;
+  if (ownLook) await lookAgainAtRefused(userId);
+  const state = await idPageState(userId);
+  return { ...state, why: state.failedId ? noReason(codes.get(state.failedId) ?? null) : null };
+
+  async function readOne(check: (typeof open)[number]): Promise<void> {
     // A passed check whose age could not be read yet (no restricted key at the time) is read again.
     // One that staff set aside is never read again: its result at Stripe is still "verified". Nor is one
     // with a final answer of plans/86: "same ID" is looked at again below, without Stripe. Nor one that Stripe
     // would not run because of the person's age (plans/200, rule 4).
-    if ((check.status === "verified" && check.adult !== null) || check.status === "canceled" || check.status === SET_ASIDE || check.status === SAME_ID || check.status === UNREADABLE || check.status === AGE_REFUSED) continue;
+    if ((check.status === "verified" && check.adult !== null) || check.status === "canceled" || check.status === SET_ASIDE || check.status === SAME_ID || check.status === UNREADABLE || check.status === AGE_REFUSED) return;
     const seen = await outside.look(check.stripeSessionId);
-    if (seen.userId !== userId) continue; // not this person's: never record it for them
+    if (seen.userId !== userId) return; // not this person's: never record it for them
     const checkedAt = new Date();
     if (seen.status !== "verified") {
       // A check Stripe has not passed.
       if ((await recordNotPassed(check, seen, outside)) === "failed") codes.set(check.id, seen.errorCode);
-      continue;
+      return;
     }
     const verifiedName = [seen.firstName, seen.lastName].filter(Boolean).join(" ") || null;
     const open1: IdentityResult = { status: "verified", adult: null, verifiedName, checkedAt };
@@ -426,7 +450,7 @@ export async function refreshIdentity(userId: string, outside: IdentityOutside =
     if (!identityResultsKeyConfigured()) {
       console.error("[identity] a check passed at Stripe, but STRIPE_IDENTITY_KEY is not set, so the age could not be read. Nobody passes until it is.");
       await saveIdentityResult(db, check.id, open1);
-      continue;
+      return;
     }
     let secret: Sensitive;
     try {
@@ -436,7 +460,7 @@ export async function refreshIdentity(userId: string, outside: IdentityOutside =
       // which is not a used try. A refusal for a fresh check is a key that is set up wrongly: a fault, tried again.
       if (!(error instanceof SensitiveRefused) || !tooLateToRead(seen.processedAt, Date.now())) throw error;
       await saveIdentityResult(db, check.id, { status: UNREADABLE, adult: null, verifiedName: null, checkedAt });
-      continue;
+      return;
     }
     const dob = secret.dob;
     // Around the 18th birthday itself the answer is left open (`adultAt`): nobody passes and nobody is paused
@@ -462,18 +486,14 @@ export async function refreshIdentity(userId: string, outside: IdentityOutside =
       else await saveAdultResult(userId, check.id, result, mark);
     }
   }
-  if (ownLook) await lookAgainAtRefused(userId);
-  const state = await idPageState(userId);
-  return { ...state, why: state.failedId ? noReason(codes.get(state.failedId) ?? null) : null };
 }
 
 /**
  * Writes down what Stripe says about a check that has not passed, and says what it was written as (`notPassedAs`
  * has the rules; plans/200, rules 1, 2 and 4).
  *
- * An answer is written only if the check still stands as it did when Stripe was asked: two looks can come back in
- * the other order, and the older answer must not write over the newer one. Whatever was left out is read again at
- * the next look, since none of these answers is final.
+ * Two looks can come back in the other order. Whatever one of them leaves wrong is read again at the next look,
+ * since none of these answers is final; and none of them gives a try back, but "not sent in", which is guarded below.
  *
  * Refused for the age (rule 4): the birth date is read from the check's report, used once and not kept, exactly
  * as a passed check's is. Only a whole birth date that gives an age under 18 pauses the account, in the same step
@@ -486,7 +506,9 @@ async function recordNotPassed(check: { id: string; userId: string; status: stri
   const as = notPassedAs(seen, check.status);
   const checkedAt = new Date();
   if (as !== "age") {
-    await saveIdentityResult(db, check.id, { status: as, adult: null, verifiedName: null, checkedAt }, check.status);
+    // "Not sent in" is the one answer that may be an older one arriving late, so it is written only if the check
+    // still stands as it did when Stripe was asked: it must not write over what a quicker look wrote meanwhile.
+    await saveIdentityResult(db, check.id, { status: as, adult: null, verifiedName: null, checkedAt }, as === "started" ? check.status : undefined);
     return as;
   }
   let born: Sensitive["dob"] = null;

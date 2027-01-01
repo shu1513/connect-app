@@ -1,7 +1,7 @@
 # Plan 200: a customer confirms their ID right where they book
 
-**Status:** A plan only. Nothing of it is built, except the one small change named under "Already
-made". Written 31 December 2026 by the builder (Fable), from the code as it was on `main` after
+**Status:** Part 1 (the rules on the server) is built. Parts 2 and 3 are not. The founder said yes
+to the sentences and to choices A and C on 31 December 2026. Written 31 December 2026 by the builder (Fable), from the code as it was on `main` after
 pull request 809 and from what the founder said that day, on pictures of the screens as they are.
 
 ## For the founder: what this is
@@ -355,6 +355,13 @@ is asked whenever a check can still change; the green line needs the reader's ow
 is not said to someone refused for age; and the sentence "never more than three finished checks"
 was wrong (staff can give tries back, and plans/86 and 179 do) and is corrected. Astra's verdict:
 sound to build with these answered. No second read of the plan: the code of each part is read.
+
+## Part 1 as built (31 December 2026)
+
+Built as the rules above say, with Astra's read of the code (six points, all taken) in
+`docs/module-record.md`. Two things differ from what was first written here, both in rule 2 and both
+noted there: nothing is locked (one reading decides), and a press that arrives again within ten
+seconds is answered with the same check. Sentences e and f are in; a to d come with part 2.
 
 ## Not built, and why
 
