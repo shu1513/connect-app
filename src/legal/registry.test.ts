@@ -76,7 +76,7 @@ describe("the list of legal documents", () => {
   // currency: the first paragraph of section 21.8b.)
   it("the newest Host Agreement says that the send after 90 days and the send for a closed account take the payout fee", () => {
     const newest = DOCUMENTS["host-agreement"].versions.at(-1)!;
-    expect(newest.version).toBe("2026-12-30");
+    expect(newest.version).toBe("2026-12-31");
     const text = textOf("host-agreement", newest.version)!.replace(/\s+/g, " ");
     const section = text.slice(text.indexOf("7.7 **"), text.indexOf("## 8."));
     expect(section).toContain("we send what is ready to your payout account ourselves, less the payout fee of 25 cents (section 6.4), and tell you by email what we sent and what was kept. We do this only when more than 25 cents is ready.");
@@ -350,12 +350,14 @@ describe("which version is in effect", () => {
     expect(comingVersion("terms-of-service", at("2026-12-17T00:00:00Z"))?.version).toBe("2026-12-23");
     // (From 23 to 25 December the draft of 26 December was coming: plans/179, part 3, the hold.)
     expect(comingVersion("terms-of-service", at("2026-12-23T00:00:00Z"))?.version).toBe("2026-12-26");
-    expect(comingVersion("terms-of-service", at("2026-12-26T00:00:00Z"))).toBeNull();
+    // (From 26 to 30 December the draft of 31 December was coming: the points of sections 119 to 149 of the lawyer file.)
+    expect(comingVersion("terms-of-service", at("2026-12-26T00:00:00Z"))?.version).toBe("2026-12-31");
+    expect(comingVersion("terms-of-service", at("2026-12-31T00:00:00Z"))).toBeNull();
   });
 
   it("a version whose day has not come is coming, and becomes the current one on its day, at the start of the day in UTC", () => {
     withExtra(extra({}), () => {
-      expect(currentVersion("terms-of-service", at("2027-04-14T23:59:59Z")).version).toBe("2026-12-26");
+      expect(currentVersion("terms-of-service", at("2027-04-14T23:59:59Z")).version).toBe("2026-12-31");
       expect(comingVersion("terms-of-service", at("2027-04-14T23:59:59Z"))?.version).toBe("2027-03-01");
       expect(currentVersion("terms-of-service", at("2027-04-15T00:00:00Z")).version).toBe("2027-03-01");
       expect(comingVersion("terms-of-service", at("2027-04-15T00:00:00Z"))).toBeNull();
@@ -409,14 +411,17 @@ describe("which version is in effect", () => {
     // (And the Payment Terms one of 30 December 2026: plans/189, every host country's own currency.)
     const last = generalStamp(at("2026-12-30T00:00:00Z"));
     expect(last).toBe("terms-of-service@2026-12-26|payment-terms@2026-12-30|community-rules@2026-12-23");
+    // (And all three of 31 December 2026: the points of sections 119 to 149 of the lawyer file.)
+    const stampNow = generalStamp(at("2026-12-31T00:00:00Z"));
+    expect(stampNow).toBe("terms-of-service@2026-12-31|payment-terms@2026-12-31|community-rules@2026-12-31");
     withExtra(extra({}), () => {
-      expect(generalStamp(at("2027-04-14T12:00:00Z"))).toBe(last);
-      expect(generalStamp(at("2027-04-15T12:00:00Z"))).toBe("terms-of-service@2027-03-01|payment-terms@2026-12-30|community-rules@2026-12-23");
+      expect(generalStamp(at("2027-04-14T12:00:00Z"))).toBe(stampNow);
+      expect(generalStamp(at("2027-04-15T12:00:00Z"))).toBe("terms-of-service@2027-03-01|payment-terms@2026-12-31|community-rules@2026-12-31");
     });
     // A new Host Agreement sends nobody back to the welcome step.
     DOCUMENTS["host-agreement"].versions.push(extra({}));
     try {
-      expect(generalStamp(at("2027-05-01T00:00:00Z"))).toBe(last);
+      expect(generalStamp(at("2027-05-01T00:00:00Z"))).toBe(stampNow);
     } finally {
       DOCUMENTS["host-agreement"].versions.pop();
     }
@@ -460,7 +465,7 @@ describe("which version is in effect", () => {
   });
 
   it("the newest Privacy Policy says what is kept for someone who asks to be told when a host has a time open (plans/149)", () => {
-    expect(DOCUMENTS["privacy-policy"].versions.at(-8)!.version).toBe("2026-12-19");
+    expect(DOCUMENTS["privacy-policy"].versions.at(-9)!.version).toBe("2026-12-19");
     const flat = (version: string) => textOf("privacy-policy", version)!.replace(/\s+/g, " ");
     const privacy = flat("2026-12-19");
     expect(privacy).toContain('If you press "Notify me when a time opens" on a host\'s page, we keep which host it is, the hours of the week you marked,');
@@ -472,14 +477,14 @@ describe("which version is in effect", () => {
   });
 
   it("the newest Privacy Policy names \"Unfollow\" on the host's page as the way out of the follow a call brings: the page after a call has no \"Don't follow\" (plans/157)", () => {
-    expect(DOCUMENTS["privacy-policy"].versions.at(-7)!.version).toBe("2026-12-21");
+    expect(DOCUMENTS["privacy-policy"].versions.at(-8)!.version).toBe("2026-12-21");
     const privacy = textOf("privacy-policy", "2026-12-21")!.replace(/\s+/g, " ");
     expect(privacy).toContain("A call with a host that took place also makes you follow that host. You can unfollow at any time on the host's page, and a host you unfollowed is not followed again for you.");
     expect(privacy).not.toContain("Don't follow");
   });
 
   it("the newest Privacy Policy names the one advertising email to a quiet host in the United States, and the link that stops it (plans/170)", () => {
-    expect(DOCUMENTS["privacy-policy"].versions.at(-4)!.version).toBe("2026-12-24");
+    expect(DOCUMENTS["privacy-policy"].versions.at(-5)!.version).toBe("2026-12-24");
     const flat = (version: string) => textOf("privacy-policy", version)!.replace(/\s+/g, " ");
     const privacy = flat("2026-12-24");
     expect(privacy).toContain("| Email a host in the United States who has not used their account for 45 days, once, about taking calls again (an advertising email) | Our legitimate interest in hosts using the Service. Each such email has a link that stops these emails for good |");
@@ -488,7 +493,7 @@ describe("which version is in effect", () => {
   });
 
   it("the Privacy Policy of 23 December says that a person can choose to show a connected channel's newest videos to the hosts they book (plans/166)", () => {
-    expect(DOCUMENTS["privacy-policy"].versions.at(-5)!.version).toBe("2026-12-23");
+    expect(DOCUMENTS["privacy-policy"].versions.at(-6)!.version).toBe("2026-12-23");
     const flat = (version: string) => textOf("privacy-policy", version)!.replace(/\s+/g, " ");
     const privacy = flat("2026-12-23");
     expect(privacy).toContain('Beside a connected YouTube channel you can switch on "Show my newest videos to hosts I book".');
@@ -528,7 +533,7 @@ describe("which version is in effect", () => {
   });
 
   it("the newest Privacy Policy says a host's graph and totals cover the last 30 days, where the drafts before it said 28, and keeps nothing longer (the founder, 24 December 2026)", () => {
-    const newest = DOCUMENTS["privacy-policy"].versions.at(-3)!;
+    const newest = DOCUMENTS["privacy-policy"].versions.at(-4)!;
     // Corrected in the draft that was then the newest, which had never been online: no new version, so no email about one.
     expect(newest).toMatchObject({ version: "2026-12-25", effectiveFrom: "2026-12-25", draft: true });
     expect(newest.summary).toContain("now covers the last 30 days; it was 28");
@@ -545,7 +550,7 @@ describe("which version is in effect", () => {
   });
 
   it("the Privacy Policy of 22 December says what is counted about a host's posts, what the host sees, and that the note of a press lives 30 minutes (plans/161)", () => {
-    expect(DOCUMENTS["privacy-policy"].versions.at(-6)!.version).toBe("2026-12-22");
+    expect(DOCUMENTS["privacy-policy"].versions.at(-7)!.version).toBe("2026-12-22");
     const flat = (version: string) => textOf("privacy-policy", version)!.replace(/\s+/g, " ");
     const privacy = flat("2026-12-22");
     expect(privacy).toContain("While you are signed in and a host's post is on your screen in your home feed, we add one to a number for that post.");
@@ -565,7 +570,7 @@ describe("which version is in effect", () => {
   });
 
   it("the Privacy Policy of 17 December says that the hosts a person asks for a call, and the hosts they follow, see the accounts they connected (plans/132)", () => {
-    expect(DOCUMENTS["privacy-policy"].versions.at(-9)!.version).toBe("2026-12-17");
+    expect(DOCUMENTS["privacy-policy"].versions.at(-10)!.version).toBe("2026-12-17");
     const flat = (version: string) => textOf("privacy-policy", version)!.replace(/\s+/g, " ");
     const privacy = flat("2026-12-17");
     expect(privacy).toContain("**A host you ask for a call sees** your name, your photo if you have one, the social accounts you connected,");
@@ -647,7 +652,7 @@ describe("which version is in effect", () => {
 
   it("the newest Payment Terms and Host Agreement say that a tip's payment fee comes out of the tip (plans/117)", () => {
     const terms = textOf("payment-terms", DOCUMENTS["payment-terms"].versions.at(-1)!.version)!.replace(/\s+/g, " ");
-    expect(DOCUMENTS["payment-terms"].versions.at(-1)!.version).toBe("2026-12-30");
+    expect(DOCUMENTS["payment-terms"].versions.at(-1)!.version).toBe("2026-12-31");
     expect(terms).toContain("You pay the tip you choose, and nothing is added on top.");
     expect(terms).toContain("at 2.9% plus 30 cents the host receives US $4.55 of a US $5.00 tip");
     const host = textOf("host-agreement", DOCUMENTS["host-agreement"].versions.at(-1)!.version)!.replace(/\s+/g, " ");
@@ -1003,12 +1008,12 @@ describe("the versions of 30 December 2026: every host country's own currency (p
   const flat = (name: "payment-terms" | "host-agreement", version = "2026-12-30") => textOf(name, version)!.replace(/\s+/g, " ");
   const OWN = HOST_WAY_COUNTRIES.filter((country) => ownCurrencyOf(country) !== null);
 
-  it("both are the newest, drafts added and in effect that day, and say what changed", () => {
+  it("both are drafts added and in effect that day, and say what changed", () => {
     for (const name of ["payment-terms", "host-agreement"] as const) {
-      expect(versionsOf(name).at(-1), name).toMatchObject({ version: "2026-12-30", effectiveFrom: "2026-12-30", addedOn: "2026-12-30", draft: true });
+      expect(versionsOf(name).find((one) => one.version === "2026-12-30"), name).toMatchObject({ version: "2026-12-30", effectiveFrom: "2026-12-30", addedOn: "2026-12-30", draft: true });
     }
-    expect(versionsOf("host-agreement").at(-1)!.summary).toContain("Section 21 is now for every host outside the United States and Hungary, not for six countries only");
-    expect(versionsOf("payment-terms").at(-1)!.summary).toContain("except the Japanese yen and the Hungarian forint");
+    expect(versionsOf("host-agreement").find((one) => one.version === "2026-12-30")!.summary).toContain("Section 21 is now for every host outside the United States and Hungary, not for six countries only");
+    expect(versionsOf("payment-terms").find((one) => one.version === "2026-12-30")!.summary).toContain("except the Japanese yen and the Hungarian forint");
   });
 
   it("section 21 is for every host outside the United States, and no passage names the six countries any more", () => {
@@ -1094,7 +1099,7 @@ describe("the versions of 30 December 2026: every host country's own currency (p
     ])
       expect(host, part).toContain(part);
     expect(flat("host-agreement", "2026-12-29")).not.toContain("identity-check-notice.md");
-    expect(versionsOf("host-agreement").at(-1)!.summary).toContain("New section 2.1b");
+    expect(versionsOf("host-agreement").find((one) => one.version === "2026-12-30")!.summary).toContain("New section 2.1b");
     // The notice: a new draft, which says how a host agrees and how anyone else does.
     expect(versionsOf("identity-check-notice").at(-1)).toMatchObject({ version: "2026-12-30", effectiveFrom: "2026-12-30", draft: true });
     const notice = flat("identity-check-notice", "2026-12-30");
@@ -1116,7 +1121,7 @@ describe("the versions of 30 December 2026: every host country's own currency (p
     expect(now.slice(now.indexOf("## 6a. "))).toBe(before.slice(before.indexOf("## 6a. ")));
     expect(now).toContain("**you agree in\nwriting that Stripe, for Connect, may collect the picture of your face and your identity\ndocument, make and use measurements of your face to compare the two, and keep them for the\ntime stated in section 5.**");
     // The Privacy Policy: only the table's line for the identity check differs.
-    expect(versionsOf("privacy-policy").at(-1)).toMatchObject({ version: "2026-12-30", effectiveFrom: "2026-12-30", draft: true });
+    expect(versionsOf("privacy-policy").find((one) => one.version === "2026-12-30")).toMatchObject({ version: "2026-12-30", effectiveFrom: "2026-12-30", draft: true });
     const [oldLines, newLines] = [textOf("privacy-policy", "2026-12-26")!.split("\n"), textOf("privacy-policy", "2026-12-30")!.split("\n")];
     const changed = newLines.filter((line, i) => line !== oldLines[i]);
     expect(newLines.length).toBe(oldLines.length);
