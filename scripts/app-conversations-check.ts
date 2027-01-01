@@ -1081,6 +1081,8 @@ async function main() {
     await quietly(db.delete(schema.weeklyHours).where(inArray(schema.weeklyHours.hostId, ids)));
     await quietly(db.delete(schema.hostCalendars).where(inArray(schema.hostCalendars.userId, ids)));
     await quietly(db.delete(schema.hostSettings).where(inArray(schema.hostSettings.userId, ids)));
+    // (Before the people themselves: a photo holds on to its owner.)
+    await quietly(db.delete(schema.hostPhotos).where(inArray(schema.hostPhotos.userId, ids)));
     await quietly(db.delete(schema.hostProfiles).where(inArray(schema.hostProfiles.userId, ids)));
     await quietly(db.delete(schema.emailOutbox).where(like(schema.emailOutbox.to, `appconv-${RUN}-%`)));
     await quietly(db.delete(schema.session).where(inArray(schema.session.userId, ids)));

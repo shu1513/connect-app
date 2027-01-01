@@ -28484,8 +28484,10 @@ line, which had not been seen in the app before.
   itself wrote is one line among them (before: an entry on top), made only from the kinds of notice the apps may
   show. A line with something new is bold with a dot; the "New" label is gone. The number on the place counts
   lines, so Creator Blvd counts as one, and it is set from the list each time the list is read.
-- **Old and new together:** the server's answer only gained fields, so an app installed before reads it as it did;
-  an app of today against a server from before keeps Creator Blvd's entry on top and shows lines without words.
+- **Old and new together:** the server's answer only gained fields, so an app installed before reads it as it did.
+  One thing changes for it: it draws the server's order, so its list is newest first from now on (before: unread
+  first). An app of today against a server from before keeps Creator Blvd's entry on top and shows lines without
+  words.
 - **Not changed:** the apps' conversation screen, Creator Blvd's own screen, alerts, who may write to whom.
 - **Astra read the code (6 points: 5 fixed, 1 written under "not built").** The one that mattered: after a pull, a
   line could be bold while the place showed no number.

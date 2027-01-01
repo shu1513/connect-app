@@ -147,7 +147,8 @@ as they are. The server sends the new parts; the apps decide nothing.
   made from the same lines as the website's list (`conversationLinesFor` in `src/lib/conversations/inbox.ts`):
   newest first, each with `words` and `photoId`. Creator Blvd's entry gains `name`, `at` and `words`, taken only from
   the kinds of notice the apps may show (`appMessagesOf`). Nothing was taken away, so an app installed before reads
-  the answer as it did.
+  the answer as it did. It draws the server's order, so its list too is newest first from now on (before: unread
+  first); its "New" labels still say which lines are new.
 - The app (`mobile/src/app/(tabs)/messages.tsx`) draws what `linesOf` (`mobile/src/lib/conversation-rules.ts`)
   hands it: the conversations in the server's order and Creator Blvd's line among them by its moment. Against a
   server from before, that line stands on top and lines have no words.
