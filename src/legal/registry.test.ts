@@ -1144,7 +1144,11 @@ describe("the drafts of 1 January 2027: tries, a check refused for age, and a ho
       "Stripe checks nobody who is younger than the age at which a person becomes an adult where they live.",
       "Where a check did not pass, Stripe also tells Connect its reason.",
       "That Stripe would not check a person pauses nobody.",
-      "**We do not keep Stripe's reason for a check that did not pass,** except the one fact above.",
+      "**We do not keep Stripe's reason for a check that did not pass,** except the fact that Stripe would not check a person because of their age.",
+      "A check whose ID number we could not read, or one our staff set aside, does not count either.",
+      "An identity check pauses an account only when a full date of birth shows that the person is under 18.",
+      "If the date of birth shows that the person is under 18, we keep that result too.",
+      "While you have tries left, we tell you what to do:",
       "**Your three tries are used up, or Stripe will not check your ID because of your age:** write to [SUPPORT EMAIL].",
       // Still true, and still said: a check refused for a linked ID was run by Stripe.
       "It counts as one of your tries.",
@@ -1164,12 +1168,20 @@ describe("the drafts of 1 January 2027: tries, a check refused for age, and a ho
     const policy = flat("privacy-policy", "2026-12-31");
     for (const part of [
       "Where a check did not pass, Stripe also tells us its reason: we read it when we show you the result, to tell you what to do, and do not keep it.",
-      "keep only the fact that Stripe would not check them.",
+      "we keep the fact that Stripe would not check them.",
+      "if it shows that the person is under 18, we keep that result too.",
+      "a check whose ID number we could not read, or one our staff set aside, does not count.",
       "That Stripe would not check a person pauses nobody.",
       "**No further identity check:** after three tries that did not pass, or where Stripe will not check a person because of their age, the Service starts no further check for that person by itself.",
-      '**If you host, the one time your choice "Only people who have confirmed their ID" was shown to you where you were:**',
-      "The number is removed when you switch the choice on.",
-      "The time: while you have your account. The account number: until you switch the choice on",
+      '**If you host, when the Service offered you your choice "Only people who have confirmed their ID":**',
+      "a report about a post does not count.",
+      "The number is removed when you switch the choice on or when that person's account is deleted, and both are removed when you delete your own account.",
+      "The time: while you have your account. The account number: until you switch the choice on, or until that person's account is deleted if that comes first",
+    ])
+      expect(policy, part).toContain(part);
+    // Said of an identity check only: an account can be paused for other reasons (the Terms, section 9).
+    for (const part of [
+      "That Stripe would not check a person pauses nobody.",
     ])
       expect(policy, part).toContain(part);
     expect(versionsOf("privacy-policy").find((one) => one.version === "2026-12-31")!.summary).toContain("Added on 1 January 2027, before this draft was shown to anyone");

@@ -195,12 +195,15 @@ call and in their own notes and reminders (section 6).
   looks at your home page it was shown (none, one or two; looks within the same hour count as
   one), when the last of those looks began, and when you put the notice away or opened it. It
   is kept with the refund request.
-- **If you host, the one time your choice "Only people who have confirmed their ID" was shown
-  to you where you were:** once you have blocked or reported two of the people of your last
-  five calls who had not confirmed their ID, the Service shows you that choice on the page you
-  are on. We keep when that was and the account number of the second of those people, so that
-  the choice is shown on that one page and not again. The number is removed when you switch
-  the choice on. Nothing is switched on for you, that person is told nothing, and nothing
+- **If you host, when the Service offered you your choice "Only people who have confirmed
+  their ID":** when you block or report a customer, the Service looks at the last five calls
+  you hosted. It counts the different customers among them whom you have blocked or reported,
+  who still have an account and have not confirmed their ID; a report about a post does not
+  count. At two, it offers you that choice, once: on the pages of your calls with the second of
+  those people and of your report about them, until you switch it on. We keep when the choice
+  was offered and that person's account number. The number is removed when you switch the
+  choice on or when that person's account is deleted, and both are removed when you delete
+  your own account. Nothing is switched on for you, that person is told nothing, and nothing
   about their account changes.
 - **Your country, guessed, to show a rough figure in your own currency beside a price:** the
   Service takes it from the time zone you saved, or else from the country your connection
@@ -242,8 +245,9 @@ call and in their own notes and reminders (section 6).
   us its reason: we read it when we show you the result, to tell you what to do, and do not
   keep it. One reason is different. Stripe checks nobody who is younger than the age at which
   a person becomes an adult where they live (19 or 21 in some places). Where Stripe will not
-  check a person for that reason, we read the date of birth from Stripe once, as for a passed
-  check, and keep only the fact that Stripe would not check them. We do not keep the number of your document:
+  check a person for that reason, we keep the fact that Stripe would not check them. If Stripe
+  gives us a date of birth for such a check, we use it for the same age check and do not keep
+  it; if it shows that the person is under 18, we keep that result too. We do not keep the number of your document:
   our server makes a scrambled mark from it with a secret key, and forgets the number. We keep
   the mark, which cannot be turned back into the number. It tells us one thing only: whether
   the same document was already used for another account, because one ID is linked to one
@@ -410,8 +414,9 @@ steps can change:
   of birth is a full one. That Stripe would not check a person pauses nobody.
 - **No further identity check:** after three tries that did not pass, or where Stripe will not
   check a person because of their age, the Service starts no further check for that person by
-  itself. A try is a check that Stripe ran and answered. You are told so, and a person looks
-  at it when you write to us (the Identity Check Notice, section 7).
+  itself. A try is a check that Stripe ran and answered; a check whose ID number we could not
+  read, or one our staff set aside, does not count. You are told so, and a person looks at it
+  when you write to us (the Identity Check Notice, section 7).
 - **One ID, one account:** an identity check is refused when the ID is already linked to
   another account. You are told so, and the other account, if it is open, gets a short email
   that names nobody. Once the ID is no longer linked to any account, your check passes by
@@ -764,7 +769,7 @@ them; you can do any of these at any time, and you can object (section 9).
 | If you host, the date you last used your account | For as long as you have your account |
 | Notes our staff wrote about your account | While you have an account. After you delete your account they are removed together with your name and email address: 29 days after the deletion at the earliest, and later while a payment, a dispute or a report about you is still open. Where we closed the account they are kept like reports: [PERIOD: we propose 3 years after the account is closed] |
 | If you host: whether and when a notice about an automatic refund was shown on your home page | With the refund request it belongs to |
-| If you host: when your choice "Only people who have confirmed their ID" was shown to you after two blocks or reports, and the account number of the second person | The time: while you have your account. The account number: until you switch the choice on |
+| If you host: when your choice "Only people who have confirmed their ID" was offered to you after two blocks or reports, and the account number of the second person | The time: while you have your account. The account number: until you switch the choice on, or until that person's account is deleted if that comes first |
 | Counters of repeated sign-in attempts, kept by network address | 7 days after the last attempt |
 | A photo or diary picture you removed | Deleted when you remove it. A picture a check refused is deleted at once; we keep only a fingerprint of it, so the same picture is not accepted later |
 | A picture we had to remove and report | For as long as the law requires (at present at least one year after the report) |

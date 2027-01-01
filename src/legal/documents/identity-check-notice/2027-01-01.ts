@@ -26,8 +26,9 @@ the check.
 
 **You have three tries.** A try is a check that Stripe ran and answered. Opening Stripe's page
 and leaving it, or saying no on Stripe's first page, uses none; a check you opened and did not
-send in is cancelled at Stripe when you start again. After three tries that did not pass, the
-Service starts no further check for you (section 7 says what to do).
+send in is cancelled at Stripe when you start again. A check whose ID number we could not
+read, or one our staff set aside, does not count either. After three tries that did not pass,
+the Service starts no further check for you (section 7 says what to do).
 
 **Where Stripe will not check a person because of their age.** Stripe checks nobody who is
 younger than the age at which a person becomes an adult where they live. In some places that
@@ -57,17 +58,19 @@ tells Connect its reason.
 
 - We use your date of birth only to check whether you are 18 or older. We do not keep it.
   That holds for a check that passed and for one that Stripe would not run because of your
-  age: there we read the date of birth from Stripe once, in the same way. An account is paused
-  only when a full date of birth gives an age under 18. That Stripe would not check a person
-  pauses nobody.
+  age: if Stripe gives us a date of birth for such a check, we use it for the same age check.
+  An identity check pauses an account only when a full date of birth shows that the person is
+  under 18. That Stripe would not check a person pauses nobody.
 - We keep the result (passed or not), "18 or older" (yes or no), and the name on the document,
   which only our own staff can see. Where Stripe would not check a person because of their
-  age, we keep that one fact with the check.
-- **We do not keep Stripe's reason for a check that did not pass,** except the one fact above.
-  We read the reason from Stripe when we show you the result, so that we can tell you what to
-  do: that the ID has expired, that the picture of your face did not match the photo on the
-  ID, or that this kind of ID cannot be checked. For any other reason you read only that the
-  check did not go through.
+  age, we keep that fact with the check. If the date of birth shows that the person is under
+  18, we keep that result too.
+- **We do not keep Stripe's reason for a check that did not pass,** except the fact that
+  Stripe would not check a person because of their age. We read the reason from Stripe when
+  we show you the result. While you have tries left, we tell you what to do: that the ID has
+  expired, that the picture of your face did not match the photo on the ID, or that this kind
+  of ID cannot be checked. For any other reason you then read only that the check did not go
+  through.
 - **We do not keep the number of your document.** We use it for one thing: our server makes a
   scrambled mark from it with a secret key, and forgets the number. We keep the mark. It cannot
   be turned back into the number. It tells us two things only: whether the same document was
