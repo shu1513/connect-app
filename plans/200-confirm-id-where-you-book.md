@@ -1,7 +1,7 @@
 # Plan 200: a customer confirms their ID right where they book
 
-**Status:** Parts 1 (the rules on the server) and 2 (the website) are built. Part 3 (the phone
-apps) is not. The founder said yes
+**Status:** All three parts are built: the rules on the server, the website, and the phone apps
+(31 December 2026). The founder said yes
 to the sentences and to choices A and C on 31 December 2026. Written 31 December 2026 by the builder (Fable), from the code as it was on `main` after
 pull request 809 and from what the founder said that day, on pictures of the screens as they are.
 
@@ -386,6 +386,37 @@ Built as rules 5 to 8 and choice A say. What differs from, or adds to, what is w
   only takes people with a confirmed ID (that summary is shown to nobody else, so the person has
   passed).
 - The phone apps still get the old words and open their ID screen from the box, until part 3.
+
+## Part 3 as built (31 December 2026)
+
+- **What the server sends the apps.** With the answer "the ID check comes first" (a time under her
+  calendar, a kept time, a call right now, a member's booking) now comes the box itself (`id`):
+  where the person stands ("start", "checking", "see"), her rule, the second sentence with Stripe's
+  name marked, the button's words, the notice a press agrees to, and the three waiting lines. With
+  the summary after a pass comes "Your identity is confirmed." (`confirmed`). A copy of the app from
+  before still gets the words it reads today and opens its ID screen.
+- **The box in the apps** (`mobile/src/hosts/confirm-id-box.tsx`) is the website's box: no title,
+  the two sentences in one paragraph, the button, the small line about the notice. The button starts
+  the check and opens Stripe's page in the browser sheet, as the host's one button does. Back in the
+  app the screen is read again, and the button stays busy until that answer is there.
+- **The green line** is shown only on the screen that showed the box just before. Someone who opens
+  a booking screen later, already confirmed, does not read it.
+- **While Stripe is checking** the box, and the screen "Verify who I am", show only the two lines and
+  ask again every five seconds for three minutes, then say the "longer than usual" line. Coming back
+  to the app asks once more.
+- **The screen "Verify who I am"** says why a check did not go through in the box it already had for
+  a refused ID, so a copy of the app from before shows it too.
+- **The host's screen**: the line about ID and its button are gone.
+- **Walked on the iPhone simulator** against Stripe's test version: the box under a chosen time;
+  leaving Stripe without finishing (the box as before, no message); a pass (back under the chosen
+  time with the green line and the form); the two waiting lines on the booking screen and on the ID
+  screen, each moving on by itself when the check's result was written; a "no" (the reason in its
+  box, the button, "2 of 3 tries left"); the box that leads to the ID screen after a "no".
+- **Not walked:** the Android test phone (the code is shared; the sheet there closes with its own
+  button, as for the host's button), a member's booking screen and the call-now screen in the app
+  (the same box; their server answers are checked by script), and the three-minute end.
+- **Still sent for older copies of the app:** the old title and sentences of the box, and the two
+  fields of the host's screen about the ID line. They can go when old copies are no longer served.
 
 ## Not built, and why
 

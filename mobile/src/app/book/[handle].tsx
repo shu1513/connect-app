@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import type { AppBookSent, AppBookSummary } from "../../../../src/lib/app-door/types";
 import { ask, unreachable } from "@/lib/api";
 import { say } from "../../../../src/lib/home/say";
+import { ConfirmIdBox, IdConfirmedLine } from "@/hosts/confirm-id-box";
 import { BookingHeading } from "@/hosts/heading";
 import { RequestBox } from "@/hosts/request-box";
 import { cardFold, chosenKept, chosenTime, foldedPoints, isBookSummary, isId, nowLength, tickedFor } from "@/lib/book-rules";
@@ -115,6 +116,8 @@ function OneSummary({ handle, time, now, nowLength, kept }: { handle: string; ti
    * unsettled the summary is not read again, and what is sent again is exactly what was sent.
    */
   const key = useRef<string | null>(null);
+  /** This screen showed the ID check just before (plans/200, rule 6): the form then says, in green, that it is confirmed. */
+  const [fromCheck, setFromCheck] = useState(false);
   const path = `/api/app/hosts/${handle}/${now ? "now" : "book"}`;
 
   const load = useCallback(async () => {
@@ -133,6 +136,7 @@ function OneSummary({ handle, time, now, nowLength, kept }: { handle: string; ti
       // A tick is for what was on the screen when it was given. If that is no longer what is shown, the tick is gone
       // for good: it does not come back when the same terms come back.
       setAgreedTo((was) => (was !== null && was === now ? was : null));
+      if (answer.data.kind === "confirm_id" && answer.data.id) setFromCheck(true);
       setSummary(answer.data);
       setProblem(null);
       setGone(false);
@@ -324,9 +328,12 @@ function OneSummary({ handle, time, now, nowLength, kept }: { handle: string; ti
     return (
       <Page said={said}>
         <BackLink onBack={back} />
-        <Text accessibilityRole="header" maxFontSizeMultiplier={1.5} style={[styles.title, { color: colors.text }]}>
-          {summary.title}
-        </Text>
+        {/* (The ID box has no title.) */}
+        {summary.kind === "confirm_id" && summary.id ? null : (
+          <Text accessibilityRole="header" maxFontSizeMultiplier={1.5} style={[styles.title, { color: colors.text }]}>
+            {summary.title}
+          </Text>
+        )}
         {problem ? <Notice>{problem}</Notice> : null}
         {said ? <Notice>{said}</Notice> : null}
         {summary.kind === "gone" ? <Button label={summary.button} onPress={back} /> : null}
@@ -337,7 +344,9 @@ function OneSummary({ handle, time, now, nowLength, kept }: { handle: string; ti
             <Button label={summary.button} kind="plain" onPress={() => router.replace("/")} />
           </>
         ) : null}
-        {summary.kind === "confirm_id" ? (
+        {/* The ID check comes first: its box, as under a chosen time (plans/200). A server from before sends none: its words, and the way to the ID screen. */}
+        {summary.kind === "confirm_id" && summary.id ? <ConfirmIdBox box={summary.id} onRead={load} /> : null}
+        {summary.kind === "confirm_id" && !summary.id ? (
           <>
             <Words>{summary.words}</Words>
             <Words soft>{summary.small}</Words>
@@ -360,6 +369,7 @@ function OneSummary({ handle, time, now, nowLength, kept }: { handle: string; ti
     // below the screen's edge, and the button seemed to do nothing (plans/61-walk-findings.md).
     <Page said={said}>
       <BackLink onBack={back} />
+      {fromCheck && summary.confirmed ? <IdConfirmedLine words={summary.confirmed} /> : null}
       <Text accessibilityRole="header" maxFontSizeMultiplier={1.5} style={[styles.title, { color: colors.text }]}>
         {summary.title}
       </Text>

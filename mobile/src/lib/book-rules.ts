@@ -6,7 +6,7 @@
  */
 import type { AppBookCard, AppBooking, AppBookSummary, AppCards, AppCardStep, AppDatedNoteDone, AppDatedNotes, AppIdentity, AppNoteSaved, AppPart, AppRequests, AppWaitingOne } from "../../../src/lib/app-door/types";
 import { isHeading } from "./host-rules";
-import { isIdentityNotice } from "./legal-rules";
+import { identityNoticePage, isIdentityNotice } from "./legal-rules";
 
 const isThing = (value: unknown): value is Record<string, unknown> => value !== null && typeof value === "object" && !Array.isArray(value);
 const isText = (value: unknown): value is string => typeof value === "string";
@@ -166,14 +166,32 @@ export function foldedPoints(summary: Extract<AppBookSummary, { kind: "ok" } | {
   return { view: summary.points.filter((_, at) => summary.inView.includes(at)), folded: summary.points.filter((_, at) => !summary.inView.includes(at)) };
 }
 
+/**
+ * The box in the place of a request's form while the ID check comes first (plans/200, rule 9): its stand, its
+ * sentences, and, with a button that starts a check, the notice the press agrees to. A box that could start a
+ * check without its notice is no answer.
+ */
+export function isIdBox(value: unknown): boolean {
+  if (!isThing(value) || !(value.stand === "start" || value.stand === "checking" || value.stand === "see")) return false;
+  if (!isTextOrNull(value.rule) || ![value.what, value.button, value.verifying, value.how, value.long].every((words) => isText(words) && words !== "")) return false;
+  // "They have agreed already": said only as `true`, or not at all.
+  if (value.agreed !== undefined && value.agreed !== true) return false;
+  const agree = value.agree;
+  if (value.stand !== "start") return agree === null;
+  // It is that notice and no other, and its link leads to exactly the version a press agrees to (as `isIdentityNotice`).
+  return isThing(agree) && isText(agree.line) && agree.line.includes("<notice>") && agree.name === "identity-check-notice" && isText(agree.version) && /^[0-9A-Za-z-]+$/.test(agree.version) && agree.href === identityNoticePage(agree.version);
+}
+
 /** Whether an answer really is what a customer reads before asking for a call, with the parts the screen reads. */
 export function isBookSummary(data: unknown): data is AppBookSummary {
   if (!isThing(data) || !isText(data.title)) return false;
   if (data.kind === "gone") return isText(data.button);
   if (data.kind === "own") return isText(data.words);
   if (data.kind === "taken") return isText(data.words) && isText(data.button);
-  if (data.kind === "confirm_id") return isText(data.words) && isText(data.small) && isText(data.button);
+  if (data.kind === "confirm_id") return isText(data.words) && isText(data.small) && isText(data.button) && (data.id === undefined || isIdBox(data.id));
   if (data.kind !== "ok" && data.kind !== "now") return false;
+  // "Your identity is confirmed.": a text or nothing. A server from before plans/200 sends no such field.
+  if (data.confirmed !== undefined && !isTextOrNull(data.confirmed)) return false;
   // A call right now (plans/45-phone-apps/11-available-now.md): no time, no note, and no cancelling rule to hand back.
   const now = data.kind === "now";
   if (!isWhole(data.minutes) || !isText(data.price) || !isText(data.what) || !isText(data.pointsTitle) || !isTextOrNull(data.seller) || !isHeading(data.heading)) return false;
@@ -337,6 +355,8 @@ export function isIdentity(data: unknown): data is AppIdentity {
   if (data.whatLine !== undefined && !isTextOrNull(data.whatLine)) return false;
   // The sentence of a check refused for its ID (plans/86): a text or nothing. A server from before it sends no such field at all.
   if (data.refused !== undefined && !isTextOrNull(data.refused)) return false;
+  // The lines of the wait while Stripe is looking (plans/200): all three, or nothing. A server from before sends no such field.
+  if (data.waiting !== undefined && data.waiting !== null && !(isThing(data.waiting) && [data.waiting.verifying, data.waiting.how, data.waiting.long].every((words) => isText(words) && words !== ""))) return false;
   // The button that starts a check is the agreement to the notice: a button without its notice, whole, is no answer.
   // Nor is one without the sentence of the box that must be ticked first ("I am doing this check myself, with my own ID.").
   // The one small line under the button (plans/176, part 4): a text or nothing. A server from before it sends no such field.

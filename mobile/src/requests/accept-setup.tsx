@@ -29,6 +29,25 @@ const SHEET_GONE_MS = 700;
  * is asked for anything. Only ever Stripe's own pages are opened, whatever an answer says, and nothing the sheet
  * shows is believed: `onDone` reads the screen again from the server.
  */
+// Back in the app while a sheet of a button is up (the link on Connect's page was pressed, which opens no
+// screen: `isStayReturn`): an iPhone's sheet is closed, which lets the step go on (Android's closes with its own
+// button). An iPhone hands the link over without leaving the app, so the link itself is listened for as well.
+// Also for the box where a customer confirms their ID (`ConfirmIdBox`).
+export function useClosesSheet(busy: boolean) {
+  useEffect(() => {
+    if (!busy || Platform.OS !== "ios") return;
+    const close = () => void Promise.resolve(WebBrowser.dismissBrowser()).catch(() => {});
+    const state = AppState.addEventListener("change", (now) => {
+      if (now === "active") close();
+    });
+    const link = Linking.addEventListener("url", close);
+    return () => {
+      state.remove();
+      link.remove();
+    };
+  }, [busy]);
+}
+
 export function AcceptSetup({ setup, main = true, good = false, disabled = false, onStart, onDone, label }: { /** Told as a press begins, before anything is asked: for a place that must keep the button while the sheets are up (Home). */ onStart?: () => void; /** The button's words where it stands alone and carries its step's name (the Hosting screen, plans/183). */ label?: string; setup: AppAcceptSetup; main?: boolean; /** Green, as in "Getting started" on the Hosting screen (the founder, 25 December 2026). */ good?: boolean; disabled?: boolean; /** The screen reads again: how things stand may have changed at Stripe. Told what the press said, if anything (a refusal, "not reached"). */ onDone: (said: string | null) => unknown }) {
   const { refresh: askOpening } = useOpening();
   const watch = useWatch();
@@ -43,22 +62,7 @@ export function AcceptSetup({ setup, main = true, good = false, disabled = false
     showSaid(words);
   };
   const acting = useRef(false);
-
-  // Back in the app while a sheet of this button is up (the link on Connect's page was pressed, which opens no
-  // screen: `isStayReturn`): an iPhone's sheet is closed, which lets the step go on (Android's closes with its own
-  // button). An iPhone hands the link over without leaving the app, so the link itself is listened for as well.
-  useEffect(() => {
-    if (!busy || Platform.OS !== "ios") return;
-    const close = () => void Promise.resolve(WebBrowser.dismissBrowser()).catch(() => {});
-    const state = AppState.addEventListener("change", (now) => {
-      if (now === "active") close();
-    });
-    const link = Linking.addEventListener("url", close);
-    return () => {
-      state.remove();
-      link.remove();
-    };
-  }, [busy]);
+  useClosesSheet(busy);
 
   /** A refusal's sentence; and for one that says this is not for this person as things stand, the opening question is asked again. */
   function refused(answer: { ok: false; code: string; message: string }) {

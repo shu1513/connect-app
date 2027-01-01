@@ -75,7 +75,6 @@ function OneHostPage({ handle, first, next }: { handle: string; first: { start: 
   // a server from before that sends none, and the screen says what it said then (`inviteSaid`, `memberSaid`).
   const said = useWords("host-page");
   // "Verify who I am" is the request box's word (a sentence stands once).
-  const confirmId = useWords("booking").confirmId.button;
   const talked = useWords("we-talked");
   /** "Share my link", on her own page (the founder, 28 December 2026): the button's name, as on the Hosting screen. */
   const shareMine = useWords("share-link").button;
@@ -570,9 +569,7 @@ function OneHostPage({ handle, first, next }: { handle: string; first: { start: 
 
         <Card>
           <Heading>{askHeading}</Heading>
-          {/* Something to know before choosing a time; it stood in the price box. */}
-          {page.verifiedOnly ? <Words>{say(said.verifiedOnly, { name: page.name }, language)}</Words> : null}
-          {page.confirmId && signedIn ? <Button label={confirmId} kind="plain" onPress={() => router.push("/identity")} /> : null}
+          {/* (That she only takes calls from people with a confirmed ID is said in the box under a chosen time, to whoever it concerns: plans/200, choice A.) */}
           {page.ask.closed ? (
             <>
               <Words soft>{page.ask.closed}</Words>

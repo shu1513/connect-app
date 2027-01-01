@@ -8,7 +8,7 @@
  * sent and hands back what it was shown.
  */
 import type { AppMemberBook, AppMemberBooked, AppMembership, AppMembershipAgree, AppMembershipAsk, AppMembershipList, AppMembershipPay, AppPart, AppSure } from "../../../src/lib/app-door/types";
-import { isId } from "./book-rules";
+import { isIdBox, isId } from "./book-rules";
 import { isHeading } from "./host-rules";
 
 const isThing = (value: unknown): value is Record<string, unknown> => value !== null && typeof value === "object" && !Array.isArray(value);
@@ -193,8 +193,9 @@ export function keyToSend(kept: PressKey | null, step: PressKey["step"], agree: 
 export function isMemberBook(data: unknown): data is AppMemberBook {
   if (!isThing(data) || !isText(data.title)) return false;
   if (data.kind === "gone") return isText(data.button);
-  if (data.kind === "confirm_id") return isText(data.words) && isText(data.small) && isText(data.button);
+  if (data.kind === "confirm_id") return isText(data.words) && isText(data.small) && isText(data.button) && (data.id === undefined || isIdBox(data.id));
   if (data.kind !== "ok") return false;
+  if (data.confirmed !== undefined && !isTextOrNull(data.confirmed)) return false;
   if (!isMoment(data.startsAt) || !isWhole(data.minutes) || !isTextOrNull(data.membersOnly) || !isText(data.hostTime) || !isText(data.pointsTitle) || !isTextOrNull(data.seller) || !isHeading(data.heading)) return false;
   if (!isThing(data.paid) || !isText(data.paid.label) || !isText(data.paid.words) || !isSentences(data.points) || data.points.length === 0) return false;
   // The words about the call's charge always come with their version: a booking is only ever held to words that have one.
