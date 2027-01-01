@@ -160,6 +160,16 @@ describe("the results of a call", () => {
     expect(isResults({ ...results, follow: { ...follow, box: "offer", words: null, standing: null, button: "Follow", online: null } })).toBe(true);
   });
 
+  it("the way to a first membership is the host's, whole, and may say that it stands above the stars (plans/199)", () => {
+    const first = { button: "Offer Cory a membership", title: "My membership", notNow: "Not now" };
+    const asHost = { ...results, role: "host", note, datedNotes };
+    expect(isResults({ ...asHost, createMembership: first })).toBe(true);
+    expect(isResults({ ...asHost, createMembership: { ...first, above: true } })).toBe(true);
+    expect(isResults({ ...asHost, createMembership: { ...first, above: "yes" } })).toBe(false);
+    expect(isResults({ ...asHost, createMembership: { ...first, button: "" } })).toBe(false);
+    expect(isResults({ ...results, createMembership: first })).toBe(false);
+  });
+
   it('"Report" and "Block" come one way only: the three choices, or the report form and the block step', () => {
     expect(isResults(cancelled)).toBe(true);
     expect(isResults({ ...cancelled, afterEnd: { label: "Report or block Maya" } })).toBe(false);

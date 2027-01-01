@@ -705,20 +705,46 @@ async function main() {
       await db.update(schema.user).set({ pausedAt: null }).where(eq(schema.user.id, cust.id));
       check("not for a customer whose account is paused: she could not invite them afterwards", custPaused === null && (await first()) !== null);
 
-      // Three times, then never again: counted by her other calls with 4 or 5 stars for the customer.
-      const others = [await pastCall(fresh, second, { endedMinutesAgo: 2 * 24 * 60 }), await pastCall(fresh, member, { endedMinutesAgo: 3 * 24 * 60 }), await pastCall(fresh, stranger, { endedMinutesAgo: 4 * 24 * 60 })];
-      const asCustomer = await pastCall(host, fresh, { endedMinutesAgo: 5 * 24 * 60 });
+      // Ten times, then never again: counted by her other calls with 4 or 5 stars for the customer.
+      const regulars = [second, member, stranger];
+      const others: CallRow[] = [];
+      for (let at = 0; at < 10; at++) others.push(await pastCall(fresh, regulars[at % 3], { endedMinutesAgo: (2 + at) * 24 * 60 }));
+      const asCustomer = await pastCall(host, fresh, { endedMinutesAgo: 13 * 24 * 60 });
       await db.insert(schema.ratings).values([
-        { callId: others[0].id, raterId: fresh.id, ratedId: second.id, ratedAs: "customer", stars: 5 },
-        { callId: others[1].id, raterId: fresh.id, ratedId: member.id, ratedAs: "customer", stars: 4 },
-        // 3 stars is no good call, and stars she gave as a customer are not hers as a host.
-        { callId: others[2].id, raterId: fresh.id, ratedId: stranger.id, ratedAs: "customer", stars: 3 },
-        { callId: asCustomer.id, raterId: fresh.id, ratedId: host.id, ratedAs: "host", stars: 5 },
+        // 3 stars is no good call (the tenth), and stars she gave as a customer are not hers as a host.
+        ...others.map((other, at) => ({ callId: other.id, raterId: fresh.id, ratedId: regulars[at % 3].id, ratedAs: "customer" as const, stars: at === 9 ? 3 : at % 2 ? 4 : 5 })),
+        { callId: asCustomer.id, raterId: fresh.id, ratedId: host.id, ratedAs: "host" as const, stars: 5 },
       ]);
-      check("after two other good calls it is still there (3 stars, and stars she gave as a customer, do not count)", (await first()) !== null);
-      await db.update(schema.ratings).set({ stars: 4 }).where(and(eq(schema.ratings.callId, others[2].id), eq(schema.ratings.raterId, fresh.id)));
-      check("after three other good calls it is gone, in the app's answer and on the website's page", (await first()) === null && !(await web()).includes("data-invite-after-call="));
-      await db.update(schema.ratings).set({ stars: 3 }).where(and(eq(schema.ratings.callId, others[2].id), eq(schema.ratings.raterId, fresh.id)));
+      check("after nine other good calls it is still there (3 stars, and stars she gave as a customer, do not count)", (await first()) !== null);
+      await db.update(schema.ratings).set({ stars: 4 }).where(and(eq(schema.ratings.callId, others[9].id), eq(schema.ratings.raterId, fresh.id)));
+      check("after ten other good calls it is gone, in the app's answer and on the website's page", (await first()) === null && !(await web()).includes("data-invite-after-call="));
+      await db.update(schema.ratings).set({ stars: 3 }).where(and(eq(schema.ratings.callId, others[9].id), eq(schema.ratings.raterId, fresh.id)));
+
+      // A host who gives no stars (the founder, 31 December 2026): once she has left two calls without stars, the
+      // button is on her later calls with no stars asked, above the stars, for ten calls.
+      const late = await pastCall(fresh, second, { price: 2000, endedMinutesAgo: 30 });
+      await charged(late, 4000);
+      const lateFirst = async () => (await results(late.id, fresh.jar)).body?.createMembership ?? null;
+      const latePage = async () => (await asBrowser(`/calls/${late.id}/results`, { jar: fresh.jar })).text;
+      const unrated = [await pastCall(fresh, member, { endedMinutesAgo: 14 * 24 * 60 })];
+      check("a call she has not rated, with one other call left without stars: nothing yet", (await lateFirst()) === null && !(await latePage()).includes("data-invite-after-call="));
+      unrated.push(await pastCall(fresh, stranger, { endedMinutesAgo: 15 * 24 * 60 }));
+      // (A cancelled call, and one the customer never joined, are not calls she left without stars.)
+      const noCalls = [await pastCall(fresh, stranger, { endedMinutesAgo: 40 * 24 * 60, cancelled: true }), await pastCall(fresh, stranger, { endedMinutesAgo: 41 * 24 * 60, customer: null })];
+      const above = await lateFirst();
+      const abovePage = await latePage();
+      check("with two left without stars the button is there with no stars given, and the app is told to draw it above the stars", JSON.stringify(above) === JSON.stringify({ button: `Offer ${second.name} a membership`, title: "My membership", notNow: "Not now", above: true }), JSON.stringify(above));
+      check("the website's page has it above the stars too", abovePage.includes('data-first-above="yes"') && abovePage.includes("data-stars-box") && abovePage.indexOf('data-invite-after-call="create"') < abovePage.indexOf("data-stars-box"));
+      check("the page of the call she gave 5 stars has it above the stars as well, now that she leaves calls unrated", (await first())?.above === true && (await web()).includes('data-first-above="yes"'));
+      check("5 stars leave it where it is, above the stars; 3 take it away", (await rate(late.id, fresh.jar, 5)).status === 200 && (await lateFirst())?.above === true && (await latePage()).includes('data-first-above="yes"') && (await rate(late.id, fresh.jar, 3)).status === 200 && (await lateFirst()) === null);
+      await db.delete(schema.ratings).where(and(eq(schema.ratings.callId, late.id), eq(schema.ratings.raterId, fresh.id)));
+      for (let at = 0; at < 9; at++) unrated.push(await pastCall(fresh, regulars[at % 3], { endedMinutesAgo: (16 + at) * 24 * 60 }));
+      check("with eleven left without stars it is still there", (await lateFirst())?.above === true);
+      unrated.push(await pastCall(fresh, member, { endedMinutesAgo: 25 * 24 * 60 }));
+      check("with twelve it is gone, in the app's answer and on the website's page", (await lateFirst()) === null && !(await latePage()).includes("data-invite-after-call="));
+      // (What follows is about a host who rates: those calls get 3 stars, which is no good call and no call left unrated.)
+      await db.insert(schema.ratings).values([late, ...unrated].map((left) => ({ callId: left.id, raterId: fresh.id, ratedId: left.customerId, ratedAs: "customer" as const, stars: 3 })));
+      void noCalls;
 
       // She makes it, the way the app's box does: the Membership screen's own two steps.
       const asked = await asApp("/api/app/host/membership/change?on=1&price=60&minutes=60", { jar: fresh.jar });

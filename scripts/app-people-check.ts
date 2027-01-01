@@ -824,8 +824,9 @@ async function main() {
       await db.insert(schema.identityChecks).values({ userId: nora.id, stripeSessionId: `vs_apppeople_${RUN}`, status: "verified", adult: true, checkedAt: now });
       await setSwitches({ membershipsHosts: [...new Set([...(await switches()).membershipsHosts, nora.id])] });
       await talked(nora.id, cody.id, 2);
-      const otherCalls = [];
-      for (const [at, other] of others.entries()) otherCalls.push(await talked(nora.id, other.id, 3 + at));
+      // Eleven other calls: with Cody's, twelve calls she has given no stars so far.
+      const otherCalls: { id: string; customerId: string }[] = [];
+      for (let at = 0; at < 11; at++) otherCalls.push({ ...(await talked(nora.id, others[at % others.length].id, 3 + at)), customerId: others[at % others.length].id });
       const first = async () => personOn((await contacts(nora)).body, cody.name)?.createMembership ?? null;
       const web = async (query = "") => (await asBrowser(`/contacts/${cody.id}${query}`, { jar: nora.jar })).text;
 
@@ -847,12 +848,18 @@ async function main() {
       await setPaused(cody, false);
       check("not beside a customer whose account is paused: she could not invite them afterwards", codyPaused === null && !pageWhilePaused.includes("data-first-membership") && (await first()) !== null);
 
-      // Through her first three good calls, then never again: counted by the calls she gave 4 or 5 stars as their host.
-      await db.insert(schema.ratings).values(otherCalls.map((call, at) => ({ callId: call.id, raterId: nora.id, ratedId: others[at].id, ratedAs: "customer" as const, stars: at === 3 ? 3 : 5 })));
-      check("after three good calls it is still there (3 stars are no good call)", (await first()) !== null && (await web()).includes("data-first-membership"));
-      await db.update(schema.ratings).set({ stars: 4 }).where(and(eq(schema.ratings.callId, otherCalls[3].id), eq(schema.ratings.raterId, nora.id)));
-      check("after a fourth it is gone, in the app's answer and on the website's page", (await first()) === null && !(await web()).includes("data-first-membership"));
-      await db.update(schema.ratings).set({ stars: 3 }).where(and(eq(schema.ratings.callId, otherCalls[3].id), eq(schema.ratings.raterId, nora.id)));
+      // A host who gives no stars: through twelve calls left without stars (all of hers so far), and not after.
+      const thirteenth = { ...(await talked(nora.id, others[0].id, 20)), customerId: others[0].id };
+      check("with a thirteenth call left without stars it is gone, in the app's answer and on the website's page", (await first()) === null && !(await web()).includes("data-first-membership"));
+      await db.insert(schema.ratings).values({ callId: thirteenth.id, raterId: nora.id, ratedId: thirteenth.customerId, ratedAs: "customer", stars: 3 });
+      check("given stars, that call no longer counts, and it is back", (await first()) !== null && (await web()).includes("data-first-membership"));
+
+      // Through her first ten good calls, then never again: counted by the calls she gave 4 or 5 stars as their host.
+      await db.insert(schema.ratings).values(otherCalls.map((call, at) => ({ callId: call.id, raterId: nora.id, ratedId: call.customerId, ratedAs: "customer" as const, stars: at === 10 ? 3 : 5 })));
+      check("after ten good calls it is still there (3 stars are no good call)", (await first()) !== null && (await web()).includes("data-first-membership"));
+      await db.update(schema.ratings).set({ stars: 4 }).where(and(eq(schema.ratings.callId, otherCalls[10].id), eq(schema.ratings.raterId, nora.id)));
+      check("after an eleventh it is gone, in the app's answer and on the website's page", (await first()) === null && !(await web()).includes("data-first-membership"));
+      await db.update(schema.ratings).set({ stars: 3 }).where(and(eq(schema.ratings.callId, otherCalls[10].id), eq(schema.ratings.raterId, nora.id)));
 
       // She makes it, the way the app's box does: the Membership screen's own two steps.
       const asked = await asApp("/api/app/host/membership/change?on=1&price=60&minutes=60", { who: nora });

@@ -303,6 +303,21 @@ function Results({ id, plain, fresh, sent }: { id: string; plain: boolean; fresh
   const callNotes = callNotesOf(page.callNotes, id);
 
   const { rating, follow, block, summary } = page;
+  // For a host who has no membership yet: one button, which opens the form of her first membership where it stands
+  // (plans/199-first-membership-after-a-call.md). Made, the screen is read again and the question before an
+  // invitation stands open in this box's place. Where it stands is the server's word: under the stars, or above them.
+  const firstBox = page.createMembership ? (
+    <Card key="first-membership">
+      <FirstMembership
+        said={page.createMembership}
+        disabled={busy !== null}
+        onCreated={async () => {
+          setAsking(true);
+          await load();
+        }}
+      />
+    </Card>
+  ) : null;
   const actions = summary?.actions ?? null;
   // (A server from before plans/153 has no "Details" to press: what is in it stands open, as it did.)
   // (While a refund request stands they are open: its words point to the payments.)
@@ -376,6 +391,9 @@ function Results({ id, plain, fresh, sent }: { id: string; plain: boolean; fresh
         </Words>
       ) : null}
 
+      {/* (Her first membership's box, for a host who leaves her calls unrated: above the stars. The founder, 31 December 2026.) */}
+      {page.createMembership?.above === true ? firstBox : null}
+
       {/* The stars, when the call can be rated; what was given, once it is. Nothing is said while it cannot be rated. */}
       {/* (For the second or two before the stars are there, "soon": no box and no words. They simply appear.) */}
       {rating?.state === "open" || rating?.state === "given" || said?.about === "rate" ? (
@@ -395,21 +413,8 @@ function Results({ id, plain, fresh, sent }: { id: string; plain: boolean; fresh
       ) : null}
 
 
-      {/* For a host who has no membership yet, after a good call: one button, which opens the form of her first
-          membership where it stands (plans/199-first-membership-after-a-call.md). Made, the screen is read again and
-          the question before an invitation stands open in this box's place. */}
-      {page.createMembership ? (
-        <Card>
-          <FirstMembership
-            said={page.createMembership}
-            disabled={busy !== null}
-            onCreated={async () => {
-              setAsking(true);
-              await load();
-            }}
-          />
-        </Card>
-      ) : null}
+      {/* (Her first membership's box, for a host who gives stars: under them.) */}
+      {page.createMembership?.above === true ? null : firstBox}
 
       {/* For the host, right after a call: inviting this customer to her membership while the call is fresh (plans/124). */}
       {page.invite || said?.about === "invite" ? (

@@ -26,7 +26,7 @@ import { CLOSE_LATE_SECONDS, OPEN_EARLY_SECONDS } from "@/lib/calls";
 import { membershipStanding, type MembershipStanding } from "@/lib/people/people-words";
 import { isBlockedEitherWay } from "@/lib/safety/block-check";
 import { hostForMember, invitingFor } from "./access";
-import { firstMembershipFacts, firstMembershipForm, firstMembershipRead, type FirstMembershipForm } from "./first-membership";
+import { firstMembershipForm, firstMembershipRead, type FirstMembershipForm } from "./first-membership";
 import { offerOfHost } from "./offers";
 import { WHOLE_WEEK_MINUTES, weekNeededFor } from "@/lib/home/invite-hours";
 import { hostMinutes, promisedMinutes } from "./room";
@@ -39,31 +39,55 @@ export const LOW_STARS = 3;
  * `week` (plans/163): null when one more member fits her hours now, and the button invites at once. Otherwise what
  * her week must hold in all, in minutes, before one does: the button then opens the calendar of her hours first.
  */
-export type InviteAfterCall = { kind: "invite"; week: number | null } | { kind: "invited"; expiresAt: Date } | { kind: "create" };
+export type InviteAfterCall = { kind: "invite"; week: number | null } | { kind: "invited"; expiresAt: Date } | { kind: "create"; /** Above the stars (a host who leaves her calls unrated), and not under them. */ above: boolean };
 
-/** A host with no membership is shown the way to make one while she has rated fewer than this many OTHER calls 4 or 5 stars (plans/199, rule 3): three times, then never again. */
-export const FIRST_GOOD_CALLS = 3;
+/**
+ * A host with no membership is shown the way to make one while she has rated fewer than this many OTHER calls 4 or
+ * 5 stars (plans/199; the founder, 31 December 2026: ten times, where it was three), then never again.
+ */
+export const FIRST_GOOD_CALLS = 10;
+/**
+ * A host who gives no stars (the founder, 31 December 2026): once she has left this many calls without stars, the
+ * way is shown on her later calls with no stars asked, above the stars, for `UNRATED_CALLS` calls.
+ */
+export const UNRATED_BEFORE = 2;
+export const UNRATED_CALLS = 10;
+
+/** Whether she is such a host now: she has left two other calls unrated, and not yet twelve. Then the way stands above the stars. */
+export function leavesCallsUnrated(otherUnratedCalls: number): boolean {
+  return otherUnratedCalls >= UNRATED_BEFORE && otherUnratedCalls < UNRATED_BEFORE + UNRATED_CALLS;
+}
 
 /**
  * Whether a host with no membership is shown "Offer Sam a membership" on the page of this call (plans/199), from
- * the facts. Plain, so it can be tested on its own. Only after she gave 4 or 5 stars: before she rates there is
- * nothing. `able`, `personOpen`, `otherGoodCalls`: what `firstMembershipFacts` said.
+ * the facts. Plain, so it can be tested on its own.
+ *
+ * - After 4 or 5 stars: through her first ten good calls.
+ * - With no stars given: only for a host who leaves her calls unrated (`leavesCallsUnrated`), and only while the
+ *   stars of this call are there to press (`starsOpen`): never while the call still runs, and not on the page of an
+ *   old call that can no longer be rated. For her it also stays when she then gives 4 or 5 stars, so it never goes
+ *   away under a good rating.
+ * - After 3 stars or fewer: never.
+ *
+ * `able`: she could make a first membership now. `personOpen`, `otherGoodCalls`, `otherUnratedCalls`: what
+ * `firstMembershipRead` said, without this call.
  */
-export function createAfterCallOf(input: { tookPlace: boolean; oldStop: boolean; blocked: boolean; myStars: number | null; able: boolean; personOpen: boolean; otherGoodCalls: number }): boolean {
-  if (!input.tookPlace || input.oldStop || input.blocked) return false;
-  if (input.myStars === null || input.myStars <= LOW_STARS) return false;
-  return input.able && input.personOpen && input.otherGoodCalls < FIRST_GOOD_CALLS;
+export function createAfterCallOf(input: { tookPlace: boolean; oldStop: boolean; blocked: boolean; myStars: number | null; starsOpen: boolean; able: boolean; personOpen: boolean; otherGoodCalls: number; otherUnratedCalls: number }): boolean {
+  if (!input.tookPlace || input.oldStop || input.blocked || !input.able || !input.personOpen) return false;
+  if (input.myStars === null) return input.starsOpen && leavesCallsUnrated(input.otherUnratedCalls);
+  if (input.myStars <= LOW_STARS) return false;
+  return input.otherGoodCalls < FIRST_GOOD_CALLS || leavesCallsUnrated(input.otherUnratedCalls);
 }
 
 /**
  * The same way, on the page about one person she was the host for (the founder, 31 December 2026: "Add it"): a host
  * who closed the page after the call meets it again there. No stars are asked of this one person, as the button
- * "Invite Sam to my membership" asks none there. Shown through her first three good calls, as after a call (there the
- * call being rated is the third at most; here it is counted with the others), so a host who does not want
- * memberships is left alone after that.
+ * "Invite Sam to my membership" asks none there. Shown through her first ten good calls, and through the twelve
+ * calls a host who gives no stars is counted by, as after a call (there the call on the page is left out of the
+ * counts; here every call is counted), so a host who does not want memberships is left alone after that.
  */
-export function createForPersonOf(input: { able: boolean; personOpen: boolean; goodCalls: number }): boolean {
-  return input.able && input.personOpen && input.goodCalls <= FIRST_GOOD_CALLS;
+export function createForPersonOf(input: { able: boolean; personOpen: boolean; goodCalls: number; unratedCalls: number }): boolean {
+  return input.able && input.personOpen && input.goodCalls <= FIRST_GOOD_CALLS && input.unratedCalls <= UNRATED_BEFORE + UNRATED_CALLS;
 }
 
 /**
@@ -75,7 +99,7 @@ export async function firstMembershipForPeople(hostId: string, customerIds: stri
   // A host who has a membership, on or off, is never shown it: one small reading, before anything else is asked.
   if (customerIds.length === 0 || (await offerOfHost(db, hostId))) return null;
   const read = await firstMembershipRead({ hostId, customerIds, exceptCallId: null });
-  if (read.openPeople.size === 0 || !createForPersonOf({ able: true, personOpen: read.hostOpen, goodCalls: read.goodCalls })) return null;
+  if (read.openPeople.size === 0 || !createForPersonOf({ able: true, personOpen: read.hostOpen, goodCalls: read.goodCalls, unratedCalls: read.unratedCalls })) return null;
   const form = await firstMembershipForm(hostId, now);
   return form ? { form, people: read.openPeople } : null;
 }
@@ -122,7 +146,7 @@ export async function inviteAskFacts(hostId: string): Promise<{ monthlyCents: nu
 }
 
 /** For the host of a call, on its page afterwards. `joined`: the accounts that joined the call's room. */
-export async function inviteAfterCall(input: { hostId: string; customerId: string; /** The call whose page this is: her other good calls are counted without it. */ callId: string; startsAt: Date; cancelled: boolean; joined: ReadonlySet<string>; oldStop: boolean; myStars: number | null; now: Date }): Promise<InviteAfterCall | null> {
+export async function inviteAfterCall(input: { hostId: string; customerId: string; /** The call whose page this is: her other good calls are counted without it. */ callId: string; startsAt: Date; cancelled: boolean; joined: ReadonlySet<string>; oldStop: boolean; myStars: number | null; /** The stars of this call can be pressed now (it is over, and not too old to rate). */ starsOpen: boolean; now: Date }): Promise<InviteAfterCall | null> {
   const { hostId, customerId, now } = input;
   const tookPlace = !input.cancelled && input.startsAt <= now && input.joined.has(hostId) && input.joined.has(customerId);
   if (!tookPlace || input.oldStop) return null;
@@ -130,11 +154,13 @@ export async function inviteAfterCall(input: { hostId: string; customerId: strin
   const standing = membershipStanding(byCustomer.get(customerId) ?? null, canInvite, now);
   const week = standing?.kind === "invite" ? await weekNeededToInvite(hostId, now) : null;
   const answer = inviteAfterCallOf({ standing, tookPlace, oldStop: input.oldStop, blocked, week, myStars: input.myStars });
-  // Nothing to say about a membership she has. For a host who has none: the way to make one, after a good call
-  // (plans/199). Asked only where the cheap facts allow it: its reading is her whole Hosting row.
-  if (answer || standing || canInvite || blocked || input.myStars === null || input.myStars <= LOW_STARS) return answer;
-  const facts = await firstMembershipFacts({ hostId, customerId, callId: input.callId, now });
-  return createAfterCallOf({ tookPlace, oldStop: input.oldStop, blocked, myStars: input.myStars, ...facts }) ? { kind: "create" } : null;
+  // Nothing to say about a membership she has. For a host who has none at all, on or off: the way to make one
+  // (plans/199). Her whole Hosting row is read only where the cheap facts allow it.
+  if (answer || standing || canInvite || blocked || (input.myStars === null ? !input.starsOpen : input.myStars <= LOW_STARS) || (await offerOfHost(db, hostId))) return answer;
+  const read = await firstMembershipRead({ hostId, customerIds: [customerId], exceptCallId: input.callId });
+  const facts = { tookPlace, oldStop: input.oldStop, blocked, myStars: input.myStars, starsOpen: input.starsOpen, personOpen: read.hostOpen && read.openPeople.has(customerId), otherGoodCalls: read.goodCalls, otherUnratedCalls: read.unratedCalls };
+  if (!createAfterCallOf({ ...facts, able: true }) || !(await firstMembershipForm(hostId, now))) return null;
+  return { kind: "create", above: leavesCallsUnrated(read.unratedCalls) };
 }
 
 /** An open invitation as the invited person is shown it in the box: who invites, what a month costs and holds, and until when. */

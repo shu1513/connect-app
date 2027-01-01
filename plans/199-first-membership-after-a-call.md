@@ -61,13 +61,25 @@ to members only. Closing or saving it brings her back to the open box, with what
      "only people with a confirmed ID" for a customer who has none, are said when she presses "Invite", as today.)
 2. **Only after 4 or 5 stars** (told to him: "this one button appears after rating the customer"). Before she
    rates, and after 3 stars or fewer, there is no box. The box that invites to an existing membership keeps its own
-   rule (shown before she rates too, gone at 3 stars or fewer, plan 124).
-3. **Three times, then never again.** The box is shown while she has given 4 or 5 stars to a customer on fewer
-   than three OTHER calls. Once she has rated a fourth call that well, it is gone from every page. Nothing is
-   stored for this: it is counted from her own ratings of customers (never from ratings she gave as a customer),
-   in whatever order she rated. So the closed box needs no "Not now", and a host who does not want memberships is
-   left alone after three good calls. (Astra had "Not now" and one retry after a repeat customer; he chose the
-   builder's.)
+   rule (shown before she rates too, gone at 3 stars or fewer, plan 124). One exception, rule 3b: the host who
+   gives no stars.
+3. **Ten times, then never again** (the founder, 31 December 2026; it was three at first). The box is shown while
+   she has given 4 or 5 stars to a customer on fewer than ten OTHER calls. Once she has rated an eleventh call that
+   well, it is gone from every page. Nothing is stored for this: it is counted from her own ratings of customers
+   (never from ratings she gave as a customer), in whatever order she rated. So the closed box needs no "Not now",
+   and a host who does not want memberships is left alone after ten good calls. (Astra had "Not now" and one retry
+   after a repeat customer; he chose the builder's.)
+
+   3b. **A host who gives no stars** (the founder, 31 December 2026, his own rule and his own place for it). Once
+   she has left two calls without stars, the box is shown on her later calls with no stars asked, **above the
+   stars**, for ten calls: from her third unrated call to her twelfth. Counted from her calls, nothing stored: a
+   call counts when it is over, was not cancelled, both joined it, and she gave it no stars. Shown with no stars
+   only while the stars of that call are there to press: never while the call still runs, and not on the page of
+   an old call that can no longer be rated. If she then does give
+   such a call 4 or 5 stars, the box stays where it is, above the stars (it does not jump under them, and it does
+   not go away because her good calls are used up); 3 stars or fewer take it away, as everywhere. The builder and
+   Astra had proposed one simpler rule (her first ten calls, under the stars, shown unless 3 stars or fewer); he
+   kept "only after 4 or 5 stars" for a host who rates, and chose above the stars for the one who does not.
 4. **Saving is the Hosting row's own saving.** The same reading and the same step as "Create membership" there
    (`gatherOfferChange`, `saveMembership`): the lowest price, "not above your regular price", room in her hours,
    and every other refusal are the server's and are said in the box, in red, with what she typed still in the
@@ -184,9 +196,11 @@ after her call does not meet the button again), and said: "Add it".
 - **Who sees it.** A host with no membership at all who could make one now and could plainly invite this person
   (the same facts as after a call), beside a person who stands nowhere with a membership of hers. No stars are asked
   of this one person: "Invite Sam Lee to my membership" asks none on this page either.
-- **When it stops.** Through her first three good calls (4 or 5 stars from her), as after a call: after a fourth,
+- **When it stops.** Through her first ten good calls (4 or 5 stars from her), as after a call: after an eleventh,
   it is shown nowhere, and a host who does not want memberships is left alone. (After a call the count leaves out
-  the call being rated, which is the third at most; here all are counted, so "three or fewer".)
+  the call being rated, which is the tenth at most; here all are counted, so "ten or fewer".) For a host who
+  gives no stars it stops in the same way after the twelve unrated calls of rule 3b: with a thirteenth, it is gone
+  here too.
 - **How it is built.** One box for both pages: `src/components/first-membership-box.tsx`. One saving for both:
   `src/lib/membership/first-membership-step.ts`. The rule: `createForPersonOf` and `firstMembershipForPeople`
   (`src/lib/membership/after-call.ts`). The page's two actions: `src/app/contacts/actions.ts`. The apps:
@@ -200,10 +214,46 @@ after her call does not meet the button again), and said: "Add it".
 - **CodeRabbit's read of this part**: one point, taken. Part 9b of the check script is skipped, and says so, where
   Stripe is not set up (nobody can offer a membership there), as the script's part about inviting already is.
 
+## Ten calls, and the host who gives no stars (the founder, 31 December 2026)
+
+Rules 3 and 3b above, as he chose them. How they are built:
+
+- **The counts.** `FIRST_GOOD_CALLS` is 10. `firstMembershipRead` (first-membership.ts) now also says how many
+  calls of hers she left without stars (over, not cancelled, both joined, no stars from her), in the same round of
+  readings as her good calls. Nothing new is stored.
+- **The rule** is two plain functions in after-call.ts: `createAfterCallOf` (whether the box is shown) and
+  `leavesCallsUnrated` (two calls left without stars, and not yet twelve: then the box stands above the stars).
+  Her whole Hosting row is read only once the cheap facts say the box would be shown.
+- **The website's page after a call** draws the one box in one of two places: above the stars when the answer says
+  `above`, under them otherwise. **The apps** are told with `createMembership.above` (sent only when true; an app
+  from before it draws the box under the stars).
+- **The page about a person** stops after ten good calls, and after twelve calls left without stars.
+- **Checked by** the tests of after-call.ts and of the apps' reading; `scripts/app-results-check.ts`, part 10
+  (nine and ten good calls; one, two, eleven and twelve calls left without stars; a cancelled call and one the
+  customer never joined do not count; 5 stars keep it above, 3 take it away); `scripts/app-people-check.ts`, part
+  9b; and a real walk in a browser: nothing with one call left unrated, the button above the stars with two, a
+  real press on 5 stars (stays above), on 2 stars (gone), the form opened above the stars, "Create membership",
+  and the same call for a host who rates (button under the stars). On the Android test phone too: above the empty
+  stars, still above after a press on 5 stars, and under the stars for a host who rates. (The iPhone app was not
+  looked at: the same screen code runs on both.)
+- **Not built:** after "Create membership" the invitation's question stands in the invitation's own place, under
+  the stars, also where the button stood above them (one place for the invitation everywhere).
+- **Astra's read of this part** (31 December 2026): three points, two taken. Taken: with no stars given, the
+  button is shown only while the stars can be pressed (it could have stood on the page of a call still running);
+  and a call counts as over once its booked end has passed, not only once its room is written down as closed, a
+  few minutes later. Not taken: the calls left without stars are her OTHER calls, not only the earlier ones, so
+  the page of an earlier unrated call can show the button too while its stars can still be pressed. Counting only
+  earlier calls would keep the button on those pages for good; counting all of them is what lets it stop for
+  good after twelve.
+
 ## What is not built, and why (kept up to date)
 
-- **Remembering "Not now" across devices, or whether she ever opened the Membership row.** The count of three good
+- **Remembering "Not now" across devices, or whether she ever opened the Membership row.** The count of ten good
   calls does the job without storing anything.
+- **Counting how often she really saw the button.** "Ten times" is ten calls, not ten looks: opening one page twice
+  uses up nothing, and nothing new is stored.
+- **A host who rates some calls and leaves others.** She is counted by both rules at once, each by its own calls;
+  no third rule for her. (Her unrated calls never run out faster because she rated others.)
 - **Teaching other features the same way** (Astra's idea: notes after a repeat call, members-only hours when the
   first member joins). Not asked for.
 - **A change that touches somebody, or a price taken as another one, shown inside the box.** The first cannot

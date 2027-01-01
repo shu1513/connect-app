@@ -204,6 +204,28 @@ export default async function ResultsPage(props: PageProps<"/calls/[id]/results"
   // What the address says of that box: open, or open with her calendar over it; and what she typed, as on her Hosting row.
   const memberShown = firstMembership ? firstMembershipShown(firstMembership, query) : null;
   const memberStep = memberShown?.step ?? null;
+  // For a host who has no membership yet: one button, which opens the form of her first membership where it stands
+  // (plans/199-first-membership-after-a-call.md; the founder, 31 December 2026). The fields are her Hosting row's own.
+  // "Create membership" saves it, and the question before an invitation takes this box's place. Under the stars
+  // after 4 or 5 of them; above the stars for a host who leaves her calls unrated.
+  const firstAbove = invite?.kind === "create" && invite.above;
+  const firstBox =
+    firstMembership && memberShown ? (
+      <section className="mt-4 rounded border border-neutral-400 p-4 text-sm" data-invite-after-call="create" data-first-above={firstAbove ? "yes" : undefined}>
+        <FirstMembershipBox
+          language={language}
+          first={firstMembership}
+          shown={memberShown}
+          page={`/calls/${call.id}/results`}
+          action={createMembershipAfterCallAction}
+          hoursAction={openMemberHoursAfterCallAction}
+          hidden={{ callId: call.id, owner: user.id }}
+          button={hostSaidIn(language).offerAfterCall(() => otherName)}
+          buttonClass="inline-flex min-h-11 items-center rounded bg-blue-600 px-4 py-2 font-medium text-white"
+          problem={notice}
+        />
+      </section>
+    ) : null;
   // (Not rounded: a call now ends at the second it was ended, and a rounded length can put the end a minute late.)
   const minutes = Math.max(1 / 60, (call.endsAt.getTime() - call.startsAt.getTime()) / 60_000);
 
@@ -304,6 +326,8 @@ export default async function ResultsPage(props: PageProps<"/calls/[id]/results"
           )}
         </p>
       )}
+      {/* (Her first membership's box, for a host who leaves her calls unrated: above the stars. The founder, 31 December 2026.) */}
+      {firstAbove && firstBox}
       {rating && rating.mine === null && rating.state === "not_yet" && rating.soon && <RateBox callId={call.id} otherName={otherName} said={said} soon />}
       {/* Five stars to press; a press saves (plans/157-next-call-first.md). For a few minutes another star can be
           pressed (`canChange`); after that the stars given are only drawn. */}
@@ -366,25 +390,8 @@ export default async function ResultsPage(props: PageProps<"/calls/[id]/results"
           )}
         </section>
       )}
-      {/* For a host who has no membership yet, after a good call: one button, which opens the form of her first
-          membership where it stands (plans/199-first-membership-after-a-call.md; the founder, 31 December 2026). The
-          fields are her Hosting row's own. "Create membership" saves it, and the question above takes this box's place. */}
-      {firstMembership && memberShown && (
-        <section className="mt-4 rounded border border-neutral-400 p-4 text-sm" data-invite-after-call="create">
-          <FirstMembershipBox
-            language={language}
-            first={firstMembership}
-            shown={memberShown}
-            page={`/calls/${call.id}/results`}
-            action={createMembershipAfterCallAction}
-            hoursAction={openMemberHoursAfterCallAction}
-            hidden={{ callId: call.id, owner: user.id }}
-            button={hostSaidIn(language).offerAfterCall(() => otherName)}
-            buttonClass="inline-flex min-h-11 items-center rounded bg-blue-600 px-4 py-2 font-medium text-white"
-            problem={notice}
-          />
-        </section>
-      )}
+      {/* (Her first membership's box, for a host who gives stars: under them.) */}
+      {!firstAbove && firstBox}
       {firstMembership && memberShown && <FirstMembershipHours user={user} now={now} first={firstMembership} shown={memberShown} page={`/calls/${call.id}/results`} />}
       {invite?.kind === "invite" && invite.week !== null && !user.paused && query.hours === "1" && <InviteHours user={user} name={otherName} week={invite.week} target={{ callId: call.id }} closeTo={`/calls/${call.id}/results`} />}
 
