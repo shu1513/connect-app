@@ -453,12 +453,22 @@ async function main() {
       await raw(hers, dan.id, 1, HOUR);
       await talked(cleo.id, olga.id);
       const onlyOpened = await conversation(cleo.id, olga.id);
+      // Bea's line gets words of its own; Alma has a photo anyone may see, Bea's photo is locked.
+      await db.update(messages).set({ body: "from Bea" }).where(eq(messages.conversationId, older));
+      const photoOf = async (userId: string, locked: boolean) => (await db.insert(schema.hostPhotos).values({ userId, network: "upload", sha256: `appconv-${RUN}-${userId}`, bytes: Buffer.from([255, 216, 255]), takenAt: now, checkedBy: "a check", rulesVersion: "a check", width: 1, height: 1, byteLength: 3, lockedAt: locked ? now : null }).returning({ id: schema.hostPhotos.id }))[0].id;
+      const almaPhoto = await photoOf(alma.id, false);
+      await photoOf(bea.id, true);
       const list = await listOf(olga);
       const website = await conversationsOf(olga.id);
-      check("the list is whole, with these parts and no other", isConversations(list) && keysOf(list) === "alerts,connect,list,none,reach,title" && list.list.every((one) => keysOf(one) === "at,id,name,new") && keysOf(list.alerts) === "label,on" && keysOf(list.connect) === "count,label,new");
-      check("those with something new come first, then the latest: the website's order", list.list.map((one) => one.id).join() === [hers, older, read].join() && list.list.map((one) => one.id).join() === website.map((one) => one.id).join());
-      check("a customer sees her host under the host name, a host sees her customer under his own name", list.list.map((one) => one.name).join("|") === [dan.name, bea.displayName, alma.displayName].join("|") && !JSON.stringify(list).includes(bea.name) && !JSON.stringify(list).includes(alma.name));
-      check("\"New\" stands only beside those with something new, and the time is the latest message's", list.list.map((one) => one.new).join() === "New,New," && list.list.every((one, index) => one.at === website[index].lastMessageAt.toISOString()));
+      check("the list is whole, with these parts and no other", isConversations(list) && keysOf(list) === "alerts,connect,list,none,reach,title" && list.list.every((one) => keysOf(one) === "at,id,name,new,photoId,words") && keysOf(list.alerts) === "label,on" && keysOf(list.connect) === "at,count,label,name,new,words");
+      // (plans/202, part 2: one list, newest first, as the website's list now is.)
+      check("the newest comes first, read or not: the order of the website's list", list.list.map((one) => one.id).join() === [hers, read, older].join());
+      check("a customer sees her host under the host name, a host sees her customer under his own name", list.list.map((one) => one.name).join("|") === [dan.name, alma.displayName, bea.displayName].join("|") && !JSON.stringify(list).includes(bea.name) && !JSON.stringify(list).includes(alma.name));
+      check("\"New\" stands only beside those with something new, and the time is the latest message's", list.list.map((one) => one.new).join() === "New,,New" && list.list.every((one) => one.at === website.find((other) => other.id === one.id)?.lastMessageAt.toISOString()));
+      const lineOf = (id: string) => list.list.find((one) => one.id === id);
+      check("each line carries the first words of its own latest message", lineOf(hers)?.words === "written 1" && lineOf(read)?.words === "written 1" && lineOf(older)?.words === "from Bea", JSON.stringify(list.list));
+      check("a host's open photo travels with her line; a locked photo and no photo do not", lineOf(read)?.photoId === almaPhoto && lineOf(older)?.photoId === null && lineOf(hers)?.photoId === null, JSON.stringify(list.list));
+      check("with nothing from Connect the apps show, its entry says so: no moment and no words, so the app draws no line", list.connect?.name === APP_NAME && list.connect.at === null && list.connect.words === null, JSON.stringify(list.connect));
       check("a conversation that was only opened is not listed", !list.list.some((one) => one.id === onlyOpened) && list.none === null && list.title === "Messages");
       check("the number counts the conversations with something new, as the website's own count does", (await countOf(olga)) === 2 && (await newConversationCount(olga.id)) === 2 && keysOf((await get(olga, "/count")).json) === "connect,count");
       const empty = await listOf(nina);
@@ -470,6 +480,10 @@ async function main() {
       check("switched off: the answer is the list with the switch off, and it is saved", off.status === 200 && (off.json as AppConversations).alerts.on === false && (off.json as AppConversations).list.length === 3 && (await stored()) === false);
       check("off twice is still off; on again is on; only her own switch moved", (await post(olga, "/alerts", { on: false })).status === 200 && (await stored()) === false && ((await post(olga, "/alerts", { on: true })).json as AppConversations).alerts.on === true && (await stored()) === true && (await db.select({ on: schema.user.messageAlerts }).from(schema.user).where(eq(schema.user.id, cory.id)))[0]?.on === true);
       check("a position that is none is refused", refusal(await post(olga, "/alerts", { on: "yes" })) === "not_valid" && refusal(await post(olga, "/alerts", {})) === "not_valid" && (await stored()) === true);
+      // Olga answers Alma: that line is now the newest, and its words say that she wrote them herself.
+      await raw(read, olga.id, 1, 10 * MINUTE);
+      const answered = await listOf(olga);
+      check("a line whose latest message is her own begins with \"Me: \", and moves to the top without a \"New\"", answered.list[0].id === read && answered.list[0].words === "Me: written 2" && answered.list[0].new === null, JSON.stringify(answered.list[0]));
     }
 
     // ----------------------------------------------------------------------
@@ -900,7 +914,7 @@ async function main() {
       const contactsReply = await asApp("/api/app/contacts", { jar: hana.jar });
       const contacts = contactsReply.json as AppContacts;
       const entry = (name: string) => contacts.people.find((one) => one.name === name);
-      check("her Contacts list offers \"Write to\" beside each past customer, and not beside someone who was only her host", contactsReply.status === 200 && isContacts(contacts) && entry(kit.name)?.write === `Message ${kit.name}` && entry(carl.name)?.write === `Message ${carl.name}` && entry("A customer")?.write === "Message this customer" && entry(ava.displayName)?.write === null && contacts.people.every((one) => keysOf(one) === "accounts,calls,checkIn,datedNotes,invite,inviteHours,key,manage,memberSince,membership,message,name,note,page,pastCalls,photoId,row,talked,write"), isContacts(contacts) ? [...new Set(contacts.people.map((one) => `${keysOf(one)} ${one.write}`))].join(" | ") : "not a list");
+      check("her Contacts list offers \"Write to\" beside each past customer, and not beside someone who was only her host", contactsReply.status === 200 && isContacts(contacts) && entry(kit.name)?.write === `Message ${kit.name}` && entry(carl.name)?.write === `Message ${carl.name}` && entry("A customer")?.write === "Message this customer" && entry(ava.displayName)?.write === null && contacts.people.every((one) => keysOf(one) === "accounts,calls,checkIn,datedNotes,invite,inviteAsk,inviteHours,key,manage,memberSince,membership,message,name,note,page,pastCalls,photoId,row,talked,write"), isContacts(contacts) ? [...new Set(contacts.people.map((one) => `${keysOf(one)} ${one.write}`))].join(" | ") : "not a list");
       check("a customer's own list has none", ((await asApp("/api/app/contacts", { jar: cory.jar })).json as AppContacts).people.every((one) => one.write === null));
       const between = async (hostId: string, customerId: string) => db.select({ id: conversations.id }).from(conversations).where(and(eq(conversations.hostId, hostId), eq(conversations.customerId, customerId)));
       const fromContact = await post(hana, "", { contact: entry(kit.name)?.key });
@@ -933,7 +947,7 @@ async function main() {
       const counted = async (who: Person) => (await get(who, "/count")).json as AppConversationCount;
       const entryOf = async (who: Person) => ((await get(who)).json as AppConversations).connect;
       const empty = await fromConnect(cory);
-      check("someone with no message from Connect gets the sentence that says so, no number, and an entry without one", empty.title === `From ${APP_NAME}` && empty.list.length === 0 && typeof empty.none === "string" && empty.latest === null && (await counted(cory)).connect === 0 && JSON.stringify(await entryOf(cory)) === JSON.stringify({ label: `From ${APP_NAME}`, new: null, count: 0 }), JSON.stringify(empty));
+      check("someone with no message from Connect gets the sentence that says so, no number, and an entry without one", empty.title === `From ${APP_NAME}` && empty.list.length === 0 && typeof empty.none === "string" && empty.latest === null && (await counted(cory)).connect === 0 && JSON.stringify(await entryOf(cory)) === JSON.stringify({ label: `From ${APP_NAME}`, new: null, count: 0, name: APP_NAME, at: null, words: null }), JSON.stringify(empty));
 
       const proposalId = randomUUID();
       const at = (minutesAgo: number) => new Date(Date.now() - minutesAgo * MINUTE);
@@ -950,6 +964,9 @@ async function main() {
       check("the two about a call are listed, newest first, each marked New; the one about money is not", listed.list.map((one) => one.id).join() === [proposed.id, no.id].join() && listed.list.every((one) => one.new === "New") && listed.none === null && !JSON.stringify(listed).includes(RUN), JSON.stringify(listed.list.map((one) => one.subject)));
       check("a proposed time has a button to its screen; the \"no\" has none; nothing else travels with a message", JSON.stringify(listed.list[0].open) === JSON.stringify({ label: "Open", to: { kind: "proposal", id: proposalId } }) && listed.list[1].open === null && listed.list.every((one) => keysOf(one) === "at,id,new,open,subject,words"));
       check("the number counts those two, beside the conversations' own number, and the entry says \"2 new\"", (await counted(cory)).connect === 2 && (await entryOf(cory))?.new === "2 new" && (await entryOf(cory))?.count === 2);
+      // (plans/202, part 2) As a line of the list: the moment and the subject of the newest message the apps show, never the newer one about money.
+      const asLine = await entryOf(cory);
+      check("as a line of the list, the entry carries the newest shown message's moment and subject, and nothing of the one about money", asLine?.name === APP_NAME && asLine.at === listed.list[0].at && asLine.words === listed.list[0].subject && !JSON.stringify(asLine).includes(RUN), JSON.stringify(asLine));
 
       const shown = (who: Person | null, body: unknown) => asApp("/api/app/messages/shown", { jar: who?.jar, body });
       const unread = async (ids: string[]) => (await db.select({ id: schema.messages.id }).from(schema.messages).where(and(inArray(schema.messages.id, ids), sql`${schema.messages.readAt} is null`))).length;
@@ -1064,6 +1081,8 @@ async function main() {
     await quietly(db.delete(schema.weeklyHours).where(inArray(schema.weeklyHours.hostId, ids)));
     await quietly(db.delete(schema.hostCalendars).where(inArray(schema.hostCalendars.userId, ids)));
     await quietly(db.delete(schema.hostSettings).where(inArray(schema.hostSettings.userId, ids)));
+    // (Before the people themselves: a photo holds on to its owner.)
+    await quietly(db.delete(schema.hostPhotos).where(inArray(schema.hostPhotos.userId, ids)));
     await quietly(db.delete(schema.hostProfiles).where(inArray(schema.hostProfiles.userId, ids)));
     await quietly(db.delete(schema.emailOutbox).where(like(schema.emailOutbox.to, `appconv-${RUN}-%`)));
     await quietly(db.delete(schema.session).where(inArray(schema.session.userId, ids)));

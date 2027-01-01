@@ -27,7 +27,8 @@ import { connectNewFor } from "./connect-messages";
 import "server-only";
 import { eq } from "drizzle-orm";
 import { db, schema } from "@/db";
-import { conversationFor, conversationsOf, type ConversationView, markShownUpTo, mayMarkShown, newConversationCount, refusedWords, setMuted, unshownLiesBefore, viewFor } from "@/lib/conversations/read";
+import { conversationLinesFor } from "@/lib/conversations/inbox";
+import { conversationFor, type ConversationView, markShownUpTo, mayMarkShown, newConversationCount, refusedWords, setMuted, unshownLiesBefore, viewFor } from "@/lib/conversations/read";
 import { CONVERSATION } from "@/lib/conversations/rules";
 import { mayMessageHost, openConversation, sendMessage } from "@/lib/conversations/send";
 import { hostProfileFor } from "@/lib/profiles/host-page";
@@ -35,7 +36,8 @@ import { appRefusalWords } from "@/lib/conversations/words";
 import { APP_NAME } from "@/lib/home/app-name";
 import { messageToSaid } from "@/lib/home/home-host-words";
 import { ENGLISH, type Language } from "@/lib/home/languages";
-import { fromAppSaid, namedSaid, newOnesSaid } from "@/lib/home/messages-words";
+import { fromAppSaid, namedSaid, newOnesSaid, storedSaid } from "@/lib/home/messages-words";
+import { appMessagesOf } from "@/lib/messages/messages";
 import { say } from "@/lib/home/say";
 import { memberBookingView } from "@/lib/membership/book";
 import { callStillToCome } from "@/lib/safety/block-check";
@@ -70,21 +72,39 @@ export async function messagesRequest(request: Request): Promise<AppRequest | Re
 /**
  * The Messages place: the list of a person's conversations, their own switch for alerts, and how to reach Connect.
  * `language`: the asker's (`AppRequest.language`).
+ *
+ * One list, as on the website (plans/202-messages-bubble-and-split-screen.md, part 2): the conversations newest
+ * first, each with the first words of its latest message and the other person's photo where this person may see
+ * it, and what the app itself wrote as one line among them. That line is made only from the kinds of notice the
+ * apps may show (`appMessagesOf`), never from the website's whole list.
  */
 export async function conversationsFor(person: { id: string }, language: Language = ENGLISH): Promise<AppConversations> {
   const said = words(language, "messages");
-  const list = await conversationsOf(person.id, said.nobody);
-  const [me] = await db.select({ alerts: schema.user.messageAlerts }).from(schema.user).where(eq(schema.user.id, person.id));
+  const list = await conversationLinesFor(person.id, said.nobody);
+  const you = words(language, "room").chatYou;
+  // How many are new is read before the newest one: a notice that arrives in between is then a line that is not
+  // bold yet, never a "1 new" with no line to show it on.
   const connectNew = await connectNewFor(person);
+  // The newest notice the apps may show. If it cannot be read, the line is left out and the rest is given as before.
+  const newest = await appMessagesOf(person.id).then(
+    (all) => all[0] ?? null,
+    (error: unknown) => {
+      console.error("[app messages] Connect's newest message could not be read", error);
+      return undefined;
+    },
+  );
+  // (Not read: the entry goes out as a server from before sent it, and the app keeps it on top.)
+  const asLine = newest === undefined ? {} : { name: APP_NAME, at: newest ? newest.createdAt.toISOString() : null, words: newest ? storedSaid(said, newest.subject) : null };
+  const [me] = await db.select({ alerts: schema.user.messageAlerts }).from(schema.user).where(eq(schema.user.id, person.id));
   return {
     // (The place's name is the top bar's word: the area "frame".)
     title: words(language, "frame").messages,
-    list: list.map((one) => ({ id: one.id, name: named(one.name, one.role === "host" ? "customer" : "host", language).name, at: one.lastMessageAt.toISOString(), new: one.hasNew ? said.isNew : null })),
+    list: list.map((one) => ({ id: one.key, name: named(one.name, one.role === "host" ? "customer" : "host", language).name, at: one.at.toISOString(), new: one.unread ? said.isNew : null, words: `${one.mine ? `${you}: ` : ""}${one.words}`, photoId: one.photoId })),
     none: list.length === 0 ? said.app.noConversations : null,
     alerts: { label: said.app.alerts, on: me?.alerts ?? true },
     reach: say(said.app.reach, { app: APP_NAME, address: SUPPORT_EMAIL }, language),
     // (`count`: the number itself, for the sentence a screen reader hears, which the app says in that sentence's own language.)
-    connect: { label: fromAppSaid(said, language), new: connectNew > 0 ? newOnesSaid(said, connectNew, language) : null, count: connectNew },
+    connect: { label: fromAppSaid(said, language), new: connectNew > 0 ? newOnesSaid(said, connectNew, language) : null, count: connectNew, ...asLine },
   };
 }
 

@@ -1,6 +1,6 @@
 import type { AppConversation, AppConversations, AppMessageSent, AppStart } from "../../../src/lib/app-door/types";
 import type { Answer } from "./api-rules";
-import { afterReport, afterSend, badgeWords, beginSend, boxLook, connectEntryOf, isConnectMessages, isConversation, isConversationCount, isConversationOpened, isConversations, isMessageSent, isPlace, messagePlace, messagePlaceText, messagesOn, messagesTotal, newToReport, NO_DRAFT, shownToReport, Turns, typed, type Draft, wayOf } from "./conversation-rules";
+import { afterReport, afterSend, badgeWords, beginSend, boxLook, connectEntryOf, isConnectMessages, isConversation, isConversationCount, isConversationOpened, isConversations, isMessageSent, isPlace, linesOf, messagePlace, messagePlaceText, messagesOn, messagesTotal, newToReport, NO_DRAFT, shownToReport, Turns, type Draft, typed, wayOf } from "./conversation-rules";
 import { APP_NAME } from "../../../src/lib/home/app-name";
 
 const ID = "0b7e1d0e-6f6f-4b0e-9d2c-3a1f5c7e9a11";
@@ -355,12 +355,58 @@ describe("\"shown\", and where Done leads after a report", () => {
   });
 });
 
+describe("one list (plans/202, part 2)", () => {
+  const A = "11111111-1111-4111-8111-111111111111";
+  const B = "22222222-2222-4222-8222-222222222222";
+  const people = [
+    { id: A, name: "Maya Chen", at: "2026-12-31T18:00:00.000Z", new: "New", words: "See you on Tuesday", photoId: "photo-1" },
+    { id: B, name: "Leo Park", at: "2026-12-29T09:00:00.000Z", new: null, words: "Me: Thank you!", photoId: null },
+  ];
+  const page = (connect: unknown, list: unknown[] = people) => ({ title: "Messages", list, none: list.length === 0 ? "You have no conversations yet." : null, alerts: { label: "Tell me", on: true }, reach: "Write to us.", connect }) as never;
+  const entry = { label: `From ${APP_NAME}`, new: "2 new", count: 2 };
+
+  it("puts Connect's line among the conversations by its moment, with its name and first words", () => {
+    const lines = linesOf(page({ ...entry, name: APP_NAME, at: "2026-12-30T12:00:00.000Z", words: "Your call is confirmed" }));
+    expect(lines.map((one) => one.key)).toEqual([A, "connect", B]);
+    expect(lines[1]).toEqual({ key: "connect", conversationId: null, name: APP_NAME, label: `From ${APP_NAME}`, words: "Your call is confirmed", at: "2026-12-30T12:00:00.000Z", mark: "2 new", count: 2, photoId: null });
+    expect(lines[0]).toEqual({ key: A, conversationId: A, name: "Maya Chen", label: "Maya Chen", words: "See you on Tuesday", at: "2026-12-31T18:00:00.000Z", mark: "New", photoId: "photo-1" });
+    expect(lines[2].mark).toBeNull();
+  });
+
+  it("puts it first when it is the newest and last when it is the oldest, and alone when there is no conversation", () => {
+    const at = (moment: string) => linesOf(page({ ...entry, name: APP_NAME, at: moment, words: "x" })).map((one) => one.key);
+    expect(at("2027-01-01T00:00:00.000Z")).toEqual(["connect", A, B]);
+    expect(at("2026-01-01T00:00:00.000Z")).toEqual([A, B, "connect"]);
+    expect(linesOf(page({ ...entry, name: APP_NAME, at: "2026-12-30T12:00:00.000Z", words: "x" }, [])).map((one) => one.key)).toEqual(["connect"]);
+  });
+
+  it("draws no line for Connect while it wrote nothing the apps show", () => {
+    expect(linesOf(page({ label: `From ${APP_NAME}`, new: null, count: 0, name: APP_NAME, at: null, words: null })).map((one) => one.key)).toEqual([A, B]);
+    expect(linesOf(page(undefined)).map((one) => one.key)).toEqual([A, B]);
+  });
+
+  it("against a server from before: Connect's entry on top under its old name, and lines without words or photo", () => {
+    const old = people.map(({ id, name, at, new: mark }) => ({ id, name, at, new: mark }));
+    const lines = linesOf(page(entry, old));
+    expect(lines.map((one) => one.key)).toEqual(["connect", A, B]);
+    expect(lines[0]).toEqual({ key: "connect", conversationId: null, name: `From ${APP_NAME}`, label: `From ${APP_NAME}`, words: "", at: null, mark: "2 new", count: 2, photoId: null });
+    expect(lines[1]).toEqual({ key: A, conversationId: A, name: "Maya Chen", label: "Maya Chen", words: "", at: "2026-12-31T18:00:00.000Z", mark: "New", photoId: null });
+  });
+
+  it("takes nothing odd for words, photo or moment", () => {
+    const lines = linesOf(page({ ...entry, name: 7, at: "not a moment", words: 3 }, [{ ...people[0], words: 5, photoId: 9 }]));
+    expect(lines).toEqual([{ key: A, conversationId: A, name: "Maya Chen", label: "Maya Chen", words: "", at: "2026-12-31T18:00:00.000Z", mark: "New", photoId: null }]);
+  });
+});
+
 describe("Connect's own messages (plans/142, rule D)", () => {
   const message = (over: Record<string, unknown> = {}) => ({ id: ID, subject: "Hana proposes another time", words: "Choose by Dec 20.", at: "2026-12-17T08:00:00.000Z", new: "New", open: { label: "Open", to: { kind: "proposal", id: ID } }, ...over });
   const list = (over: Record<string, unknown> = {}) => ({ title: `From ${APP_NAME}`, none: null, list: [message()], latest: null, ...over });
 
-  it("adds Connect's new messages to the number, and stays with the conversations' number against a server from before", () => {
-    expect(messagesTotal({ count: 2, connect: 3 })).toBe(5);
+  it("counts what Connect wrote as ONE line however many are new, and stays with the conversations' number against a server from before", () => {
+    expect(messagesTotal({ count: 2, connect: 3 })).toBe(3);
+    expect(messagesTotal({ count: 0, connect: 1 })).toBe(1);
+    expect(messagesTotal({ count: 2, connect: 0 })).toBe(2);
     expect(messagesTotal({ count: 2 })).toBe(2);
     for (const odd of [-1, 1.5, "3", null]) expect(messagesTotal({ count: 2, connect: odd } as never)).toBe(2);
   });

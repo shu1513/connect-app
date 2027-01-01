@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { AppAsk, AppCall, AppDayNote, AppHome, AppKeptBlock, AppOwnAsk } from "../../../src/lib/app-door/types";
-import { addressShown, calendarView, clockAlone, clockWords, datesOf, isHome, isReminderPeople, lengthOf, localSpan, localTime, memberTimeRow, memberTimeTitle, placeOf, ratingWords, rowsInOrder, starsWords, startLine, shortDay, dateOnly } from "./home-rules";
+import { addressShown, calendarView, clockAlone, clockWords, datesOf, isHome, isReminderPeople, lengthOf, localSpan, localTime, memberTimeRow, memberTimeTitle, placeOf, ratingWords, rowsInOrder, starsWords, startLine, shortDay, dateOnly, shortMoment } from "./home-rules";
 import { APP_NAME } from "../../../src/lib/home/app-name";
 import { HOME_WORDS } from "../../../src/lib/home/home-words";
 import { SMALL_WORDS } from "../../../src/lib/home/small-words";
@@ -644,5 +644,19 @@ describe("a call's length in a row (plans/152, part 3)", () => {
     // Anything that is not words is not shown.
     expect(lengthOf({ minutes: 75, noLength: "" })).toBe("75 minutes");
     expect(lengthOf({ minutes: 75, noLength: 5 as unknown as string })).toBe("75 minutes");
+  });
+});
+
+describe("a short time for a line of the Messages list (plans/202, rule B2)", () => {
+  const now = new Date("2027-01-01T20:00:00Z");
+  it("says the clock time for today, the day for the last months, and the year only for long ago", () => {
+    expect(shortMoment("2027-01-01T09:30:00Z", now, "America/New_York", "en-US").replace(/\s/g, " ")).toMatch(/4:30 AM/);
+    expect(shortMoment("2026-12-27T15:00:00Z", now, "America/New_York", "en-US")).toMatch(/Dec 27$/);
+    expect(shortMoment("2025-12-30T15:00:00Z", now, "America/New_York", "en-US")).toMatch(/Dec 30, 2025/);
+  });
+  it("goes by the day in the reader's own zone", () => {
+    // 03:00 UTC on 1 January is still 31 December in New York: not "today" there at 20:00 UTC on 1 January.
+    expect(shortMoment("2027-01-01T03:00:00Z", now, "America/New_York", "en-US")).toMatch(/Dec 31$/);
+    expect(shortMoment("2027-01-01T03:00:00Z", now, "UTC", "en-US").replace(/\s/g, " ")).toMatch(/3:00 AM/);
   });
 });

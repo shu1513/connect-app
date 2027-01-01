@@ -141,6 +141,38 @@ as they are. The server sends the new parts; the apps decide nothing.
 - Checks: a new browser check for rules A to E on a wide screen and a phone; the older scripts that read these
   pages brought up to date (`conversation-check`, `phone-size-check`, and whatever `git grep` turns up).
 
+## How it is built (part 2, the phone apps; 1 January 2027)
+
+- The server's answer for the apps' Messages place (`conversationsFor` in `src/lib/app-door/conversations.ts`) is
+  made from the same lines as the website's list (`conversationLinesFor` in `src/lib/conversations/inbox.ts`):
+  newest first, each with `words` and `photoId`. Creator Blvd's entry gains `name`, `at` and `words`, taken only from
+  the kinds of notice the apps may show (`appMessagesOf`). Nothing was taken away, so an app installed before reads
+  the answer as it did. It draws the server's order, so its list too is newest first from now on (before: unread
+  first); its "New" labels still say which lines are new.
+- The app (`mobile/src/app/(tabs)/messages.tsx`) draws what `linesOf` (`mobile/src/lib/conversation-rules.ts`)
+  hands it: the conversations in the server's order and Creator Blvd's line among them by its moment. Against a
+  server from before, that line stands on top and lines have no words.
+- The number on the place counts lines (`messagesTotal`): Creator Blvd is one. Each time the list is read, the
+  number is set from the bold lines of that very answer, so the two cannot disagree (rule E1).
+- The apps' conversation screen and Creator Blvd's own screen are as they were.
+
+## Astra's read of the code, part 2 (1 January 2027): "OK after fixes", 6 points
+
+No leak past the apps' filter of notices, nothing of one conversation shown in another, no break for an app
+installed before or a server from before.
+
+1. After a pull, a line could be bold while the place showed no number. Fixed: the number is set from the lines of
+   the answer just read. Looked at on the iPhone simulator.
+2. A first notice arriving between two readings could give "1 new" with no line. Fixed: "how many are new" is read
+   first, so the worst case is a line that is not bold until the next reading.
+3. With large text the time left the name no room. Fixed: from text size 1.3 on, the time stands under the words.
+   Looked at on the simulator with very large text.
+4. A screen reader heard only the name. Fixed: it hears the first words and the time too.
+5. No test draws the row itself: the app has no drawn-screen tests at all. Not added; the row was looked at on the
+   simulator (under "not built").
+6. The check gave every line the same words and no photo. Fixed: one line has words of its own, one host has a
+   photo anyone may see, one a locked photo.
+
 ## Astra's read of this plan (31 December 2026): "ready with changes", 11 points
 
 Taken, and written into the rules above or kept for the build:
@@ -208,3 +240,7 @@ No fault found in the counting, in who may see which words, in the photos, in th
   before this plan: the page shows the newest 50.
 - A phone's on-screen keyboard over the box to write in was looked at in a desktop browser at phone size only, not
   on a real phone.
+- Part 2 was looked at on the iPhone simulator only: no Android phone, no real phone, no language read from the
+  right. The app has no tests that draw a screen, so none was added for the row.
+- In the apps, Creator Blvd's own screen still marks a new message with the word "New": that screen was left as
+  it is (rule F).
