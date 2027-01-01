@@ -13,7 +13,8 @@ const nothing = () => () => {};
  *
  * `name`: the field the picture is sent in by the form around it. Without a name the form never sends it: then
  * whoever draws the button sends the picture (`onChosen`), and the button is drawn only once the page's script
- * runs, because without the script nobody would send it.
+ * runs, because without the script nobody would send it. With a name and without the script, it is the browser's
+ * own field.
  */
 export function PictureButton({ name, required, maxBytes, said, onChosen }: { name?: string; required?: boolean; maxBytes: number; said: { add: string; change: string; wrongKind: string; tooLarge: string }; onChosen?: (file: File | null) => void }) {
   const id = useId();
@@ -21,7 +22,15 @@ export function PictureButton({ name, required, maxBytes, said, onChosen }: { na
   const [chosen, setChosen] = useState<string | null>(null);
   const [refused, setRefused] = useState<string | null>(null);
   const scriptRuns = useSyncExternalStore(nothing, () => true, () => false);
-  if (!name && !scriptRuns) return null;
+  if (!scriptRuns) {
+    // Without the page's script: the browser's own field, which shows the chosen file's name by itself.
+    return name ? (
+      <label className="block" data-picture-button>
+        {said.add}
+        <input name={name} type="file" accept={KINDS.join(",")} required={required} className="mt-1 block w-full" />
+      </label>
+    ) : null;
+  }
 
   const choose = (file: File | null) => {
     const why = !file ? null : !KINDS.includes(file.type) ? said.wrongKind : file.size > maxBytes ? said.tooLarge : null;

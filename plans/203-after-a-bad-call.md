@@ -66,10 +66,11 @@ Shown to him as real pictures of a drawing on the builder's machine, before anyt
   people she has blocked or reported and who have not confirmed their ID. At 2 or more, with the person she just
   blocked or reported among them, the choice is offered.
 - **Once.** It is offered one time in a host's life, about that one person. It is never offered to a host whose
-  switch is already on.
+  switch is already on. Someone whose account was deleted is not counted (their ID check can no longer be read).
 - **Where it shows.** On the page of her calls with that person, and on the page of her report about that person:
   the Hosting page's own row, drawn in place ("Who can ask me for a call", the tick "Only people who have
-  confirmed their ID.", "Save"). It is gone once the switch is on.
+  confirmed their ID.", "Save"). It is gone once the switch is on, and does not come back if she switches it off
+  again later on her Hosting page.
 - **Saving** does what the Hosting page's row does, and she stays on the page she was on.
 
 ### C. The picture on the report's first page
@@ -92,7 +93,7 @@ Shown to him as real pictures of a drawing on the builder's machine, before anyt
 
 - B, "once": the box stays on that one call's page (and that one report's page) until she switches it on; it is
   not taken away after a first look. The page after a call reads itself again by itself (the stars, the tip), so
-  "gone after one look" would take it away within seconds.
+  "gone after one look" would take it away within seconds. Once she has switched it on it never comes back.
 - B, "her last 5 calls": calls she hosted; a call nobody came to still counts as one of the five.
 - B is worked out when she blocks or reports, not when a page is opened: a page never writes.
 - C: the new sentence "Change the picture".
@@ -116,6 +117,31 @@ Asked for while part 1 was being built, about the box "Block Sam?": "the descrip
   a host until the app checks again at the press. Builder's choice: it is shown whenever a call or a waiting
   request stands between the two, and the facts are read when the page is drawn, not again at the press (a call
   booked in those seconds is still cancelled by its own rule, and what the block did is said right after it).
+
+## Part 1: Astra's read of the code (1 January 2027)
+
+Eight points. Six taken:
+
+1. A picture chosen, then a reason that takes none, then another reason: the button showed no picture, but the
+   earlier one would still have been sent. It is now let go when such a reason is chosen.
+2. The box came back on that one page when a host switched her choice on and later off again. Switching it on now
+   ends it for good.
+3. A customer who had confirmed their ID and then deleted their account counted as "not confirmed". Deleted
+   accounts are no longer counted.
+4. A picture that could not be sent at all (no connection) led to the plain thank-you. The page now says that
+   the picture was not added.
+5. The page of a report lost its "Block" button (for a block that did not go through) when the ID choice was
+   saved there. It keeps it.
+6. Two quick presses on "Send report" could file two reports (as before this plan). The button now waits. And
+   without the page's script, "My report" shows the browser's own file field, which names the chosen file.
+
+Not taken:
+
+- Two blocks by one host at the very same moment can write the choice down about the first of the two people
+  and not the second. She is shown it either way, on a page of one of the two calls. Making the order exact
+  would put this step inside the block's own locked step, where a fault in it could undo a block.
+- A picture that did arrive while its answer was lost: the page then says both "was not added" and "This report
+  has a picture". Rare, and the second line is the true one.
 
 ## How it is built
 

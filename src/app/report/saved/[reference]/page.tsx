@@ -85,7 +85,7 @@ export default async function ReportSavedPage(props: PageProps<"/report/saved/[r
           {pictures.has}
         </p>
       )}
-      {idChoice && <IdChoiceBox back={`/report/saved/${reference}`} said={{ title: idChoice.said.verifiedTitle, label: idChoice.said.verifiedLabel, save: idChoice.smallSave }} />}
+      {idChoice && <IdChoiceBox back={`/report/saved/${reference}${block ? "?block=1" : ""}`} said={{ title: idChoice.said.verifiedTitle, label: idChoice.said.verifiedLabel, save: idChoice.smallSave }} />}
       {block && (
         <form action={blockReportedAction} className="mt-6 text-sm">
           <input type="hidden" name="reference" value={reference} />

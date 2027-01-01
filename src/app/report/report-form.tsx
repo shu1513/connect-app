@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition, type FormEvent } from "react";
+import { useFormStatus } from "react-dom";
 import { PictureButton } from "@/components/picture-button";
 import { sendReport, sendReportKeep } from "./actions";
 
@@ -46,15 +47,19 @@ export function ReportForm({
       // 2. The picture, to its own address. Its answer is where to go; without one, the report's own page.
       let to = saved.to;
       if (saved.picture) {
+        // (No answer at all: the page says that the picture was not added.)
+        to = saved.lost;
         try {
           const body = new FormData();
           body.set("picture", file);
           const answer = await fetch(saved.picture, { method: "POST", body, headers: { accept: "application/json" } });
+          // (An answer that is no address: a report that takes no picture after all, say. Then only the thank-you.)
+          if (!answer.ok && answer.status < 500) to = saved.to;
           const told: unknown = answer.ok ? await answer.json() : null;
           const address = told !== null && typeof told === "object" && "to" in told ? told.to : null;
           if (typeof address === "string" && address.startsWith("/report/saved/")) to = address;
         } catch {
-          // The report is saved: its page says so, and a picture can be added there.
+          // The report is saved: its page says so, and that the picture was not added. It can be added there.
         }
       }
       window.location.assign(to);
@@ -69,7 +74,17 @@ export function ReportForm({
       <input type="hidden" name="contextId" value={contextId} />
       <label className="block">
         {said.what}
-        <select name="reason" required className={field} value={reason} onChange={(event) => setReason(event.target.value)}>
+        <select
+          name="reason"
+          required
+          className={field}
+          value={reason}
+          onChange={(event) => {
+            setReason(event.target.value);
+            // A reason that takes no picture: one that was chosen before is let go, and is not sent later either.
+            if (picture?.noReasons.includes(event.target.value)) setFile(null);
+          }}
+        >
           <option value="" disabled>
             {said.choose}
           </option>
@@ -85,9 +100,17 @@ export function ReportForm({
         <textarea dir="auto" name="text" rows={5} maxLength={textMax} className={field} />
       </label>
       {takes && <PictureButton maxBytes={picture.maxBytes} said={picture.said} onChosen={setFile} />}
-      <button type="submit" disabled={sending} className="w-full rounded bg-blue-600 px-4 py-2 font-medium text-white disabled:opacity-60">
-        {said.send}
-      </button>
+      <Send label={said.send} sending={sending} />
     </form>
+  );
+}
+
+/** "Send report". One press is one report: it waits while the report is on its way, with or without a picture. */
+function Send({ label, sending }: { label: string; sending: boolean }) {
+  const { pending } = useFormStatus();
+  return (
+    <button type="submit" disabled={sending || pending} className="w-full rounded bg-blue-600 px-4 py-2 font-medium text-white disabled:opacity-60">
+      {label}
+    </button>
   );
 }

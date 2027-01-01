@@ -28527,4 +28527,15 @@ pages say, and what Astra said. Part 1 is the website and the server.
 - **Builder's choices, in the plan:** the ID box stays on that one page until she switches it on (a page never
   writes, and the page after a call reads itself again by itself); a call nobody came to counts as one of the
   five.
+- **Astra read the code (8 points: 6 fixed, 2 written in the plan with why not).** The one that mattered: a
+  picture chosen before a reason that takes none would still have been sent after switching the reason back.
+- **Checked:** typecheck, every unit test, `scripts/report-picture-check.ts` (brought up to date, with new checks
+  for the form's own upload and for words that were not signed), `journey-check`, `conversation-check`,
+  `ratings-check`, `stand-in-check`, and a walk in a real browser at phone width: the row under the stars at
+  1, 2 and 3 stars for both people; the picture button (a wrong file, a file over 10 MB, the two reasons without
+  a picture, a real picture sent with the report, a report the server refuses, a picture that cannot be sent);
+  the ID box after a second block, saved from the page, and not back after switching it off again.
+- **Not checked:** the ID box after a report (the same step as after a block, tried by hand only for a block); a
+  browser without scripts (read in the page's source only); `end-now-check` could not finish on the private
+  test database (a seeded host has no page there).
 
