@@ -5,7 +5,7 @@
  *
  * The rule itself is in `id-offer-rules.ts`. Nothing is written when a page is opened.
  */
-import { and, desc, eq, inArray, isNotNull, isNull, lte } from "drizzle-orm";
+import { and, desc, eq, inArray, isNotNull, isNull, lte, or } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { ID_OFFER, idChoiceOffered } from "./id-offer-rules";
 import { isAboutAPost } from "./report-words";
@@ -32,8 +32,11 @@ export async function offerIdChoice(hostId: string, aboutId: string, now: Date):
     db.select({ id: schema.blocks.blockedId }).from(schema.blocks).where(and(eq(schema.blocks.blockerId, hostId), inArray(schema.blocks.blockedId, people))),
     db.select({ id: schema.reports.reportedId, context: schema.reports.context }).from(schema.reports).where(and(eq(schema.reports.reporterId, hostId), inArray(schema.reports.reportedId, people))),
     db.select({ id: schema.identityChecks.userId }).from(schema.identityChecks).where(and(inArray(schema.identityChecks.userId, people), eq(schema.identityChecks.status, "verified"), eq(schema.identityChecks.adult, true))),
-    // Someone whose account was deleted has no ID check left to read: they are not counted either way.
-    db.select({ id: schema.user.id }).from(schema.user).where(and(inArray(schema.user.id, people), isNotNull(schema.user.wipedAt))),
+    // Someone whose account was deleted has no ID check left to read: they are not counted either way. From the
+    // moment they deleted it, not only from the wipe 29 days later: the wipe takes their number off a host's row
+    // (wiping.ts), and an offer written in the very moment of the wipe would put it back for good. With the mark
+    // read here, the two are 29 days apart (CodeRabbit on pull request 822).
+    db.select({ id: schema.user.id }).from(schema.user).where(and(inArray(schema.user.id, people), or(isNotNull(schema.user.deletedByOwnerAt), isNotNull(schema.user.wipedAt)))),
   ]);
   // (A report about a post is about the post: it blocks nobody.)
   const marked = new Set([...blocked.map((row) => row.id), ...reported.filter((row) => !isAboutAPost(row.context)).map((row) => row.id)]);

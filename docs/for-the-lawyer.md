@@ -10063,4 +10063,8 @@ checked against the code, all taken).
    paused for other reasons; and how the host's ID choice is offered (at the block or report, counted over the
    calls she hosted, shown on the pages about that person until she switches it on).
 3. Astra found nothing wrong in part C, in who is asked to agree again, or in the tests and check scripts.
+4. **CodeRabbit's one point, taken in a simpler way.** A host's block or report made in the very moment the other
+   person's account is erased could have written that person's number back after it was removed. A person now
+   stops counting for the host's ID choice from the moment they delete their account, not only from the erasing
+   29 days later, so no number of a leaving person is newly kept.
 
