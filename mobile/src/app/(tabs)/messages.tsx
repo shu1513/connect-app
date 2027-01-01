@@ -1,6 +1,6 @@
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useRef, useState } from "react";
-import { AppState, Pressable, StyleSheet, Text, View } from "react-native";
+import { AppState, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import type { AppConversations } from "../../../../src/lib/app-door/types";
 import { rowSaid } from "../../../../src/lib/home/messages-words";
 import { ask, unreachable } from "@/lib/api";
@@ -8,6 +8,7 @@ import type { Answer } from "@/lib/api-rules";
 import { isConversations, linesOf } from "@/lib/conversation-rules";
 import { shortMoment } from "@/lib/home-rules";
 import { useLanguage, useWords } from "@/lib/language";
+import { takeMessagesCount } from "@/lib/messages-count";
 import { useOpening } from "@/lib/opening";
 import { Photo } from "@/ui/photo";
 import { Card, Loading, Notice, Page, Problem, Tick, Words } from "@/ui/pieces";
@@ -30,8 +31,12 @@ import { type, useColors } from "@/ui/theme";
  * piece 4e: the area "messages"), around the name and the mark the server sent. While that sentence still waits in
  * English for its translation, the mark and the entry's name inside it are English too (`rowSaid`).
  */
+/** From this text size on (the phone's setting; 1 is the ordinary size), the time no longer fits beside the name. */
+const LARGE_TEXT = 1.3;
+
 export default function MessagesPlace() {
   const colors = useColors();
+  const { fontScale } = useWindowDimensions();
   const language = useLanguage();
   const said = useWords("messages");
   const { refresh: askOpening } = useOpening();
@@ -50,6 +55,9 @@ export default function MessagesPlace() {
       if (answer.ok && isConversations(answer.data)) {
         setPage(answer.data);
         setProblem(null);
+        // The number on this place is the number of bold lines just drawn, from this very answer: the two cannot
+        // disagree after a pull, or after something was read on another phone (plans/202, rule E1).
+        takeMessagesCount(linesOf(answer.data).filter((one) => one.mark !== null).length);
       } else if (!answer.ok && answer.code !== "unreachable" && answer.code !== "not_valid") {
         // Not for this person as things stand (signed out, messages off for the apps): nothing of the list stays,
         // and the opening question says where they belong.
@@ -111,6 +119,8 @@ export default function MessagesPlace() {
   if (!page) return problem ? <Problem words={problem} onRetry={() => void load()} /> : <Loading />;
   // One list (plans/202, part 2): the conversations, and what Creator Blvd itself wrote as a line among them.
   const lines = linesOf(page);
+  // With large text the short time goes under the words: beside the name it would leave the name no room.
+  const timeBelow = fontScale >= LARGE_TEXT;
   return (
     <Page title={page.title} refreshing={pulling} onRefresh={() => void pull()}>
       {problem ? <Notice>{problem}</Notice> : null}
@@ -120,7 +130,8 @@ export default function MessagesPlace() {
             <Pressable
               key={one.key}
               accessibilityRole="link"
-              accessibilityLabel={rowSaid(said, one.conversationId === null ? { label: one.label, count: one.count } : { name: one.name }, one.mark, language)}
+              // (What a screen reader hears: the row's own sentence, then the first words and the time that are drawn.)
+              accessibilityLabel={[rowSaid(said, one.conversationId === null ? { label: one.label, count: one.count } : { name: one.name }, one.mark, language), one.words, one.at ? shortMoment(one.at) : ""].filter(Boolean).join(" ")}
               onPress={() => (one.conversationId === null ? router.push("/connect-messages") : router.push({ pathname: "/conversations/[id]", params: { id: one.conversationId } }))}
               style={styles.row}
             >
@@ -130,7 +141,7 @@ export default function MessagesPlace() {
                   <Text numberOfLines={1} style={[styles.name, { color: colors.text, fontWeight: one.mark ? "700" : "400" }]}>
                     {one.name}
                   </Text>
-                  {one.at ? <Text style={[styles.small, { color: one.mark ? colors.text : colors.soft }]}>{shortMoment(one.at)}</Text> : null}
+                  {one.at && !timeBelow ? <Text style={[styles.small, { color: one.mark ? colors.text : colors.soft }]}>{shortMoment(one.at)}</Text> : null}
                 </View>
                 <View style={styles.nameLine}>
                   <Text numberOfLines={1} style={[styles.words, { color: one.mark ? colors.text : colors.soft, fontWeight: one.mark ? "600" : "400" }]}>
@@ -138,6 +149,7 @@ export default function MessagesPlace() {
                   </Text>
                   {one.mark ? <View style={[styles.dot, { backgroundColor: colors.accent }]} /> : null}
                 </View>
+                {one.at && timeBelow ? <Text style={[styles.small, { color: one.mark ? colors.text : colors.soft }]}>{shortMoment(one.at)}</Text> : null}
               </View>
             </Pressable>
           ))}

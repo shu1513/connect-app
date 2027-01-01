@@ -82,6 +82,9 @@ export async function conversationsFor(person: { id: string }, language: Languag
   const said = words(language, "messages");
   const list = await conversationLinesFor(person.id, said.nobody);
   const you = words(language, "room").chatYou;
+  // How many are new is read before the newest one: a notice that arrives in between is then a line that is not
+  // bold yet, never a "1 new" with no line to show it on.
+  const connectNew = await connectNewFor(person);
   // The newest notice the apps may show. If it cannot be read, the line is left out and the rest is given as before.
   const newest = await appMessagesOf(person.id).then(
     (all) => all[0] ?? null,
@@ -93,7 +96,6 @@ export async function conversationsFor(person: { id: string }, language: Languag
   // (Not read: the entry goes out as a server from before sent it, and the app keeps it on top.)
   const asLine = newest === undefined ? {} : { name: APP_NAME, at: newest ? newest.createdAt.toISOString() : null, words: newest ? storedSaid(said, newest.subject) : null };
   const [me] = await db.select({ alerts: schema.user.messageAlerts }).from(schema.user).where(eq(schema.user.id, person.id));
-  const connectNew = await connectNewFor(person);
   return {
     // (The place's name is the top bar's word: the area "frame".)
     title: words(language, "frame").messages,

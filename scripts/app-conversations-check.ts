@@ -453,6 +453,11 @@ async function main() {
       await raw(hers, dan.id, 1, HOUR);
       await talked(cleo.id, olga.id);
       const onlyOpened = await conversation(cleo.id, olga.id);
+      // Bea's line gets words of its own; Alma has a photo anyone may see, Bea's photo is locked.
+      await db.update(messages).set({ body: "from Bea" }).where(eq(messages.conversationId, older));
+      const photoOf = async (userId: string, locked: boolean) => (await db.insert(schema.hostPhotos).values({ userId, network: "upload", sha256: `appconv-${RUN}-${userId}`, bytes: Buffer.from([255, 216, 255]), takenAt: now, checkedBy: "a check", rulesVersion: "a check", width: 1, height: 1, byteLength: 3, lockedAt: locked ? now : null }).returning({ id: schema.hostPhotos.id }))[0].id;
+      const almaPhoto = await photoOf(alma.id, false);
+      await photoOf(bea.id, true);
       const list = await listOf(olga);
       const website = await conversationsOf(olga.id);
       check("the list is whole, with these parts and no other", isConversations(list) && keysOf(list) === "alerts,connect,list,none,reach,title" && list.list.every((one) => keysOf(one) === "at,id,name,new,photoId,words") && keysOf(list.alerts) === "label,on" && keysOf(list.connect) === "at,count,label,name,new,words");
@@ -460,7 +465,9 @@ async function main() {
       check("the newest comes first, read or not: the order of the website's list", list.list.map((one) => one.id).join() === [hers, read, older].join());
       check("a customer sees her host under the host name, a host sees her customer under his own name", list.list.map((one) => one.name).join("|") === [dan.name, alma.displayName, bea.displayName].join("|") && !JSON.stringify(list).includes(bea.name) && !JSON.stringify(list).includes(alma.name));
       check("\"New\" stands only beside those with something new, and the time is the latest message's", list.list.map((one) => one.new).join() === "New,,New" && list.list.every((one) => one.at === website.find((other) => other.id === one.id)?.lastMessageAt.toISOString()));
-      check("each line carries the first words of its latest message, and no photo where there is none to see", list.list.every((one) => one.words === "written 1" && one.photoId === null), JSON.stringify(list.list));
+      const lineOf = (id: string) => list.list.find((one) => one.id === id);
+      check("each line carries the first words of its own latest message", lineOf(hers)?.words === "written 1" && lineOf(read)?.words === "written 1" && lineOf(older)?.words === "from Bea", JSON.stringify(list.list));
+      check("a host's open photo travels with her line; a locked photo and no photo do not", lineOf(read)?.photoId === almaPhoto && lineOf(older)?.photoId === null && lineOf(hers)?.photoId === null, JSON.stringify(list.list));
       check("with nothing from Connect the apps show, its entry says so: no moment and no words, so the app draws no line", list.connect?.name === APP_NAME && list.connect.at === null && list.connect.words === null, JSON.stringify(list.connect));
       check("a conversation that was only opened is not listed", !list.list.some((one) => one.id === onlyOpened) && list.none === null && list.title === "Messages");
       check("the number counts the conversations with something new, as the website's own count does", (await countOf(olga)) === 2 && (await newConversationCount(olga.id)) === 2 && keysOf((await get(olga, "/count")).json) === "connect,count");
