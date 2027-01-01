@@ -28529,6 +28529,8 @@ pages say, and what Astra said. Part 1 is the website and the server.
   five.
 - **Astra read the code (8 points: 6 fixed, 2 written in the plan with why not).** The one that mattered: a
   picture chosen before a reason that takes none would still have been sent after switching the reason back.
+- **CodeRabbit (1 point, fixed):** on "My report", a picture chosen in the browser's own field before the page's
+  script ran was lost when the button took the field's place. It is one field in both states now.
 - **Checked:** typecheck, every unit test, `scripts/report-picture-check.ts` (brought up to date, with new checks
   for the form's own upload and for words that were not signed), `journey-check`, `conversation-check`,
   `ratings-check`, `stand-in-check`, and a walk in a real browser at phone width: the row under the stars at

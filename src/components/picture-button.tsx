@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useEffectEvent, useId, useRef, useState, useSyncExternalStore } from "react";
 
 const KINDS = ["image/jpeg", "image/png", "image/webp"];
 const nothing = () => () => {};
@@ -22,15 +22,6 @@ export function PictureButton({ name, required, maxBytes, said, onChosen }: { na
   const [chosen, setChosen] = useState<string | null>(null);
   const [refused, setRefused] = useState<string | null>(null);
   const scriptRuns = useSyncExternalStore(nothing, () => true, () => false);
-  if (!scriptRuns) {
-    // Without the page's script: the browser's own field, which shows the chosen file's name by itself.
-    return name ? (
-      <label className="block" data-picture-button>
-        {said.add}
-        <input name={name} type="file" accept={KINDS.join(",")} required={required} className="mt-1 block w-full" />
-      </label>
-    ) : null;
-  }
 
   const choose = (file: File | null) => {
     const why = !file ? null : !KINDS.includes(file.type) ? said.wrongKind : file.size > maxBytes ? said.tooLarge : null;
@@ -40,13 +31,23 @@ export function PictureButton({ name, required, maxBytes, said, onChosen }: { na
     setChosen(kept?.name ?? null);
     onChosen?.(kept);
   };
+  // A picture chosen in the browser's own field before the page's script ran is kept: the field stays the same
+  // one, and the picture is looked at now (CodeRabbit on #817).
+  const early = useEffectEvent(() => {
+    const file = input.current?.files?.[0];
+    if (file) choose(file);
+  });
+  useEffect(() => early(), []);
+  if (!name && !scriptRuns) return null;
 
+  // One label and one field in both states. Without the page's script it is the browser's own field, which shows
+  // the chosen file's name by itself; with it, the field is out of sight and the label is the button.
   return (
     <div data-picture-button>
       <div className="flex flex-wrap items-center gap-3">
-        <label htmlFor={id} className="inline-flex min-h-11 cursor-pointer items-center rounded-full border border-neutral-500 px-5 py-2 font-medium focus-within:outline focus-within:outline-2 focus-within:outline-offset-2">
+        <label htmlFor={id} className={scriptRuns ? "inline-flex min-h-11 cursor-pointer items-center rounded-full border border-neutral-500 px-5 py-2 font-medium focus-within:outline focus-within:outline-2 focus-within:outline-offset-2" : "block"}>
           {chosen ? said.change : said.add}
-          <input ref={input} id={id} name={name} type="file" accept={KINDS.join(",")} required={required} className="sr-only" onChange={(event) => choose(event.target.files?.[0] ?? null)} />
+          <input ref={input} id={id} name={name} type="file" accept={KINDS.join(",")} required={required} className={scriptRuns ? "sr-only" : "mt-1 block w-full"} onChange={(event) => choose(event.target.files?.[0] ?? null)} />
         </label>
         {chosen && (
           <span dir="auto" className="min-w-0 break-all opacity-70" data-picture-name>
