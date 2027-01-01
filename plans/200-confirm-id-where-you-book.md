@@ -418,6 +418,24 @@ Built as rules 5 to 8 and choice A say. What differs from, or adds to, what is w
 - **Still sent for older copies of the app:** the old title and sentences of the box, and the two
   fields of the host's screen about the ID line. They can go when old copies are no longer served.
 
+## The look of the waiting lines (31 December 2026, after part 3)
+
+The founder, on a picture of the phone's waiting screen: the two lines "could be bigger? or more
+centered? the point is more eye-pleasing", on the website too; then "do what you think is the best
+after getting the opinions". Astra's view and the builder's agreed, and this is built:
+
+- The two lines stand in the middle, under a small turning circle. The first line is large (24 on
+  a screen of its own, 20 in a box), the second stays easy to read (16 and 15, grey): how long the
+  wait is matters, so it is not made small and faint (Astra's point).
+- On a screen that holds nothing else (the website's waiting screen; in the apps "Verify who I am",
+  a kept time's screen and a member's booking screen) the lines stand in the middle of the screen's
+  height too. In a box under a chosen time they have room above and below.
+- The apps' "Verify who I am" screen shows no title while waiting: the Back link and the lines.
+- After three minutes: the one "longer than usual" line, in the same place, regular weight, no
+  circle. It should not look like an error.
+- Someone who asked their device for less movement: the website's circle stands still, the apps
+  leave it out.
+
 ## Not built, and why
 
 - **No email when the result arrives** after Sam left the waiting screen. Plan 140: ask first.
