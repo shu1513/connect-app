@@ -1,6 +1,6 @@
 import { router, useFocusEffect } from "expo-router";
-import { useCallback, useRef, useState } from "react";
-import { AppState, StyleSheet, Text, View } from "react-native";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { AccessibilityInfo, ActivityIndicator, AppState, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import type { AppIdBox, AppIdentityStart } from "../../../src/lib/app-door/types";
 import { STRIPE_ID_HELP } from "../../../src/lib/home/id-check-words";
 import { ask, unreachable } from "@/lib/api";
@@ -28,7 +28,7 @@ const ASK_FOR_MS = 3 * 60_000;
  * asks Stripe how the check stands: the form for the request then stands here, or the two waiting lines, or this
  * box as it was (a check that was not sent in is said nowhere).
  */
-export function ConfirmIdBox({ box, onRead }: { box: AppIdBox; /** Reads the screen's summary again. */ onRead: () => unknown }) {
+export function ConfirmIdBox({ box, onRead, whole = false }: { box: AppIdBox; /** Reads the screen's summary again. */ onRead: () => unknown; /** On a screen that holds nothing else: the waiting lines stand in the middle of it. */ whole?: boolean }) {
   const { refresh: askOpening } = useOpening();
   const watch = useWatch();
   const notOpened = useWords("id-check").app.notOpened;
@@ -71,7 +71,7 @@ export function ConfirmIdBox({ box, onRead }: { box: AppIdBox; /** Reads the scr
     }
   }
 
-  if (box.stand === "checking") return <IdWaiting box={box} onRead={onRead} />;
+  if (box.stand === "checking") return <IdWaiting box={box} onRead={onRead} whole={whole} />;
   const stripe = { stripe: () => void openOutside(STRIPE_ID_HELP) };
   if (box.stand === "see") {
     return (
@@ -97,10 +97,28 @@ export function ConfirmIdBox({ box, onRead }: { box: AppIdBox; /** Reads the scr
  * Stripe is looking at a check: two lines and nothing to press. The summary is read again every few seconds while
  * the screen is in front and the app is open, and once more whenever the person comes back to the app. After three
  * minutes the one line that says it is taking longer stands there, and only coming back asks again.
+ *
+ * The look, as on the website (the founder, 31 December 2026: "bigger", "more centered", "more eye-pleasing"): the
+ * lines stand in the middle, the first one large, under a small turning circle, which is left out for someone who
+ * asked their phone for less movement. `whole`: on a screen that holds nothing else ("Verify who I am") they stand
+ * in the middle of the screen's height too; in the place of a form they have room above and below.
  */
-export function IdWaiting({ box, onRead }: { box: Pick<AppIdBox, "verifying" | "how" | "long">; onRead: () => unknown }) {
+export function IdWaiting({ box, onRead, whole = false }: { box: Pick<AppIdBox, "verifying" | "how" | "long">; onRead: () => unknown; whole?: boolean }) {
   const colors = useColors();
+  const { height } = useWindowDimensions();
   const [long, setLong] = useState(false);
+  const [calm, setCalm] = useState(false);
+  useEffect(() => {
+    let live = true;
+    void AccessibilityInfo.isReduceMotionEnabled().then((on) => {
+      if (live) setCalm(on);
+    });
+    const listener = AccessibilityInfo.addEventListener("reduceMotionChanged", setCalm);
+    return () => {
+      live = false;
+      listener.remove();
+    };
+  }, []);
   const began = useRef<number | null>(null);
   useFocusEffect(
     useCallback(() => {
@@ -127,11 +145,21 @@ export function IdWaiting({ box, onRead }: { box: Pick<AppIdBox, "verifying" | "
       };
     }, [onRead]),
   );
-  if (long) return <LinkedWords parts={[box.long]} />;
+  const frame = [styles.waiting, whole ? { minHeight: Math.round(height * 0.55) } : styles.inBox];
+  if (long) {
+    return (
+      <View style={frame}>
+        <Text style={[styles.long, { color: colors.text }]}>{box.long}</Text>
+      </View>
+    );
+  }
   return (
-    <View accessibilityRole="alert" style={styles.waiting}>
-      <Text style={[styles.strong, { color: colors.text }]}>{box.verifying}</Text>
-      <LinkedWords soft parts={[box.how]} />
+    <View accessibilityRole="alert" style={frame}>
+      {calm ? null : <ActivityIndicator size="large" color={colors.accent} style={styles.circle} />}
+      <Text maxFontSizeMultiplier={1.5} style={[whole ? styles.strongWhole : styles.strong, { color: colors.text }]}>
+        {box.verifying}
+      </Text>
+      <Text style={[whole ? styles.howWhole : styles.how, { color: colors.soft }]}>{box.how}</Text>
     </View>
   );
 }
@@ -148,7 +176,13 @@ export function IdConfirmedLine({ words }: { words: string }) {
 
 const styles = StyleSheet.create({
   all: { gap: 12 },
-  waiting: { gap: 4 },
-  strong: { fontSize: type.body, lineHeight: 24, fontWeight: "600" },
+  waiting: { alignItems: "center", justifyContent: "center", gap: 6 },
+  inBox: { paddingVertical: 28 },
+  circle: { marginBottom: 12 },
+  strong: { fontSize: type.heading, lineHeight: 28, fontWeight: "600", textAlign: "center" },
+  strongWhole: { fontSize: 24, lineHeight: 32, fontWeight: "600", textAlign: "center" },
+  how: { fontSize: 15, lineHeight: 22, textAlign: "center" },
+  howWhole: { fontSize: type.body, lineHeight: 24, textAlign: "center" },
+  long: { fontSize: 17, lineHeight: 26, textAlign: "center" },
   confirmed: { fontSize: type.small, lineHeight: 20 },
 });

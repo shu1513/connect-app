@@ -45,7 +45,7 @@ export default async function IdentityWaitPage(props: PageProps<"/identity/wait"
   return (
     <SitePage className="mx-auto w-full max-w-xl px-4 py-12">
       <div role="status">
-        <IdWaiting said={{ verifying: said.verifying, how: said.verifyingHow, long: said.verifyingLong }} />
+        <IdWaiting whole said={{ verifying: said.verifying, how: said.verifyingHow, long: said.verifyingLong }} />
       </div>
     </SitePage>
   );
