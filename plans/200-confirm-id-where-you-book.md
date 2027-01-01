@@ -67,6 +67,10 @@ Each of these is new. None is built until the founder has said yes to it, or has
   - **"This ID cannot be checked. Please use a passport, a driving licence or an ID card."**
 - e. For someone Stripe will not check because of their age: **"Stripe cannot check your ID. Please
   write to us."**
+- f. The same case in the email a host gets about a new request, in the place of "… and you have
+  used all 3 tries of the ID check. Please write to us.": **"Before you can accept it, you need to
+  confirm who you are. Stripe cannot check your ID. Please write to us."** (No new email: one line
+  in an email that is sent today.)
 
 ## The builder's choices (the founder can change any of them)
 
@@ -95,7 +99,7 @@ Each of these is new. None is built until the founder has said yes to it, or has
   and a host opening Stripe and leaving costs us as little as a customer doing it.
 - I. **Starting a check cancels his own unfinished one at Stripe first.** Without this, rule 8 would
   let someone open ten checks, cost nothing, and then send all ten in. With it there is never more
-  than one, and an account can never cost more than three finished checks.
+  than one open at a time, and the three tries bound what an account can cost, as they do today.
 - J. **"Call now" and a member's booking get the same box**, since they show the same "One thing
   first" today.
 - K. **The phone apps get all of it** (part 3), with the same sentences.
@@ -149,7 +153,21 @@ Stripe is checking ("processing"), and one that passed with the age not read yet
 
 `pending` is removed from `IdentityState` in favour of `checking`, everywhere it is read (the ID
 page, the apps' door, a host's `hostIdStand`, the one button of plans/176). A host who opened Stripe
-and left thus reads "Verify who I am" again, not "the result is on its way".
+and left thus reads "Verify who I am" again, not "the result is on its way". The apps' door still
+sends a field named `pending`, now meaning `checking`: a copy of the app from before reads no answer
+without it (`isIdentity`).
+
+**Stripe is asked whenever a check can still change.** Today the ID page and the apps' door ask
+Stripe only when `pending` is true or a try is used. After the split a first check that was just
+sent in would be neither, and its result would never be fetched. So `IdentityState` also says `open`
+(a check is "started", or `checking`), and both places ask Stripe when it is true.
+
+**`checking` comes before "no tries left".** Someone whose third check is running reads the waiting
+lines, not "You have used all 3 tries".
+
+**"Not sent in" never writes over another answer.** A slow look at Stripe may come back with
+"requires input, no error" after a quicker one wrote "processing" or "failed". That older answer is
+written only over "started".
 
 **A used try** is a check Stripe ran: every check except "started", "canceled", set aside by staff,
 and "could not be read" (plans/86). Today "started" counts; from now on it does not.
@@ -160,13 +178,19 @@ error and NO report (`consent_declined`): it stays "started".
 
 ### 2. Starting a check (`startNumberedCheck`)
 
-In this order, for everyone:
+In this order, for everyone. The whole of it holds the account's own line in the database (as the
+step that writes a pass does), so two presses, two tabs, or the website and the app, go one after
+the other and the second sees what the first did:
 
 1. Passed already: refused, as today. No tries left: refused, as today. A check of his is
-   `checking`: refused with nothing said (the caller shows the waiting screen).
+   `checking`: refused with nothing said (the caller shows the waiting screen). The account is
+   paused: refused.
 2. Every "started" check of his is looked at once more at Stripe. One that has moved on (processing,
-   passed, failed) is written down as that, and step 1 is asked again. One that is still not sent in
-   is cancelled at Stripe and written "canceled". If Stripe cannot be reached, nothing is started.
+   passed, failed, refused for age) is written down as that, and step 1 is asked again. One that is
+   still not sent in is cancelled at Stripe. If Stripe refuses to cancel it (he sent it in in that
+   very moment) or cannot be reached, nothing is started. What Stripe hands back from the
+   cancelling is read too: if it carries a report or an error after all, the check is written as
+   "failed" (or refused for age), not "canceled", so a check Stripe ran is never wiped out.
 3. A new check is made, as today (the label that keeps two presses from making two checks counts
    every check ever started, so it is never used twice).
 
@@ -184,8 +208,17 @@ does today), so the reason on the page is always Stripe's newest.
 
 ### 4. Stripe says "under age" (`under_supported_age`)
 
-The birth date is read from that check's report with the restricted key, exactly as a passed
-check's is, inside the same 48 hours, and is not kept.
+This answer is looked for FIRST, before the rule "no report, no try" of rule 1: Stripe may refuse
+for age without making a report, and that must not become a check he can start again without end.
+
+The birth date is read with the restricted key and is not kept. It stands in another place than a
+passed check's (`last_verification_report.document.dob`, not `verified_outputs.dob`), so it gets a
+read of its own. Stripe does not promise to fill it in. What the read can give:
+
+- a whole birth date (year, month and day): used as below;
+- no report, no birth date, part of one, or Stripe's 48 hours are over: "no birth date";
+- Stripe could not be reached, or refused a fresh check (a key set up wrongly): nothing is written,
+  and the check is read again next time.
 
 - **Under 18 by that birth date** (`adultAt` says false): the account is paused and her page taken
   down, by the same step as today (`pauseUnderage`).
@@ -193,9 +226,22 @@ check's is, inside the same 48 hours, and is not kept.
   pause.
 
 In every case the check gets a final status of its own, "age_refused" (a word in the status column,
-like "same_id" and "unreadable"; no change to the database's tables). It is never read from Stripe
-again. While a person has such a check and has not passed, they have no tries left, and the ID page
-says sentence e in the place of "You have used all 3 tries. Please write to us."
+like "same_id" and "unreadable"; no change to the database's tables). It is final in the same two
+places as those (`stillOpen`, and the loop of `refreshIdentity`): never read from Stripe again,
+never written over. "Under 18" is written on it (`adult` false) only for the first case, in the same
+database step as the pause; otherwise `adult` stays empty.
+
+`underage` in `IdentityState` (which keeps a page from going live again when a pause is lifted) is
+true for such a check with `adult` false too, by the same rule as today: as long as no check has
+passed.
+
+While a person has an "age_refused" check and has not passed, they have no tries left. Wherever
+"You have used all 3 tries" is said today, they read sentence e in its place: the ID page, the
+apps' ID screen, and the line in a host's email about a new request (sentence f). For that
+`hostIdStand` gets a fifth answer, "age_refused".
+
+A check written as "failed" before this plan is read from Stripe again whenever its owner opens the
+ID page (it is today), and is then sorted by these rules. Nothing is moved over by hand.
 
 What is kept that was not kept before: that Stripe would not check this person because of their
 age. Nothing else.
@@ -218,12 +264,15 @@ The line above the calendar (`data-verified-only`) and "Confirm mine" are remove
 
 ### 6. Coming back from Stripe (`/identity/return`)
 
-The host's way on to the payout form (`then=payouts`, plans/176) is not touched. Otherwise, after
-the result was read from Stripe:
+The host's way on to the payout form (`then=payouts`, plans/176, `leadsOnAfterCheck`) is not
+touched. A place to go back to is never one of the identity pages themselves (`returnPath`).
+Otherwise, after the result was read from Stripe:
 
 - under 18 → `/paused`, as today;
-- **passed, with a place to go back to** → that place, with the green line in the request box
-  (`withNotice`, a place of its own) and the box in view;
+- **passed, with a place to go back to** → that place, with a mark in the address and the box in
+  view. The green line is shown only when the mark is there AND the server sees that the person
+  looking has passed. (A signed notice, as other pages use, is tied to the page and not to the
+  reader: passed on to a friend, it would tell the friend "Your identity is confirmed.");
 - passed, with no such place (he came from the Account page) → our ID page, which says "Done. Your
   identity is confirmed.", as today;
 - **`checking`** → the waiting screen (`/identity/wait`), which keeps the place to go back to;
@@ -236,8 +285,8 @@ the result was read from Stripe:
 A page with the two lines and nothing else under the site's top bar. It is drawn by the server,
 which asks Stripe each time; a small part in the browser asks for the page again every five
 seconds while the tab is in front, and once when the tab comes back to the front. Whatever the
-server then finds, it sends him on by rule 6. After three minutes the asking stops and the two
-lines become sentence c. Our ID page sends a person whose check is `checking` here, so "Start a new
+server then finds, it sends him on by rule 6; while the check is `checking` it draws itself and
+sends him nowhere. After three minutes the asking stops and the two lines become sentence c. Our ID page sends a person whose check is `checking` here, so "Start a new
 check" never stands beside a check that is running.
 
 ### 8. Our ID page (`/identity`)
@@ -283,6 +332,18 @@ Three parts, each a pull request of its own, each with Astra's read of the code 
 
 What no check here can show: Stripe's real answer for a real ID of someone under age, how long
 Stripe takes with real photos, and what Stripe bills for a check it refuses for age.
+
+## Astra's read of this plan (31 December 2026)
+
+Ten points, all taken, each as the smallest change that answers it; they are written into the rules
+above. In short: starting a check holds the account's line, so two presses cannot make two checks;
+a cancel that Stripe refuses starts nothing, and a cancel never wipes out a check Stripe ran; an
+older answer never writes over a newer one; "under age" is looked for before "no report"; the birth
+date of a refused check is a read of its own, with its three outcomes; `underage` covers it; Stripe
+is asked whenever a check can still change; the green line needs the reader's own pass; "no tries"
+is not said to someone refused for age; and the sentence "never more than three finished checks"
+was wrong (staff can give tries back, and plans/86 and 179 do) and is corrected. Astra's verdict:
+sound to build with these answered. No second read of the plan: the code of each part is read.
 
 ## Not built, and why
 
