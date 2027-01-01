@@ -156,6 +156,8 @@ async function main() {
       await chromeDo("Network.clearBrowserCookies");
       for (const [name, value] of who.jar) await chromeDo("Network.setCookie", { name, value, url: BASE });
     };
+    /** Within 2.5 seconds: before the page's own look for new messages, every 5 seconds, could have drawn it again. */
+    const atOnce = (what: () => Promise<boolean>) => until(what, 10);
     const until = async (what: () => Promise<boolean>, tries = 40) => {
       for (let i = 0; i < tries; i++) {
         if (await what()) return true;
@@ -235,6 +237,8 @@ async function main() {
     await until(async () => (await path()) === "/messages" && (await inPage<number>(`document.querySelectorAll("[data-conversations] a").length`)) === 4);
     await pause(700);
     check("a press on it opens the list: newest first, the unread ones in bold", (await lineNames()) === "Maya Chen* | Creator Blvd* | Leo Park | Priya Nair", await lineNames());
+    const looks = await inPage<{ weight: number; dot: boolean; label: number }[]>(`[...document.querySelectorAll("[data-conversations] a")].map((a) => ({ weight: Number(getComputedStyle(a.querySelector("span span span")).fontWeight), dot: [...a.querySelectorAll("span[aria-hidden]")].some((dot) => dot.getBoundingClientRect().width >= 8 && getComputedStyle(dot).backgroundColor !== "rgba(0, 0, 0, 0)"), label: [...a.querySelectorAll("span")].filter((piece) => piece.children.length === 0 && piece.innerText.trim() === "New" && piece.getBoundingClientRect().width > 1).length }))`);
+    check('an unread line is drawn in bold with a dot, a read one in regular letters with none, and no "New" label is drawn on either', looks.length === 4 && looks[0].weight >= 700 && looks[1].weight >= 700 && looks[2].weight <= 500 && looks[3].weight <= 500 && looks[0].dot && looks[1].dot && !looks[2].dot && !looks[3].dot && looks.every((one) => one.label === 0), JSON.stringify(looks));
     check("the number on the bubble is the number of bold lines: 2", (await number()) === "2" && (await bold()) === 2, `${await number()} and ${await bold()}`);
     const firstLine = await inPage<string>(`document.querySelector('[data-conversations] a[href="/conversations/${mayaTalk}"]').innerText.replace(/\\s+/g, " ").trim()`);
     const lastLine = await inPage<string>(`document.querySelector('[data-conversations] a[href="/conversations/${priyaTalk}"]').innerText.replace(/\\s+/g, " ").trim()`);
@@ -252,7 +256,7 @@ async function main() {
     await inPage("window.__samePage = true");
     await press(`[data-conversations] a[href="/conversations/${mayaTalk}"]`);
     await until(async () => (await path()) === `/conversations/${mayaTalk}` && (await drawn("[data-composer]")));
-    const dropped = await until(async () => (await number()) === "1");
+    const dropped = await atOnce(async () => (await number()) === "1");
     check("the number goes from 2 to 1 by itself, with no other page opened", dropped && (await inPage<boolean>("window.__samePage === true")), await number());
     check("her line is no longer bold, and is the chosen one; the number is still the number of bold lines", (await lineNames()) === "Maya Chen | Creator Blvd* | Leo Park | Priya Nair" && (await inPage<string>(`document.querySelector('[data-conversations] [aria-current="page"]')?.getAttribute("href") ?? ""`)) === `/conversations/${mayaTalk}` && (await bold()) === 1, await lineNames());
     check("the list stays on the left and the conversation is on the right, under her name", (await drawn("[data-inbox-list]")) && (await inPage<string>(`document.querySelector("[data-thread-head] h2").innerText`)) === "Maya Chen" && (await inPage<boolean>(`document.querySelector("[data-inbox-list]").getBoundingClientRect().right <= document.querySelector("[data-inbox-thread]").getBoundingClientRect().left + 1`)));
@@ -264,8 +268,13 @@ async function main() {
     // What is typed stays through the page's own look for new messages, and does not follow into another conversation.
     await inPage(`(() => { const box = document.querySelector("[data-composer] textarea"); box.focus(); })()`);
     await chromeDo("Input.insertText", { text: "See you on Tuesday" });
-    await pause(6500);
-    check("what was typed is still in the box after the page has looked for new messages", (await inPage<string>(`document.querySelector("[data-composer] textarea").value`)) === "See you on Tuesday");
+    // Maya writes meanwhile, a long message: the page's own look for new messages draws it, which proves the page was drawn again.
+    const LONG = `Before I forget: ${"bring the starter, a clean jar and a spoon. ".repeat(12)}That is all.`;
+    await db.insert(schema.conversationMessages).values({ conversationId: mayaTalk, number: 5, senderId: maya, body: LONG, sendKey: randomUUID(), createdAt: ago(0) });
+    await db.update(schema.conversations).set({ lastNumber: 5, lastMessageAt: ago(0) }).where(eq(schema.conversations.id, mayaTalk));
+    const arrived = await until(async () => (await inPage<number>(`document.querySelectorAll("[data-conversation-messages] li").length`)) === 5, 40);
+    check("a message that arrives is drawn by itself, and what was typed is still in the box", arrived && (await inPage<string>(`document.querySelector("[data-composer] textarea").value`)) === "See you on Tuesday");
+    check("a long message that arrives while he is at the end comes into view whole", await inPage<boolean>(`(() => { const box = document.querySelector("[data-thread-scroll]"); return box.scrollHeight - box.scrollTop - box.clientHeight < 4 && box.scrollHeight > box.clientHeight; })()`));
     await press(`[data-conversations] a[href="/conversations/${leoTalk}"]`);
     await until(async () => (await path()) === `/conversations/${leoTalk}` && (await inPage<string>(`document.querySelector("[data-thread-head] h2")?.innerText ?? ""`)) === "Leo Park");
     check("in another conversation the box is empty", (await inPage<string>(`document.querySelector("[data-composer] textarea").value`)) === "");
@@ -274,7 +283,7 @@ async function main() {
     await inPage(`document.querySelector("[data-composer] textarea").focus()`);
     await chromeDo("Input.insertText", { text: "See you on Tuesday" });
     await press("[data-composer] button");
-    const sentIt = await until(async () => (await inPage<number>(`document.querySelectorAll("[data-conversation-messages] li").length`)) === 5);
+    const sentIt = await until(async () => (await inPage<number>(`document.querySelectorAll("[data-conversation-messages] li").length`)) === 6);
     check("Send writes the message as a bubble of the reader's own, and empties the box", sentIt && (await inPage<string>(`document.querySelector("[data-conversation-messages] li:last-child").dataset.from + ":" + document.querySelector("[data-conversation-messages] li:last-child p").innerText`)) === "me:See you on Tuesday" && (await until(async () => (await inPage<string>(`document.querySelector("[data-composer] textarea").value`)) === "")));
     check('her line in the list now begins "Me: See you on Tuesday"', await until(async () => (await inPage<string>(`document.querySelector('[data-conversations] a[href="/conversations/${mayaTalk}"]').innerText`)).includes("Me: See you on Tuesday")));
     check("the newest message is in view", await inPage<boolean>(`(() => { const box = document.querySelector("[data-thread-scroll]"); return box.scrollHeight - box.scrollTop - box.clientHeight < 4; })()`));
@@ -284,7 +293,7 @@ async function main() {
     await inPage("window.__samePage = true");
     await press('[data-conversations] a[data-inbox-line="app"]');
     await until(async () => (await path()) === "/messages?with=app" && (await drawn("[data-messages]")));
-    const cleared = await until(async () => (await number()) === "0");
+    const cleared = await atOnce(async () => (await number()) === "0");
     check("its notices open on the right, with no box to write in", (await inPage<string>(`document.querySelector("[data-thread-head] h2").innerText`)) === "Creator Blvd" && (await wordsOf()).includes("Your 30-minute call with Maya Chen is booked") && !(await drawn("[data-composer]")));
     check("the number is gone by itself, the bubble stays, and no line is bold", cleared && (await inPage<boolean>("window.__samePage === true")) && (await bold()) === 0 && (await unreadCount(adrian)) === 0 && (await inPage<string>(`document.querySelector("[data-messages-link]").getAttribute("aria-label")`)) === "Messages", `${await number()}; ${await bold()} bold`);
     check('no "New" label is drawn anywhere', !(await inPage<boolean>(`[...document.querySelectorAll("main *")].some((piece) => piece.children.length === 0 && piece.innerText?.trim() === "New" && piece.getBoundingClientRect().width > 1)`)));
@@ -295,12 +304,20 @@ async function main() {
     // Leo writes once more and then blocks Adrian: the line is unread, can be opened and read, and then counts no more.
     await db.insert(schema.conversationMessages).values({ conversationId: leoTalk, number: 3, senderId: leo, body: "One last thing before I go.", sendKey: randomUUID(), createdAt: ago(1) });
     await db.update(schema.conversations).set({ lastNumber: 3, lastMessageAt: ago(1) }).where(eq(schema.conversations.id, leoTalk));
+    // He is typing to Leo when Leo blocks him: the box closes under him, and his words are still there to copy.
+    await open(`/conversations/${leoTalk}`, has('[data-composer="open"]'));
+    await inPage(`document.querySelector("[data-composer] textarea").focus()`);
+    await chromeDo("Input.insertText", { text: "Wait, one more question" });
     await db.insert(schema.blocks).values({ blockerId: leo, blockedId: adrian });
+    const closedUnder = await until(async () => (await inPage<string>(`document.querySelector("[data-composer]")?.getAttribute("data-composer") ?? ""`)) === "kept", 40);
+    check("when a conversation closes while he types, his words stay in the box, which has no Send any more", closedUnder && (await inPage<string>(`document.querySelector("[data-composer] textarea").value`)) === "Wait, one more question" && (await inPage<number>(`document.querySelectorAll("[data-composer] button").length`)) === 0);
+    // (That page showed him Leo's new message, so it is made unread again for the next check.)
+    await db.update(schema.conversations).set({ customerShownNumber: 2 }).where(eq(schema.conversations.id, leoTalk));
     await open("/messages", has("[data-conversations]"));
     check("a conversation with someone who blocked him is still a line, unread, and counted", (await lineNames()).includes("Leo Park*") && (await bold()) === 1 && (await number()) === "1", `${await lineNames()}; ${await number()}`);
     await press(`[data-conversations] a[href="/conversations/${leoTalk}"]`);
     await until(async () => (await path()) === `/conversations/${leoTalk}`);
-    check("it opens and can be read, has no box, and the number is gone", (await until(async () => (await number()) === "0")) && (await wordsOf()).includes("One last thing before I go.") && !(await drawn('[data-composer="open"]')), await number());
+    check("it opens and can be read, has no box, and the number is gone", (await atOnce(async () => (await number()) === "0")) && (await wordsOf()).includes("One last thing before I go.") && !(await drawn('[data-composer="open"]')), await number());
     // Priya's latest message is removed: her line shows the one before, with that one's day.
     await db.delete(schema.conversationMessages).where(and(eq(schema.conversationMessages.conversationId, priyaTalk), eq(schema.conversationMessages.number, 2)));
     await open("/messages", has("[data-conversations]"));
@@ -330,8 +347,8 @@ async function main() {
     await open("/messages", has("[data-messages]"));
     check("with only Creator Blvd's line, a phone shows the notices with no arrow back", (await drawn("[data-messages]")) && !(await drawn("[data-back-to-list]")) && !(await drawn("[data-inbox-list]")) && (await notWider()));
     // Adrian again, with something unread: Maya answers.
-    await db.insert(schema.conversationMessages).values({ conversationId: mayaTalk, number: 6, senderId: maya, body: "See you then!", sendKey: randomUUID(), createdAt: ago(0) });
-    await db.update(schema.conversations).set({ lastNumber: 6, lastMessageAt: ago(0) }).where(eq(schema.conversations.id, mayaTalk));
+    await db.insert(schema.conversationMessages).values({ conversationId: mayaTalk, number: 7, senderId: maya, body: "See you then!", sendKey: randomUUID(), createdAt: ago(0) });
+    await db.update(schema.conversations).set({ lastNumber: 7, lastMessageAt: ago(0) }).where(eq(schema.conversations.id, mayaTalk));
     await signIn(adrianPerson);
     await open("/calls", has("[data-messages-link]"));
     // As the eye meets them, from the left: the styles put the bubble and the glass before "Menu".

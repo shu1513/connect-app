@@ -167,6 +167,24 @@ Taken, and written into the rules above or kept for the build:
 
 Not taken: nothing.
 
+## Astra's read of the code (31 December 2026): "OK after fixes", 7 points
+
+No fault found in the counting, in who may see which words, in the photos, in the email's link, or a loop.
+
+1. A draft could vanish: when the conversation closed while someone typed, the one-line box was replaced by
+   another box, empty. Fixed: open and closed are one form around one text area. A check types, has the other
+   person block, and reads the words again.
+2. A long message arriving while the reader was at the end could stay out of view (the distance was measured
+   after it took its room) and still count as read. Fixed: "at the end" is noted when the reader scrolls. Checked.
+3. A proposal older than the newest 50 notices: as before this plan. Written under "not built".
+4. More than 200 conversations: written under "not built".
+5. Sending from the page of earlier messages left the sent message out of view. Fixed: the reader's own message
+   always comes into view.
+6. The check "the number drops by itself" waited long enough for the 5-second look to put it right. It now allows
+   2.5 seconds; and the draft check now proves the page was drawn again (a message arrives meanwhile).
+7. The checks counted marks, not looks. A check now reads that an unread line is really drawn bold with a dot and
+   a read one is not, and that no "New" label is drawn while lines are unread.
+
 ## Only my choices (the founder has not decided these)
 
 - Creator Blvd's line counts as one in the number (B3).
@@ -183,3 +201,10 @@ Not taken: nothing.
 - Messages arriving without the 5-second look: the look is there and works; a live line is a bigger piece.
 - The phone apps' conversation screen as bubbles: the apps' screen is its own and was not part of the request.
 - How Facebook's and Instagram's own lists look could not be read (signed-in screens).
+- More than 200 conversations for one person: the list shows 200 (the unread ones always among them), as the page
+  did before. Once a very old unread one is opened and read, it leaves the list at the next drawing. It needs a
+  list that loads more as one scrolls, which nobody needs before there are hosts with that many conversations.
+- A link to a proposal that is older than the newest 50 notices opens Creator Blvd's side without that proposal, as
+  before this plan: the page shows the newest 50.
+- A phone's on-screen keyboard over the box to write in was looked at in a desktop browser at phone size only, not
+  on a real phone.

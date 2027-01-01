@@ -31,20 +31,34 @@ export function ShortTime({ iso }: { iso: string }) {
 /**
  * Keeps the newest message of an open conversation in view (plans/202, rule C3): when the conversation opens, when
  * the reader has just sent something, and when something arrives while they are at the end already. Someone who
- * has scrolled up to read is left where they are, and so is the page of earlier messages (`atEnd` false).
- * Draws nothing.
+ * has scrolled up to read is left where they are. `atEnd` false: the page of earlier messages, which opens at its
+ * beginning. Draws nothing.
+ *
+ * Whether the reader is at the end is noted each time they scroll, so before a new message takes its room: a long
+ * one must not count as "they had scrolled away".
  */
 export function KeepAtEnd({ last, mine, atEnd }: { last: number; mine: boolean; atEnd: boolean }) {
   const before = useRef<number | null>(null);
+  const wasAtEnd = useRef(true);
+  useEffect(() => {
+    const box = document.querySelector("[data-thread-scroll]");
+    if (!box) return;
+    const note = () => {
+      wasAtEnd.current = box.scrollHeight - box.scrollTop - box.clientHeight < 80;
+    };
+    box.addEventListener("scroll", note, { passive: true });
+    return () => box.removeEventListener("scroll", note);
+  }, []);
   useEffect(() => {
     const box = document.querySelector("[data-thread-scroll]");
     const opened = before.current === null;
     const changed = before.current !== last;
     before.current = last;
-    if (!box || !atEnd || !changed) return;
-    // "At the end already": within a few lines of it, counted before the new message's own height.
-    const near = box.scrollHeight - box.scrollTop - box.clientHeight < 240;
-    if (opened || mine || near) box.scrollTop = box.scrollHeight;
+    if (!box || !changed) return;
+    if (opened ? atEnd : mine || wasAtEnd.current) {
+      box.scrollTop = box.scrollHeight;
+      wasAtEnd.current = true;
+    } else if (opened) wasAtEnd.current = false;
   }, [last, mine, atEnd]);
   return null;
 }

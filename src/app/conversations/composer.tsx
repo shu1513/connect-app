@@ -54,19 +54,24 @@ export function Composer({ conversationId, said, max, open, compact = false }: {
 
   if (!open && !hasText && !state.error) return null;
 
-  // On a conversation's page (plans/202, rule C3): one line that grows no taller, with "Send" beside it, at the bottom.
-  if (compact && open) {
+  // On a conversation's page (plans/202, rule C3): one line with "Send" beside it, at the bottom. Open and closed are
+  // the same form around the same text area, so the words someone typed are still there to copy when the
+  // conversation closes under them; closed, it only loses its button and says what the words are.
+  if (compact) {
     return (
-      <form action={formAction} className="pt-3 text-sm" data-composer="open">
+      <form action={formAction} className="pt-3 text-sm" data-composer={open ? "open" : "kept"}>
         <input type="hidden" name="conversationId" value={conversationId} />
+        {!open && <p className="mb-2 font-semibold">{said.kept}</p>}
         <div className="flex items-end gap-2">
           <label className="min-w-0 flex-1">
-            <span className="sr-only">{said.label}</span>
-            <textarea dir="auto" name="text" rows={1} maxLength={max} required placeholder={said.label} defaultValue={state.draft} readOnly={pending} onChange={(event) => setTyped({ since: state, length: event.target.value.length })} className="block w-full resize-none rounded-3xl border border-[#d6d3d1] bg-white px-4 py-2.5" />
+            <span className="sr-only">{open ? said.label : said.kept}</span>
+            <textarea dir="auto" name="text" rows={1} maxLength={max} required placeholder={open ? said.label : undefined} defaultValue={state.draft} readOnly={pending || !open} onChange={(event) => setTyped({ since: state, length: event.target.value.length })} className="block w-full resize-none rounded-3xl border border-[#d6d3d1] bg-white px-4 py-2.5" />
           </label>
-          <button type="submit" disabled={pending} className="min-h-11 rounded-full bg-[#c2410c] px-5 font-bold text-white">
-            {pending ? said.sending : said.send}
-          </button>
+          {open && (
+            <button type="submit" disabled={pending} className="min-h-11 rounded-full bg-[#c2410c] px-5 font-bold text-white">
+              {pending ? said.sending : said.send}
+            </button>
+          )}
         </div>
         {state.error && (
           <p role="alert" className="mt-2 rounded border border-red-600 p-3" data-send-error>
