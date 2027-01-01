@@ -28588,6 +28588,7 @@ The three changes of part 1, in the apps (plans/203-after-a-bad-call.md, "Part 3
   buttons, the form, a picture chosen, let go by "Someone under 18", chosen again, sent with the report, the
   thank-you with its picture sentence and the ID box, the box on the call's screen, ticked and saved, then a block
   from under the stars with the new question.
-- **Not checked:** an Android phone; a picture the app refuses (wrong kind, over 10 MB) and an upload that fails
-  on the way were not seen on a phone, only in the tests of the rules.
+- **Not checked:** an Android phone. A picture the app refuses (wrong kind, over 10 MB) was not seen on a phone:
+  only the rule that refuses it is tested. An upload that fails on the way was not tried at all: the tests only
+  check that the sentence for it arrives with the thank-you, not that the screen shows it (CodeRabbit on #819).
 
