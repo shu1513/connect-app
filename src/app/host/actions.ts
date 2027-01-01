@@ -15,7 +15,7 @@ import { collectEarnings } from "@/lib/payments/collect";
 import { earningsSaidIn } from "@/lib/payments/earnings-said";
 import { payoutSetupLink, PayoutSetupError, publicAppUrl, websitePayoutForm } from "@/lib/payments/hosts";
 import { acceptNeedsOf } from "@/lib/profiles/accept-needs";
-import { IdentityError, startNumberedCheck } from "@/lib/safety/identity";
+import { IdentityError, IdentityHeld, startNumberedCheck } from "@/lib/safety/identity";
 import { MoneyError } from "@/lib/payments/operations";
 import { priceCents, saveCancelRuleFor } from "@/lib/profiles/hosting-steps";
 import { hostProfileSaid } from "@/lib/profiles/host-profile-said";
@@ -161,6 +161,9 @@ export async function startAcceptSetup(formData: FormData) {
     const then = needs.button === "both";
     ({ url } = await startNumberedCheck(user, (checkId) => `${publicAppUrl()}/identity/return?${carry}${then ? `&then=payouts&check=${checkId}` : ""}`, noticeVersion));
   } catch (error) {
+    // Nothing to say (plans/200, rule 2): Stripe is looking at a check of hers, or will not check her because of her
+    // age, and the page she pressed on says how things stand; or the account was paused by what the look at Stripe found.
+    if (error instanceof IdentityHeld) redirect(error.why === "paused" ? "/paused" : from);
     const known = error instanceof IdentityError || error instanceof AgreementError;
     if (!known) console.error("[identity] could not start", error);
     redirect(withNotice(from, known ? refusalSaid(error, language) : words(language, "id-check").notStarted));

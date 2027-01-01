@@ -148,8 +148,10 @@ export const HOST_PROFILE_WORDS = {
   // The two rules a host sets. (What the cancelling rule says is agreed wording: the area "host-profile-terms".)
   cancelSave: "Save rule",
   verifiedTitle: "Who can ask me for a call",
-  verifiedLabel: "Only people who have confirmed their ID can ask me for a call.",
-  verifiedHint: "Stripe checks a photo ID and a selfie. You see only the result. Requests already waiting stay.",
-  /** The same for a host whose price was set to zero before 19 November 2026, when that was still allowed. */
-  verifiedHintFree: "Stripe checks a photo ID and a selfie. You see only the result. Requests already waiting stay. Your calls are free, so everyone who asks already has to confirm their ID.",
+  /**
+   * The row's title asks and this answers (the founder, 31 December 2026; before: "Only people who have confirmed
+   * their ID can ask me for a call."). The grey line that stood under it ("Stripe checks a photo ID and a selfie. You
+   * see only the result. Requests already waiting stay.") went the same day, on his word.
+   */
+  verifiedLabel: "Only people who have confirmed their ID.",
 } as const;

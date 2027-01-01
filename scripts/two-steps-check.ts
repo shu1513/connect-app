@@ -458,7 +458,9 @@ async function main() {
     const pressed = await press("/start", ['data-accept-setup="both"'], maya.jar);
     const [checkRow] = await db.select().from(schema.identityChecks).where(eq(schema.identityChecks.userId, maya.id));
     check("the press leads to Stripe's own page for the ID check", pressed.status === 303 && /^https:\/\/verify\.stripe\.com\//.test(pressed.to), `${pressed.status} ${pressed.to.slice(0, 60)}`);
-    check("once a try is used, her page says how many are left", words((await send("/identity", { jar: maya.jar })).text).includes("2 of 3 tries left"));
+    // A check that was opened and not sent in is no used try, and is said nowhere (plans/200-confirm-id-where-you-book.md, rule 1).
+    const afterOpening = words((await send("/identity", { jar: maya.jar })).text);
+    check("opening Stripe's page uses no try: her page counts none, and says nothing of a check being looked at", !afterOpening.includes("tries left") && !afterOpening.includes("still being looked at") && afterOpening.includes("Verify who I am"));
     check("the check is written down with the version of the notice she agreed to", checkRow?.status === "started" && checkRow.noticeVersion === noticeNow, checkRow);
     check("and her agreement to the notice stays written down once: the press adds no second line", (await db.select().from(schema.agreementAcceptances).where(and(eq(schema.agreementAcceptances.userId, maya.id), eq(schema.agreementAcceptances.document, "identity-check-notice")))).length === 1);
     const back = (checkId: string, jar: Jar) => send(`/identity/return?next=${encodeURIComponent("/start")}&then=payouts&check=${encodeURIComponent(checkId)}`, { jar });

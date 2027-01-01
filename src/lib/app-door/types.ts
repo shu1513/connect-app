@@ -3072,8 +3072,11 @@ export type AppHosting = {
   };
   rules: {
     cancel: { title: string; intro: string; choices: Array<{ minutes: number; label: string }>; chosen: number; save: string };
-    /** `value`: the few words on the closed row that say what is set now, "Anyone" or "ID confirmed only" (plans/183); absent from a server older than that. */
-    verified: { title: string; label: string; hint: string; on: boolean; value?: string };
+    /**
+     * `value`: the few words on the closed row that say what is set now, "Anyone" or "ID confirmed only" (plans/183); absent from a server older than that.
+     * `hint`: a grey line under the tick until 31 December 2026; always empty now, and no longer drawn.
+     */
+    verified: { title: string; label: string; hint?: string; on: boolean; value?: string };
   };
   /** Her social media accounts, typed by hand. Null for someone with no profile: an account belongs to one. */
   accounts: AppHostingAccounts | null;

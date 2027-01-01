@@ -324,10 +324,11 @@ export async function hostingFor(
       verified: {
         title: mine.said.verifiedTitle,
         label: mine.said.verifiedLabel,
-        hint: mine.verifiedHint(profile?.pricePer15Cents === 0),
+        // Nothing stands under the tick any more (the founder, 31 December 2026). Still sent, empty: an app from before reads the answer only with a text here.
+        hint: "",
         on: Boolean(settings?.verifiedOnly),
         // The few words on the closed row (plans/183-hosting-rows-open-in-place.md), as on the website's Hosting page.
-        // (A host from the days of a price of zero is asked by ID-confirmed people only, whatever she chose: the hint says so too.)
+        // (A host from the days of a price of zero is asked by ID-confirmed people only, whatever she chose.)
         value: settings?.verifiedOnly || profile?.pricePer15Cents === 0 ? mine.said.rowConfirmed : mine.said.rowAnyone,
       },
     },

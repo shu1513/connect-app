@@ -28264,6 +28264,51 @@ they see 3.2% they would be confused and not be happy".
   "Pause after this month"; no new email; the new sentences are English until the founder says "translate"; the
   Android test phone was not walked (the same screen code runs on both).
 
+## The ID check: a try is a check Stripe really ran; "under age" pauses nobody by itself (31 December 2026; plan 200, part 1)
+
+- **What the founder asked for.** On pictures of how a customer confirms his ID for a host who only takes people
+  with a confirmed ID, he asked for fewer screens (plans/200-confirm-id-where-you-book.md has all of it). This
+  first part is the rules on the server; the website's screens are part 2 and the phone apps part 3. Also his, the
+  same day and already on this branch: the tick on the Hosting page reads "Only people who have confirmed their
+  ID.", with no grey line under it.
+- **What changed** (`src/lib/safety/identity.ts`, `identity-rules.ts`).
+  - A try is a check Stripe ran. One that was opened and not sent in ("started"), or where the person pressed "I do
+    not agree" on Stripe's first page (an error with no report), uses none and is said nowhere. `IdentityState.pending`
+    is gone: `checking` (Stripe has the check), `open` (it can still change at Stripe; the pages ask Stripe while so),
+    `ageRefused`, `failedId`. A host who opened Stripe and left stands at "to do" again.
+  - Starting a check (`startNumberedCheck`): answered at once from what is written down; then Stripe is looked at;
+    then ONE reading of the person's checks decides whether they may start, which unsent checks are cancelled at
+    Stripe, and the label the new check is asked for under. No lock. A press that arrives again within ten seconds is
+    answered with the same check. While Stripe is looking at a check, none is started (`IdentityHeld`).
+  - Stripe's "under_supported_age" is looked for first. The birth date is read from that check's report (its own
+    place, `last_verification_report.document.dob`), used once, not kept. Only a whole birth date under 18 pauses
+    the account (`pauseUnderage`, in the step that writes the result). In every case the check becomes "age_refused",
+    final, and the person has no tries left and reads "Stripe cannot check your ID. Please write to us." (also in the
+    host's email about a new request, `idAgeRefused`).
+  - The reason for a "no" (`why`: expired ID, selfie mismatch, kind of ID) comes back from `refreshIdentity` only,
+    which has just asked Stripe. It is written nowhere. Part 2 shows it.
+  - "Start a new check" is gone (`ID_CHECK_TERMS.startAgain`): a running check has no button beside it.
+- **Real checks.** New: `scripts/confirm-id-check.ts`, which plays Stripe's answers (45 checks: tries, answers that
+  arrive late, two presses, a check sent in or passed at the moment it is cancelled, each age case). Brought up to
+  date and passing: `one-id-check`, `safety-check`, `two-steps-check`, `app-booking-check`. Passing unchanged:
+  `verified-check`, `id-before-call-check`, `face-check-check`, `app-now-check`, `app-hosting-check`,
+  `app-requests-check`, `journey-check`. `stand-in-check` had been failing since 29 December for another reason (it
+  looked for a form field that is no longer drawn for someone who has agreed to the notice); fixed here.
+  `secure-test-admin.ts` takes `--app=` now.
+- **Astra's read of the code (GPT-6.3 Astra, high, 31 December 2026): "not ready", six points, all taken.**
+  (1) A failure the helper wrote down between the look and the reading could let a fourth check through: eligibility
+  is now decided from the same reading as the cancels and the label. (2) A check that had passed at the moment it was
+  to be cancelled was read as "not sent in": a refused cancel now goes through the ordinary reader. (3) One old
+  check that Stripe cannot show stopped every later look and start: each check is now read on its own. (4) The guard
+  against an older answer is kept only for "not sent in", the one answer that gives a try back. (5) Coming back from
+  Stripe without sending the check in no longer says "The check did not go through". (6) The script's pretended
+  Stripe now refuses a label used for another request, and its labels claim no more than they show.
+- **What no check here shows.** Stripe's test version cannot give "under age", so that path ran only against the
+  pretended Stripe: whether Stripe fills in the birth date on such a check, and whether reading it there works as
+  written, is not proven. No real ID went through Stripe. Three questions for Stripe's support are in the plan.
+- **Not built:** parts 2 and 3; no email; no tool for staff to give tries back; no change to the legal texts
+  (docs/for-the-lawyer.md, section 151).
+
 ## Search is a magnifying glass in the top bar (31 December 2026; plan 201)
 - **The founder asked for it** ('I feel that "Find a host" takes up an entire heading, which in itself is just a
   search bar', then: 'I wonder if the search bar should appear smaller and near the magnifying glass', and: 'I agree

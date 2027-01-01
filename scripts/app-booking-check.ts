@@ -798,7 +798,8 @@ async function main() {
       const session = await stripe().identity.verificationSessions.retrieve(checks[0].stripeSessionId);
       check("at Stripe it names this person, and nobody else", session.metadata?.userId === fresh.id);
       const during = await read(fresh.jar);
-      check("while it is open, the page says so and offers a new one", during.body?.passed === false && during.body.pending === true && during.body.words.includes("Your last check is still being looked at. This usually takes a minute or two.") && during.body.button === "Start a new check" && during.body.tries === "2 of 3 tries left" && during.body.notice?.version === due.version);
+      // A check that was opened and not sent in is said nowhere and is no used try (plans/200-confirm-id-where-you-book.md, rule 1).
+      check("while it is opened and not sent in, the page is as before: the button, no count of tries, and nothing about a check being looked at", during.body?.passed === false && during.body.pending === false && during.body.words.length === 1 && during.body.button === "Verify who I am" && during.body.tries === null && during.body.notice?.version === due.version, JSON.stringify(during.body).slice(0, 200));
       check("somebody else's page knows nothing of it", (await read(cust.jar)).body?.passed === true && (await read(second.jar)).body?.pending === false);
 
       // The page Stripe sends the person to: for anyone, saying nothing about anyone.

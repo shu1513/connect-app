@@ -114,7 +114,9 @@ export async function tellHostsAboutNewRequests(now: Date, onlyHostId?: string):
       // which read her row with its language; the sentences are the areas "booking-email" and "booking-email-terms".
       const H = bookingEmailFor(host, await receiverLanguages(tx).of(host));
       const idLines =
-        needs.idStand === "no_tries"
+        needs.idStand === "age_refused"
+          ? ["", H.term("idAgeRefused")]
+          : needs.idStand === "no_tries"
           ? ["", H.term("idNoTries", () => ({ tries: IDENTITY_TRIES }))]
           : needs.button !== null
             ? ["", H.term(needs.button === "both" ? "setupBoth" : needs.button === "identity" ? "idNeeded" : "setupPayouts")]

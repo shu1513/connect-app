@@ -37,6 +37,12 @@ export const ID_CHECK_WORDS = {
   /** The same on the website, where the person has to look again. */
   pendingReload: "Your last check is still being looked at. This usually takes a minute or two. Reload this page to see the result.",
   noTries: "You have used all {tries, plural, one {# try} other {# tries}}. Please write to us.",
+  /**
+   * In its place for someone Stripe will not check because of their age (plans/200-confirm-id-where-you-book.md,
+   * rule 4; the founder, 31 December 2026). Stripe checks nobody under the age of majority where they live, which
+   * is 19 or 21 in some places: so the sentence does not say "under 18".
+   */
+  ageRefused: "Stripe cannot check your ID. Please write to us.",
   /** Over the notice while it is a draft: its own name, and that it is one. */
   noticeDraft: "{notice} (draft, not in force yet)",
   /** The link beside the notice's name. */
@@ -81,7 +87,7 @@ export const ID_CHECK_WORDS = {
     toAccept: "Confirm who you are to accept this request.",
     /** Under a switch or a form that is greyed out. */
     toUse: "Confirm who you are to use this.",
-    /** A check was started and has no result yet: Stripe is still looking, or she left Stripe's pages before the end. */
+    /** Stripe is still looking at her check. (One she opened and did not send in is not said: the button stands there again, plans/200.) */
     pending: "Your ID check is not finished yet.",
     noTries: "You have used all {tries, plural, one {# try} other {# tries}} of the ID check. Please write to us.",
     /** The check's own page says where it stands, and lets her start again if she left it unfinished. */
