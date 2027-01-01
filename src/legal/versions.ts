@@ -926,6 +926,9 @@ const thirdReview = (name: keyof typeof THIRD_REVIEW): DocumentVersion => ({ ver
  * a new file, named for the day it was added. A draft follows a draft: nothing was in force, and nobody is emailed.
  * The same day the Privacy Policy's draft of 31 December, which had never been online, got the same points in place
  * (its summary says so). Section 156 of docs/for-the-lawyer.md lists every sentence.
+ *
+ * The same day, before this draft was shown to anyone, its section 7 stopped saying "we will tell you whether
+ * another way to confirm who you are is available": the founder decided that there is none (section 156, part E).
  */
 const TRIES_AND_AGE_ID_NOTICE: DocumentVersion = {
   version: "2027-01-01",
@@ -933,7 +936,7 @@ const TRIES_AND_AGE_ID_NOTICE: DocumentVersion = {
   addedOn: "2027-01-01",
   draft: true,
   summary:
-    "Section 1: you have three tries, and a try is a check that Stripe ran and answered; opening Stripe's page and leaving it uses none, nor does a check whose ID number we could not read or one our staff set aside. Stripe checks nobody who is younger than the age at which a person becomes an adult where they live, and the Service then starts no further check. Section 3: where a check did not pass, Stripe tells us its reason; we read it to tell you what to do and do not keep it, except the one fact that Stripe would not check a person because of their age. If Stripe gives us a date of birth for such a check we use it for the same age check, and an identity check pauses an account only when a full date of birth shows that the person is under 18. Section 7: what to do when your tries are used up or Stripe will not check your ID.",
+    "Section 1: you have three tries, and a try is a check that Stripe ran and answered; opening Stripe's page and leaving it uses none, nor does a check whose ID number we could not read or one our staff set aside. Stripe checks nobody who is younger than the age at which a person becomes an adult where they live, and the Service then starts no further check. Section 3: where a check did not pass, Stripe tells us its reason; we read it to tell you what to do and do not keep it, except the one fact that Stripe would not check a person because of their age. If Stripe gives us a date of birth for such a check we use it for the same age check, and an identity check pauses an account only when a full date of birth shows that the person is under 18. Section 7: what to do when your tries are used up or Stripe will not check your ID; and Connect offers no other way to confirm who you are than this check.",
 };
 
 export const DOCUMENTS: Record<DocumentName, { title: string; path: string; versions: DocumentVersion[] }> = {
