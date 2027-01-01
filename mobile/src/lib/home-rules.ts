@@ -347,6 +347,20 @@ export function phoneZone(): string {
  * for a call's record. Written the phone's own way while the app speaks English or the phone's own language, and in
  * the language in effect otherwise (date-locale.ts), like every date and clock time below.
  */
+/**
+ * A short time for a line of the Messages list (plans/202, rule B2), as the website writes it: "1:30 AM" for today,
+ * "Dec 30" for a day of the last months, "Dec 30, 2025" for one longer ago. (`now`, `zone` and `locale` only for the
+ * tests: this moment, the phone's own zone and the language in effect otherwise.)
+ */
+export function shortMoment(iso: string, now: Date = new Date(), zone?: string, locale?: string): string {
+  const at = new Date(iso);
+  const how = locale ?? dateLocaleNow();
+  const day = (moment: Date) => moment.toLocaleDateString("en-CA", { timeZone: zone });
+  if (day(at) === day(now)) return momentTogether(at.toLocaleTimeString(how, { hour: "numeric", minute: "2-digit", timeZone: zone }));
+  // The year only for what is long ago: a line of last week says "Dec 27" in January too.
+  return momentTogether(at.toLocaleDateString(how, { ...(now.getTime() - at.getTime() < 300 * 86_400_000 ? {} : { year: "numeric" as const }), month: "short", day: "numeric", timeZone: zone }));
+}
+
 export function localTime(iso: string, options: { seconds?: boolean; /** Another zone than the phone's own (a visitor picked it on a host's page). */ zone?: string; /** How to write it, for a moment whose sentence names its own language (the home line about a bank dispute); left out: the app's way. */ locale?: string } = {}): string {
   const moment = new Date(iso);
   const locale = options.locale ?? dateLocaleNow();

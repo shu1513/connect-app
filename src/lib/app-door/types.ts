@@ -4143,8 +4143,12 @@ export type AppDeleteDone = { done: true; said: string };
 /** The Messages place: a person's conversations that hold a message, those with something new first; at most 200. */
 export type AppConversations = {
   title: string;
-  /** `new`: the word "New" when the other person wrote something this person has not been shown; null otherwise. `at`: when the latest message was written. */
-  list: Array<{ id: string; name: string; at: string; new: string | null }>;
+  /**
+   * `new`: the word "New" when the other person wrote something this person has not been shown; null otherwise. `at`: when the latest message was written.
+   * Newest first (plans/202, part 2). `words`: the first words of the latest message, with "Me: " before them when this
+   * person wrote it. `photoId`: the other person's photo where this person may see it. A server from before sends neither.
+   */
+  list: Array<{ id: string; name: string; at: string; new: string | null; words?: string; photoId?: string | null }>;
   /** Said when the list is empty. */
   none: string | null;
   /** The person's own switch, "Tell me about new messages on my phone" (POST /api/app/conversations/alerts { on }). */
@@ -4155,8 +4159,12 @@ export type AppConversations = {
    * The entry on top, "From Creator Blvd" (plans/142, rule D): its words, and "2 new" when some are new. A server from before sends none.
    * `count`: how many are new, as a number, for the sentence a screen reader hears: the app says that number in the
    * sentence's own language (plans/171, part 4). A server from before sends none.
+   *
+   * Since plans/202, part 2, the app draws it as a line among the others: `name` is what the line is called (the app's
+   * own name), `at` the moment of the newest message the apps may show and `words` its subject; both null while there is
+   * none, and then the app draws no line. A server from before sends none of the three, and the app keeps the entry on top.
    */
-  connect?: { label: string; new: string | null; count?: number };
+  connect?: { label: string; new: string | null; count?: number; name?: string; at?: string | null; words?: string | null };
 };
 
 /**

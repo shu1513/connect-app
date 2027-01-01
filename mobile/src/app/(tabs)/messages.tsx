@@ -5,19 +5,23 @@ import type { AppConversations } from "../../../../src/lib/app-door/types";
 import { rowSaid } from "../../../../src/lib/home/messages-words";
 import { ask, unreachable } from "@/lib/api";
 import type { Answer } from "@/lib/api-rules";
-import { connectEntryOf, isConversations } from "@/lib/conversation-rules";
-import { localTime } from "@/lib/home-rules";
+import { isConversations, linesOf } from "@/lib/conversation-rules";
+import { shortMoment } from "@/lib/home-rules";
 import { useLanguage, useWords } from "@/lib/language";
-import { useSigns } from "@/ui/signs";
 import { useOpening } from "@/lib/opening";
+import { Photo } from "@/ui/photo";
 import { Card, Loading, Notice, Page, Problem, Tick, Words } from "@/ui/pieces";
 import { type, useColors } from "@/ui/theme";
 
 /**
  * Messages (plans/45-phone-apps/17b-messages-between-two-people.md, decision 5): the list of a
- * person's conversations with hosts and customers, those with something new first. Each leads to
- * its own screen. On top: "From Creator Blvd", the way to Connect's own messages (plans/142). At
- * the foot: the person's own switch for alerts about new messages, and how to reach Connect.
+ * person's conversations with hosts and customers. Each leads to its own screen. At the foot: the
+ * person's own switch for alerts about new messages, and how to reach Connect.
+ *
+ * One list, as on the website (plans/202-messages-bubble-and-split-screen.md, part 2): newest first, each line
+ * with the other person's photo or letters, their name, the first words of the latest message and a short time.
+ * What Creator Blvd itself wrote (plans/142) is one line among them. A line with something new is bold with a
+ * dot; there is no "New" label. Against a server from before, a line has no words, and Creator Blvd's stands on top.
  *
  * It shows what the server says and decides nothing itself. It is asked again when this place
  * comes in front, when the app comes back to the front, and when the person pulls it down.
@@ -28,7 +32,6 @@ import { type, useColors } from "@/ui/theme";
  */
 export default function MessagesPlace() {
   const colors = useColors();
-  const signs = useSigns();
   const language = useLanguage();
   const said = useWords("messages");
   const { refresh: askOpening } = useOpening();
@@ -106,41 +109,41 @@ export default function MessagesPlace() {
   }
 
   if (!page) return problem ? <Problem words={problem} onRetry={() => void load()} /> : <Loading />;
-  // On top (plans/142, rule D): the way to Connect's own messages, with how many are new.
-  const connect = connectEntryOf(page.connect);
+  // One list (plans/202, part 2): the conversations, and what Creator Blvd itself wrote as a line among them.
+  const lines = linesOf(page);
   return (
     <Page title={page.title} refreshing={pulling} onRefresh={() => void pull()}>
       {problem ? <Notice>{problem}</Notice> : null}
-      {connect ? (
+      {lines.length > 0 ? (
         <Card>
-          <Pressable accessibilityRole="link" accessibilityLabel={rowSaid(said, { label: connect.label, count: connect.count }, connect.new || null, language)} onPress={() => router.push("/connect-messages")} style={styles.row}>
-            <View style={styles.rowMain}>
-              <View style={styles.nameLine}>
-                <Text style={[styles.name, { color: colors.text }]}>{connect.label}</Text>
-                {connect.new ? <Text style={[styles.new, { backgroundColor: colors.accent, color: colors.onAccent }]}>{connect.new}</Text> : null}
-              </View>
-            </View>
-            <Text style={[styles.small, { color: colors.accent }]}>{signs.opens}</Text>
-          </Pressable>
-        </Card>
-      ) : null}
-      {page.none ? <Words soft>{page.none}</Words> : null}
-      {page.list.length > 0 ? (
-        <Card>
-          {page.list.map((one) => (
-            <Pressable key={one.id} accessibilityRole="link" accessibilityLabel={rowSaid(said, { name: one.name }, one.new || null, language)} onPress={() => router.push({ pathname: "/conversations/[id]", params: { id: one.id } })} style={styles.row}>
+          {lines.map((one) => (
+            <Pressable
+              key={one.key}
+              accessibilityRole="link"
+              accessibilityLabel={rowSaid(said, one.conversationId === null ? { label: one.label, count: one.count } : { name: one.name }, one.mark, language)}
+              onPress={() => (one.conversationId === null ? router.push("/connect-messages") : router.push({ pathname: "/conversations/[id]", params: { id: one.conversationId } }))}
+              style={styles.row}
+            >
+              <Photo photoId={one.photoId} name={one.name} small />
               <View style={styles.rowMain}>
                 <View style={styles.nameLine}>
-                  <Text style={[styles.name, { color: colors.text }]}>{one.name}</Text>
-                  {one.new ? <Text style={[styles.new, { backgroundColor: colors.accent, color: colors.onAccent }]}>{one.new}</Text> : null}
+                  <Text numberOfLines={1} style={[styles.name, { color: colors.text, fontWeight: one.mark ? "700" : "400" }]}>
+                    {one.name}
+                  </Text>
+                  {one.at ? <Text style={[styles.small, { color: one.mark ? colors.text : colors.soft }]}>{shortMoment(one.at)}</Text> : null}
                 </View>
-                <Text style={[styles.small, { color: colors.soft }]}>{localTime(one.at)}</Text>
+                <View style={styles.nameLine}>
+                  <Text numberOfLines={1} style={[styles.words, { color: one.mark ? colors.text : colors.soft, fontWeight: one.mark ? "600" : "400" }]}>
+                    {one.words}
+                  </Text>
+                  {one.mark ? <View style={[styles.dot, { backgroundColor: colors.accent }]} /> : null}
+                </View>
               </View>
-              <Text style={[styles.small, { color: colors.accent }]}>{signs.opens}</Text>
             </Pressable>
           ))}
         </Card>
       ) : null}
+      {page.none ? <Words soft>{page.none}</Words> : null}
       <Tick label={page.alerts.label} checked={page.alerts.on} onChange={(on) => void setAlerts(on)} />
       <Words soft>{page.reach}</Words>
     </Page>
@@ -148,10 +151,11 @@ export default function MessagesPlace() {
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: "row", alignItems: "center", gap: 8, minHeight: 44 },
-  rowMain: { flex: 1 },
-  nameLine: { flexDirection: "row", alignItems: "center", gap: 8, flexWrap: "wrap" },
-  name: { fontSize: type.body, fontWeight: "700", lineHeight: 24 },
-  new: { fontSize: type.small, fontWeight: "700", lineHeight: 20, paddingHorizontal: 8, borderRadius: 10, overflow: "hidden" },
+  row: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 56, paddingVertical: 6 },
+  rowMain: { flex: 1, minWidth: 0 },
+  nameLine: { flexDirection: "row", alignItems: "center", gap: 8 },
+  name: { flex: 1, fontSize: type.body, lineHeight: 24 },
+  words: { flex: 1, fontSize: type.small, lineHeight: 20 },
+  dot: { width: 10, height: 10, borderRadius: 5 },
   small: { fontSize: type.small, lineHeight: 20 },
 });

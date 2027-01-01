@@ -46,9 +46,46 @@ export function isConversationCount(value: unknown): value is AppConversationCou
  * The number on the place "Messages": the conversations with something new, and Connect's own new messages
  * (plans/142, rule D). A server from before that plan sends no second number, and then it is the first alone.
  */
+/**
+ * The number on the place "Messages": how many lines of its list are unread (plans/202, part 2). Each conversation
+ * with something new is one, and what the app itself wrote is ONE line however many of its messages are new, so the
+ * number is the number of bold lines on the screen.
+ */
 export function messagesTotal(counted: AppConversationCount): number {
   const connect = (counted as { connect?: unknown }).connect;
-  return counted.count + (typeof connect === "number" && Number.isInteger(connect) && connect > 0 ? connect : 0);
+  return counted.count + (typeof connect === "number" && Number.isInteger(connect) && connect > 0 ? 1 : 0);
+}
+
+/**
+ * One line of the Messages list. `conversationId`: null for the app's own line, which leads to its messages.
+ * `words`: the first words of the latest message ("" from a server that sends none). `at`: null only for the app's
+ * line from a server that does not say when. `mark`: what the server calls it when something is new ("New",
+ * "2 new"), for the sentence a screen reader hears; null when nothing is.
+ */
+export type MessageLine = { key: string; conversationId: string | null; name: string; label: string; words: string; at: string | null; mark: string | null; count?: number; photoId: string | null };
+
+/**
+ * The lines of the Messages list as the screen draws them (plans/202, part 2): the conversations in the order the
+ * server sent them, and the app's own line among them by its moment. A server from before says no moment for that
+ * line: it then stands on top, where its entry was. With no message from the app to show (`at` null) there is no
+ * such line. The app decides nothing else: which line is new is the server's word.
+ */
+export function linesOf(page: AppConversations): MessageLine[] {
+  const lines: MessageLine[] = page.list.map((one) => {
+    const more = one as { words?: unknown; photoId?: unknown };
+    return { key: one.id, conversationId: one.id, name: one.name, label: one.name, words: isText(more.words) ? more.words : "", at: one.at, mark: one.new || null, photoId: said(more.photoId) ? more.photoId : null };
+  });
+  const connect = connectEntryOf(page.connect);
+  if (!connect) return lines;
+  const more = page.connect as { name?: unknown; at?: unknown; words?: unknown };
+  const line = (at: string | null): MessageLine => ({ key: "connect", conversationId: null, name: said(more.name) ? more.name : connect.label, label: connect.label, words: isText(more.words) ? more.words : "", at, mark: connect.new, ...(connect.count === undefined ? {} : { count: connect.count }), photoId: null });
+  // A server from before: the entry on top, as it was.
+  if (more.at === undefined) return [line(null), ...lines];
+  // Nothing from the app to show: no line.
+  if (!isMoment(more.at)) return lines;
+  const moment = Date.parse(more.at);
+  const before = lines.findIndex((one) => one.at !== null && Date.parse(one.at) < moment);
+  return before === -1 ? [...lines, line(more.at)] : [...lines.slice(0, before), line(more.at), ...lines.slice(before)];
 }
 
 /** The entry "From Creator Blvd" on the place "Messages", as the server sent it, or null: a server from before plans/142 sends none, and no entry is drawn. */

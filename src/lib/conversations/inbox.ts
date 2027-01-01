@@ -14,6 +14,7 @@ import { db, schema } from "@/db";
 import { unreadCount } from "@/lib/messages/messages";
 import { openPhotosOf, photosForHost } from "@/lib/profiles/photo";
 import { conversationsOf } from "./read";
+import type { Role } from "./rules";
 
 /** The app's own line: its key in the list, and its address. */
 export const APP_LINE = "app";
@@ -46,13 +47,14 @@ export function firstWords(text: string): string {
 }
 
 /**
- * `nobody`: what someone whose name cannot be read is called (see `nameIn`). `appName`: the app's own name, for
- * its line. `stored`: how a notice's subject is said to this reader (`storedSaid`).
+ * The lines of a person's conversations alone, newest first: for the website's list, and for the phone apps' own
+ * (plans/202, part 2), which add the app's line themselves from the kinds of notice the apps may show. `role`: what
+ * the reader is in that conversation.
  */
-export async function inboxFor(userId: string, said: { nobody: string; appName: string; stored: (text: string) => string }): Promise<{ lines: InboxLine[]; unread: number }> {
-  const listed = await conversationsOf(userId, said.nobody);
+export async function conversationLinesFor(userId: string, nobody: string): Promise<Array<InboxLine & { role: Role }>> {
+  const listed = await conversationsOf(userId, nobody);
   const ids = listed.map((one) => one.id);
-  const [latest, hostPhotos, customerPhotos, [notice], unreadNotices] = await Promise.all([
+  const [latest, hostPhotos, customerPhotos] = await Promise.all([
     ids.length === 0
       ? []
       : db
@@ -71,16 +73,9 @@ export async function inboxFor(userId: string, said: { nobody: string; appName: 
       userId,
       listed.filter((one) => one.role === "host").map((one) => one.otherId),
     ),
-    db
-      .select({ subject: schema.messages.subject, createdAt: schema.messages.createdAt })
-      .from(schema.messages)
-      .where(eq(schema.messages.userId, userId))
-      .orderBy(desc(schema.messages.createdAt), desc(schema.messages.id))
-      .limit(1),
-    unreadCount(userId),
   ]);
   const last = new Map(latest.map((row) => [row.conversationId, row]));
-  const lines: InboxLine[] = listed.map((one) => {
+  const lines = listed.map((one) => {
     const message = last.get(one.id);
     return {
       key: one.id,
@@ -93,10 +88,30 @@ export async function inboxFor(userId: string, said: { nobody: string; appName: 
       at: message?.createdAt ?? one.lastMessageAt,
       unread: one.hasNew,
       app: false,
+      role: one.role,
     };
   });
-  if (notice) lines.push({ key: APP_LINE, href: APP_LINE_PATH, name: said.appName, photoId: null, words: firstWords(said.stored(notice.subject)), mine: false, at: notice.createdAt, unread: unreadNotices > 0, app: true });
   // Newest first. (The conversations were fetched with the unread ones first, so that none of those is ever cut off.)
+  return lines.sort((a, b) => b.at.getTime() - a.at.getTime());
+}
+
+/**
+ * `nobody`: what someone whose name cannot be read is called (see `nameIn`). `appName`: the app's own name, for
+ * its line. `stored`: how a notice's subject is said to this reader (`storedSaid`).
+ */
+export async function inboxFor(userId: string, said: { nobody: string; appName: string; stored: (text: string) => string }): Promise<{ lines: InboxLine[]; unread: number }> {
+  const [people, [notice], unreadNotices] = await Promise.all([
+    conversationLinesFor(userId, said.nobody),
+    db
+      .select({ subject: schema.messages.subject, createdAt: schema.messages.createdAt })
+      .from(schema.messages)
+      .where(eq(schema.messages.userId, userId))
+      .orderBy(desc(schema.messages.createdAt), desc(schema.messages.id))
+      .limit(1),
+    unreadCount(userId),
+  ]);
+  const lines: InboxLine[] = [...people];
+  if (notice) lines.push({ key: APP_LINE, href: APP_LINE_PATH, name: said.appName, photoId: null, words: firstWords(said.stored(notice.subject)), mine: false, at: notice.createdAt, unread: unreadNotices > 0, app: true });
   lines.sort((a, b) => b.at.getTime() - a.at.getTime());
   return { lines, unread: lines.filter((line) => line.unread).length };
 }
