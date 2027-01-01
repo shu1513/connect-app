@@ -10066,8 +10066,10 @@ checked against the code, all taken).
    what the app does, made in this round). When a host deletes her account, the time her ID choice was offered
    and the other person's account number are removed with her other settings; until now both stayed on the row
    that holds her payout account. When a person deletes their account, their number is removed from any host's
-   row. **Not checked by a real deletion:** the deletion check script (`scripts/app-delete-check.ts`) was not
-   run for it; the automatic checks on the pull request were.
+   row. **Checked by real deletions, the same day** (`scripts/id-offer-check.ts`, new, 13 checks): real blocks,
+   a real closing of each account and a real round of the wipe, on a private test database. The check fails
+   when these lines are taken out. The larger check of the deletion pages (`scripts/app-delete-check.ts`) was
+   not run: it opens the pages and reads nothing about the ID choice.
 2. Said more exactly, as quoted above: what is kept after a check refused for age (also "under 18", where a
    date of birth shows it); which checks are not tries (an ID number that could not be read, a check staff set
    aside); that a date of birth is used only where Stripe gives one; that the three reasons are told only while
