@@ -3,6 +3,7 @@ import { router, useFocusEffect, useIsFocused } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import type { AppBookSent, AppBooking, AppBookSummary, AppCardStep } from "../../../src/lib/app-door/types";
+import { ConfirmIdBox, IdConfirmedLine } from "@/hosts/confirm-id-box";
 import { BookingHeading } from "@/hosts/heading";
 import { ask, unreachable } from "@/lib/api";
 import { say } from "../../../src/lib/home/say";
@@ -75,6 +76,8 @@ export function RequestBox({ handle, time, kept, proposal = null, whole = false,
   const [unsure, setUnsure] = useState<Sent | null>(null);
   /** The request this box made and has led on to: the form is then done with. */
   const [made, setMade] = useState<string | null>(null);
+  /** This box showed the ID check just before (plans/200, rule 6): the form then says, in green, that it is confirmed. */
+  const [fromCheck, setFromCheck] = useState(false);
   const frozen = useRef(false);
   const newest = useRef(0);
   const busy = useRef(false);
@@ -122,6 +125,7 @@ export function RequestBox({ handle, time, kept, proposal = null, whole = false,
         shownTerms.current = terms;
         if (!draft.current) key.current = answer.data.requestKey;
       }
+      if (answer.data.kind === "confirm_id" && answer.data.id) setFromCheck(true);
       setSummary(answer.data);
       setProblem(null);
       setGone(false);
@@ -445,6 +449,7 @@ export function RequestBox({ handle, time, kept, proposal = null, whole = false,
     if (!box) return <Button label={summary.button} onPress={() => router.push({ pathname: "/book/[handle]", params: { handle, now: "1" } })} />;
     return (
       <View style={styles.all}>
+        {fromCheck && summary.confirmed ? <IdConfirmedLine words={summary.confirmed} /> : null}
         {problem ? <Notice>{problem}</Notice> : null}
         {/* The price of this very look: the one the button sends back. */}
         <Words>
@@ -479,6 +484,15 @@ export function RequestBox({ handle, time, kept, proposal = null, whole = false,
       </View>
     );
   }
+  // The ID check comes first: its box stands in the place of the form, with no title (plans/200, rule 5).
+  if (summary.kind === "confirm_id" && summary.id) {
+    return (
+      <View style={styles.all}>
+        {problem ? <Notice>{problem}</Notice> : null}
+        <ConfirmIdBox box={summary.id} onRead={load} />
+      </View>
+    );
+  }
   if (summary.kind !== "ok") {
     return (
       <View style={styles.all}>
@@ -492,6 +506,7 @@ export function RequestBox({ handle, time, kept, proposal = null, whole = false,
             <Button label={summary.button} kind="plain" onPress={() => router.replace("/")} />
           </>
         ) : null}
+        {/* (A server from before plans/200 sends no box: its words, and the way to the ID screen.) */}
         {summary.kind === "confirm_id" ? (
           <>
             <Words>{summary.words}</Words>
@@ -510,6 +525,7 @@ export function RequestBox({ handle, time, kept, proposal = null, whole = false,
   const older = paid && card === null;
   return (
     <View style={styles.all}>
+      {fromCheck && summary.confirmed ? <IdConfirmedLine words={summary.confirmed} /> : null}
       {whole ? (
         <>
           <Text accessibilityRole="header" maxFontSizeMultiplier={1.5} style={[styles.title, { color: colors.text }]}>

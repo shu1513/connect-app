@@ -44,6 +44,8 @@ import { momentInSentence } from "@/lib/moment-written";
 import { hostHeading } from "@/lib/profiles/host-page-words";
 import { sellerLine } from "@/lib/profiles/profiles";
 import { words } from "@/words/areas";
+import { HOST_WORDS } from "@/lib/home/host-words";
+import { idBoxFor, idRuleSaid } from "./identity";
 import { shownName } from "./host-membership";
 import { mayInApp, type MembershipStep } from "./rules";
 import type { AppInvitationPop, AppInvitationRow, AppMemberBook, AppMembership, AppMembershipAgree, AppMembershipList, AppMemberships, AppPart, AppSure } from "./types";
@@ -444,13 +446,24 @@ export async function memberBookFor(person: { id: string }, host: { userId: stri
   // Only too close (plans/101-booking-on-short-notice.md, rule 9): the reason travels as the title of the answer
   // every app knows for a time that is gone.
   if (page.kind === "too_soon") return { ...gone, title: tooSoonSaid(said, inside(book.tooSoon, BOOKING_WORDS.tooSoon), page.noticeMinutes) };
+  // (`id`: the box an app since plans/200 draws. The rest is for a copy from before, which opens its ID screen.)
   if (page.kind === "confirm_id")
-    return { kind: "confirm_id", title: book.confirmId.title, words: confirmIdWordsSaid(said, "host", inside(book.confirmId.wordsHost, BOOKING_WORDS.confirmId.wordsHost)), small: say(book.confirmId.small, { host: inside(book.confirmId.small, BOOKING_WORDS.confirmId.small) }, language), button: book.confirmId.button };
+    return {
+      kind: "confirm_id",
+      title: book.confirmId.title,
+      words: confirmIdWordsSaid(said, "host", inside(book.confirmId.wordsHost, BOOKING_WORDS.confirmId.wordsHost)),
+      small: say(book.confirmId.small, { host: inside(book.confirmId.small, BOOKING_WORDS.confirmId.small) }, language),
+      button: book.confirmId.button,
+      // (Her rule begins with her name. Where "your host" stands in for it, the sentence still begins with a capital.)
+      id: await idBoxFor(person, page.stand, ((rule) => (typeof name === "string" ? rule : `${rule.charAt(0).toUpperCase()}${rule.slice(1)}`))(idRuleSaid(inside(words(language, "host-page").verifiedOnly, HOST_WORDS.verifiedOnly), language)), language),
+    };
   const { view } = page;
   const held = view.month.status === "held";
   if (held && !mayTakeHeld) return gone;
   return {
     kind: "ok",
+    // (Only someone who has passed is shown this summary where she asks for a confirmed ID.)
+    confirmed: view.offer.verifiedOnly ? words(language, "id-check").confirmed : null,
     // (The heading stands alone: the asker's language at once.)
     heading: hostHeading(typeof name === "string" ? name : name(language), host.socials?.[0]),
     title: member.title(name),

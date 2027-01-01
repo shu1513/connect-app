@@ -244,12 +244,38 @@ async function main() {
       );
       const strict = await summary(olly.handle, (await openTimes(olly.handle, cust.jar))[6], cust.jar);
       check("and so it does for a host who only takes people with a confirmed ID", strict.body?.kind === "confirm_id" && strict.body.words.startsWith(`${olly.displayName} only takes calls from people who have confirmed their ID.`));
+      // The box an app since plans/200 draws in the place of the form (rule 9): the website's box, sentence for sentence.
+      const idBox = strict.body?.kind === "confirm_id" ? strict.body.id : undefined;
+      check(
+        "with it comes the box for the app: her rule, what to do with Stripe's name marked, the button, and the notice a press agrees to",
+        idBox?.stand === "start" &&
+          idBox.rule === `${olly.displayName} only takes calls from people who have confirmed their ID.` &&
+          idBox.what === "To confirm who you are and that you are 18 or older, follow <stripe>Stripe</stripe>'s identity confirmation steps." &&
+          idBox.button === "Verify who I am" &&
+          idBox.agree?.name === "identity-check-notice" &&
+          idBox.agree.line === "By continuing you agree to the <notice>Identity Check Notice</notice>." &&
+          idBox.agreed === undefined,
+        JSON.stringify(idBox).slice(0, 300),
+      );
+      check("before a first free call the box has no rule of a host's", first.body?.kind === "confirm_id" && first.body.id?.stand === "start" && first.body.id.rule === null);
+      // Stripe is looking at a check of theirs: the two lines, and nothing to start.
+      const [looking] = await db.insert(schema.identityChecks).values({ userId: cust.id, stripeSessionId: `vs_appbook_${RUN}`, status: "processing" }).returning({ id: schema.identityChecks.id });
+      const waiting = await summary(olly.handle, (await openTimes(olly.handle, cust.jar))[6], cust.jar);
+      const waitBox = waiting.body?.kind === "confirm_id" ? waiting.body.id : undefined;
+      check("while Stripe is looking at their check the box says only that, with no notice to agree to", waitBox?.stand === "checking" && waitBox.agree === null && waitBox.verifying === "Stripe is verifying…" && waitBox.how === "This may take 1 to 2 minutes.", JSON.stringify(waitBox).slice(0, 200));
+      // A check that did not go through: something to read first, so the button leads to the ID screen.
+      await db.update(schema.identityChecks).set({ status: "failed", checkedAt: new Date() }).where(eq(schema.identityChecks.id, looking.id));
+      const failed = await summary(olly.handle, (await openTimes(olly.handle, cust.jar))[6], cust.jar);
+      check("after a check that did not go through the box leads to the ID screen", failed.body?.kind === "confirm_id" && failed.body.id?.stand === "see" && failed.body.id.agree === null, JSON.stringify(failed.body).slice(0, 200));
+      const idScreen = (await asApp("/api/app/identity", { jar: cust.jar })).json as AppIdentity | null;
+      check("and the ID screen says that it did not go through, in its box, with the tries left", idScreen?.refused === "The check did not go through. You can try again." && idScreen.tries === "2 of 3 tries left" && idScreen.waiting === null, JSON.stringify(idScreen).slice(0, 300));
+      await db.delete(schema.identityChecks).where(eq(schema.identityChecks.id, looking.id));
       await passId(cust.id);
 
       const free = await summary(maya.handle, slot, cust.jar);
       const f = free.body?.kind === "ok" ? free.body : null;
       check("with a confirmed ID, the summary of a free call", free.reply.status === 200 && f !== null && f.title === `Call with ${maya.displayName}` && f.price === "Free" && f.startsAt === slot && f.minutes === 30, JSON.stringify(free.body).slice(0, 200));
-      check("it has exactly the parts the app knows, and no account id", keys(f) === "button,card,cardTerms,cardTermsFold,cardTermsVersion,heading,hostTime,idLine,inView,kept,kind,minutes,note,points,pointsTitle,price,requestKey,seen,seller,startsAt,title,what" && !free.reply.text.includes(maya.id), keys(f));
+      check("it has exactly the parts the app knows, and no account id", keys(f) === "button,card,cardTerms,cardTermsFold,cardTermsVersion,confirmed,heading,hostTime,idLine,inView,kept,kind,minutes,note,points,pointsTitle,price,requestKey,seen,seller,startsAt,title,what" && !free.reply.text.includes(maya.id), keys(f));
       // Whether she offers calls as a business or as a private person: her own statement, and nothing until she has made it (plans/46, decision 10).
       const sellerOf = async () => {
         const again = await summary(maya.handle, slot, cust.jar);
@@ -782,7 +808,7 @@ async function main() {
         const tried = await asApp("/api/app/identity/start", { jar: fresh.jar, body });
         check(`a check is not started ${label}: refused in the website's sentence, with no check of this person's and no line of agreement written down`, refusal(tried) === "not_valid" && sentence(tried) === "These documents have changed since this page was opened. Please read them again." && (await db.select().from(schema.identityChecks).where(eq(schema.identityChecks.userId, fresh.id))).length === 0 && (await acceptedLines()).length === 0, `${tried.status} ${tried.text.slice(0, 120)}`);
       }
-      check("it has exactly the parts the app knows, and is not kept on the way", keys(before.body) === "agreeLine,agreed,button,notice,own,passed,pending,refused,small,title,tries,whatLine,words" && keys(before.body?.notice) === "agree,blocks,href,name,open,title,version" && String(before.reply.headers["cache-control"]).includes("no-store"));
+      check("it has exactly the parts the app knows, and is not kept on the way", keys(before.body) === "agreeLine,agreed,button,notice,own,passed,pending,refused,small,title,tries,waiting,whatLine,words" && keys(before.body?.notice) === "agree,blocks,href,name,open,title,version" && String(before.reply.headers["cache-control"]).includes("no-store"));
       // The promise that the check is the person's own (plans/62-stand-in-hosts.md, part 2, decision 23) is no longer
       // a box to tick (plans/176, part 4): it stands in the notice the press agrees to. Its sentence is still sent, for
       // an older copy of the app.

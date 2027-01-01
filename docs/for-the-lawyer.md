@@ -9756,7 +9756,7 @@ drafts before they were merged; the list above is the wording after that. The on
 the Host Agreement say that the 25 cents is limited to the largest share collected and point to other
 thresholds by currency (sections 6.4, 7.1, 7.2), which is about sentences this round did not write.
 
-## 151. The identity check: what counts as a try, and a check Stripe will not run because of the person's age (new, 31 December 2026; plan 200; the founder's decisions; parts 1 and 2, the rules on the server and the website, are built)
+## 151. The identity check: what counts as a try, and a check Stripe will not run because of the person's age (new, 31 December 2026; plan 200; the founder's decisions; all three parts are built: the rules on the server, the website and the phone apps)
 
 **What changed.** plans/200-confirm-id-where-you-book.md. Four rules of the identity check changed:
 
@@ -9810,7 +9810,9 @@ check already carries. Not the birth date, not Stripe's reason for any other "no
    your ID is confirmed, never your ID or the name on it". All of that stands in the linked notice, and Stripe's
    own first page asks for the person's consent to the photos and the face check. Must any of it stand in the box
    itself? (After a pass the form still says: "Maya can see that your ID is confirmed, never your ID or the name
-   on it.")
+   on it.") The phone apps show the same box with the same sentences, and the same small line about the notice
+   under its button (part 3): a press there is the person's agreement to the notice, with its version, as on the
+   website.
 8. **While Stripe is checking, the person reads "Stripe is verifying…" and "This may take 1 to 2 minutes."**
    Stripe gives no such promise of time. After three minutes the screen says "This is taking longer than usual.
    You can come back later."

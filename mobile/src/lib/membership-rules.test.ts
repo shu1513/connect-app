@@ -273,6 +273,12 @@ describe("what a member reads before booking from their membership", () => {
     expect(isMemberBook(summary)).toBe(true);
     expect(isMemberBook({ kind: "gone", title: "That time is no longer open", button: "Choose another time" })).toBe(true);
     expect(isMemberBook({ kind: "confirm_id", title: "Confirm who you are first", words: "w", small: "s", button: "b" })).toBe(true);
+    // The box of the ID check (plans/200), and the green line's words with the summary after it.
+    const box = { stand: "see", rule: "Maya only takes calls from people who have confirmed their ID.", what: "w", button: "Verify who I am", agree: null, verifying: "v", how: "h", long: "l" };
+    expect(isMemberBook({ kind: "confirm_id", title: "t", words: "w", small: "s", button: "b", id: box })).toBe(true);
+    expect(isMemberBook({ kind: "confirm_id", title: "t", words: "w", small: "s", button: "b", id: { ...box, stand: "start" } })).toBe(false);
+    expect(isMemberBook({ ...summary, confirmed: "Your identity is confirmed." })).toBe(true);
+    expect(isMemberBook({ ...summary, confirmed: 1 })).toBe(false);
   });
 
   it("is not taken without the version of the words, without the words, or without what it showed", () => {

@@ -294,6 +294,7 @@ describe("the pages, the door and the app's screen say nothing by themselves", (
     "../../app/api/app/identity/start/route.ts",
     "../../../mobile/src/app/identity.tsx",
     "../../../mobile/src/requests/id-needed.tsx",
+    "../../../mobile/src/hosts/confirm-id-box.tsx",
   ];
   // Every sentence without a blank, and the beginning of each one with: none is typed into a page.
   const typed = [ID_CHECK_WORDS, ID_CHECK_TERMS, ID_CHECK_REFUSALS, AGREEMENT_REFUSALS].flatMap((area) => sentencesOf(area).map((one) => one.english.split("{")[0])).filter((start) => start.length >= 12);
