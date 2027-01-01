@@ -132,7 +132,8 @@ describe("the sentences of a conversation, as the website and the app both say t
     expect(box).not.toContain("@/words/areas");
     for (const name of ["muted", "unmuted"]) expect(actions).toContain(`said.${name}`);
     expect(actions).toContain('words(await viewerLanguage(), "messages-refusals").cannotWrite');
-    for (const name of ["conversationsTitle", "isNew", "noMessages"]) expect(list).toContain(`said.${name}`);
+    // (The heading "Conversations" left the page with plans/202: the conversations and the app's own line are one list.)
+    for (const name of ["isNew", "noMessages"]) expect(list).toContain(`said.${name}`);
     expect(list).toContain('words(language, "frame").messages');
     for (const sentence of [MESSAGES_WORDS.showEarlier, MESSAGES_WORDS.backToLatest, MESSAGES_WORDS.noMessagesYet, MESSAGES_WORDS.noneRemain, MESSAGES_WORDS.allMessages]) expect(page).not.toContain(sentence);
     for (const sentence of [MESSAGES_WORDS.notConfirmed, MESSAGES_WORDS.notSentCopy, "Sending…"]) expect(box).not.toContain(sentence);

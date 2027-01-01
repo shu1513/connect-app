@@ -31,6 +31,8 @@ export const warm = {
   find: "warm-find",
   findWrap: "warm-findWrap",
   findBox: "warm-findBox",
+  bubble: "warm-bubble",
+  bubbleCount: "warm-bubbleCount",
   searchSmall: "warm-searchSmall",
   monthArrow: "warm-monthArrow",
   monthNext: "warm-monthNext",

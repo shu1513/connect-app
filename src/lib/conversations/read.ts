@@ -266,24 +266,36 @@ export async function newConversationCount(userId: string): Promise<number> {
 }
 
 /**
- * The number beside "Messages" in the top bar: what Connect wrote to this person and they have
- * not read (plans/47), plus the conversations with something new for them (plans/49). One
- * question to the database, because every page of a logged-in person asks it.
+ * What the top bar shows for messages (plans/202-messages-bubble-and-split-screen.md, rules A2, A3 and B3).
+ * `has`: the person's Messages page holds something (a notice from the app, or a conversation with a message in
+ * it), so the speech bubble is drawn. `unread`: how many lines of that page's list are unread: the conversations
+ * with something new for them (plans/49), plus one when anything the app wrote to them is unread (plans/47), since
+ * the app is one line of the list however many notices it holds. The same two tests the list itself goes by
+ * (inbox.ts), so the number is the number of bold lines. One question to the database, because every page of a
+ * logged-in person asks it.
  */
-export async function topBarCount(userId: string): Promise<number> {
-  const rows = await db.execute<{ n: number }>(sql`
+export async function topBar(userId: string): Promise<{ has: boolean; unread: number }> {
+  const rows = await db.execute<{ has: boolean; n: number }>(sql`
     select
-      (select count(*) from "messages" where "user_id" = ${userId} and "read_at" is null)::int
+      (exists (select 1 from "messages" where "user_id" = ${userId})
+        or exists (select 1 from "conversations" c where (c."host_id" = ${userId} or c."customer_id" = ${userId}) and exists (select 1 from "conversation_messages" m where m.conversation_id = c."id"))) as has,
+      (exists (select 1 from "messages" where "user_id" = ${userId} and "read_at" is null))::int
       + (select count(*) from "conversations" where ("host_id" = ${userId} or "customer_id" = ${userId}) and ${hasNewFor(userId)})::int as n`);
-  return Number(rows[0]?.n ?? 0);
+  return { has: rows[0]?.has === true, unread: Number(rows[0]?.n ?? 0) };
+}
+
+/** The number on the speech bubble alone. */
+export async function topBarCount(userId: string): Promise<number> {
+  return (await topBar(userId)).unread;
 }
 
 /** `role`: what the reader is in this conversation, its host or its customer. */
-export type ListedConversation = { id: string; name: string; role: Role; lastMessageAt: Date; hasNew: boolean };
+/** `otherId`: the other person, for the page's own lookups (a photo); it is never sent anywhere. */
+export type ListedConversation = { id: string; otherId: string; name: string; role: Role; lastMessageAt: Date; hasNew: boolean };
 
 /**
  * This person's conversations that hold a message: those with something new first, then the
- * latest. One that was only opened, and one whose messages have all been deleted, is not listed.
+ * latest (the Messages page then puts them in order of time itself, plans/202, rule B4). One that was only opened, and one whose messages have all been deleted, is not listed.
  * At most 200; because the new ones come first, one that the top bar counts is always among them
  * (short of 200 conversations with something new at once). `nobody`: see `nameIn`.
  */
@@ -299,6 +311,7 @@ export async function conversationsOf(userId: string, nobody: string = MESSAGES_
   const known = await namesOf(rows.map((row) => otherOf(row.conversation)));
   return rows.map(({ conversation, hasNew: isNew }) => ({
     id: conversation.id,
+    otherId: otherOf(conversation),
     // Chosen for each conversation: where this person is the customer, the other one is named as his host.
     name: nameIn(known.get(otherOf(conversation)), conversation.customerId === userId ? "customer" : "host", nobody),
     role: conversation.customerId === userId ? ("customer" as const) : ("host" as const),

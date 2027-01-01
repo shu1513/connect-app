@@ -426,7 +426,8 @@ async function main() {
     const drawnIn = (selector: string) =>
       inPage<Piece[]>(`[...document.querySelectorAll(${JSON.stringify(selector)})].filter((piece) => piece.getClientRects().length > 0).map((piece) => { const box = piece.getBoundingClientRect(); return { words: piece.innerText.trim(), top: box.top, bottom: box.bottom, left: box.left, right: box.right }; })`);
     /** (Without the magnifying glass, which has no words and is looked at by itself: `glassPlace`.) */
-    const bar = () => drawnIn("[data-site-header] :is(a, summary, button):not([data-find-link])");
+    // (Without the magnifying glass and the speech bubble: each is a picture with no words, and has checks of its own.)
+    const bar = () => drawnIn("[data-site-header] :is(a, summary, button):not([data-find-link]):not([data-messages-link])");
     const named = (pieces: Piece[]) => pieces.map((piece) => piece.words).join(" | ");
     /** One line: every piece has its middle at the same height. */
     const oneLine = (pieces: Piece[]) => pieces.length > 0 && pieces.every((piece) => Math.abs((piece.top + piece.bottom) / 2 - (pieces[0].top + pieces[0].bottom) / 2) <= 3);
@@ -496,12 +497,11 @@ async function main() {
       { href: "/following", words: "Following" },
       // Someone who is no host yet is led on from "Hosting" to the small screens of starting out (plans/181).
       { href: "/host", words: "Hosting", leads: "/start" },
-      { href: "/messages", words: "Messages (1)" },
       { href: "/account", words: "My account" },
     ];
     await open("/calls", "[data-site-menu]");
     const closedBar = await bar();
-    check('the bar is one line: "Connect" and "Menu (1)", which counts her unread notice', named(closedBar) === `${APP_NAME} | Menu (1)` && oneLine(closedBar) && closedBar.every((piece) => piece.bottom - piece.top >= 44) && (await notWider()), `${named(closedBar)}; ${Math.round(await barHeight())} pixels tall`);
+    check('the bar is one line: "Connect" and "Menu", which carries no number (plans/202: her unread notice is counted on the speech bubble)', named(closedBar) === `${APP_NAME} | Menu` && (await inPage<string>(`document.querySelector("[data-messages-link]")?.getAttribute("data-unread") ?? "none"`)) === "1" && oneLine(closedBar) && closedBar.every((piece) => piece.bottom - piece.top >= 44) && (await notWider()), `${named(closedBar)}; ${Math.round(await barHeight())} pixels tall`);
     // She is greeted on the home page only (the founder, 21 December 2026: less to read): this page has no second line under the bar.
     const hello = await drawnIn("[data-site-header] .warm-hello");
     check("she is not greeted here: only the home page greets", hello.length === 0, JSON.stringify(hello));
@@ -513,10 +513,12 @@ async function main() {
     await chromeDo("Emulation.setDeviceMetricsOverride", { width: 360, height: PHONE.height, deviceScaleFactor: 1, mobile: true });
     await open("/calls", "[data-site-menu]");
     const narrowBar = await bar();
+    // The speech bubble stands in that line too, between the name and the glass (plans/202, rule A1).
+    const narrowBubble = await inPage<{ left: number; right: number; top: number; bottom: number } | null>(`(() => { const piece = document.querySelector("[data-messages-link]"); if (!piece) return null; const box = piece.getBoundingClientRect(); return { left: box.left, right: box.right, top: box.top, bottom: box.bottom }; })()`);
     const narrowGlass = await glassPlace();
     await press("[data-find-link]");
     const narrowHint = await hint("[data-find-box]");
-    check('on a phone 360 pixels wide the name, the glass and "Menu (1)" are still one line, and the open box\'s hint is not cut', named(narrowBar) === `${APP_NAME} | Menu (1)` && narrowGlass !== null && oneLine([narrowBar[0], { ...narrowGlass, words: "" }, narrowBar[1]]) && narrowGlass.left >= narrowBar[0].right - 1 && narrowGlass.right <= narrowBar[1].left + 1 && narrowHint?.words === "Search creator by name or @handle" && fits(narrowHint) && (await notWider()), `${named(narrowBar)}; ${JSON.stringify(narrowHint)}`);
+    check('on a phone 360 pixels wide the name, the bubble, the glass and "Menu" are still one line, and the open box\'s hint is not cut', named(narrowBar) === `${APP_NAME} | Menu` && narrowGlass !== null && narrowBubble !== null && narrowBubble.left >= narrowBar[0].right - 1 && narrowBubble.right <= narrowGlass.left + 1 && narrowBubble.bottom - narrowBubble.top >= 44 && narrowBubble.top < narrowBar[0].bottom && narrowBubble.bottom > narrowBar[0].top && oneLine([narrowBar[0], { ...narrowGlass, words: "" }, narrowBar[1]]) && narrowGlass.left >= narrowBar[0].right - 1 && narrowGlass.right <= narrowBar[1].left + 1 && narrowHint?.words === "Search creator by name or @handle" && fits(narrowHint) && (await notWider()), `${named(narrowBar)}; ${JSON.stringify(narrowHint)}`);
     await chromeDo("Emulation.setDeviceMetricsOverride", { ...PHONE, deviceScaleFactor: 1, mobile: true });
     await open("/calls", "[data-site-menu]");
     const mainBefore = await mainTop();
@@ -558,13 +560,13 @@ async function main() {
     check("nor with the menu open", (await drawnIn("[data-site-header] .warm-hello")).length === 0);
     check("they stand one under the other, each at least 44 pixels tall and as wide as the bar, and nothing is wider than the screen", inMenu.every((piece, at) => piece.bottom - piece.top >= 44 && (at === 0 || piece.top >= inMenu[at - 1].bottom - 1)) && inMenu.slice(0, LINKS.length).every((piece) => piece.right - piece.left >= PHONE.width - 40) && (await notWider()));
     await press("[data-site-menu] summary");
-    check('a second press on "Menu" folds them away again', !(await menuOpen()) && named(await bar()) === `${APP_NAME} | Menu (1)`);
+    check('a second press on "Menu" folds them away again', !(await menuOpen()) && named(await bar()) === `${APP_NAME} | Menu`);
     // On the home page she is greeted in a second line under the bar, with "Menu" closed (plans/89-available-now-everywhere.md).
     await open("/", "[data-site-menu]");
     const homeBar = await bar();
     const homeHello = await drawnIn("[data-site-header] .warm-hello");
     check('on the home page her greeting is drawn in a line of its own under "Connect" and "Menu"', homeHello.length === 1 && homeHello[0].words === `Hello, ${anna.name.split(" ")[0]}` && homeHello[0].top >= Math.max(...homeBar.map((piece) => piece.bottom)) - 1, JSON.stringify(homeHello));
-    // Every link is pressed from "My calls" (it read "Past calls" before plans/177). ("Messages" comes last but one: its page shows the notice, and the count is gone.)
+    // Every link is pressed from "My calls" (it read "Past calls" before plans/177). ("Messages" is no link of the menu since plans/202: it is the speech bubble beside the glass.)
     const led: string[] = [];
     for (const link of LINKS) {
       await open("/calls", "[data-site-menu]");
@@ -715,7 +717,6 @@ async function main() {
     await chromeDo("Emulation.setDeviceMetricsOverride", { ...COMPUTER, deviceScaleFactor: 1, mobile: false });
     await open("/calls", "[data-call]");
     const wideBar = await bar();
-    // (The notice was shown on her Messages page above, so nothing is counted now.)
     check('the bar is one row of every link, then "Sign out"; there is no "Menu"', named(wideBar) === [APP_NAME, ...LINKS.map((link) => link.words.replace(" (1)", "")), "Sign out"].join(" | ") && oneLine(wideBar) && wideBar.every((piece, at) => at === 0 || piece.left >= wideBar[at - 1].right), named(wideBar));
     const wide = await cardOf(toRate.id);
     const cells = Object.values(wide).filter((one) => one !== null);
@@ -725,14 +726,17 @@ async function main() {
     const wideGlass = await glassPlace();
     const accountLink = wideBar.find((piece) => piece.words === "My account");
     const signOut = wideBar.at(-1);
-    // The Tab key itself, from "My account": it lands on the glass, and from there on "Sign out".
-    const focused = () => inPage<string>(`(() => { const at = document.activeElement; return at?.matches("[data-find-link]") ? "the glass" : (at?.innerText ?? "").trim(); })()`);
+    // The Tab key itself, from "My account": it lands on the speech bubble (plans/202), then on the glass, and from there on "Sign out".
+    const focused = () => inPage<string>(`(() => { const at = document.activeElement; return at?.matches("[data-find-link]") ? "the glass" : at?.matches("[data-messages-link]") ? "the bubble" : (at?.innerText ?? "").trim(); })()`);
     await inPage(`document.querySelector('[data-site-header] nav a[href="/account"]').focus()`);
     await key("Tab", 9);
     const afterAccount = await focused();
     await key("Tab", 9);
-    const keyboardOrder = `${afterAccount} / ${await focused()}`;
-    check('the glass stands between "My account" and "Sign out" on the same line, and the keyboard reaches it in that order', wideGlass !== null && Boolean(accountLink && signOut) && wideGlass.left >= accountLink!.right && wideGlass.right <= signOut!.left && oneLine([accountLink!, { ...wideGlass, words: "" }, signOut!]) && keyboardOrder === "the glass / Sign out", `${JSON.stringify(wideGlass)}; ${keyboardOrder}`);
+    const afterBubble = await focused();
+    await key("Tab", 9);
+    const keyboardOrder = `${afterAccount} / ${afterBubble} / ${await focused()}`;
+    const wideBubble = await placeNow("[data-messages-link]");
+    check('the bubble and the glass stand between "My account" and "Sign out" on the same line, the bubble first, and the keyboard reaches them in that order', wideGlass !== null && wideBubble !== null && Boolean(accountLink && signOut) && wideBubble.left >= accountLink!.right && wideBubble.right <= wideGlass.left + 1 && wideGlass.right <= signOut!.left && oneLine([accountLink!, { ...wideGlass, words: "" }, signOut!]) && wideBubble.top < accountLink!.bottom && wideBubble.bottom > accountLink!.top && keyboardOrder === "the bubble / the glass / Sign out", `${JSON.stringify(wideGlass)}; ${keyboardOrder}`);
     const barEnds = async () => (await placeNow("[data-site-header]"))?.bottom ?? Infinity;
     const wideMain = await mainTop();
     await press("[data-find-link]");

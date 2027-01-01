@@ -46,13 +46,15 @@ export async function sendAction(_state: ComposerState, formData: FormData): Pro
 /**
  * Called by the person's own browser once it has really shown a conversation: the messages up to
  * this number count as shown. Never while the page is drawn. Someone else's conversation changes
- * nothing.
+ * nothing. The page is then drawn again in the same answer, so the number in the top bar and the
+ * bold line follow at once (plans/202-messages-bubble-and-split-screen.md, rule D1).
  */
 export async function conversationShownAction(conversationId: string, number: number): Promise<void> {
   if (typeof conversationId !== "string" || !isConversationId(conversationId) || !Number.isInteger(number) || number < 1) return;
   const user = await getUser();
   if (!user) return;
   await markShownUpTo(user.id, conversationId, number);
+  refresh();
 }
 
 /** The customer's switch for one host. Only the customer of that conversation can move it (`setMuted`). */

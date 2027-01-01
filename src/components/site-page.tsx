@@ -4,7 +4,7 @@ import { SEARCH } from "@/lib/profiles/search-rules";
 import { Suspense } from "react";
 import { availableNowSaid } from "@/lib/booking/available-now-said";
 import { nowSlideOf } from "@/lib/booking/now-slide";
-import { topBarCount } from "@/lib/conversations/read";
+import { topBar } from "@/lib/conversations/read";
 import { cannotSaid, stopHidingInside } from "@/lib/home/available-now-words";
 import { isAdmin } from "@/lib/payments/access";
 import { getUser } from "@/lib/session";
@@ -116,9 +116,9 @@ async function SiteHeader({ bare, home }: { bare: boolean; home: boolean }) {
   // The same look-up the page itself makes; it is done once per page view.
   const user = bare ? null : await getUser();
   const admin = user ? await isAdmin(user.id) : false;
-  // What Connect has written to them and they have not been shown yet (plans/47), plus the conversations in which
-  // the other person wrote something they have not been shown (plans/49). Counted per page view, like the rest of the bar.
-  const unread = user ? await topBarCount(user.id) : 0;
+  // Messages in the top bar (plans/202-messages-bubble-and-split-screen.md, rule A): whether the person's Messages
+  // page holds anything at all, and how many lines of its list are unread. Asked per page view, like the rest of the bar.
+  const { has: anyMessages, unread } = user ? await topBar(user.id) : { has: false, unread: 0 };
   const firstName = user?.name.trim().split(/\s+/)[0] ?? "";
   // The bar's own words in the reader's language (plans/171, part 2, piece 2b). "Sign in" is the sign-in page's
   // word and "Find a host" the search page's name, so a link and the page it leads to say the same.
@@ -126,7 +126,7 @@ async function SiteHeader({ bare, home }: { bare: boolean; home: boolean }) {
   const said = words(language, "frame");
   // The greeting is the home page's own sentence (piece 2c), said here because the bar draws it.
   const greeting = home ? greetingSaid(words(language, "home"), firstName, language) : "";
-  const menu = unread > 0 ? say(said.menuUnread, { unread }, language) : said.menu;
+  const menu = said.menu;
   // The slide for "Available now": only for a host whose profile is approved and whose account is not paused.
   const slide = user ? await nowSlideOf(user.id, user.paused) : null;
   // Its words, and those of the box of people asking, in the reader's language (plans/171, part 3, piece 3q): the
@@ -161,9 +161,6 @@ async function SiteHeader({ bare, home }: { bare: boolean; home: boolean }) {
                 <Link href="/host" className={warm.navLink}>
                   {said.hosting}
                 </Link>
-                <Link href="/messages" className={warm.navLink} data-messages-link data-unread={unread}>
-                  {unread > 0 ? say(said.messagesUnread, { unread }, language) : said.messages}
-                </Link>
                 <Link href="/account" className={warm.navLink}>
                   {said.account}
                 </Link>
@@ -185,6 +182,22 @@ async function SiteHeader({ bare, home }: { bare: boolean; home: boolean }) {
               </>
             )}
           </nav>
+        )}
+        {/* Messages, for a signed-in person: a speech bubble before the magnifying glass, not a word in the row (the
+            founder, 31 December 2026; plans/202, rule A). Only for someone whose Messages page holds something. The
+            red number on it is how many lines of that page's list are unread; none when nothing is. A screen reader
+            hears the words the link had before: "Messages", or "Messages (2)". */}
+        {user && anyMessages && (
+          <Link href="/messages" className={warm.bubble} aria-label={unread > 0 ? say(said.messagesUnread, { unread }, language) : said.messages} data-messages-link data-unread={unread}>
+            <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M4 6a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3h-5.5l-4 4v-4H7a3 3 0 0 1-3-3z" />
+            </svg>
+            {unread > 0 && (
+              <span className={warm.bubbleCount} aria-hidden="true">
+                {unread > 99 ? "99+" : unread}
+              </span>
+            )}
+          </Link>
         )}
         {/* Search, for a signed-in person: a magnifying glass, not a word in the row (the founder, 31 December 2026;
             plans/201-search-glass-in-the-top-bar.md). It comes after the links, where it is drawn, so the keyboard

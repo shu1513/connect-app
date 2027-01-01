@@ -28421,3 +28421,31 @@ they see 3.2% they would be confused and not be happy".
   person reading it, and every chosen time has a box of its own.
 - **Walked on the iPhone simulator** with Stripe's test version; the plan's "Part 3 as built" lists what was seen
   and what was not (the Android phone, the member's and call-now screens in the app, the three-minute end).
+
+## Messages is a speech bubble in the top bar, and a split screen (31 December 2026; plan 202, part 1)
+- **The founder asked for it** (after the magnifying glass: "maybe the message should go before the magnifying
+  glass. and I think for users who hasn't received a message yet, we shouldn't even show the icon"; "how facebook
+  and instagram have the split screen thing for messages"; "number should drop as soon as the item is opened";
+  "I just don't want us to have the same problems Facebook had"). Plan:
+  `plans/202-messages-bubble-and-split-screen.md`. He saw a draft in pictures first, and asked for the ideas to be
+  checked against the companies' own pages (Google's Android guide, Apple's guidelines, Slack's and Airbnb's help).
+- **What was built.** For a signed-in person the word "Messages" left the top bar and "Menu". A speech bubble stands
+  before the magnifying glass, only for someone whose Messages page holds something, with a red number: how many
+  lines of the list are unread (`topBar` in `src/lib/conversations/read.ts`). The Messages page is one list
+  (`src/lib/conversations/inbox.ts`, `src/components/inbox-frame.tsx`): each conversation a line with photo or
+  letter, name, first words and a short time, and Creator Blvd itself as one line, counted as one. Unread is bold
+  with a dot; no "New" label. On a wide screen the opened line is on the right; on a phone one of the two fills the
+  screen, with an arrow back. A conversation is bubbles with a one-line box at the bottom. Opening a line reads it
+  and the number follows at once (`refresh()` in the two "shown" actions); the list alone reads nothing. The last
+  line of every email leads to Creator Blvd's line (`/messages?with=app`).
+- **Facebook's known chat problems, and why not here:** section E of the plan. The number and the bold lines come
+  from the same two tests on the database at every drawing; nothing in the browser keeps a count.
+- **Not changed:** who may write to whom and when, blocks, reports, the 5-second look for new messages, the words
+  (no new ones, so nothing to translate).
+- **Astra read the plan (11 points, all taken) and the code (7 points: 4 fixed, 3 written under "not built").** The
+  two that mattered in the code: a typed draft vanished when the conversation closed under the writer, and a long
+  message arriving at the end of the conversation could stay out of view. Both fixed, both checked.
+- **Checked:** `scripts/inbox-browser-check.ts` (new: a wide screen and a phone, in a real browser),
+  `scripts/conversation-check.ts` and `scripts/phone-size-check.ts` brought up to date; typecheck, lint, unit tests.
+- **Not built, not checked:** the phone apps' Messages place (part 2, the next pull request); more than 200
+  conversations for one person; a proposal older than the newest 50 notices; a real phone's on-screen keyboard.
