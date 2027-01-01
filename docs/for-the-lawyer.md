@@ -9929,3 +9929,142 @@ Questions:
 7. **Must the change be announced** as a new version that people accept when they open the Service (plan 91),
    or is a changed Privacy Policy with a new date enough?
 
+## 156. The agreements brought up to sections 151 to 154 (1 January 2027; the founder: "Yes, do it")
+
+The agreements were last brought up to this file on 31 December 2026, up to section 149 (section 150 is that
+round's record). Sections 151 to 154 were read against the newest drafts. Section 155 is an idea that is not
+built, so nothing of it went into a document. This section lists every sentence that was added, the point it
+answers, which choices were the builder's, and what no wording settles.
+
+**A. The Identity Check Notice: a new draft, 2027-01-01.** The draft of 30 December had been online
+(creatorblvd.com/identity-notice?version=2026-12-30 answered on 1 January 2027), so it was not edited. Sections 2,
+3a to 6a and the consent itself are unchanged by a word (a test holds that).
+
+1. Section 1, new: "**You have three tries.** A try is a check that Stripe ran and answered. Opening Stripe's page
+   and leaving it, or saying no on Stripe's first page, uses none; a check you opened and did not send in is
+   cancelled at Stripe when you start again. A check whose ID number we could not read, or one our staff set
+   aside, does not count either. After three tries that did not pass, the Service starts no further check for you
+   (section 7 says what to do)." (Section 151, rule 1 and point 4.)
+2. Section 1, new: "**Where Stripe will not check a person because of their age.** Stripe checks nobody who is
+   younger than the age at which a person becomes an adult where they live. In some places that age is 19 or 21.
+   If Stripe will not check you for that reason, the Service starts no further check for you and tells you so
+   (section 7)." (Rule 4 and point 2.)
+3. Section 3, first paragraph, added: "Where a check did not pass, Stripe also tells Connect its reason." And a
+   new point: "**We do not keep Stripe's reason for a check that did not pass,** except the fact that Stripe
+   would not check a person because of their age. We read the reason from Stripe when we show you the result.
+   While you have tries left, we tell you what to do: that the ID has expired, that the picture of your face did
+   not match the photo on the ID, or that this kind of ID cannot be checked. For any other reason you then read
+   only that the check did not go through." (Rule 2. With no tries left the screens say only "You have used all
+   3 tries. Please write to us.")
+4. Section 3, the date of birth, added after "We do not keep it.": "That holds for a check that passed and for one
+   that Stripe would not run because of your age: if Stripe gives us a date of birth for such a check, we use it
+   for the same age check. An identity check pauses an account only when a full date of birth shows that the
+   person is under 18. That Stripe would not check a person pauses nobody." (Rule 3 and point 3. Stripe can
+   refuse for age without a report, and then there is no date to read.)
+5. Section 3, what is kept, added: "Where Stripe would not check a person because of their age, we keep that
+   fact with the check. If the date of birth shows that the person is under 18, we keep that result too." (The
+   word "age_refused", and "18 or older: no".)
+6. Section 7, new: "**Your three tries are used up, or Stripe will not check your ID because of your age:** write
+   to [SUPPORT EMAIL]. A person looks at it. Please do not send us the ID."
+
+**B. The Privacy Policy: the draft of 31 December, corrected in place.** It had never been online
+(creatorblvd.com/privacy?version=2026-12-31 answered "not found" on 1 January 2027; the newest one online was the
+draft of 30 December). Its summary says what was added and when.
+
+1. Section 2.2, new, for section 152, point 2: "**If you host, when the Service offered you your choice "Only
+   people who have confirmed their ID":** when you block or report a customer, the Service looks at the last five
+   calls you hosted. It counts the different customers among them whom you have blocked or reported, who still
+   have an account and have not confirmed their ID; a report about a post does not count. At two, it offers you
+   that choice, once: on the pages of your calls with the second of those people and of your report about them,
+   until you switch it on. We keep when the choice was offered and that person's account number. The number is
+   removed when you switch the choice on or when that person's account is deleted, and both are removed when you
+   delete your own account. Nothing is switched on for you, that person is told nothing, and nothing about their
+   account changes." And a line in section 7's table with the same times.
+2. Section 2.3, the identity check, added: that Stripe tells us its reason for a check that did not pass, which we
+   read and do not keep; that where Stripe will not check a person because of their age "we keep the fact that
+   Stripe would not check them"; and that a date of birth Stripe gives us for such a check is used for the same
+   age check and not kept, "if it shows that the person is under 18, we keep that result too".
+3. Section 3, steps taken without a person: "Under 18" now says that the pause follows a check that passed or one
+   Stripe would not run, on a full date of birth, and that Stripe's refusal alone pauses nobody. New: "**No
+   further identity check:** after three tries that did not pass, or where Stripe will not check a person because
+   of their age, the Service starts no further check for that person by itself. A try is a check that Stripe ran
+   and answered; a check whose ID number we could not read, or one our staff set aside, does not count. You are
+   told so, and a person looks at it when you write to us (the Identity Check Notice, section 7)."
+
+**C. Read, and no sentence needed.** Section 151, points 6 to 8 (where the notice is agreed to, the shorter box
+before the check, "This may take 1 to 2 minutes"): the notice already says "by pressing a button that starts an
+identity check", and the rest is words on a screen; the questions stay open. Section 152, points 1 and 3, and
+section 153: the Terms (9.2) still say "The other person is told that those have ended, never that you blocked
+them", which is still true, and the Payment Terms (6.1a) say what a block's cancellations cost. Section 154: the
+Terms' sentence on the one still picture covers a picture sent from an app.
+
+**D. The builder's choices, not the founder's.**
+
+1. The notice now says in plain words that the age of an adult is 19 or 21 in some places. It decides nothing
+   about point 1 below.
+2. "A person looks at it" for used-up tries and for a check refused for age. **Not built:** staff have no button
+   that gives a person new tries; today it is done by hand in the database.
+3. "No further identity check" is listed among the steps the Service takes without a person.
+4. **A host who passed the check under the notice of 30 December is asked for the new notice once**, in the box on
+   her Hosting page: that is the existing rule for a changed notice (plans/62, decision 19). Is a change like
+   this one, which takes nothing more from her, a reason to ask her again?
+
+**E. What no wording settles.**
+
+1. **"18 or older", or "an adult where you live"?** (Section 151, point 2.) What the sources say, read on
+   1 January 2027: Nebraska's law says "All persons under nineteen years of age are declared to be minors" (Neb.
+   Rev. Stat. 43-2101, on nebraskalegislature.gov). Alabama (19) and Mississippi (21) are named in plan 200 and
+   were not read again. In Canada the age is 19 in British Columbia, New Brunswick, Newfoundland and Labrador,
+   Nova Scotia and the three territories (from a bank's page found by a search, not from the statutes). Cameo's
+   terms ask of a person who offers videos that "you are of legal age to form a binding contract", and of a
+   buyer of one product "at least 18 years of age (or the legal age of majority under applicable law)"
+   (legal.cameo.com). The builder's recommendation, which the founder has not decided: the Terms, section 2.1,
+   say "at least 18 years old, and old enough under the law where you live to make a binding agreement"; the
+   screens keep "18 or older". Why: an agreement with a person who is not yet an adult where they live can
+   usually be cancelled by that person, and the documents would then fit what Stripe's check already does. What
+   it costs: an 18-year-old in such a place, who today can pay for calls with hosts that ask for no ID, would be
+   outside the Terms. **Is that sentence right, and is "18 or older" on the screens still enough beside it?**
+2. **Must another way to confirm an ID be offered to a person who refuses the face comparison?** (Section 151,
+   point 5.) Read on 1 January 2027: Stripe's page for businesses says "Privacy laws might require you to provide
+   an alternative verification process that doesn't use biometric technology if the user doesn't consent to use
+   of their biometric information ... Consult your legal counsel for regional requirements"
+   (docs.stripe.com/identity/explaining-identity), and Stripe tells the person on its own help page to "get in
+   touch with the business for an alternative way to confirm your identity". The EU's rule (GDPR, Article 7(4)):
+   "utmost account shall be taken of whether ... the provision of a service, is conditional on consent to the
+   processing of personal data that is not necessary for the performance of that contract." Colorado's law on
+   face data (HB24-1130; its signed text was found by a search and not read in full, and a law firm's summary
+   gives 1 July 2025 as its start) does not let a company refuse a service to a person who refuses, unless the
+   face data is necessary for that service. Stripe lists a check of the document alone as a check of its own
+   (docs.stripe.com/identity/verification-checks). Our notice says today: "write to [PRIVACY EMAIL] before you
+   start, and we will tell you whether another way to confirm who you are is available." **Not built:** no other
+   way exists. The builder's recommendation, which the founder has not decided: for a host, keep the face
+   comparison as necessary (the customer pays to talk to this one person); for a customer of a host who only
+   takes people with a confirmed ID, offer on request a check of the document alone, with no picture of the
+   face. **Is the face comparison "necessary" for a host in the sense of those laws, and is a document-only check
+   an acceptable other way for a customer?**
+3. **The blank "[VERIFIED PERIOD FROM STRIPE]" in the notice's section 5.** Stripe's help page says of the
+   measurements of a face: "those identifiers will be removed from our systems within one year", and that a
+   person can opt out by writing to Stripe. Is one year the period to write there, and must our notice name the
+   way to opt out?
+
+**F. What Astra's read changed** (GPT-6.3 Astra, one read of the first draft of this round; eight points, each
+checked against the code, all taken).
+
+1. **The app now removes what the Privacy Policy says it removes** (`src/lib/profiles/wiping.ts`; a change to
+   what the app does, made in this round). When a host deletes her account, the time her ID choice was offered
+   and the other person's account number are removed with her other settings; until now both stayed on the row
+   that holds her payout account. When a person deletes their account, their number is removed from any host's
+   row. **Not checked by a real deletion:** the deletion check script (`scripts/app-delete-check.ts`) was not
+   run for it; the automatic checks on the pull request were.
+2. Said more exactly, as quoted above: what is kept after a check refused for age (also "under 18", where a
+   date of birth shows it); which checks are not tries (an ID number that could not be read, a check staff set
+   aside); that a date of birth is used only where Stripe gives one; that the three reasons are told only while
+   tries are left; that "pauses an account only when" is said of an identity check, since an account can be
+   paused for other reasons; and how the host's ID choice is offered (at the block or report, counted over the
+   calls she hosted, shown on the pages about that person until she switches it on).
+3. Astra found nothing wrong in part C, in who is asked to agree again, or in the tests and check scripts.
+4. **CodeRabbit's one point, taken in a simpler way.** A host's block or report made in the very moment the other
+   person's account is erased could have written that person's number back after it was removed. A person now
+   stops counting for the host's ID choice from the moment they delete their account, not only from the erasing
+   29 days later, so no number of a leaving person is newly kept.
+

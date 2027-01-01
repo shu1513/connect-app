@@ -573,13 +573,17 @@ async function removeInStep(tx: Tx, file: PersonFile, cases: OpenCase[], needed:
   await tx.update(s.hostDebts).set({ objection: null }).where(and(eq(s.hostDebts.hostId, me), inArray(s.hostDebts.paymentId, freePaymentIds), isNotNull(s.hostDebts.objection)));
   // The name on the ID. (The check's row goes once Stripe has confirmed that its pictures are removed: `askStripe`.)
   await tx.update(s.identityChecks).set({ verifiedName: null }).where(and(eq(s.identityChecks.userId, me), isNotNull(s.identityChecks.verifiedName)));
+  // A host who was offered her ID choice about this person (plans/203-after-a-bad-call.md, part B) keeps when, and
+  // no longer about whom: the Privacy Policy, section 2.2, says the number goes when that person's account is deleted.
+  await tx.update(s.hostSettings).set({ idOfferAbout: null }).where(eq(s.hostSettings.idOfferAbout, me));
 
   // ---- The host page. Her country stays: her payout account at Stripe is tied to it, and money may still be sent
   // to her. Her shown name stays while a bank dispute over a payment of hers is open, because the proof names her
   // by it; everything else on the row goes at the first round (the handle: see above).
   if (person.wipedAt === null) {
     // (Her settings row stays, emptied: it holds the reference to her payout account at Stripe, which stays open.)
-    await tx.update(s.hostSettings).set({ freeCancelMinutes: 0, verifiedOnly: false, updatedAt: now }).where(eq(s.hostSettings.userId, me));
+    // (With it, when her ID choice was offered to her and about whom: the Privacy Policy, section 2.2.)
+    await tx.update(s.hostSettings).set({ freeCancelMinutes: 0, verifiedOnly: false, idOfferAbout: null, idOfferAt: null, updatedAt: now }).where(eq(s.hostSettings.userId, me));
     await tx
       .update(s.hostProfiles)
       .set({ about: "", pricePer15Cents: 0, topPricePer15Cents: null, hidden: true, unlisted: false, languages: [], sellerKind: null, decidedReason: null, updatedAt: now })
