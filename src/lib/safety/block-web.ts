@@ -6,16 +6,22 @@
  * reads this one. The apps' question is `blockWhatSaid`, which names at most a membership.
  */
 import { BLOCK_WEB_TERMS, type BlockWebTerms } from "./block-web-terms";
-import { withName, type Named } from "./block-words";
+import { blockWhatSaid, withName, type BlockFacts, type BlockSaid, type Named } from "./block-words";
 
-/** The website's two questions in one reader's language (the area "block-web-terms"). */
+/** The website's two sentences in one reader's language (the area "block-web-terms"). */
 export type BlockWebSaid = { web: BlockWebTerms; language: string };
 
 /** The same in English. */
 export const ENGLISH_BLOCK_WEB: BlockWebSaid = { web: BLOCK_WEB_TERMS, language: "en" };
 
-/** What blocking ends between the two, said on the website before it is done. `other`: who is being blocked. */
-export function blockWhatWebSaid(said: BlockWebSaid, who: Named, other: "host" | "customer"): string {
-  const entry = other === "host" ? "host" : "customer";
-  return withName(said, said.web[entry], BLOCK_WEB_TERMS[entry], who);
+/** What stands between the two, with the monthly contributions only the website names. */
+export type BlockWebFacts = BlockFacts & { theirContribution: boolean; myContribution: boolean };
+
+/**
+ * What blocking ends between the two, said on the website before it is done: only what is true for these two
+ * (plans/203-after-a-bad-call.md, part D). `other`: who is being blocked.
+ */
+export function blockWhatWebSaid(said: BlockWebSaid, blocking: BlockSaid, who: Named, other: "host" | "customer", facts: BlockWebFacts): string {
+  const one = (entry: keyof BlockWebTerms) => withName(said, said.web[entry], BLOCK_WEB_TERMS[entry], who);
+  return blockWhatSaid(blocking, who, other, facts, [...(facts.theirContribution ? [one("theirContribution")] : []), ...(facts.myContribution ? [one("myContribution")] : [])]);
 }

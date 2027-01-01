@@ -30,8 +30,8 @@ import { CALL_WORDS, type CallWords } from "@/lib/home/call-words";
 import { END_NOW_TERMS_WORDS, type EndNowTermsWords } from "@/lib/home/end-now-terms-words";
 import { ENDED_WORDS, type EndedWords } from "@/lib/home/ended-words";
 import { say } from "@/lib/home/say";
-import { blockWhatWebSaid, ENGLISH_BLOCK_WEB } from "@/lib/safety/block-web";
-import { blockAgainSaid, blockAgainWhatSaid, blockedSaid, blockWhatSaid, byName, ENGLISH_BLOCK, reportOrBlockSaid } from "@/lib/safety/block-words";
+import { blockWhatWebSaid, ENGLISH_BLOCK_WEB, type BlockWebFacts } from "@/lib/safety/block-web";
+import { blockAgainSaid, blockAgainWhatSaid, blockedSaid, blockWhatSaid, byName, ENGLISH_BLOCK, NOTHING_BETWEEN, reportOrBlockSaid } from "@/lib/safety/block-words";
 import { ENGLISH_REPORT, noMoneyButSaid, noMoneySaid, reportWhatSaid } from "@/lib/safety/report-words";
 
 type Role = "host" | "customer";
@@ -193,11 +193,15 @@ export const END_WORDS = {
    * `forApp`: the app's sentence. It never names a contribution (projects are not in the apps), and names a
    * membership only while memberships are on for the apps.
    * `other`: who is being blocked. A host does not ask a customer for calls, so a customer who blocks a host is told
-   * it the other way round. And his calls with her are cancelled as his own cancellations, not for free
-   * (plans/143-a-block-follows-the-cancelling-rule.md): the sentence says so before he blocks.
+   * it the other way round. And a call of his past its free time is charged in full
+   * (plans/143-a-block-follows-the-cancelling-rule.md): a sentence says so before he blocks, when there is one.
    */
-  blockWhat: (name: string, forApp?: { memberships: boolean }, other: "host" | "customer" = "customer") =>
-    forApp ? blockWhatSaid(ENGLISH_BLOCK, byName(name), other, forApp.memberships) : blockWhatWebSaid(ENGLISH_BLOCK_WEB, byName(name), other),
+  // (Since plans/203, part D, it says only what stands between the two: `facts`. Left out: nothing does.)
+  blockWhat: (name: string, forApp?: { memberships: boolean }, other: "host" | "customer" = "customer", facts: Partial<BlockWebFacts> = {}) => {
+    const all: BlockWebFacts = { ...NOTHING_BETWEEN, theirContribution: false, myContribution: false, ...facts };
+    const named = forApp && !forApp.memberships ? { ...all, theirMembership: false, myMembership: false } : all;
+    return forApp ? blockWhatSaid(ENGLISH_BLOCK, byName(name), other, named) : blockWhatWebSaid(ENGLISH_BLOCK_WEB, ENGLISH_BLOCK, byName(name), other, named);
+  },
   /** The block stands. Nothing more is claimed: whether every call still to come was cancelled is said when the block is made. */
   blocked: (name: string) => blockedSaid(ENGLISH_BLOCK, name),
   blockAgain: (name: string) => blockAgainSaid(ENGLISH_BLOCK, name),

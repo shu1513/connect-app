@@ -12,6 +12,7 @@ import { hasBlocked } from "@/lib/follows/follows";
 import { callForParticipant } from "@/lib/payments/access";
 import { ordinaryPayments } from "@/lib/payments/take";
 import { myRating, ratingViewOf } from "@/lib/ratings/ratings";
+import { blockFactsBetween, blockWebFactsBetween } from "@/lib/safety/block-facts";
 import { blockWhatWebSaid } from "@/lib/safety/block-web";
 import { blockAgainSaid, blockAgainWhatSaid, blockedSaid, blockLabelSaid, blockWhatSaid, byName } from "@/lib/safety/block-words";
 import { noMoneyButSaid, noMoneySaid, reportPersonSaid, reportWhatSaid } from "@/lib/safety/report-words";
@@ -123,10 +124,11 @@ export async function endedScreenFor(userId: string, callId: string, now: Date, 
   if (role === "customer" && call.pricePer15Cents > 0 && (await mayReportStandIn(userId, call.id, now))) {
     reportMoney = noMoneyButSaid(report);
   }
-  // Who is blocked, and the question before it: the phone app's own, or the website's, which alone names a contribution.
+  // Who is blocked, and the question before it, which says only what stands between these two (plans/203, part D):
+  // the phone app's own, or the website's, which alone names a contribution.
   const blocked = role === "host" ? "customer" : "host";
   const who = byName(otherName);
-  const blockWhat = forApp ? blockWhatSaid(blocking, who, blocked, forApp.memberships) : blockWhatWebSaid(blockWebSaidIn(language), who, blocked);
+  const blockWhat = forApp ? blockWhatSaid(blocking, who, blocked, await blockFactsBetween(userId, otherId, now, blocked, forApp.memberships)) : blockWhatWebSaid(blockWebSaidIn(language), blocking, who, blocked, await blockWebFactsBetween(userId, otherId, now, blocked));
   const blockDone = await hasBlocked(userId, otherId);
   const view = await ratingViewOf(call, now);
   const rating = view.state;

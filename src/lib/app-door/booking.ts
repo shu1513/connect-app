@@ -38,6 +38,7 @@ import { memberBookSaidIn } from "@/lib/membership/book-said";
 import { memberTimeSaid } from "@/lib/membership/time-said";
 import { NOTE_MAX, openAndUnblocked } from "@/lib/people/contacts";
 import { callStillToCome } from "@/lib/safety/block-check";
+import { blockFactsBetween } from "@/lib/safety/block-facts";
 import { blockLabelSaid, blockWhatSaid, byName } from "@/lib/safety/block-words";
 import { reportPersonSaid } from "@/lib/safety/report-words";
 import { blockSaidIn, reportSaidIn } from "@/lib/safety/said";
@@ -345,7 +346,7 @@ export async function bookingPageFor(person: { id: string; paused: boolean }, bo
             label: blockLabelSaid(blocking, otherName || null),
             // The full sentence, as on a call's page (plans/143): what ends, and what the calls still to come cost.
             // Where the other person cannot be named, the short one that starts with "This person".
-            sure: otherName ? blockWhatSaid(blocking, byName(otherName), mine ? "host" : "customer", switches.memberships !== "off") : blocking.terms.sureNobody,
+            sure: otherName ? blockWhatSaid(blocking, byName(otherName), mine ? "host" : "customer", await blockFactsBetween(person.id, otherId, now, mine ? "host" : "customer", switches.memberships !== "off")) : blocking.terms.sureNobody,
             yes: blocking.own.yes,
             no: blocking.shared.notNow,
           }

@@ -11,6 +11,7 @@ import { hourOf } from "@/lib/home/hourly-price";
 import { partOfferLine } from "@/lib/membership/part-words";
 import { mayMessageHost } from "@/lib/conversations/send";
 import { hasBlocked } from "@/lib/follows/follows";
+import { blockFactsBetween } from "@/lib/safety/block-facts";
 import { blockWhatSaid, byName } from "@/lib/safety/block-words";
 import { blockSaidIn } from "@/lib/safety/said";
 import "server-only";
@@ -235,7 +236,7 @@ export async function hostPageFor(
     // Blocking her from her page, beside the report link (plans/120, decision 29); not once the viewer has blocked her.
     block:
       viewer && viewer.id !== profile.userId && profile.openToAll && !viewerBlocks
-        ? { label: say(said.block, { name: profile.displayName }, language), sure: blockWhatSaid(blocking, byName(profile.displayName), "host", memberships), yes: blocking.own.yes, no: blocking.shared.notNow }
+        ? { label: say(said.block, { name: profile.displayName }, language), sure: blockWhatSaid(blocking, byName(profile.displayName), "host", await blockFactsBetween(viewer.id, profile.userId, new Date(), "host", memberships)), yes: blocking.own.yes, no: blocking.shared.notNow }
         : null,
     // A shared link leads to her page on the web: the same address the website's "Share my link" gives (plans/70, choice N2).
     shareUrl: profile.openToAll ? hostPageAddress(profile.handle) : null,

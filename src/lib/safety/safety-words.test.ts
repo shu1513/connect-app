@@ -19,7 +19,7 @@ import { refusalSaid } from "@/words/said";
 import { BLOCK_REFUSALS, BLOCK_TERMS, BLOCKING_WORDS } from "./block-sentences";
 import { blockWhatWebSaid, ENGLISH_BLOCK_WEB, type BlockWebSaid } from "./block-web";
 import { BLOCK_WEB_TERMS } from "./block-web-terms";
-import { blockAfterSaid, blockAgainSaid, blockAgainWhatSaid, blockedSaid, blockLabelSaid, blockTitleSaid, blockWhatSaid, BLOCK_WORDS, byName, declineAndBlockSureSaid, ENGLISH_BLOCK, reportOrBlockSaid, type BlockSaid } from "./block-words";
+import { blockAfterSaid, blockAgainSaid, blockAgainWhatSaid, blockedSaid, blockLabelSaid, blockTitleSaid, blockWhatSaid, BLOCK_WORDS, byName, declineAndBlockSureSaid, ENGLISH_BLOCK, NOTHING_BETWEEN, reportOrBlockSaid, type BlockSaid } from "./block-words";
 import { FACE_CHECK_REFUSALS, FACE_CHECK_TERMS, FACE_CHECK_WORDS } from "./face-sentences";
 import { ENGLISH_FACE, FACE_NOTICE_NAME, FACE_TRIES, FACE_WORDS, faceAgreeSaid, faceFailedSaid, faceNoticeTitleSaid, faceNoTriesSaid, faceTriesSaid, faceTriesShown, type FaceSaid, holdTriesShown, HOLD_CHECK_PAGE, NO_CALL } from "./face-words";
 import { REPORT_PAGE_WORDS, REPORT_REFUSALS, REPORT_TERMS } from "./report-sentences";
@@ -40,7 +40,7 @@ describe("where the sentences of a report, a block and the face check stand", ()
     // Nothing in an area is a function or a number.
     const count = (thing: unknown): number => (typeof thing === "string" ? 1 : thing !== null && typeof thing === "object" ? Object.values(thing).reduce((sum: number, one) => sum + count(one), 0) : Number.NaN);
     for (const area of mine) expect(count(AREAS[area]), area).toBe(sentencesOf(AREAS[area]).length);
-    expect(mine.map((area) => sentencesOf(AREAS[area]).length)).toEqual([28, 22, 12, 17, 8, 2, 2, 9, 9, 20, 4]);
+    expect(mine.map((area) => sentencesOf(AREAS[area]).length)).toEqual([28, 22, 12, 17, 11, 2, 2, 9, 9, 20, 4]);
     for (const area of mine) for (const one of sentencesOf(AREAS[area])) expect(one.english.trim(), `${area} ${one.name}`).not.toBe("");
   });
 
@@ -65,8 +65,9 @@ describe("where the sentences of a report, a block and the face check stand", ()
   });
 
   it("what a person agrees to or relies on stands in the areas ending -terms, and nowhere in the plain ones", () => {
-    expect(Object.keys(BLOCK_TERMS)).toEqual(["sureNobody", "customer", "customerMembers", "host", "hostMembers", "again", "againHost", "chargedLate"]);
-    expect(Object.keys(BLOCK_WEB_TERMS)).toEqual(["customer", "host"]);
+    expect(Object.keys(BLOCK_TERMS)).toEqual(["sureNobody", "what", "again", "againHost", "chargedLate"]);
+    expect(Object.keys(BLOCK_TERMS.what)).toEqual(["customer", "host", "calls", "charged", "theirMembership", "myMembership", "notTold"]);
+    expect(Object.keys(BLOCK_WEB_TERMS)).toEqual(["theirContribution", "myContribution"]);
     expect(Object.keys(FACE_CHECK_TERMS)).toEqual(["why", "agree", "noElsewhere", "noByEye", "enterWithout", "whyHold", "noHoldElsewhere", "noHoldByEye", "compareByEye"]);
     expect(Object.keys(REPORT_TERMS)).toEqual(["aboutPost", "aboutVideo", "aboutPerson", "reportWhat", "noMoney", "noMoneyBut", "noMoneyRefundNow", "noMoneyRefundLater", "receiptBlock", "picture", "standIn"]);
     expect(Object.keys(REPORT_TERMS.picture)).toEqual(["added", "has"]);
@@ -104,7 +105,7 @@ describe("where the sentences of a report, a block and the face check stand", ()
     for (const path of ["src/lib/safety/block-sentences.ts", "src/lib/safety/block-words.ts", "src/lib/safety/report-sentences.ts", "src/lib/safety/report-words.ts", "src/lib/safety/face-sentences.ts", "src/lib/home/safety-app-words.ts"]) expect(source(path), path).not.toMatch(/from "[^"]*block-web|BLOCK_WEB_TERMS/);
     // Nothing a store forbids stands in an area the apps are sent sentences of.
     for (const area of mine.filter((one) => one !== "block-web-terms")) for (const { english } of sentencesOf(AREAS[area])) expect(english, area).not.toMatch(/project|contribut|diary|\btip(s|ped|ping)?\b|gift/i);
-    expect(sentencesOf(BLOCK_WEB_TERMS).every((one) => one.english.includes("membership or monthly contribution between you ends"))).toBe(true);
+    expect(sentencesOf(BLOCK_WEB_TERMS).every((one) => one.english.includes("monthly contribution"))).toBe(true);
     // The website's own pages are the ones that ask for it.
     for (const page of ["src/components/block-button.tsx", "src/app/calls/[id]/results/page.tsx", "src/lib/call-page/ended.ts"]) expect(source(page), page).toContain("blockWebSaidIn(language)");
   });
@@ -213,16 +214,24 @@ describe("the English reads word for word as the code before the move wrote it",
   });
 
   it("a block: the button, the question before it, and what it did", () => {
-    // What the code before the move wrote, copied here to the letter.
-    const blockWhat = (name: string, forApp: { memberships: boolean } | undefined, other: "host" | "customer") => {
-      const ends = !forApp ? "membership or monthly contribution between you ends" : forApp.memberships ? "membership between you ends" : null;
-      const told = `${name} is told that those have ended, never that you blocked them.`;
-      if (other === "host") {
-        const calls = `Your calls with ${name} that are still to come are cancelled as if you had cancelled them yourself: one you can no longer cancel for free is charged in full.`;
-        return `You will have no more calls with ${name}, and ${name} can no longer write to you. ${calls} ${ends ? `Any ${ends}. ` : ""}${told}`;
-      }
-      return `${name} can no longer ask you for calls or write to you. Your other calls with ${name} that are still to come are cancelled at no charge${ends ? `, and any ${ends}` : ""}. ${told}`;
+    // What the box says since plans/203, part D: only what stands between the two, each piece one whole sentence.
+    type Between = { calls?: boolean; charged?: boolean; theirMembership?: boolean; myMembership?: boolean; theirContribution?: boolean; myContribution?: boolean };
+    const blockWhat = (name: string, forApp: { memberships: boolean } | undefined, other: "host" | "customer", between: Between = {}) => {
+      const members = !forApp || forApp.memberships;
+      return [
+        other === "host" ? `You will have no more calls with ${name}, and ${name} can no longer write to you.` : `${name} can no longer request calls from you or write to you.`,
+        between.calls ? `Your booked calls with ${name} are cancelled.` : null,
+        between.calls && between.charged ? "A call you can no longer cancel for free is charged in full." : null,
+        members && between.theirMembership ? `${name}'s membership with you ends.` : null,
+        members && between.myMembership ? `Your membership with ${name} ends.` : null,
+        !forApp && between.theirContribution ? `${name}'s monthly contribution to you ends.` : null,
+        !forApp && between.myContribution ? `Your monthly contribution to ${name} ends.` : null,
+        `${name} is not told that you blocked them.`,
+      ]
+        .filter((one) => one !== null)
+        .join(" ");
     };
+    const everything: Between = { calls: true, charged: true, theirMembership: true, myMembership: true, theirContribution: true, myContribution: true };
     const done = "Blocked. You will have no more calls with each other, and any requests or future calls between you have ended.";
     const notCancelled = (calls: number) => `Blocked. ${calls} future ${calls === 1 ? "call" : "calls"} between you could not be cancelled just now; please cancel ${calls === 1 ? "it" : "them"} from your calls page, or try again in a minute.`;
     const chargedLate = (calls: number) => (calls === 1 ? "One call was cancelled after its free cancellation time, so it is charged in full." : `${calls} calls were cancelled after their free cancellation time, so they are charged in full.`);
@@ -236,9 +245,11 @@ describe("the English reads word for word as the code before the move wrote it",
       expect(blockAgainSaid(ENGLISH_BLOCK, name, true)).toBe(`${END_WORDS.blockAgain(name)}?`);
       expect(END_WORDS.reportOrBlock(name)).toBe(`Report or block ${name}`);
       for (const other of ["host", "customer"] as const) {
-        for (const forApp of [undefined, { memberships: true }, { memberships: false }]) expect(END_WORDS.blockWhat(name, forApp, other), `${name} ${other}`).toBe(blockWhat(name, forApp, other));
+        for (const forApp of [undefined, { memberships: true }, { memberships: false }])
+          for (const between of [{}, { calls: true }, { calls: true, charged: true }, { theirMembership: true }, { myMembership: true, myContribution: true }, everything]) expect(END_WORDS.blockWhat(name, forApp, other, between), `${name} ${other}`).toBe(blockWhat(name, forApp, other, between));
         expect(END_WORDS.blockAgainWhat(name, other)).toBe(`Blocking again tries once more to cancel any calls with ${name} that are still to come.${other === "host" ? " One you can no longer cancel for free is charged in full." : ""} ${name} is not told.`);
-        expect(blockWhatWebSaid(ENGLISH_BLOCK_WEB, byName(name), other)).toBe(blockWhat(name, undefined, other));
+        expect(blockWhatWebSaid(ENGLISH_BLOCK_WEB, ENGLISH_BLOCK, byName(name), other, { ...NOTHING_BETWEEN, theirContribution: false, myContribution: false })).toBe(blockWhat(name, undefined, other));
+        expect(blockWhatWebSaid(ENGLISH_BLOCK_WEB, ENGLISH_BLOCK, byName(name), other, { calls: true, charged: true, theirMembership: true, myMembership: true, theirContribution: true, myContribution: true })).toBe(blockWhat(name, undefined, other, everything));
       }
     }
     expect(END_WORDS.blockWhat("Sam")).toBe(blockWhat("Sam", undefined, "customer"));
@@ -248,8 +259,13 @@ describe("the English reads word for word as the code before the move wrote it",
     expect(blockTitleSaid(ENGLISH_BLOCK, null)).toBe("Block this person?");
     expect(BLOCK_WORDS.sure).toBe("This person and you will have no more calls with each other, and any requests or future calls between you end.");
     // A person named by a stand-in: small inside the sentence, with a capital where the sentence begins.
-    expect(blockWhatSaid(ENGLISH_BLOCK, { name: "this customer", first: "This customer" }, "customer", true)).toBe(
-      "This customer can no longer ask you for calls or write to you. Your other calls with this customer that are still to come are cancelled at no charge, and any membership between you ends. This customer is told that those have ended, never that you blocked them.",
+    expect(blockWhatSaid(ENGLISH_BLOCK, { name: "this customer", first: "This customer" }, "customer", { ...NOTHING_BETWEEN, calls: true, theirMembership: true })).toBe(
+      "This customer can no longer request calls from you or write to you. Your booked calls with this customer are cancelled. This customer's membership with you ends. This customer is not told that you blocked them.",
+    );
+    // A call that is charged is only said with booked calls, and the last line is there in every case.
+    expect(blockWhatSaid(ENGLISH_BLOCK, byName("Maya"), "host", { ...NOTHING_BETWEEN, charged: true })).toBe("You will have no more calls with Maya, and Maya can no longer write to you. Maya is not told that you blocked them.");
+    expect(blockWhatSaid(ENGLISH_BLOCK, byName("Maya"), "host", { ...NOTHING_BETWEEN, calls: true, charged: true, myMembership: true })).toBe(
+      "You will have no more calls with Maya, and Maya can no longer write to you. Your booked calls with Maya are cancelled. A call you can no longer cancel for free is charged in full. Your membership with Maya ends. Maya is not told that you blocked them.",
     );
     expect([BLOCK_WORDS.yes, BLOCK_WORDS.no, BLOCK_WORDS.done, BLOCK_WORDS.wrong]).toEqual(["Block", "Not now", done, "Something went wrong. Please try again."]);
     for (const calls of counts.slice(1)) expect(BLOCK_WORDS.notCancelled(calls)).toBe(notCancelled(calls));
@@ -432,14 +448,17 @@ describe("a reader of another language reads the same things in their own order"
       "now.sureInApp": [BLOCKING_WORDS.now.sureInApp, "Ablehnen und {name} blockieren?"],
     }),
     terms: translated(BLOCK_TERMS, {
-      customer: [BLOCK_TERMS.customer, "Ihre Anrufe mit {name} werden kostenlos abgesagt. {first} erfährt nicht, dass Sie blockiert haben."],
+      "what.customer": [BLOCK_TERMS.what.customer, "{first} kann Sie nicht mehr anfragen."],
+      "what.calls": [BLOCK_TERMS.what.calls, "Ihre Anrufe mit {name} werden abgesagt."],
+      "what.notTold": [BLOCK_TERMS.what.notTold, "{first} erfährt nicht, dass Sie blockiert haben."],
       againHost: [BLOCK_TERMS.againHost, "{first} erfährt nichts. Noch einmal: die Anrufe mit {name} werden abgesagt."],
       chargedLate: [BLOCK_TERMS.chargedLate, "{calls, plural, one {Ein Anruf wird voll berechnet.} other {# Anrufe werden voll berechnet.}}"],
     }),
     shared: { label: "{name} blockieren", notNow: "Nicht jetzt", no: "Nein", wrong: "Etwas ging schief." },
     language: "de",
   };
-  const web: BlockWebSaid = { web: translated(BLOCK_WEB_TERMS, { host: [BLOCK_WEB_TERMS.host, "Mitgliedschaft und monatlicher Beitrag enden. {first} erfährt es nicht; Anrufe mit {name} gelten als von Ihnen abgesagt."] }), language: "de" };
+  const web: BlockWebSaid = { web: translated(BLOCK_WEB_TERMS, { myContribution: [BLOCK_WEB_TERMS.myContribution, "Ihr monatlicher Beitrag an {name} endet."] }), language: "de" };
+  const all = { calls: true, charged: false, theirMembership: false, myMembership: false, theirContribution: false, myContribution: true };
   const face: FaceSaid = {
     own: translated(FACE_CHECK_WORDS, { tries: [FACE_CHECK_WORDS.tries, "Noch {left} von {tries, plural, one {# Versuch} other {# Versuchen}}"] }),
     terms: translated(FACE_CHECK_TERMS, { agree: [FACE_CHECK_TERMS.agree, "Für {app} darf Amazon Web Services mein Gesicht vergleichen."] }),
@@ -480,22 +499,23 @@ describe("a reader of another language reads the same things in their own order"
 
   it("a block", () => {
     expect([blockLabelSaid(blocking, "Sam"), blockTitleSaid(blocking, "Sam"), blockAgainSaid(blocking, "Sam"), blockAgainSaid(blocking, "Sam", true)]).toEqual(["Sam blockieren", "Sam blockieren?", "Sam noch einmal blockieren", "Sam noch einmal blockieren?"]);
-    expect(blockWhatSaid(blocking, { name: "dieser Kundin", first: "Diese Kundin" }, "customer", false)).toBe("Ihre Anrufe mit dieser Kundin werden kostenlos abgesagt. Diese Kundin erfährt nicht, dass Sie blockiert haben.");
+    expect(blockWhatSaid(blocking, { name: "dieser Kundin", first: "Diese Kundin" }, "customer", { ...NOTHING_BETWEEN, calls: true })).toBe("Diese Kundin kann Sie nicht mehr anfragen. Ihre Anrufe mit dieser Kundin werden abgesagt. Diese Kundin erfährt nicht, dass Sie blockiert haben.");
     expect(blockAgainWhatSaid(blocking, byName("Sam"), "host")).toBe("Sam erfährt nichts. Noch einmal: die Anrufe mit Sam werden abgesagt.");
     expect(blockAfterSaid(blocking, { callsNotCancelled: 0, callsChargedLate: 0 })).toBe("Blockiert.");
     expect(blockAfterSaid(blocking, { callsNotCancelled: 2, callsChargedLate: 1 })).toBe("Blockiert. Nicht abgesagt: 2 Anrufe. Ein Anruf wird voll berechnet.");
     expect(blockAfterSaid(blocking, { callsNotCancelled: 1, callsChargedLate: 3 })).toBe("Blockiert. Nicht abgesagt: 1 Anruf. 3 Anrufe werden voll berechnet.");
     expect(declineAndBlockSureSaid(blocking, "Sam", "app")).toBe("Ablehnen und Sam blockieren?");
-    expect(blockWhatWebSaid(web, byName("Maya"), "host")).toBe("Mitgliedschaft und monatlicher Beitrag enden. Maya erfährt es nicht; Anrufe mit Maya gelten als von Ihnen abgesagt.");
+    // The website's own sentence stands before the last line; a piece that still waits for its translation is said in English.
+    expect(blockWhatWebSaid(web, blocking, byName("Maya"), "host", all)).toBe("You will have no more calls with Maya, and Maya can no longer write to you. Ihre Anrufe mit Maya werden abgesagt. Ihr monatlicher Beitrag an Maya endet. Maya erfährt nicht, dass Sie blockiert haben.");
   });
 
   it("the website's box in a conversation: a stand-in for a name that cannot be read follows each sentence", () => {
     // The page hands "this person" over as a function of the language, as the door does, never as fixed English.
     const nobody = byName((inside: string) => (inside === "de" ? "diese Person" : "this person"));
-    expect(blockWhatWebSaid(web, nobody, "host")).toBe("Mitgliedschaft und monatlicher Beitrag enden. diese Person erfährt es nicht; Anrufe mit diese Person gelten als von Ihnen abgesagt.");
+    expect(blockWhatWebSaid(web, blocking, nobody, "host", all)).toBe("You will have no more calls with this person, and this person can no longer write to you. Ihre Anrufe mit diese Person werden abgesagt. Ihr monatlicher Beitrag an diese Person endet. diese Person erfährt nicht, dass Sie blockiert haben.");
     // A sentence that still waits in English keeps the English stand-in, and reads to the letter as before.
-    expect(blockWhatWebSaid({ web: BLOCK_WEB_TERMS, language: "de" }, nobody, "host")).toBe(blockWhatWebSaid(ENGLISH_BLOCK_WEB, byName("this person"), "host"));
-    expect(blockWhatWebSaid(ENGLISH_BLOCK_WEB, nobody, "customer")).toBe(blockWhatWebSaid(ENGLISH_BLOCK_WEB, byName("this person"), "customer"));
+    expect(blockWhatWebSaid({ web: BLOCK_WEB_TERMS, language: "de" }, { ...ENGLISH_BLOCK, language: "de" }, nobody, "host", all)).toBe(blockWhatWebSaid(ENGLISH_BLOCK_WEB, ENGLISH_BLOCK, byName("this person"), "host", all));
+    expect(blockWhatWebSaid(ENGLISH_BLOCK_WEB, ENGLISH_BLOCK, nobody, "customer", all)).toBe(blockWhatWebSaid(ENGLISH_BLOCK_WEB, ENGLISH_BLOCK, byName("this person"), "customer", all));
   });
 
   it("the face check", () => {
