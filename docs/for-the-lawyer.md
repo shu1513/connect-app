@@ -10018,12 +10018,15 @@ Terms' sentence on the one still picture covers a picture sent from an app.
    Nova Scotia and the three territories (from a bank's page found by a search, not from the statutes). Cameo's
    terms ask of a person who offers videos that "you are of legal age to form a binding contract", and of a
    buyer of one product "at least 18 years of age (or the legal age of majority under applicable law)"
-   (legal.cameo.com). The builder's recommendation, which the founder has not decided: the Terms, section 2.1,
+   (legal.cameo.com). The builder's recommendation was: the Terms, section 2.1,
    say "at least 18 years old, and old enough under the law where you live to make a binding agreement"; the
-   screens keep "18 or older". Why: an agreement with a person who is not yet an adult where they live can
+   screens keep "18 or older". **The founder decided against it on 1 January 2027: "Keep 18 or older".** The
+   Terms and the screens stay as they are. Why: an agreement with a person who is not yet an adult where they live can
    usually be cancelled by that person, and the documents would then fit what Stripe's check already does. What
    it costs: an 18-year-old in such a place, who today can pay for calls with hosts that ask for no ID, would be
-   outside the Terms. **Is that sentence right, and is "18 or older" on the screens still enough beside it?**
+   outside the Terms. So the question for the lawyer is now: **is "18 or older" enough for a person who is 18 in a
+   place where adulthood begins at 19 or 21, whom Stripe will not check and who can therefore not host?** The
+   Identity Check Notice says plainly that this happens (section A, point 2).
 2. **Must another way to confirm an ID be offered to a person who refuses the face comparison?** (Section 151,
    point 5.) Read on 1 January 2027: Stripe's page for businesses says "Privacy laws might require you to provide
    an alternative verification process that doesn't use biometric technology if the user doesn't consent to use
