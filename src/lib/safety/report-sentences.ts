@@ -66,8 +66,11 @@ export const REPORT_PAGE_WORDS = {
   yourReport: "Your report is R-{reference}.",
   /** The one picture a reporter may add (plans/62-stand-in-hosts.md, part 2, decisions 13 to 17). */
   picture: {
+    /** The button that opens the chooser, on the report's form and on its own page (plans/203-after-a-bad-call.md, part C). */
     title: "Add a picture (optional)",
-    choose: "The picture (JPEG, PNG or WebP, up to 10 MB)",
+    /** The same button once a picture is chosen. */
+    change: "Change the picture",
+    /** On the report's own page: sends the chosen picture. */
     button: "Add the picture",
     /** The phone app's button on its thank-you (decision 17): the picture is added on the website, where the report's page is. */
     onWebsite: "Add a picture on the website",
@@ -102,7 +105,6 @@ export const REPORT_TERMS = {
   receiptBlock: "The button below blocks the person this report is about, or tries again. A call you booked with them after this report, and can no longer cancel for free, is charged in full.",
   /** The one picture: who sees it and when it is deleted. */
   picture: {
-    words: "You can add one picture to this report, for example a screenshot. Only {app}'s team sees it. It is deleted {months, plural, one {# month} other {# months}} after we close the report, unless it is still needed for an open case.",
     added: "Your picture was added to this report. Only {app}'s team sees it.",
     has: "This report has a picture. Only {app}'s team sees it, and it is deleted {months, plural, one {# month} other {# months}} after we close the report, unless it is still needed for an open case.",
   },

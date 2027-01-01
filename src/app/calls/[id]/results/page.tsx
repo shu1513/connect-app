@@ -7,6 +7,10 @@ import type { Interval } from "@/lib/attendance/calc";
 import type { Part } from "@/lib/booking/book-words";
 import { currentSplit } from "@/lib/payments/actions";
 import { blockAction } from "@/app/report/actions";
+import { IdChoiceBox } from "@/components/id-choice-box";
+import { hostProfileSaid } from "@/lib/profiles/host-profile-said";
+import { isLowRating } from "@/lib/ratings/rules";
+import { idChoiceShownFor } from "@/lib/safety/id-offer";
 import { BlockSure } from "@/components/block-sure";
 import { CallNotes, LastingNote, NotePage } from "@/components/note-page";
 import { FollowButton } from "@/components/follow-button";
@@ -167,8 +171,14 @@ export default async function ResultsPage(props: PageProps<"/calls/[id]/results"
   // A booked call that one of them ended with "End call now", its safety button: "Report" and "Block" stand in
   // front, for both. After every other call they are behind "More" (a call now is ended with the red button every time).
   const inFront = role !== "admin" && call.billing === "host" && call.endedNowBy !== null;
+  // After 1 or 2 stars they stand right under the stars too, for both (plans/203-after-a-bad-call.md, part A): that
+  // is when a person may want them. (`LOW_STARS`; not a second time where they already stand in front.)
+  const underStars = role !== "admin" && !inFront && isLowRating(rating?.mine ?? null);
   // A block that stands can be made again: that tries once more to cancel the calls still to come, and is safe.
   const blockedByMe = role !== "admin" && (await hasBlocked(user.id, otherId));
+  // Her choice "Only people who have confirmed their ID.", drawn here once: for a host who has blocked or reported
+  // this customer, as the second person within her last calls (plans/203, part B; `offerIdChoice` wrote it down).
+  const idChoice = role === "host" && (await idChoiceShownFor(user.id, otherId)) ? await hostProfileSaid() : null;
   // "Report Sam" and "Block Sam", with the box that asks first, in the reader's language (plans/171, part 4, piece 4g:
   // the areas "report", "block" and "block-terms"; what a block ends is the website's own "block-web-terms").
   const blocking = blockSaidIn(language);
@@ -337,6 +347,21 @@ export default async function ResultsPage(props: PageProps<"/calls/[id]/results"
         </section>
       )}
 
+      {underStars && (
+        <div className="mt-3 flex flex-wrap gap-3 text-sm" data-report-block="under-stars">
+          <Link href={`/report?call=${call.id}`} className="inline-flex min-h-11 items-center rounded border border-neutral-500 px-4 py-2 font-medium">
+            {reportLabel}
+          </Link>
+          {!blockedByMe && (
+            <form action={blockAction}>
+              <input type="hidden" name="userId" value={otherId} />
+              <input type="hidden" name="back" value={back} />
+              <BlockSure label={blockLabel} className="inline-flex min-h-11 items-center rounded border border-red-600 px-4 py-2 font-medium text-red-600" sure={blockSure} />
+            </form>
+          )}
+        </div>
+      )}
+      {idChoice && <IdChoiceBox back={back} said={{ title: idChoice.said.verifiedTitle, label: idChoice.said.verifiedLabel, save: idChoice.smallSave }} />}
       {/* The tip, right under the stars, as after an Uber ride (the founder, 14 December 2026; plans/126-tip-at-once.md),
           once the customer has given 4 or 5 stars (the founder, 21 December 2026: "After you tap a star, the tip
           amounts appear right below if it is 4 stars or abov[e]"; the rule itself refuses a tip after 3 stars or

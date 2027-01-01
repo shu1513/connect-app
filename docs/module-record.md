@@ -28496,3 +28496,48 @@ line, which had not been seen in the app before.
   and was put right), and a walk on the iPhone simulator: the list, opening each line (the number goes 2, 1, none),
   a pull after a message turned unread, and very large text.
 - **Not checked:** an Android phone, a real phone, a language read from the right.
+
+## After a bad call: "Report" and "Block" under the stars, a picture on the report's form, and a host's ID choice after two blocks (plan 203, part 1; 1 January 2027)
+
+The founder asked whether a host should be shown her ID choice after a 1-star rating, and whether "Block" and
+"Report" should be shown then. The plan (plans/203-after-a-bad-call.md) has his decisions, what Lyft's and Uber's own
+pages say, and what Astra said. Part 1 is the website and the server.
+
+- **Under the stars:** after 1 or 2 stars (`isLowRating`, src/lib/ratings/rules.ts) the page after a call shows
+  "Report {name}" and "Block {name}" right under the stars, for the host and the customer. They stay behind "⋯"
+  too. Someone who has already blocked the other sees only "Report" there.
+- **A host's ID choice, once:** when a host blocks or reports a customer, `offerIdChoice`
+  (src/lib/safety/id-offer.ts; the rule is `idChoiceOffered` in id-offer-rules.ts) looks at the last 5 calls she
+  hosted. Two different customers among them whom she has blocked or reported, and who had not confirmed their ID,
+  and the choice is written down for her, about the second one (`host_settings.id_offer_about`, `id_offer_at`;
+  migration 0178). Never for a host whose switch is on, and never a second time. The page after her call with that
+  person, and the page of her report about them, then draw the Hosting page's own row
+  (src/components/id-choice-box.tsx): "Who can ask me for a call", the tick, "Save". Saving brings her back to the
+  page she was on (`idChoicePage` lets only these two kinds of page through).
+- **The picture on the report's form:** a real button "Add a picture (optional)" (src/components/picture-button.tsx),
+  and no sentence about pictures. A file of the wrong kind or over 10 MB is refused when it is chosen. On "Send
+  report" the report is filed first (`sendReportKeep`), then the form sends the picture to its own address, which
+  answers with where to go; the thank-you and the picture's sentence are shown together on "My report". A picture
+  that is not taken never loses the report. The button is not there for the two reasons that take no picture, nor
+  for a report about a post. "My report" keeps its own way to add a picture, with the same button.
+- **Without the page's script** the form files the report as before and shows no picture button; the picture is
+  added on "My report".
+- **Not changed:** what a block or a report does, who is told what, the phone apps (part 3 of the plan), the box
+  that asks before a block (part 2).
+- **Builder's choices, in the plan:** the ID box stays on that one page until she switches it on (a page never
+  writes, and the page after a call reads itself again by itself); a call nobody came to counts as one of the
+  five.
+- **Astra read the code (8 points: 6 fixed, 2 written in the plan with why not).** The one that mattered: a
+  picture chosen before a reason that takes none would still have been sent after switching the reason back.
+- **CodeRabbit (1 point, fixed):** on "My report", a picture chosen in the browser's own field before the page's
+  script ran was lost when the button took the field's place. It is one field in both states now.
+- **Checked:** typecheck, every unit test, `scripts/report-picture-check.ts` (brought up to date, with new checks
+  for the form's own upload and for words that were not signed), `journey-check`, `conversation-check`,
+  `ratings-check`, `stand-in-check`, and a walk in a real browser at phone width: the row under the stars at
+  1, 2 and 3 stars for both people; the picture button (a wrong file, a file over 10 MB, the two reasons without
+  a picture, a real picture sent with the report, a report the server refuses, a picture that cannot be sent);
+  the ID box after a second block, saved from the page, and not back after switching it off again.
+- **Not checked:** the ID box after a report (the same step as after a block, tried by hand only for a block); a
+  browser without scripts (read in the page's source only); `end-now-check` could not finish on the private
+  test database (a seeded host has no page there).
+

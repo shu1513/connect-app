@@ -7,6 +7,7 @@
  * is named. What is saved with a report is never one of these sentences: its reason is a key, and its text is what
  * the person typed.
  */
+import { offerIdChoice } from "./id-offer";
 import "server-only";
 import { and, eq } from "drizzle-orm";
 import { db, schema } from "@/db";
@@ -91,6 +92,10 @@ async function moneyWordsFor(reporterId: string, callId: string, now: Date, said
  */
 export async function sendReportFor(reporterId: string, input: { context: string; contextId: string; reason: string; text: string }, now: Date, language: Language = ENGLISH): Promise<{ notice: string; receipt: string | null; reference: number }> {
   const outcome = await createReport({ reporterId, context: input.context, contextId: input.contextId, reason: input.reason, text: input.text, now });
+  // A host who has now blocked or reported two of the people of her last calls is shown her ID choice on the page
+  // she lands on (plans/203-after-a-bad-call.md, part B). Also when the block that follows a report did not go
+  // through. The report stands whether or not this can be worked out.
+  if (!isAboutAPost(input.context)) await offerIdChoice(reporterId, outcome.reportedId, now).catch((error) => console.error("[safety] the ID choice could not be worked out after a report", error instanceof Error ? error.name : "error"));
   // The report is saved by now. If the extra sentence cannot be worked out, the thank-you goes without it: an
   // error here would read as "something went wrong", and people then report twice.
   // (After "Someone else took my call" the thank-you says what the app decided about the money, or that an email follows.)

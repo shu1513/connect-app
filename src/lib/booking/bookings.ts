@@ -313,7 +313,9 @@ export async function setVerifiedOnly(hostId: string, on: boolean): Promise<void
     await tx
       .insert(schema.hostSettings)
       .values({ userId: hostId, verifiedOnly: on })
-      .onConflictDoUpdate({ target: schema.hostSettings.userId, set: { verifiedOnly: on, updatedAt: new Date() } });
+      // (Switched on: the one page that showed her this choice where she was has done its work, and never shows it
+      // again, also if she switches it off later. `idOfferAt` stays: it was offered. Plans/203, part B.)
+      .onConflictDoUpdate({ target: schema.hostSettings.userId, set: { verifiedOnly: on, updatedAt: new Date(), ...(on ? { idOfferAbout: null } : {}) } });
   });
 }
 

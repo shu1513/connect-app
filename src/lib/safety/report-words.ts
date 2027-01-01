@@ -181,12 +181,11 @@ export const NO_PICTURE_REASONS: readonly string[] = ["under18", "sexual"];
 export const REPORT_PICTURE_MONTHS = 6;
 
 /** What the report's page says about the one picture, filled in: who sees it and when it is deleted, and the form's labels. */
-export function pictureSaid(said: ReportSaid): { title: string; words: string; choose: string; button: string; added: string; has: string; onWebsite: string } {
+export function pictureSaid(said: ReportSaid): { title: string; change: string; button: string; added: string; has: string; onWebsite: string } {
   const { own, terms, language } = said;
   return {
     title: own.picture.title,
-    words: say(terms.picture.words, { app: APP_NAME, months: REPORT_PICTURE_MONTHS }, language),
-    choose: own.picture.choose,
+    change: own.picture.change,
     button: own.picture.button,
     added: say(terms.picture.added, { app: APP_NAME }, language),
     has: say(terms.picture.has, { app: APP_NAME, months: REPORT_PICTURE_MONTHS }, language),

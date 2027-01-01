@@ -40,7 +40,7 @@ describe("where the sentences of a report, a block and the face check stand", ()
     // Nothing in an area is a function or a number.
     const count = (thing: unknown): number => (typeof thing === "string" ? 1 : thing !== null && typeof thing === "object" ? Object.values(thing).reduce((sum: number, one) => sum + count(one), 0) : Number.NaN);
     for (const area of mine) expect(count(AREAS[area]), area).toBe(sentencesOf(AREAS[area]).length);
-    expect(mine.map((area) => sentencesOf(AREAS[area]).length)).toEqual([28, 23, 12, 17, 8, 2, 2, 9, 9, 20, 4]);
+    expect(mine.map((area) => sentencesOf(AREAS[area]).length)).toEqual([28, 22, 12, 17, 8, 2, 2, 9, 9, 20, 4]);
     for (const area of mine) for (const one of sentencesOf(AREAS[area])) expect(one.english.trim(), `${area} ${one.name}`).not.toBe("");
   });
 
@@ -69,7 +69,7 @@ describe("where the sentences of a report, a block and the face check stand", ()
     expect(Object.keys(BLOCK_WEB_TERMS)).toEqual(["customer", "host"]);
     expect(Object.keys(FACE_CHECK_TERMS)).toEqual(["why", "agree", "noElsewhere", "noByEye", "enterWithout", "whyHold", "noHoldElsewhere", "noHoldByEye", "compareByEye"]);
     expect(Object.keys(REPORT_TERMS)).toEqual(["aboutPost", "aboutVideo", "aboutPerson", "reportWhat", "noMoney", "noMoneyBut", "noMoneyRefundNow", "noMoneyRefundLater", "receiptBlock", "picture", "standIn"]);
-    expect(Object.keys(REPORT_TERMS.picture)).toEqual(["words", "added", "has"]);
+    expect(Object.keys(REPORT_TERMS.picture)).toEqual(["added", "has"]);
     expect(Object.keys(REPORT_TERMS.standIn)).toEqual(["notCharged", "charged", "nothingLeft", "withBank", "later", "waitingCustomer", "waitingHost", "heldWaitingCustomer", "heldWaitingHost", "letGo", "letGoShort"]);
     // The Face Check Notice itself is a legal document: its name is no sentence of an area.
     expect(FACE_NOTICE_NAME).toBe("Face Check Notice");
@@ -164,8 +164,7 @@ describe("the English reads word for word as the code before the move wrote it",
     expect(REPORT_WORDS.wrong).toBe("Something went wrong. Please try again.");
     expect(REPORT_PICTURE_WORDS).toEqual({
       title: "Add a picture (optional)",
-      words: `You can add one picture to this report, for example a screenshot. Only ${APP_NAME}'s team sees it. It is deleted ${REPORT_PICTURE_MONTHS} months after we close the report, unless it is still needed for an open case.`,
-      choose: "The picture (JPEG, PNG or WebP, up to 10 MB)",
+      change: "Change the picture",
       button: "Add the picture",
       added: `Your picture was added to this report. Only ${APP_NAME}'s team sees it.`,
       has: `This report has a picture. Only ${APP_NAME}'s team sees it, and it is deleted ${REPORT_PICTURE_MONTHS} months after we close the report, unless it is still needed for an open case.`,
@@ -174,7 +173,7 @@ describe("the English reads word for word as the code before the move wrote it",
       notForThis: "A picture cannot be added to a report for this reason.",
       onWebsite: "Add a picture on the website",
     });
-    expect(pictureSaid(ENGLISH_REPORT)).toEqual({ title: REPORT_PICTURE_WORDS.title, words: REPORT_PICTURE_WORDS.words, choose: REPORT_PICTURE_WORDS.choose, button: REPORT_PICTURE_WORDS.button, added: REPORT_PICTURE_WORDS.added, has: REPORT_PICTURE_WORDS.has, onWebsite: REPORT_PICTURE_WORDS.onWebsite });
+    expect(pictureSaid(ENGLISH_REPORT)).toEqual({ title: REPORT_PICTURE_WORDS.title, change: REPORT_PICTURE_WORDS.change, button: REPORT_PICTURE_WORDS.button, added: REPORT_PICTURE_WORDS.added, has: REPORT_PICTURE_WORDS.has, onWebsite: REPORT_PICTURE_WORDS.onWebsite });
     // The thank-you with what follows it about money: two whole sentences, a space between them.
     expect(reportNotice({ reference: 7, block: "done", callsNotCancelled: 0 }, noMoneySaid(ENGLISH_REPORT, "now")).notice).toBe(
       `Thank you. Your report is R-7. We will look at it, and you will not hear from this person through ${APP_NAME} again. A report does not change what this call is charged. If something went wrong on this call, you can ask for a refund on its results page.`,
@@ -417,7 +416,7 @@ describe("a reader of another language reads the same things in their own order"
       reportWhat: [REPORT_TERMS.reportWhat, "Mit der Meldung wird {name} auch blockiert."],
       noMoney: [REPORT_TERMS.noMoney, "Eine Meldung ändert den Preis nicht."],
       noMoneyBut: [REPORT_TERMS.noMoneyBut, "Bis {minutes} Minuten zusammen wird nichts berechnet."],
-      "picture.words": [REPORT_TERMS.picture.words, "Nach {months, plural, one {# Monat} other {# Monaten}} löscht {app} das Bild."],
+      "picture.has": [REPORT_TERMS.picture.has, "Nach {months, plural, one {# Monat} other {# Monaten}} löscht {app} das Bild."],
       "standIn.later": [REPORT_TERMS.standIn.later, "Ob der Anruf berechnet wird, schreiben wir Ihnen."],
     }),
     shared: { report: "Melden", reportPage: "Diese Seite melden", wrong: "Etwas ging schief.", other: "Etwas anderes" },
@@ -476,7 +475,7 @@ describe("a reader of another language reads the same things in their own order"
     expect(reportNotice({ reference: 12, block: "done", callsNotCancelled: 0 }, noMoneySaid(report, "no"), report)).toEqual({ notice: `Über ${APP_NAME} hören Sie von dieser Person nichts mehr. Ihre Meldung: R-12. Eine Meldung ändert den Preis nicht.`, needsReceipt: false });
     expect(reportNotice({ reference: 12, block: "done", callsNotCancelled: 1 }, null, report).notice).toBe("Meldung R-12: 1 Anruf wurde noch nicht abgesagt.");
     expect(reportNotice({ reference: 12, block: "done", callsNotCancelled: 4 }, standInThanksSaid(report, "later"), report).notice).toBe("Meldung R-12: 4 Anrufe wurden noch nicht abgesagt. Ob der Anruf berechnet wird, schreiben wir Ihnen.");
-    expect(pictureSaid(report).words).toBe(`Nach ${REPORT_PICTURE_MONTHS} Monaten löscht ${APP_NAME} das Bild.`);
+    expect(pictureSaid(report).has).toBe(`Nach ${REPORT_PICTURE_MONTHS} Monaten löscht ${APP_NAME} das Bild.`);
   });
 
   it("a block", () => {

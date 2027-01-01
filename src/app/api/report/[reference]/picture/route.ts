@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { isOwn } from "@/lib/admin/levels";
-import { withNotice } from "@/lib/notice";
+import { readNotice, withNotice } from "@/lib/notice";
 import { givePlace, takePlace } from "@/lib/projects/pictures";
 import { readOnePicture, REQUEST_MAX } from "@/lib/projects/upload-body";
 import { viewerLanguage } from "@/lib/language";
@@ -18,7 +18,7 @@ import { refusalSaid } from "@/words/said";
 const NOT_FOUND = () => new Response("Not found.", { status: 404, headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" } });
 
 /** Sends the browser on with a sentence. The address is one of our own, written without a host, so nothing a request says about itself is used. */
-function goTo(path: string, text?: string): Response {
+function sendTo(path: string, text?: string): Response {
   return new Response(null, { status: 303, headers: { location: text ? withNotice(path, text) : path, "cache-control": "no-store" } });
 }
 
@@ -35,13 +35,23 @@ const referenceOf = (given: string) => (/^[0-9]{1,12}$/.test(given) ? Number(giv
  * a picture is refused with is the area "report-refusals", and the sentences every upload shares stand once, in
  * the areas "photo-refusals", "photo" and "project-refusals". "Not allowed." and "Not found." are plain answers
  * that no page draws.
+ *
+ * Sent by the report's form itself (part C of plans/203), the answer is the address to go to, as JSON, and the
+ * report's thank-you stands before this step's sentence.
  */
 export async function POST(request: Request, ctx: RouteContext<"/api/report/[reference]/picture">) {
   // 1. Only from Connect's own page: another website cannot send an upload through a logged-in person's browser.
   if (!fromThisSite(request.headers)) return new Response("Not allowed.", { status: 403, headers: { "cache-control": "no-store" } });
   const reference = referenceOf((await ctx.params).reference);
   // Back to the report's page, with its "Block" button if the page that sent the upload had one.
-  const page = `/report/saved/${reference}${new URL(request.url).searchParams.get("block") === "1" ? "?block=1" : ""}`;
+  const asked = new URL(request.url).searchParams;
+  const page = `/report/saved/${reference}${asked.get("block") === "1" ? "?block=1" : ""}`;
+  // The report's form sends the picture by itself, right after the report (plans/203-after-a-bad-call.md, part C):
+  // it asks for the address as an answer, not to be sent there, and hands over the thank-you it was given, which
+  // is said together with this step's own sentence. Only a thank-you that was signed for this report's page.
+  const byScript = (request.headers.get("accept") ?? "").includes("application/json");
+  const thanks = byScript ? readNotice(`/report/saved/${reference}`, { notice: asked.get("notice") ?? undefined, ns: asked.get("ns") ?? undefined }) : null;
+  const goTo = (path: string, text?: string): Response => (byScript ? Response.json({ to: text ? withNotice(path, thanks ? `${thanks} ${text}` : text) : path }, { headers: { "cache-control": "no-store" } }) : sendTo(path, text));
 
   // 2. Anyone who may use the app, a paused person too: they can report, so they can add the picture.
   const user = await getUser();
