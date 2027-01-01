@@ -1155,7 +1155,9 @@ async function main() {
       check("the old result does not come back: not when Stripe is asked again, and not from an answer that arrives late", !late && (await checksOf(tom.id))[0].status === I.SET_ASIDE && !(await I.identityState(tom.id)).passed);
       check("staff cannot approve the page while nobody has passed", /has not passed the identity check yet/.test((await refused(P.decideProfile({ userId: tom.id, decision: "approved", by: admin.id, seen: { displayName: "Mia Cooks", about: "" } }))) ?? "") && (await profileOf(tom.id)).status === "suspended");
       // The creator takes the check herself, on the same account.
-      const again = await press("/identity", ['name="shown"'], {}, tomJar);
+      // (She agreed to the notice in effect with the box on her Hosting page above, so the form names no notice any
+      // more: since 29 December 2026 the line and its field are drawn only for someone who has not agreed. Found by its button.)
+      const again = await press("/identity", ["Verify who I am</button>"], {}, tomJar);
       const checks = await checksOf(tom.id);
       check("the check can be taken again", /^https:\/\/verify\.stripe\.com\//.test(again.to) && checks.length === 2 && checks[1].status === "started" && checks[0].status === I.SET_ASIDE);
       // A page of staff's that was opened before she passed shows no ID result beside "Approve".

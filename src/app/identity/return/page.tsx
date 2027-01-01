@@ -46,7 +46,7 @@ export default async function IdentityReturnPage(props: PageProps<"/identity/ret
     leadOn = then !== null && !pausedNow && (await leadsOnAfterCheck(user.id, then, new Date())) && (await acceptNeedsOf(user.id)).payoutsOpen;
     notice = state.passed
       ? said.backPassed
-      : state.pending
+      : state.checking
         ? said.backPending
         : // Refused for its ID (plans/86): the ID page says why, in its own box, so nothing is said twice here.
           state.refused

@@ -6,6 +6,11 @@
  * identity page says so). The result is always read from Stripe, never from
  * the browser. A result of "under 18" pauses the account (refreshIdentity).
  *
+ * What counts as a try, and what a check that did not pass is written down as
+ * (plans/200-confirm-id-where-you-book.md, rules 1 to 4): a try is a check Stripe
+ * really ran. One that was opened and not sent in costs nothing, is said nowhere,
+ * and is cancelled at Stripe when the person starts again.
+ *
  * One ID, one account (plans/86-one-id-one-account.md): the ID's number is read
  * from Stripe in that same moment and turned into a scrambled mark (id-mark.ts).
  * Only the mark is kept. A check whose mark another account already has does
@@ -21,12 +26,12 @@ import { Refusal } from "@/lib/home/refusal";
 import { recordAdminAction } from "./audit";
 import { claimIn, letGoIfUnshownIn, lookAgainAtRefused, tellHolderIn } from "./id-claims";
 import { idMark, idMarkKeyConfigured, markSettings } from "./id-mark";
-import { adultAt, hostIdStand, IDENTITY_TRIES, SAME_ID, SET_ASIDE, tooLateToRead, UNREADABLE, wantsMark, type HostIdStand } from "./identity-rules";
+import { adultAt, AGE_REFUSED, hostIdStand, IDENTITY_TRIES, noReason, notPassedAs, SAME_ID, SET_ASIDE, tooLateToRead, UNREADABLE, wantsMark, type HostIdStand, type NoReason, type NotPassed } from "./identity-rules";
 import { ID_CHECK_REFUSALS, type IdRefusal } from "./identity-words";
 import { newIdMarks, newIdPassedIn } from "./new-id";
 
 // The statuses are named in identity-rules.ts, which reads no database, so that id-claims.ts can use them too.
-export { SAME_ID, SET_ASIDE, UNREADABLE };
+export { AGE_REFUSED, SAME_ID, SET_ASIDE, UNREADABLE };
 
 /**
  * Reading the date of birth and the ID's number from a check needs a separate, restricted Stripe
@@ -54,6 +59,19 @@ export function identityResults(): Stripe {
  */
 export class IdentityError<T extends string = string> extends Refusal<T> {}
 
+/**
+ * A check is not started, and there is no sentence to say about it: the caller shows where the person stands
+ * instead (plans/200, rule 2). "checking": Stripe is looking at a check of theirs right now. "paused": the
+ * account was paused, perhaps by the look at Stripe this very press made. "age": Stripe will not check this person
+ * because of their age (rule 4); the page's own sentence says so (`ID_CHECK_WORDS.ageRefused`), and a sentence
+ * stands once.
+ */
+export class IdentityHeld extends Error {
+  constructor(readonly why: "checking" | "paused" | "age") {
+    super(`No identity check was started: ${why}.`);
+  }
+}
+
 export { hostIdStand, IDENTITY_TRIES };
 export type { HostIdStand };
 
@@ -61,8 +79,18 @@ export type IdentityState = {
   passed: boolean;
   adult: boolean | null;
   verifiedName: string | null;
+  /** Tries are checks Stripe really ran (plans/200, rule 1). None for someone Stripe will not check because of their age. */
   triesLeft: number;
-  pending: boolean;
+  /** Stripe has a check of theirs and is looking at it, or it passed with the age still open. The person waits. */
+  checking: boolean;
+  /** A check of theirs can still change at Stripe: `checking`, or one that was opened and not sent in. Whoever shows where the person stands asks Stripe first while this is so. */
+  open: boolean;
+  /** Stripe would not check this person because of their age, and they have not passed (rule 4). */
+  ageRefused: boolean;
+  /** The newest check Stripe ran did not go through, the person has not passed, and nothing is being looked at: that check. */
+  failedId: string | null;
+  /** Why it did not go through, where Stripe says so and the person can do something about it. Only from `refreshIdentity`, which has just asked Stripe: it is kept nowhere. */
+  why?: NoReason | null;
   checkId: string | null;
   /** A check gave an age under 18, and the person has not passed one. Such a person's host page is never shown (plans/82). */
   underage: boolean;
@@ -100,19 +128,28 @@ export async function idPageState(userId: string, reader: Reader = db): Promise<
 
 async function stateFrom(checks: (typeof schema.identityChecks.$inferSelect)[], userId: string, reader: Reader): Promise<IdentityState> {
   const passed = checks.find((c) => c.status === "verified" && c.adult === true);
+  // A try is a check Stripe ran (plans/200, rule 1): not one that was opened and not sent in, nor a cancelled one.
   // A check whose number could not be read is not the person's fault, and is not a used try (plans/86, decision 17).
-  const used = checks.filter((c) => c.status !== "canceled" && c.status !== SET_ASIDE && c.status !== UNREADABLE).length;
+  const used = checks.filter((c) => c.status !== "started" && c.status !== "canceled" && c.status !== SET_ASIDE && c.status !== UNREADABLE).length;
+  const ageRefused = !passed && checks.some((c) => c.status === AGE_REFUSED);
+  // A check that passed at Stripe with the age still open (around the 18th birthday, `adultAt`) is not over
+  // either: it is read again by itself, so the person is not told that it failed.
+  const checking = checks.some((c) => c.status === "processing" || (c.status === "verified" && c.adult === null));
+  // The newest check that says something: one that was not sent in, or was cancelled, says nothing and hides nothing.
+  const newest = checks.find((c) => c.status !== "started" && c.status !== "canceled");
   return {
     passed: Boolean(passed),
-    underage: !passed && checks.some((c) => c.status === "verified" && c.adult === false),
+    // (Also a check Stripe refused for the age, whose birth date then gave an age under 18: rule 4.)
+    underage: !passed && checks.some((c) => (c.status === "verified" || c.status === AGE_REFUSED) && c.adult === false),
     checkId: passed?.id ?? null,
     adult: passed?.adult ?? null,
     verifiedName: passed?.verifiedName ?? null,
-    triesLeft: Math.max(0, IDENTITY_TRIES - used),
-    // A check that passed at Stripe with the age still open (around the 18th birthday, `adultAt`) is not over
-    // either: it is read again by itself, so the person is not told that it failed.
-    pending: checks.some((c) => c.status === "started" || c.status === "processing" || (c.status === "verified" && c.adult === null)),
-    refused: passed ? null : await refusalOf(checks[0], userId, reader),
+    triesLeft: ageRefused ? 0 : Math.max(0, IDENTITY_TRIES - used),
+    checking,
+    open: checking || checks.some((c) => c.status === "started"),
+    ageRefused,
+    failedId: !passed && !checking && newest?.status === "failed" ? newest.id : null,
+    refused: passed ? null : await refusalOf(newest, userId, reader),
   };
 }
 
@@ -161,30 +198,70 @@ export async function startIdentityCheck(user: { id: string; email: string }, re
  * it: it is made with the server's secret from the same label that keeps a press sent twice from starting two
  * checks, so the two presses also ask Stripe for one and the same address.
  */
-export async function startNumberedCheck(user: { id: string; email: string }, returnUrlFor: (checkId: string) => string, noticeVersion: string): Promise<{ url: string; checkId: string }> {
-  // (A host who is asked to do the check again may start one although she passed before: `idPageState`.)
-  const state = await idPageState(user.id);
-  if (state.passed) throw new IdentityError(ID_CHECK_REFUSALS.passedAlready);
-  if (state.triesLeft === 0) throw new IdentityError(ID_CHECK_REFUSALS.noTriesLeft);
+export async function startNumberedCheck(user: { id: string; email: string }, returnUrlFor: (checkId: string) => string, noticeVersion: string, outside: StartOutside = atStripe): Promise<{ url: string; checkId: string }> {
+  // As things are written down (plans/200, rule 2): someone who has passed, has no try left, or whose check Stripe
+  // is looking at is answered at once, and Stripe is not asked.
+  await mayStart(user.id);
+  // Then every check of theirs that can still change is looked at once more at Stripe, and the same is asked
+  // again. If Stripe cannot be asked, this throws and nothing is started.
+  await refreshIdentity(user.id, outside, false);
+  await mayStart(user.id);
+  // ONE reading of the person's checks decides everything below: which open checks are cancelled, and the label
+  // the new one is asked for under. So two presses sent at the same moment read the same, ask Stripe under the
+  // same label, and are given one and the same check.
+  const checks = await db.select().from(schema.identityChecks).where(eq(schema.identityChecks.userId, user.id)).orderBy(desc(schema.identityChecks.createdAt));
   // Numbered by every check ever started for this person, so a key is never used twice; and tied to the notice's
   // version, so two presses under different versions never share one check.
   // (NOT tied to where Stripe returns to. With the return address in the key, presses sent at the same moment from
-  // several pages would each start a check of their own, past the few tries a person has. Under one key Stripe
-  // gives them one check, or refuses the press that asks for another address.)
-  const idempotencyKey = `identity:${user.id}:${noticeVersion}:${(await db.select({ n: sql<number>`count(*)::int` }).from(schema.identityChecks).where(eq(schema.identityChecks.userId, user.id)))[0].n + 1}`;
+  // several pages would each start a check of their own. Under one key Stripe gives them one check, or refuses the
+  // press that asks for another address.)
+  const label = (n: number) => `identity:${user.id}:${noticeVersion}:${n}`;
+  // The same press arriving a second time, a moment later (a double click, a request sent again): the check the
+  // first one made is not cancelled under the person's feet. Stripe is asked under that check's own label again,
+  // and answers with the same check and the same address.
+  const newest = checks[0];
+  const again = newest && newest.status === "started" && Date.now() - newest.createdAt.getTime() < SAME_PRESS_SECONDS * 1000 && newest.id === checkNumber(label(checks.length)) ? newest : null;
+  // Every other check that was opened and not sent in is cancelled at Stripe first: there is never more than one
+  // open, so nobody can open several, which cost nothing, and then send them all in.
+  let looked = false;
+  for (const check of checks) {
+    if (check.status !== "started" || check.id === again?.id) continue;
+    // If Stripe will not cancel it (it was sent in at this very moment, or another press has cancelled it), Stripe
+    // is asked how it stands. If that fails too, this throws and nothing is started.
+    const seen = await outside.cancel(check.stripeSessionId).catch(() => outside.look(check.stripeSessionId));
+    if (seen.userId !== user.id) continue;
+    // What Stripe hands back is read too: a check it ran after all is written down as that, never as cancelled.
+    const as = await recordNotPassed(check, seen, outside);
+    if (as === "started") throw new Error("An identity check that was not sent in could not be cancelled at Stripe.");
+    looked = true;
+  }
+  if (looked) await mayStart(user.id);
+  const idempotencyKey = label(checks.length + (again ? 0 : 1));
   const checkId = checkNumber(idempotencyKey);
-  const session = await stripe().identity.verificationSessions.create(
-    {
-      type: "document",
-      options: { document: { require_matching_selfie: true, require_live_capture: true } },
-      metadata: { userId: user.id },
-      return_url: returnUrlFor(checkId),
-    },
-    { idempotencyKey },
-  );
+  const session = await outside.create({ userId: user.id, returnUrl: returnUrlFor(checkId), idempotencyKey });
   await db.insert(schema.identityChecks).values({ id: checkId, userId: user.id, stripeSessionId: session.id, status: session.status === "requires_input" ? "started" : session.status, noticeVersion }).onConflictDoNothing();
   if (!session.url) throw new IdentityError(ID_CHECK_REFUSALS.noStripePage);
   return { url: session.url, checkId };
+}
+
+/** How long after a press the same press arriving again is answered with the same check (`startNumberedCheck`). */
+const SAME_PRESS_SECONDS = 10;
+
+/**
+ * Whether this person may start a check as things stand now, asked after Stripe was looked at (plans/200, rule 2).
+ * Throws what the caller says or does instead.
+ * (A host who is asked to do the check again may start one although she passed before: `idPageState`.)
+ */
+async function mayStart(userId: string): Promise<void> {
+  const state = await idPageState(userId);
+  // (The look at Stripe may have found an age under 18, which pauses the account.)
+  const [person] = await db.select({ pausedAt: schema.user.pausedAt }).from(schema.user).where(eq(schema.user.id, userId));
+  if (person?.pausedAt) throw new IdentityHeld("paused");
+  if (state.passed) throw new IdentityError(ID_CHECK_REFUSALS.passedAlready);
+  // Before "no tries": the check that is running may be the third.
+  if (state.checking) throw new IdentityHeld("checking");
+  if (state.ageRefused) throw new IdentityHeld("age");
+  if (state.triesLeft === 0) throw new IdentityError(ID_CHECK_REFUSALS.noTriesLeft);
 }
 
 /** A check's own number, in the form of the ids of its table: made from its label with the server's secret, so it cannot be guessed. */
@@ -220,8 +297,10 @@ export type Looked = {
   status: string;
   /** The account the check was started for, as written on it at Stripe. */
   userId: string | null;
-  /** Stripe says the last try on this check went wrong. */
-  failed: boolean;
+  /** The code of the check's last error at Stripe, or null. Used in the moment (`notPassedAs`, `noReason`) and written nowhere. */
+  errorCode: string | null;
+  /** Stripe made a report for this check: it really ran it, which is what Stripe bills and what counts as a try. */
+  ran: boolean;
   /** When Stripe finished looking at the check. The 48 hours for reading its sensitive results count from here. */
   processedAt: Date | null;
   kind: string | null;
@@ -240,26 +319,60 @@ export class SensitiveRefused extends Error {}
  * ID's number is asked for only for a check that gets a mark. A check started under an older notice, which did
  * not name the number, is asked for the date of birth alone, so its number never reaches this server.
  */
-export type IdentityOutside = { look(sessionId: string): Promise<Looked>; sensitive(sessionId: string, withNumber: boolean): Promise<Sensitive> };
+/**
+ * `refused` (plans/200, rule 4): the check is one Stripe would not run because of the person's age. Its birth date
+ * stands in another place than a passed check's, the report's own document, and Stripe does not promise to fill it
+ * in. Asked for alone, never with the number.
+ */
+export type IdentityOutside = { look(sessionId: string): Promise<Looked>; sensitive(sessionId: string, withNumber: boolean, refused?: boolean): Promise<Sensitive> };
+/** What starting a check also asks of Stripe: to cancel one that was not sent in (the answer is the check as it then stands), and to make one. */
+export type StartOutside = IdentityOutside & {
+  cancel(sessionId: string): Promise<Looked>;
+  create(input: { userId: string; returnUrl: string; idempotencyKey: string }): Promise<{ id: string; status: string; url: string | null }>;
+};
 
-const atStripe: IdentityOutside = {
+function lookedFrom(session: Stripe.Identity.VerificationSession): Looked {
+  const report = session.last_verification_report !== null && typeof session.last_verification_report === "object" ? session.last_verification_report : null;
+  return {
+    status: session.status,
+    userId: session.metadata?.userId ?? null,
+    errorCode: session.last_error ? (session.last_error.code ?? "unknown") : null,
+    ran: report !== null,
+    processedAt: report ? new Date(report.created * 1000) : null,
+    kind: report?.document?.type ?? null,
+    country: report?.document?.issuing_country ?? null,
+    region: report?.document?.address?.state ?? null,
+    firstName: session.verified_outputs?.first_name ?? null,
+    lastName: session.verified_outputs?.last_name ?? null,
+  };
+}
+
+const atStripe: StartOutside = {
   async look(sessionId) {
-    const session = await stripe().identity.verificationSessions.retrieve(sessionId, { expand: ["verified_outputs", "last_verification_report"] });
-    const report = typeof session.last_verification_report === "object" ? session.last_verification_report : null;
-    return {
-      status: session.status,
-      userId: session.metadata?.userId ?? null,
-      failed: Boolean(session.last_error),
-      processedAt: report ? new Date(report.created * 1000) : null,
-      kind: report?.document?.type ?? null,
-      country: report?.document?.issuing_country ?? null,
-      region: report?.document?.address?.state ?? null,
-      firstName: session.verified_outputs?.first_name ?? null,
-      lastName: session.verified_outputs?.last_name ?? null,
-    };
+    return lookedFrom(await stripe().identity.verificationSessions.retrieve(sessionId, { expand: ["verified_outputs", "last_verification_report"] }));
   },
-  async sensitive(sessionId, withNumber) {
+  async cancel(sessionId) {
+    return lookedFrom(await stripe().identity.verificationSessions.cancel(sessionId, { expand: ["last_verification_report"] }));
+  },
+  async create({ userId, returnUrl, idempotencyKey }) {
+    const session = await stripe().identity.verificationSessions.create(
+      {
+        type: "document",
+        options: { document: { require_matching_selfie: true, require_live_capture: true } },
+        metadata: { userId },
+        return_url: returnUrl,
+      },
+      { idempotencyKey },
+    );
+    return { id: session.id, status: session.status, url: session.url };
+  },
+  async sensitive(sessionId, withNumber, refused = false) {
     try {
+      if (refused) {
+        const session = await identityResults().identity.verificationSessions.retrieve(sessionId, { expand: ["last_verification_report.document.dob"] });
+        const born = typeof session.last_verification_report === "object" ? session.last_verification_report?.document?.dob : null;
+        return { dob: born ? { year: born.year, month: born.month, day: born.day } : null, number: null };
+      }
       const session = await identityResults().identity.verificationSessions.retrieve(sessionId, { expand: ["verified_outputs.dob", ...(withNumber ? ["last_verification_report.document.number"] : [])] });
       const report = withNumber && typeof session.last_verification_report === "object" ? session.last_verification_report : null;
       const dob = session.verified_outputs?.dob;
@@ -279,6 +392,9 @@ const atStripe: IdentityOutside = {
  *
  * `ownLook`: the person themselves opened their ID page. Only then is a refused check looked at again: the
  * helper passes false, so a freed ID goes to whoever opens their page, never to whoever the helper reads first.
+ *
+ * The answer also says WHY the newest check did not go through, where Stripe says so (`why`): Stripe has just
+ * been asked, and the reason is kept nowhere (plans/200, rule 3).
  */
 export async function refreshIdentity(userId: string, outside: IdentityOutside = atStripe, ownLook = true): Promise<IdentityState> {
   // An account its owner deleted is asked about no more (plans/45-phone-apps/19c): its checks are being removed at
@@ -289,18 +405,19 @@ export async function refreshIdentity(userId: string, outside: IdentityOutside =
     .select()
     .from(schema.identityChecks)
     .where(and(eq(schema.identityChecks.userId, userId)));
+  const codes = new Map<string, string | null>();
   for (const check of open) {
     // A passed check whose age could not be read yet (no restricted key at the time) is read again.
     // One that staff set aside is never read again: its result at Stripe is still "verified". Nor is one
-    // with a final answer of plans/86: "same ID" is looked at again below, without Stripe.
-    if ((check.status === "verified" && check.adult !== null) || check.status === "canceled" || check.status === SET_ASIDE || check.status === SAME_ID || check.status === UNREADABLE) continue;
+    // with a final answer of plans/86: "same ID" is looked at again below, without Stripe. Nor one that Stripe
+    // would not run because of the person's age (plans/200, rule 4).
+    if ((check.status === "verified" && check.adult !== null) || check.status === "canceled" || check.status === SET_ASIDE || check.status === SAME_ID || check.status === UNREADABLE || check.status === AGE_REFUSED) continue;
     const seen = await outside.look(check.stripeSessionId);
     if (seen.userId !== userId) continue; // not this person's: never record it for them
     const checkedAt = new Date();
     if (seen.status !== "verified") {
-      // A check Stripe has not passed. One that was recorded as failed stays failed until Stripe says otherwise.
-      const status = seen.status === "canceled" ? "canceled" : seen.status === "processing" ? "processing" : seen.status === "requires_input" && seen.failed ? "failed" : check.status === "processing" ? "processing" : "started";
-      await saveIdentityResult(db, check.id, { status, adult: null, verifiedName: null, checkedAt });
+      // A check Stripe has not passed.
+      if ((await recordNotPassed(check, seen, outside)) === "failed") codes.set(check.id, seen.errorCode);
       continue;
     }
     const verifiedName = [seen.firstName, seen.lastName].filter(Boolean).join(" ") || null;
@@ -346,7 +463,50 @@ export async function refreshIdentity(userId: string, outside: IdentityOutside =
     }
   }
   if (ownLook) await lookAgainAtRefused(userId);
-  return idPageState(userId);
+  const state = await idPageState(userId);
+  return { ...state, why: state.failedId ? noReason(codes.get(state.failedId) ?? null) : null };
+}
+
+/**
+ * Writes down what Stripe says about a check that has not passed, and says what it was written as (`notPassedAs`
+ * has the rules; plans/200, rules 1, 2 and 4).
+ *
+ * An answer is written only if the check still stands as it did when Stripe was asked: two looks can come back in
+ * the other order, and the older answer must not write over the newer one. Whatever was left out is read again at
+ * the next look, since none of these answers is final.
+ *
+ * Refused for the age (rule 4): the birth date is read from the check's report, used once and not kept, exactly
+ * as a passed check's is. Only a whole birth date that gives an age under 18 pauses the account, in the same step
+ * that writes the result. Over 18, the hours around the 18th birthday, no report, no birth date, part of one, or
+ * Stripe's 48 hours over: no pause. In every case the check gets its final answer. When the birth date cannot be
+ * asked for just now (Stripe not reached, or the key set up wrongly), this throws and nothing is written: the
+ * check is read again at the next look, and no new one is started meanwhile.
+ */
+async function recordNotPassed(check: { id: string; userId: string; status: string; stripeSessionId: string }, seen: Looked, outside: IdentityOutside): Promise<NotPassed> {
+  const as = notPassedAs(seen, check.status);
+  const checkedAt = new Date();
+  if (as !== "age") {
+    await saveIdentityResult(db, check.id, { status: as, adult: null, verifiedName: null, checkedAt }, check.status);
+    return as;
+  }
+  let born: Sensitive["dob"] = null;
+  if (seen.ran) {
+    if (!identityResultsKeyConfigured()) throw new Error("STRIPE_IDENTITY_KEY is not set, so the birth date of a check that Stripe refused for the age could not be read.");
+    try {
+      born = (await outside.sensitive(check.stripeSessionId, false, true)).dob;
+    } catch (error) {
+      // Too late: Stripe hands these out for 48 hours only. Then there is no birth date, and nobody is paused.
+      if (!(error instanceof SensitiveRefused) || !tooLateToRead(seen.processedAt, Date.now())) throw error;
+    }
+  }
+  // Never on part of a date, or on one that is none.
+  const whole = born !== null && born.year !== null && born.month !== null && born.day !== null && born.year > 1900 && born.month >= 1 && born.month <= 12 && born.day >= 1 && born.day <= 31;
+  const under18 = whole && adultAt({ year: born!.year!, month: born!.month!, day: born!.day! }, Date.now()) === false;
+  const result: IdentityResult = { status: AGE_REFUSED, adult: under18 ? false : null, verifiedName: null, checkedAt };
+  // (Loaded here and not at the top: reports.ts reads the profiles, and those read this file.)
+  if (under18) await (await import("./reports")).pauseUnderage({ userId: check.userId, checkId: check.id, save: (writer) => saveIdentityResult(writer, check.id, result) });
+  else await saveIdentityResult(db, check.id, result);
+  return as;
 }
 
 export type IdentityResult = { status: string; adult: boolean | null; verifiedName: string | null; checkedAt: Date };
@@ -359,6 +519,7 @@ const stillOpen = (checkId: string) =>
     ne(schema.identityChecks.status, SET_ASIDE),
     ne(schema.identityChecks.status, SAME_ID),
     ne(schema.identityChecks.status, UNREADABLE),
+    ne(schema.identityChecks.status, AGE_REFUSED),
     or(ne(schema.identityChecks.status, "verified"), isNull(schema.identityChecks.adult)),
   );
 
@@ -398,11 +559,13 @@ export async function saveAdultResult(userId: string, checkId: string, result: I
 
 /**
  * Writes what Stripe said about one check, unless the check has its final answer already (passed with a known
- * age, cancelled, set aside by staff, or one of the two answers of plans/86): a slower look at Stripe never
- * writes over that. True when this call wrote it.
+ * age, cancelled, set aside by staff, one of the two answers of plans/86, or refused for the age): a slower look
+ * at Stripe never writes over that. True when this call wrote it.
+ *
+ * `was`: what was written down when Stripe was asked. With it, the answer is written only if that still stands.
  */
-export async function saveIdentityResult(writer: Pick<typeof db, "update">, checkId: string, result: IdentityResult): Promise<boolean> {
-  const written = await writer.update(schema.identityChecks).set(result).where(stillOpen(checkId)).returning({ id: schema.identityChecks.id });
+export async function saveIdentityResult(writer: Pick<typeof db, "update">, checkId: string, result: IdentityResult, was?: string): Promise<boolean> {
+  const written = await writer.update(schema.identityChecks).set(result).where(was === undefined ? stillOpen(checkId) : and(stillOpen(checkId), eq(schema.identityChecks.status, was))).returning({ id: schema.identityChecks.id });
   return written.length > 0;
 }
 

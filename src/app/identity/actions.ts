@@ -6,7 +6,7 @@ import { viewerLanguage } from "@/lib/language";
 import { withNotice } from "@/lib/notice";
 import { publicAppUrl } from "@/lib/payments/hosts";
 import { returnPath } from "@/lib/safe-next";
-import { IdentityError, startIdentityCheck } from "@/lib/safety/identity";
+import { IdentityError, IdentityHeld, startIdentityCheck } from "@/lib/safety/identity";
 import { requireActiveUser } from "@/lib/session";
 import { words } from "@/words/areas";
 import { refusalSaid } from "@/words/said";
@@ -32,6 +32,9 @@ export async function startIdentity(formData: FormData) {
     const noticeVersion = await acceptIdentityNotice({ userId: user.id, shown: readShown(formData.get("shown")), now: new Date() });
     url = await startIdentityCheck(user, `${publicAppUrl()}/identity/return${carry}`, noticeVersion);
   } catch (error) {
+    // Nothing to say (plans/200, rule 2): Stripe is looking at a check of theirs, or will not check them because of
+    // their age, and the page says so; or the account was paused by what the look at Stripe found, and its own page says why.
+    if (error instanceof IdentityHeld) redirect(error.why === "paused" ? "/paused" : `/identity${carry}`);
     const known = error instanceof IdentityError || error instanceof AgreementError;
     const language = await viewerLanguage();
     const message = known ? refusalSaid(error, language) : words(language, "id-check").notStarted;

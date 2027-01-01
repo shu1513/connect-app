@@ -32,7 +32,6 @@ import {
   noTriesSaid,
   noticeTitleSaid,
   refusalWords,
-  startButton,
   triesSaid,
   whatPlain,
 } from "./identity-words";
@@ -60,18 +59,18 @@ describe("the identity check's areas (plans/171, part 3, piece 3g)", () => {
     expect(idCheckTitle("en")).toBe("Verify who I am");
   });
 
-  it("what a person agrees to is an area of its own, of exactly these three sentences, word for word", () => {
+  it("what a person agrees to is an area of its own, of exactly these two sentences, word for word", () => {
     // plans/176-two-steps-to-start.md, part 4: one small line with a link to the notice; no box is ticked.
     expect(ID_CHECK_TERMS).toEqual({
       agree: "By continuing you agree to the <notice>Identity Check Notice</notice>.",
       own: "I am doing this check myself, with my own ID. If I host calls, I am the person customers will see on them. If someone else manages my page, they must hand this step to me.",
-      startAgain: "Start a new check",
     });
     // With its marks for whoever draws the link; and plain, for a copy of the phone app from before then.
     expect(agreeSaid(ID_CHECK_TERMS, "en")).toBe("By continuing you agree to the <notice>Identity Check Notice</notice>.");
     expect(agreePlain(ID_CHECK_TERMS, "en")).toBe("By continuing you agree to the Identity Check Notice.");
-    // The button that starts a check reads as the page is named: a sentence stands once.
-    expect([startButton(ID_CHECK_TERMS, false, idCheckTitle("en")), startButton(ID_CHECK_TERMS, true, idCheckTitle("en"))]).toEqual(["Verify who I am", "Start a new check"]);
+    // (The button that starts a check reads as the page is named, `idCheckTitle`: a sentence stands once. Since
+    // plans/200 there is no "Start a new check": a running check has no button beside it.)
+    expect(Object.keys(ID_CHECK_TERMS)).not.toContain("startAgain");
     // None of them stands in an area a round of translating takes without the lawyer.
     const agreed = Object.values(ID_CHECK_TERMS) as string[];
     expect(sentencesOf(ID_CHECK_WORDS).filter((one) => agreed.includes(one.english))).toEqual([]);
@@ -253,16 +252,19 @@ describe("another language orders a sentence its own way", () => {
     // A sentence with no translation yet stays the English one.
     expect(refusalWords(german, "same_id", "de")).toBe(refusalWords(ID_CHECK_WORDS, "same_id", "en"));
     expect(german.passed).toBe(ID_CHECK_WORDS.passed);
-    expect(startButton(terms, true, "x")).toBe(ID_CHECK_TERMS.startAgain);
   });
 
   it("the host's line, with the way to the check in the same language", () => {
-    const said = { needed: german.needed, button: "Bestätigen, wer ich bin" };
+    const said = { needed: german.needed, ageRefused: german.ageRefused, button: "Bestätigen, wer ich bin" };
     expect(idNeededWith(said, "to_do", "toUse", "de")).toEqual({ line: "Um das zu nutzen, bestätige, wer du bist.", button: "Bestätigen, wer ich bin" });
     expect(idNeededWith(said, "to_do", "toAccept", "de")).toEqual({ line: ID_CHECK_WORDS.needed.toAccept, button: "Bestätigen, wer ich bin" });
     expect(idNeededWith(said, "pending", "toUse", "de")).toEqual({ line: ID_CHECK_WORDS.needed.pending, button: "Stand meiner Prüfung" });
     expect(idNeededWith(said, "no_tries", "toAccept", "de")).toEqual({ line: "Die Ausweisprüfung: alle 3 Versuche verbraucht. Schreib uns bitte.", button: null });
     expect(idNeededWith(said, "passed", "toUse", "de")).toBeNull();
+    // Stripe will not check her because of her age (plans/200, rule 4): the page's own sentence, and no way to the check.
+    expect(idNeededWith(said, "age_refused", "toAccept", "de")).toEqual({ line: "Stripe cannot check your ID. Please write to us.", button: null });
+    expect(noTriesSaid(ID_CHECK_WORDS, "en", true)).toBe("Stripe cannot check your ID. Please write to us.");
+    expect(noTriesSaid(ID_CHECK_WORDS, "en")).toBe("You have used all 3 tries. Please write to us.");
   });
 });
 

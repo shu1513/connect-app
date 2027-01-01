@@ -18,6 +18,52 @@ export const SET_ASIDE = "set_aside";
 export const SAME_ID = "same_id";
 export const UNREADABLE = "unreadable";
 /**
+ * A final answer for a check that Stripe would not run because of the person's age
+ * (plans/200-confirm-id-where-you-book.md, rule 4). Stripe checks nobody under the age of majority where they
+ * live, which is 19 or 21 in some places: so this is NOT "under 18", and pauses nobody by itself. The check is
+ * never read from Stripe again, and while a person has one and has not passed, they have no tries left.
+ */
+export const AGE_REFUSED = "age_refused";
+/** Stripe's own word for it, on a check's last error. */
+export const AGE_CODE = "under_supported_age";
+
+/**
+ * What a look at Stripe says about a check that has NOT passed, and what is written down for it (plans/200, rules
+ * 1, 2 and 4). `seen`: Stripe's state of the check, the code of its last error, and whether Stripe made a report
+ * for it, which is what Stripe bills. `was`: what is written down now.
+ *
+ *   - "age": Stripe would not check this person because of their age. Looked for FIRST: Stripe may say so without
+ *     making a report, and that must not become a check the person can start again without end.
+ *   - "failed": Stripe ran the check and it did not go through. A used try. Also for a check that was cancelled
+ *     after Stripe had run it: a check Stripe ran is never wiped out.
+ *   - "canceled": cancelled before Stripe ran it. Not a try.
+ *   - "processing": Stripe has everything and is checking.
+ *   - "started": not sent in. Also for "I do not agree" on Stripe's first page, which is an error with no report:
+ *     it cost nothing, so it costs the person no try. With no error at all the answer may be an older one that
+ *     arrives late, so it never writes over "processing" or "failed".
+ */
+export type NotPassed = "age" | "failed" | "canceled" | "processing" | "started";
+export function notPassedAs(seen: { status: string; errorCode: string | null; ran: boolean }, was: string): NotPassed {
+  if (seen.errorCode === AGE_CODE) return "age";
+  if (seen.status === "canceled") return seen.ran && seen.errorCode !== null ? "failed" : "canceled";
+  if (seen.status === "processing") return "processing";
+  if (seen.errorCode !== null) return seen.ran ? "failed" : "started";
+  return was === "processing" || was === "failed" ? was : "started";
+}
+
+/**
+ * Why a check did not go through, where the person can do something about it (plans/200, rule 3): the ID has
+ * expired, the selfie did not match the photo on it, or this kind of ID is not taken. Null for everything else,
+ * among it what would only help a cheat (a tampered picture) and Stripe's two "could not be verified".
+ * Read from Stripe when the page is shown, and kept nowhere.
+ */
+export type NoReason = "expired" | "selfie" | "kind";
+export function noReason(errorCode: string | null): NoReason | null {
+  if (errorCode === "document_expired") return "expired";
+  if (errorCode === "selfie_face_mismatch") return "selfie";
+  return errorCode === "document_type_not_supported" || errorCode === "country_not_supported" || errorCode === "selfie_document_missing_photo" ? "kind" : null;
+}
+/**
  * The first version of the Identity Check Notice that says Stripe also tells Connect the ID's number. A check
  * started under it, or a later one, gets a mark; one started under an older notice is finished the old way
  * (plans/86, decision 15). Versions are days written as "2026-12-05", so they compare as text.
@@ -49,7 +95,12 @@ export function adultAt(born: { year: number; month: number; day: number }, now:
  * (plans/82-id-check-before-the-first-call.md). The rule itself is "passed", asked on the server by every step
  * that fixes a call or takes money for her: accepting, "available now", a membership, a kept or proposed time.
  */
-export type HostIdStand = "passed" | "pending" | "no_tries" | "to_do";
-export function hostIdStand(state: { passed: boolean; pending: boolean; triesLeft: number }): HostIdStand {
-  return state.passed ? "passed" : state.pending ? "pending" : state.triesLeft === 0 ? "no_tries" : "to_do";
+export type HostIdStand = "passed" | "pending" | "age_refused" | "no_tries" | "to_do";
+/**
+ * "pending": Stripe has her check and is looking at it (`checking`). A check she opened and did not send in is
+ * "to_do" again (plans/200, rule 1). A running check comes before "no tries": her third may be the one that passes.
+ * "age_refused": Stripe will not check her because of her age (rule 4).
+ */
+export function hostIdStand(state: { passed: boolean; checking: boolean; triesLeft: number; ageRefused: boolean }): HostIdStand {
+  return state.passed ? "passed" : state.checking ? "pending" : state.ageRefused ? "age_refused" : state.triesLeft === 0 ? "no_tries" : "to_do";
 }

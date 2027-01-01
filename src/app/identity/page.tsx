@@ -13,7 +13,7 @@ import { readNotice } from "@/lib/notice";
 import { returnPath } from "@/lib/safe-next";
 import { idPageState, IDENTITY_TRIES, refreshIdentity } from "@/lib/safety/identity";
 import { idCheckTitle } from "@/lib/safety/identity-said";
-import { noTriesSaid, refusalWords, startButton, triesSaid } from "@/lib/safety/identity-words";
+import { noTriesSaid, refusalWords, triesSaid } from "@/lib/safety/identity-words";
 import { requireUser } from "@/lib/session";
 import { words } from "@/words/areas";
 import { startIdentity } from "./actions";
@@ -43,13 +43,12 @@ export default async function IdentityPage(props: PageProps<"/identity">) {
   // In the reader's language (plans/171, piece 3g). A host and a customer read the same page.
   const language = await viewerLanguage();
   const said = words(language, "id-check");
-  // What the person agrees to: an area of its own (`ID_CHECK_TERMS`).
-  const terms = words(language, "id-check-terms");
   // What a step had to say travels here in the address, already in the reader's language (./actions.ts, ./return/page.tsx).
   const notice = readNotice("/identity", query);
   // (`idPageState`: for a host who is asked to do the check again, the page shows it once more: plans/179, part 2.)
   let state = await idPageState(user.id);
-  if (!state.passed && (state.pending || state.triesLeft < IDENTITY_TRIES)) state = await refreshIdentity(user.id).catch(() => state);
+  // (`open`: a check of theirs can still change at Stripe, also one that was only just sent in, plans/200, rule 1.)
+  if (!state.passed && (state.open || state.triesLeft < IDENTITY_TRIES)) state = await refreshIdentity(user.id).catch(() => state);
   // A result of "under 18" pauses the account, and this page may be the one that just read it (`user.paused` was
   // read before). A paused person is shown why, not "Start the check".
   const [now] = await db.select({ pausedAt: schema.user.pausedAt }).from(schema.user).where(eq(schema.user.id, user.id));
@@ -106,16 +105,18 @@ export default async function IdentityPage(props: PageProps<"/identity">) {
               }}
             />
           </p>
-          {state.pending && <p className="mt-3 text-sm">{said.pendingReload}</p>}
-          {state.triesLeft === 0 ? (
-            <p className="mt-3 text-sm">{noTriesSaid(said, language)}</p>
+          {/* While Stripe is looking at a check there is no button: the server would start nothing (plans/200, rule 2). */}
+          {state.checking ? (
+            <p className="mt-3 text-sm">{said.pendingReload}</p>
+          ) : state.triesLeft === 0 ? (
+            <p className="mt-3 text-sm">{noTriesSaid(said, language, state.ageRefused)}</p>
           ) : (
             <form action={startIdentity} className="mt-4">
               {next && <input type="hidden" name="next" value={next} />}
               {/* The form names the notice only where its line is drawn: a press agrees to nothing the page did not show. */}
               {!noticeAgreed && <input type="hidden" name="shown" value={shownValue([{ name: agreement.name, version: agreement.version }])} />}
               <button type="submit" className="rounded bg-blue-600 px-4 py-2 font-medium text-white">
-                {startButton(terms, state.pending, idCheckTitle(language))}
+                {idCheckTitle(language)}
               </button>
               {/* Only once a try is used: someone who comes for the first time reads no count. */}
               {state.triesLeft < IDENTITY_TRIES && (

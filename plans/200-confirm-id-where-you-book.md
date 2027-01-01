@@ -74,13 +74,15 @@ Each of these is new. None is built until the founder has said yes to it, or has
 
 ## The builder's choices (the founder can change any of them)
 
-- A. **The line above the calendar goes, for everyone**, with its link "Confirm mine". With the new
+- A. (The founder said yes, 31 December 2026, on a picture of both.) **The line above the calendar
+  goes, for everyone**, with its link "Confirm mine". With the new
   box the same sentence would stand twice on the page, and today people who are not signed up read
   it too.
 - B. **Our page "Verify who I am" stays, for what it is still needed for:** the link on the Account
   page ("Confirm my ID"), a host's own check, and every "no" (the reason, how many tries are left,
   the button to try again, "write to us").
-- C. **A check that Sam opened and did not finish is not "being checked".** Today the app treats
+- C. (The founder said yes, 31 December 2026, on a picture of both.) **A check that Sam opened and
+  did not finish is not "being checked".** Today the app treats
   the two alike, so someone who left Stripe halfway reads "Your last check is still being looked
   at" for two days, beside a button "Start a new check". From now on: not finished means he simply
   sees the box with its button again, as if he had never pressed it. (Astra would send him to our
@@ -178,21 +180,29 @@ error and NO report (`consent_declined`): it stays "started".
 
 ### 2. Starting a check (`startNumberedCheck`)
 
-In this order, for everyone. The whole of it holds the account's own line in the database (as the
-step that writes a pass does), so two presses, two tabs, or the website and the app, go one after
-the other and the second sees what the first did:
+In this order, for everyone:
 
 1. Passed already: refused, as today. No tries left: refused, as today. A check of his is
-   `checking`: refused with nothing said (the caller shows the waiting screen). The account is
-   paused: refused.
-2. Every "started" check of his is looked at once more at Stripe. One that has moved on (processing,
-   passed, failed, refused for age) is written down as that, and step 1 is asked again. One that is
-   still not sent in is cancelled at Stripe. If Stripe refuses to cancel it (he sent it in in that
-   very moment) or cannot be reached, nothing is started. What Stripe hands back from the
-   cancelling is read too: if it carries a report or an error after all, the check is written as
-   "failed" (or refused for age), not "canceled", so a check Stripe ran is never wiped out.
-3. A new check is made, as today (the label that keeps two presses from making two checks counts
-   every check ever started, so it is never used twice).
+   `checking`, Stripe will not check him because of his age, or the account is paused: nothing is
+   started and nothing is said (the caller shows where he stands). All of this is asked as things
+   are written down, before Stripe is asked anything.
+2. Every check of his that can still change is looked at once more at Stripe and written down, and
+   step 1 is asked again. Then his checks are read ONCE, and that one reading decides the rest.
+   Every check in it that is still not sent in is cancelled at Stripe. If Stripe will not cancel it
+   (he sent it in in that very moment), Stripe is asked how it stands; if that cannot be learned,
+   nothing is started. What Stripe hands back is read too: a check it ran after all is written as
+   "failed" (or refused for age), never as "canceled", so a check Stripe ran is never wiped out.
+   (For the same reason a cancelled check that has a report and an error is "failed" wherever it
+   is read, not only here.)
+3. A new check is made under a label counted from that same reading. So two presses at the same
+   moment read the same, ask Stripe under the same label, and are given one and the same check, as
+   today. Nothing is locked for this: Astra's first point asked that two presses cannot make two
+   checks, and one reading does that without holding a database connection while Stripe is asked.
+
+**The same press arriving twice.** A check that was made less than ten seconds ago is not cancelled
+by the next press: the press is answered with that same check (Stripe gives the same address for
+the same label). Otherwise a double click would cancel the check under the person's feet and send
+them to a dead page at Stripe.
 
 ### 3. Stripe says "no"
 
@@ -336,7 +346,8 @@ Stripe takes with real photos, and what Stripe bills for a check it refuses for 
 ## Astra's read of this plan (31 December 2026)
 
 Ten points, all taken, each as the smallest change that answers it; they are written into the rules
-above. In short: starting a check holds the account's line, so two presses cannot make two checks;
+above. In short: two presses at one moment are given one and the same check (by one reading of his
+checks, not by a lock: see rule 2);
 a cancel that Stripe refuses starts nothing, and a cancel never wipes out a check Stripe ran; an
 older answer never writes over a newer one; "under age" is looked for before "no report"; the birth
 date of a refused check is a read of its own, with its three outcomes; `underage` covers it; Stripe

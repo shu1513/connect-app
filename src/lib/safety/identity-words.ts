@@ -51,12 +51,10 @@ export const ID_CHECK_TERMS = {
    * keeps watch). Still sent to copies of the phone app from before then, which show their button only with it.
    */
   own: "I am doing this check myself, with my own ID. If I host calls, I am the person customers will see on them. If someone else manages my page, they must hand this step to me.",
-  /**
-   * (The button that starts a check has no words of its own: it reads as the page is named, "Verify who I am", the
-   * area "booking" (the founder, 25 and 26 December 2026), and a sentence stands once.)
-   * The button while an earlier check of the person's is still open at Stripe.
-   */
-  startAgain: "Start a new check",
+  // (The button that starts a check has no words of its own: it reads as the page is named, "Verify who I am", the
+  // area "booking" (the founder, 25 and 26 December 2026), and a sentence stands once. Until
+  // plans/200-confirm-id-where-you-book.md it read "Start a new check" while an earlier check was open; now a check
+  // that is running has no button beside it, and one that was not sent in is said nowhere.)
 } as const;
 
 export type IdCheckTerms = typeof ID_CHECK_TERMS;
@@ -108,6 +106,8 @@ export const ID_CHECK_EMAILS = {
   inEmail: "Before you can accept it, confirm your ID. The button is on that page.",
   inEmailPending: "Before you can accept it, your ID check has to be finished. See where it stands:",
   inEmailNoTries: `Before you can accept it, you need to confirm who you are, and you have used all ${IDENTITY_TRIES} tries of the ID check. Please write to us.`,
+  /** In the place of `inEmailNoTries` for a host Stripe will not check because of her age (plans/200, rule 4). */
+  inEmailAgeRefused: "Before you can accept it, you need to confirm who you are. Stripe cannot check your ID. Please write to us.",
 } as const;
 
 /** What the ID page says about a check that was refused under plans/86, or nothing. */
@@ -118,8 +118,11 @@ export function refusalWords(said: IdCheckWords, refused: IdRefusal | null, lang
   return refused === "unreadable" ? said.unreadable : null;
 }
 
-/** "You have used all 3 tries. Please write to us." */
-export const noTriesSaid = (said: IdCheckWords, language: string): string => say(said.noTries, { tries: IDENTITY_TRIES }, language);
+/**
+ * "You have used all 3 tries. Please write to us." For someone Stripe will not check because of their age
+ * (plans/200, rule 4), who has used none: "Stripe cannot check your ID. Please write to us."
+ */
+export const noTriesSaid = (said: IdCheckWords, language: string, ageRefused = false): string => (ageRefused ? said.ageRefused : say(said.noTries, { tries: IDENTITY_TRIES }, language));
 
 /** Beside the button: "2 of 3 tries left". */
 export const triesSaid = (said: IdCheckWords, left: number, language: string): string => say(said.tries, { left, tries: IDENTITY_TRIES }, language);
@@ -138,8 +141,6 @@ export const agreeSaid = (terms: IdCheckTerms, language: string): string => say(
 /** The same as plain words, for whoever cannot draw a link inside a sentence (a copy of the phone app from before plans/176). */
 export const agreePlain = (terms: IdCheckTerms, language: string): string => agreeSaid(terms, language).replace(/<\/?notice>/g, "");
 
-/** The button that starts a check. `pending`: an earlier check of the person's is still open. */
-export const startButton = (terms: IdCheckTerms, pending: boolean, /** The page's own name, in the reader's language (`idCheckTitle`). */ named: string): string => (pending ? terms.startAgain : named);
 
 /**
  * For a host who has not passed the check yet (plans/82-id-check-before-the-first-call.md). Her page may be live
@@ -154,8 +155,9 @@ export const startButton = (terms: IdCheckTerms, pending: boolean, /** The page'
  */
 export type IdNeededLine = "toAccept" | "toUse";
 export type IdNeeded = { line: string; button: string | null };
-export function idNeededWith(said: { needed: IdCheckWords["needed"]; button: string }, stand: HostIdStand, line: IdNeededLine, language: string): IdNeeded | null {
+export function idNeededWith(said: { needed: IdCheckWords["needed"]; ageRefused: string; button: string }, stand: HostIdStand, line: IdNeededLine, language: string): IdNeeded | null {
   if (stand === "passed") return null;
+  if (stand === "age_refused") return { line: said.ageRefused, button: null };
   if (stand === "no_tries") return { line: say(said.needed.noTries, { tries: IDENTITY_TRIES }, language), button: null };
   return stand === "pending" ? { line: said.needed.pending, button: said.needed.buttonPending } : { line: said.needed[line], button: said.button };
 }
@@ -184,10 +186,11 @@ export const HOST_ID_WORDS = {
   inEmail: ID_CHECK_EMAILS.inEmail,
   inEmailPending: ID_CHECK_EMAILS.inEmailPending,
   inEmailNoTries: ID_CHECK_EMAILS.inEmailNoTries,
+  inEmailAgeRefused: ID_CHECK_EMAILS.inEmailAgeRefused,
 } as const;
 
 // The same in English under its old name, for whoever still reads it: every page and door file asks `idNeededSaid`
 // with its reader's language (her membership's screen too, since plans/171, part 4, piece 4d).
 export function hostIdNeededWords(stand: HostIdStand, line: IdNeededEnglish): IdNeeded | null {
-  return idNeededWith({ needed: ID_CHECK_WORDS.needed, button: HOST_ID_WORDS.button }, stand, idNeededLineOf(line), ENGLISH);
+  return idNeededWith({ needed: ID_CHECK_WORDS.needed, ageRefused: ID_CHECK_WORDS.ageRefused, button: HOST_ID_WORDS.button }, stand, idNeededLineOf(line), ENGLISH);
 }

@@ -84,7 +84,7 @@ async function main() {
       .returning();
     answers.set(sessionId, {
       userId: p.id,
-      looked: { status: how.status ?? "verified", failed: how.failed ?? false, processedAt: new Date(Date.now() - (how.processedHoursAgo ?? 0.01) * HOUR), kind: how.kind ?? "passport", country: how.country ?? "US", region: how.region ?? null, firstName: "Legal", lastName: p.name.split(" ")[1] },
+      looked: { status: how.status ?? "verified", errorCode: how.failed ? "document_unverified_other" : null, ran: true, processedAt: new Date(Date.now() - (how.processedHoursAgo ?? 0.01) * HOUR), kind: how.kind ?? "passport", country: how.country ?? "US", region: how.region ?? null, firstName: "Legal", lastName: p.name.split(" ")[1] },
       number,
       born: how.born ?? 1990,
       refuse: how.refuse ?? false,
@@ -127,7 +127,7 @@ async function main() {
       const b1 = await started(ben, ` ${P(1).toLowerCase().slice(0, 4)}-${P(1).toLowerCase().slice(4)} `);
       const benState = await look(ben);
       const bRow = await checkRow(b1.id);
-      check("Ben, with the same ID, does not pass: the check is refused as linked to another account", !benState.passed && !benState.pending && benState.refused === "same_id" && bRow.status === I.SAME_ID && (await claimsOf(ben)).length === 0);
+      check("Ben, with the same ID, does not pass: the check is refused as linked to another account", !benState.passed && !benState.checking && benState.refused === "same_id" && bRow.status === I.SAME_ID && (await claimsOf(ben)).length === 0);
       check("the refused check counts as one of his tries", benState.triesLeft === IDENTITY_TRIES - 1);
       const mails = await mailsTo(anna);
       check("Anna gets one email, which names nobody", mails.length === 1 && !mails[0].body.includes(ben.name) && !mails[0].body.includes(ben.email) && !mails[0].body.includes(P(1)), `${mails.length} email(s)`);
@@ -315,7 +315,7 @@ async function main() {
       const rae = await person("rae");
       const r1 = await started(rae, P(10), { refuse: true, processedHoursAgo: 49 });
       const state = await look(rae);
-      check("a check older than Stripe's 48 hours: \"could not be read\", and it did not use up a try", state.refused === "unreadable" && !state.passed && !state.pending && state.triesLeft === IDENTITY_TRIES && (await checkRow(r1.id)).status === I.UNREADABLE);
+      check("a check older than Stripe's 48 hours: \"could not be read\", and it did not use up a try", state.refused === "unreadable" && !state.passed && !state.checking && state.triesLeft === IDENTITY_TRIES && (await checkRow(r1.id)).status === I.UNREADABLE);
 
       const sue = await person("sue");
       const s1 = await started(sue, P(11), { refuse: true, processedHoursAgo: 1 });
@@ -361,7 +361,7 @@ async function main() {
       await started(abe, P(15), { born: now.getUTCFullYear() - 16 });
       await look(abe);
       process.env.ID_MARK_KEY = KEY;
-      check("without the secret for the mark nobody passes: the check waits", !without.passed && without.pending && (await checkRow(z1.id)).idMark === null);
+      check("without the secret for the mark nobody passes: the check waits", !without.passed && without.checking && (await checkRow(z1.id)).idMark === null);
       check("but an under-18 result still pauses the account without it", (await db.select().from(schema.user).where(eq(schema.user.id, abe.id)))[0].pausedAt !== null);
       check("and the waiting check passes once the secret is there", (await look(zoe)).passed && (await claimsOf(zoe)).length === 1);
     }

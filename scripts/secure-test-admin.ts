@@ -15,7 +15,8 @@ import { requireLocalDatabase } from "./local-only";
 import { secretOf, totpCode } from "./totp";
 import { APP_NAME } from "../src/lib/home/app-name";
 
-const BASE = "http://localhost:3000";
+// (`--app=http://localhost:<port>` for a test website on another port, as the check scripts take it.)
+const BASE = process.argv.find((arg) => arg.startsWith("--app="))?.slice("--app=".length).replace(/\/$/, "") ?? "http://localhost:3000";
 const FILE = "test-accounts.local.md";
 
 async function main() {

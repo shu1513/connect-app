@@ -9755,3 +9755,50 @@ and against each other: 11 points it called "must fix" and 9 smaller ones. All 1
 drafts before they were merged; the list above is the wording after that. The one not taken: it would have
 the Host Agreement say that the 25 cents is limited to the largest share collected and point to other
 thresholds by currency (sections 6.4, 7.1, 7.2), which is about sentences this round did not write.
+
+## 151. The identity check: what counts as a try, and a check Stripe will not run because of the person's age (new, 31 December 2026; plan 200; the founder's decisions; part 1, the rules on the server, is built)
+
+**What changed.** plans/200-confirm-id-where-you-book.md. Four rules of the identity check changed:
+
+1. **A try is a check Stripe really ran.** A person has three tries. Until now, opening Stripe's page and
+   leaving it, or pressing "I do not agree" on Stripe's first page, used one. Now only a check that Stripe ran
+   and answered counts (that is also what Stripe bills). A check that was opened and not sent in is cancelled at
+   Stripe when the person starts again.
+2. **The reason for a "no" is read from Stripe when the page is shown, and is kept nowhere.** Three reasons are
+   told to the person in our own words: the ID has expired, the selfie did not match the photo on the ID, this
+   kind of ID cannot be checked. Every other reason stays "The check did not go through. You can try again."
+3. **Stripe's answer "under the supported age" pauses nobody by itself.** Stripe checks nobody under the age of
+   majority where they live, which is 19 or 21 in some places. For such a check the app reads the birth date
+   from the check's report, once, exactly as it reads a passed check's, and does not keep it. Only a whole birth
+   date that gives an age under 18 pauses the account (as a passed check with an age under 18 always did). In
+   every other case (18 or older, no birth date, part of one) nobody is paused.
+4. **Whoever Stripe will not check because of their age gets no more tries,** and reads "Stripe cannot check
+   your ID. Please write to us." A host in that place reads the same in the email about a new request.
+
+**What is kept that was not kept before:** one word on the check's own line, "age_refused" (Stripe would not
+check this person because of their age), and for a birth date under 18 the same "18 or older: no" that a passed
+check already carries. Not the birth date, not Stripe's reason for any other "no".
+
+**Points to check.**
+
+1. **Stripe's terms do not allow its check to be used on a minor** (its list of uses that are not allowed names
+   "verifying anyone considered a minor or who is under the age of 16"). Everyone confirms "18 or older" when
+   signing up, before any check. Is that enough?
+2. **18 in a place where adulthood begins at 19 or 21** (Alabama, Nebraska, Mississippi, several Canadian
+   provinces): such a person cannot pass Stripe's check, so cannot host, and cannot book a host who only takes
+   people with a confirmed ID. Our documents say "18 or older". Should they say "an adult where you live"? And
+   is it a problem that the app tells such a person only "Stripe cannot check your ID. Please write to us."?
+3. **A person found to be under 18 from a REFUSED check is paused**, on the birth date Stripe read from the
+   document. The Identity Check Notice, section 3, says "We use your date of birth only to check whether you are
+   18 or older. We do not keep it." and does not tell a passed check from a refused one. Is that wording enough
+   for this use?
+4. **The notice says of a check refused for an ID that is linked to another account: "It counts as one of your
+   tries."** That stays true. The notice says nowhere how many tries there are or what uses one, so the new
+   rule changed no sentence. Should it say so?
+5. **Stripe's own page for businesses says, of a person who declines its check: ask your lawyer whether another
+   way to verify, without face measurements, must be offered.** We offer none (section 46 asked this already
+   for hosts; it now matters for customers of a host who only takes people with a confirmed ID).
+6. **The agreement to the Identity Check Notice** will be given by the button in the box on the host's page (part
+   2 of the plan, not built yet), with the notice linked under it, and no longer on a page of its own. The notice
+   already says "by pressing a button that starts an identity check and takes you to Stripe".
+

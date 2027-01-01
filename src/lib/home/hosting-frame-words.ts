@@ -270,7 +270,7 @@ export function startShown(facts: StartFacts, plan: ReadonlyArray<{ done: boolea
  * `idStand`: where she stands with the check ("to_do": none started, or the last one did not go through).
  */
 export type StartButton = "both" | "identity" | "payouts";
-export function startButtonFor(idStand: "passed" | "pending" | "no_tries" | "to_do", payoutsOpen: boolean): StartButton | null {
+export function startButtonFor(idStand: "passed" | "pending" | "age_refused" | "no_tries" | "to_do", payoutsOpen: boolean): StartButton | null {
   if (idStand === "to_do") return payoutsOpen ? "both" : "identity";
   return payoutsOpen ? "payouts" : null;
 }
