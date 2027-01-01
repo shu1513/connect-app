@@ -28450,6 +28450,32 @@ they see 3.2% they would be confused and not be happy".
 - **Not built, not checked:** the phone apps' Messages place (part 2, the next pull request); more than 200
   conversations for one person; a proposal older than the newest 50 notices; a real phone's on-screen keyboard.
 
+## The waiting lines of the ID check, easier on the eye (31 December 2026; plan 200, after part 3)
+
+**What the founder asked.** On a picture of the phone's screen with "Stripe is verifying…" and
+"This may take 1 to 2 minutes." at the top left: "could be bigger? or more centered? the point is
+more eye-pleasing", and the website too. Then: "do what you think is the best after getting the
+opinions".
+
+**The opinions.** Mine: the lines in the middle, the first one large, a small turning circle above.
+Astra's: the same, and one point I took, that the second line must stay easy to read (16 and 15,
+not small and faint), because how long the wait is matters to the person.
+
+**What is built.** `src/components/id-waiting.tsx` and `IdWaiting` in
+`mobile/src/hosts/confirm-id-box.tsx`: the lines centred under a turning circle; `whole` puts them
+in the middle of the screen's height where the screen holds nothing else (the website's waiting
+screen; in the apps "Verify who I am", which now shows no title while waiting, a kept time's screen
+and a member's booking screen). The "longer than usual" line stands in the same place with no
+circle. Less movement asked for on the device: the website's circle stands still, the apps leave
+it out. No sentence changed.
+
+**How it was checked.** `npm run typecheck`, `npx vitest run` (5,228; one run of three had one
+failure that two further runs did not show again, on a machine busy with the simulator), the apps'
+`tsc`, `eslint`, `jest` (758), `scripts/journey-check.ts`. Seen for real: the website's waiting
+screen and its box under a chosen time (and the screen still moves on by itself after a pass), and
+on the iPhone simulator "Verify who I am" and a booking screen while waiting, and the three-minute
+line, which had not been seen in the app before.
+
 ## The phone apps' Messages place is one list too (1 January 2027; plan 202, part 2)
 - **Why:** part 1 made the website's Messages one list; the founder's rule is that every feature goes into the
   phone apps too. Plan: `plans/202-messages-bubble-and-split-screen.md`, rule F.

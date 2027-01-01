@@ -345,7 +345,7 @@ function OneSummary({ handle, time, now, nowLength, kept }: { handle: string; ti
           </>
         ) : null}
         {/* The ID check comes first: its box, as under a chosen time (plans/200). A server from before sends none: its words, and the way to the ID screen. */}
-        {summary.kind === "confirm_id" && summary.id ? <ConfirmIdBox box={summary.id} onRead={load} /> : null}
+        {summary.kind === "confirm_id" && summary.id ? <ConfirmIdBox box={summary.id} onRead={load} whole /> : null}
         {summary.kind === "confirm_id" && !summary.id ? (
           <>
             <Words>{summary.words}</Words>

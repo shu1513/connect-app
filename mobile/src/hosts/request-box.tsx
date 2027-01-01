@@ -489,7 +489,7 @@ export function RequestBox({ handle, time, kept, proposal = null, whole = false,
     return (
       <View style={styles.all}>
         {problem ? <Notice>{problem}</Notice> : null}
-        <ConfirmIdBox box={summary.id} onRead={load} />
+        <ConfirmIdBox box={summary.id} onRead={load} whole={whole} />
       </View>
     );
   }

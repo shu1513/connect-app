@@ -156,15 +156,15 @@ export default function IdentityScreen() {
   if (!state) return problem ? <Problem words={problem} onRetry={() => void load()} onBack={back} /> : <Loading />;
   const agreeLine = typeof state.agreeLine === "string" ? state.agreeLine : null;
   const whatLine = typeof state.whatLine === "string" ? state.whatLine : null;
-  // Stripe is looking at a check (plans/200, rule 9): only the two lines, and nothing to press. The screen asks
-  // again by itself, and shows the result when it is there.
+  // Stripe is looking at a check (plans/200, rule 9): only the two lines, in the middle of the screen, and nothing
+  // to press (no title either: the lines say what is happening). The screen asks again by itself, and shows the
+  // result when it is there.
   if (state.waiting && !state.passed) {
     return (
       <Page refreshing={pulling} onRefresh={() => void pull()}>
         <BackLink onBack={back} />
-        <Title>{state.title}</Title>
         {problem ? <Notice>{problem}</Notice> : null}
-        <IdWaiting box={state.waiting} onRead={load} />
+        <IdWaiting whole box={state.waiting} onRead={load} />
       </Page>
     );
   }
