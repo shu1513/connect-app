@@ -365,6 +365,29 @@ async function main() {
     await press("[data-leaves]");
     await pause(400);
     check('"Sign out" asks first too, and staying keeps her signed in with what she painted', asked.join() === GRID_WORDS.leave && (await inPage<string>("location.pathname")) === "/host/calendar" && (await inPage<boolean>(`document.querySelector("[data-hours-unsaved]") !== null`)), `${asked.join()} / ${await inPage<string>("location.pathname")}`);
+    // The magnifying glass of the top bar leads nowhere (plans/201): it opens its search box here, and nothing is asked.
+    asked.length = 0;
+    await press("[data-find-link]");
+    await pause(400);
+    check("the magnifying glass asks nothing: its search box opens on this page, and what she painted stays", asked.length === 0 && (await inPage<string>("location.pathname")) === "/host/calendar" && (await inPage<boolean>(`document.querySelector("[data-find-box]") !== null && document.querySelector("[data-hours-unsaved]") !== null`)), `${asked.join()} / ${await inPage<string>("location.pathname")}`);
+    // A host picked from that box does lead away: it asks, by the mouse and by the keyboard, and staying keeps everything.
+    const FOUND = "[data-find-box] [data-search-suggestions] li";
+    const stayed = async () => asked.join() === GRID_WORDS.leave && (await inPage<string>("location.pathname")) === "/host/calendar" && (await inPage<boolean>(`document.querySelector("[data-hours-unsaved]") !== null`));
+    await chromeDo("Input.insertText", { text: `hj${RUN}` });
+    const found = await there(FOUND);
+    asked.length = 0;
+    await press(FOUND);
+    await pause(400);
+    const askedByPress = await stayed();
+    asked.length = 0;
+    for (const [key, code, text] of [["ArrowDown", 40, undefined], ["Enter", 13, "\r"]] as const) {
+      await chromeDo("Input.dispatchKeyEvent", { type: "keyDown", key, code: key, windowsVirtualKeyCode: code, ...(text ? { text } : {}) });
+      await chromeDo("Input.dispatchKeyEvent", { type: "keyUp", key, code: key, windowsVirtualKeyCode: code });
+      await pause(250);
+    }
+    await pause(400);
+    check("a host picked from that box leads away, so that asks first, by a press and by Arrow Down and Enter; staying keeps what she painted", found && askedByPress && (await stayed()), `found ${found}; by a press ${askedByPress}; then ${asked.join()} / ${await inPage<string>("location.pathname")}`);
+    await press("[data-find-link]");
     await press("[data-hours-undo]");
     check('"Cancel" puts everything back as it is saved', (await gone("[data-hours-unsaved]")) && (await there(`[data-hours-column="${inTwoWeeks}"] [data-hours-block="540-780"]`)));
 

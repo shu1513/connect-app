@@ -366,12 +366,13 @@ function Painter({
   const missing = invite ? missingInWeek(invite.week, draft.weekly) : 0;
 
   // Leaving with changes that are not saved asks first: closing or reloading the page (the browser's own question), a link inside Connect, and "Sign out" (marked `data-leaves`).
+  // Not the magnifying glass of the top bar (marked `data-stays`): it opens its search box on this page.
   const leaveQuestion = sentences.words.leave;
   useEffect(() => {
     if (!changed) return;
     const closing = (event: BeforeUnloadEvent) => event.preventDefault();
     const leaving = (event: MouseEvent) => {
-      const link = event.target instanceof Element ? event.target.closest("a[href], [data-leaves]") : null;
+      const link = event.target instanceof Element ? event.target.closest("a[href]:not([data-stays]), [data-leaves]") : null;
       if (!link || link.getAttribute("target") === "_blank" || event.defaultPrevented) return;
       // A link opened in a new tab or window leaves this page where it is.
       if (link.matches("a[href]") && (event.metaKey || event.ctrlKey || event.shiftKey)) return;

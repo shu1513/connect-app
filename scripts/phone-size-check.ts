@@ -22,6 +22,10 @@
  *   - the top bar is one line for a visitor (on the front page, which draws its own bar, and on a host's page, which
  *     has the shared one) and for a signed-in person; "Menu" opens, also with scripts switched off, and every link
  *     in it works;
+ *   - the magnifying glass of a signed-in person (plans/201-search-glass-in-the-top-bar.md): where it stands on a
+ *     phone and on a computer, its small search box (opening, searching from it, closing, the keyboard, a real
+ *     tap), no glass on a page with the large search box, a host's bar, narrow computer screens, and a page
+ *     written from the right;
  *   - "Past calls" is no wider than the screen, each call is a card with its "Details" link; "Details", "Rate" and
  *     "Find a host" are at least 44 pixels tall; the search hint is not cut;
  *   - on a host's page her heading is inside the first 667 pixels, for a visitor and for a
@@ -421,7 +425,8 @@ async function main() {
     /** What is drawn of the top bar, or of a list in it: each link and button that takes up room, in the order of the page. */
     const drawnIn = (selector: string) =>
       inPage<Piece[]>(`[...document.querySelectorAll(${JSON.stringify(selector)})].filter((piece) => piece.getClientRects().length > 0).map((piece) => { const box = piece.getBoundingClientRect(); return { words: piece.innerText.trim(), top: box.top, bottom: box.bottom, left: box.left, right: box.right }; })`);
-    const bar = () => drawnIn("[data-site-header] :is(a, summary, button)");
+    /** (Without the magnifying glass, which has no words and is looked at by itself: `glassPlace`.) */
+    const bar = () => drawnIn("[data-site-header] :is(a, summary, button):not([data-find-link])");
     const named = (pieces: Piece[]) => pieces.map((piece) => piece.words).join(" | ");
     /** One line: every piece has its middle at the same height. */
     const oneLine = (pieces: Piece[]) => pieces.length > 0 && pieces.every((piece) => Math.abs((piece.top + piece.bottom) / 2 - (pieces[0].top + pieces[0].bottom) / 2) <= 3);
@@ -436,6 +441,35 @@ async function main() {
     const endOf = async (selector: string) => (await placeOf(selector))?.bottom ?? Infinity;
     const menuOpen = () => inPage<boolean>(`document.querySelector("[data-site-menu]").open`);
     const pathNow = () => inPage<string>("location.pathname");
+    // The magnifying glass and its small search box (plans/201-search-glass-in-the-top-bar.md).
+    type Place = { top: number; bottom: number; left: number; right: number };
+    const placeNow = (selector: string) => inPage<Place | null>(`(() => { const found = document.querySelector(${JSON.stringify(selector)}); if (!found || found.getClientRects().length === 0) return null; const box = found.getBoundingClientRect(); return { top: box.top, bottom: box.bottom, left: box.left, right: box.right }; })()`);
+    const glassPlace = () => placeNow("[data-find-link]");
+    const boxPlace = () => placeNow("[data-find-box]");
+    const cursorInBox = () => inPage<boolean>(`Boolean(document.activeElement?.closest("[data-find-box]")) && document.activeElement.getAttribute("name") === "q"`);
+    const key = async (name: string, code: number, text?: string) => {
+      await chromeDo("Input.dispatchKeyEvent", { type: "keyDown", key: name, code: name, windowsVirtualKeyCode: code, ...(text ? { text } : {}) });
+      await chromeDo("Input.dispatchKeyEvent", { type: "keyUp", key: name, code: name, windowsVirtualKeyCode: code });
+      await pause(250);
+    };
+    /** A press as a mouse or a finger makes it, down and then up at the thing's middle, not a call of its `click()`: what the press does on the way (taking the cursor out of a box, say) happens too. */
+    const realPress = async (selector: string) => {
+      const at = await inPage<{ x: number; y: number }>(`(() => { const box = document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect(); return { x: box.left + box.width / 2, y: box.top + box.height / 2 }; })()`);
+      await chromeDo("Input.dispatchMouseEvent", { type: "mouseMoved", ...at });
+      await chromeDo("Input.dispatchMouseEvent", { type: "mousePressed", ...at, button: "left", clickCount: 1 });
+      await chromeDo("Input.dispatchMouseEvent", { type: "mouseReleased", ...at, button: "left", clickCount: 1 });
+      await pause(250);
+    };
+    const SUGGESTED = "[data-find-box] [data-search-suggestions] li";
+    /** Opens the box on a page and types a host's handle into it; whether she then stands under the box. */
+    const searchFromGlass = async (path: string, typed: string) => {
+      await open(path, "[data-find-link]");
+      await press("[data-find-link]");
+      await chromeDo("Input.insertText", { text: typed });
+      return until(async () => (await count(SUGGESTED)) > 0);
+    };
+    const onHostPage = (handle: string) => until(async () => decodeURIComponent(await pathNow()) === page(handle));
+    const mainTop = async () => (await placeNow("main"))?.top ?? -1;
 
     // ----------------------------------------------------------------------
     console.log("\n9. A visitor on a phone: the top bar is one line, and the price is on the first screen");
@@ -457,11 +491,11 @@ async function main() {
     // ----------------------------------------------------------------------
     console.log('\n10. Signed in on a phone: one line, with the links behind "Menu"');
     for (const [name, value] of anna.jar) await chromeDo("Network.setCookie", { name, value, url: BASE });
-    const LINKS = [
+    const LINKS: { href: string; words: string; leads?: string }[] = [
       { href: "/", words: "Home" },
-      { href: "/search", words: "Find a host" },
       { href: "/following", words: "Following" },
-      { href: "/host", words: "Hosting" },
+      // Someone who is no host yet is led on from "Hosting" to the small screens of starting out (plans/181).
+      { href: "/host", words: "Hosting", leads: "/start" },
       { href: "/messages", words: "Messages (1)" },
       { href: "/account", words: "My account" },
     ];
@@ -471,10 +505,56 @@ async function main() {
     // She is greeted on the home page only (the founder, 21 December 2026: less to read): this page has no second line under the bar.
     const hello = await drawnIn("[data-site-header] .warm-hello");
     check("she is not greeted here: only the home page greets", hello.length === 0, JSON.stringify(hello));
+    // The magnifying glass (plans/201): between the site's name and "Menu", always in view.
+    const glass = await glassPlace();
+    const glassIs = await inPage<string>(`(() => { const a = document.querySelector("[data-find-link]"); return a ? [a.getAttribute("aria-label"), a.getAttribute("aria-expanded"), a.getAttribute("href")].join(" / ") : ""; })()`);
+    check('a magnifying glass stands between them on the same line, at least 44 by 44 pixels; a screen reader hears "Find a host", and that its box is closed', glass !== null && glass.left >= closedBar[0].right - 1 && glass.right <= closedBar[1].left + 1 && oneLine([closedBar[0], { ...glass, words: "" }, closedBar[1]]) && glass.right - glass.left >= 44 && glass.bottom - glass.top >= 44 && glassIs === "Find a host / false / /search", `${JSON.stringify(glass)}; ${glassIs}`);
+    // A narrower phone: the three still fit on one line, and the open box's hint is not cut.
+    await chromeDo("Emulation.setDeviceMetricsOverride", { width: 360, height: PHONE.height, deviceScaleFactor: 1, mobile: true });
+    await open("/calls", "[data-site-menu]");
+    const narrowBar = await bar();
+    const narrowGlass = await glassPlace();
+    await press("[data-find-link]");
+    const narrowHint = await hint("[data-find-box]");
+    check('on a phone 360 pixels wide the name, the glass and "Menu (1)" are still one line, and the open box\'s hint is not cut', named(narrowBar) === `${APP_NAME} | Menu (1)` && narrowGlass !== null && oneLine([narrowBar[0], { ...narrowGlass, words: "" }, narrowBar[1]]) && narrowGlass.left >= narrowBar[0].right - 1 && narrowGlass.right <= narrowBar[1].left + 1 && narrowHint?.words === "Search creator by name or @handle" && fits(narrowHint) && (await notWider()), `${named(narrowBar)}; ${JSON.stringify(narrowHint)}`);
+    await chromeDo("Emulation.setDeviceMetricsOverride", { ...PHONE, deviceScaleFactor: 1, mobile: true });
+    await open("/calls", "[data-site-menu]");
+    const mainBefore = await mainTop();
+    await press("[data-find-link]");
+    const phoneBox = await boxPlace();
+    const mainAfter = await mainTop();
+    check("a press on the glass opens a small search box under the bar, as wide as the screen and not wider, with the cursor in it and no button; the page moves down and nothing is covered", phoneBox !== null && glass !== null && (await cursorInBox()) && phoneBox.top >= glass.bottom - 1 && phoneBox.right - phoneBox.left >= PHONE.width - 40 && (await count("[data-find-box] button")) === 0 && (await notWider()) && mainAfter > mainBefore && mainAfter >= phoneBox.bottom - 1 && (await inPage<string>(`document.querySelector("[data-find-link]").getAttribute("aria-expanded")`)) === "true", `${JSON.stringify(phoneBox)}; the page began at ${Math.round(mainBefore)}, now at ${Math.round(mainAfter)}`);
+    await chromeDo("Input.insertText", { text: mia.handle });
+    check("typing a host's handle shows her under the box", (await until(async () => (await count(SUGGESTED)) > 0)) && (await textOf(SUGGESTED)).includes(mia.name), await textOf(SUGGESTED));
+    await key("Escape", 27);
+    check("Escape closes the list and leaves the box, with the cursor in it", (await count(SUGGESTED)) === 0 && (await boxPlace()) !== null && (await cursorInBox()));
+    await key("Escape", 27);
+    check("a second Escape closes the box, and the glass has the keyboard again", (await boxPlace()) === null && (await inPage<boolean>(`document.activeElement?.matches("[data-find-link]") === true`)) && (await mainTop()) === mainBefore);
+    const shownAgain = await searchFromGlass("/calls", mia.handle);
+    await realPress(SUGGESTED);
+    check("a press on her in the list opens her page", shownAgain && (await onHostPage(mia.handle)), await pathNow());
+    const shownThird = await searchFromGlass("/calls", mia.handle);
+    await key("Enter", 13, "\r");
+    check("Enter alone opens the full results on the search page", shownThird && (await until(async () => (await pathNow()) === "/search" && (await inPage<string>("location.search")).includes(mia.handle) && (await count("main ul li")) > 0)) && (await textOf("main h1")) === "Find a host", `${await pathNow()}${await inPage<string>("location.search")}`);
+    const shownFourth = await searchFromGlass("/calls", mia.handle);
+    await key("ArrowDown", 40);
+    await key("Enter", 13, "\r");
+    check("Arrow Down, then Enter, opens the host", shownFourth && (await onHostPage(mia.handle)), await pathNow());
+    // A real tap, finger down and then up, on a link under the open box: closing the box moves the page, and must not move the link from under the finger.
+    await open("/following", 'main a[href="/search"]');
+    await press("[data-find-link]");
+    const tapOn = await inPage<{ x: number; y: number; href: string }>(`(() => { const a = [...document.querySelectorAll("main a")].at(-1); const box = a.getBoundingClientRect(); return { x: Math.round(box.left + box.width / 2), y: Math.round(box.top + box.height / 2), href: a.getAttribute("href") }; })()`);
+    const openForTap = (await boxPlace()) !== null;
+    await chromeDo("Emulation.setTouchEmulationEnabled", { enabled: true });
+    await chromeDo("Input.synthesizeTapGesture", { x: tapOn.x, y: tapOn.y });
+    const tapLed = await until(async () => (await pathNow()) === tapOn.href);
+    await chromeDo("Emulation.setTouchEmulationEnabled", { enabled: false });
+    check("a real tap on a link under the open box leads to that link's page", openForTap && tapOn.href !== "/search" && tapLed, `${tapOn.href}; at ${await pathNow()}`);
+    await open("/calls", "[data-site-menu]");
     await press("[data-site-menu] summary");
     const openBar = await bar();
     const inMenu = openBar.slice(2);
-    check('"Menu" opens: the six links, then "Sign out"', (await menuOpen()) && named(inMenu) === [...LINKS.map((link) => link.words), "Sign out"].join(" | ") && (await textOf("[data-site-header] nav + p")).replace(/\s+/g, " ") === "Sign out", named(inMenu));
+    check('"Menu" opens: the five links, then "Sign out" ("Find a host" is the magnifying glass now)', (await menuOpen()) && named(inMenu) === [...LINKS.map((link) => link.words), "Sign out"].join(" | ") && (await textOf("[data-site-header] .warm-who")).replace(/\s+/g, " ") === "Sign out", named(inMenu));
     check("nor with the menu open", (await drawnIn("[data-site-header] .warm-hello")).length === 0);
     check("they stand one under the other, each at least 44 pixels tall and as wide as the bar, and nothing is wider than the screen", inMenu.every((piece, at) => piece.bottom - piece.top >= 44 && (at === 0 || piece.top >= inMenu[at - 1].bottom - 1)) && inMenu.slice(0, LINKS.length).every((piece) => piece.right - piece.left >= PHONE.width - 40) && (await notWider()));
     await press("[data-site-menu] summary");
@@ -490,7 +570,7 @@ async function main() {
       await open("/calls", "[data-site-menu]");
       await press("[data-site-menu] summary");
       await press(`[data-site-header] nav a[href="${link.href}"]`);
-      const there = await until(async () => (link.href === "/" ? (await pathNow()) === "/" : (await pathNow()).startsWith(link.href)) && (await textOf("main h1")) !== "" && (await textOf("main h1")) !== "My calls");
+      const there = await until(async () => (link.href === "/" ? (await pathNow()) === "/" : (await pathNow()).startsWith(link.leads ?? link.href)) && (await textOf("main h1")) !== "" && (await textOf("main h1")) !== "My calls");
       if (!there || (await menuOpen())) led.push(`${link.words}: at ${await pathNow()}, "${await textOf("main h1")}", menu ${(await menuOpen()) ? "still open" : "closed"}`);
     }
     check("every link in the menu leads to its page, and the menu is closed there", led.length === 0, led.join("; "));
@@ -500,6 +580,20 @@ async function main() {
     check('"Home" pressed on the home page closes the menu too', (await until(async () => !(await menuOpen()))) && (await pathNow()) === "/");
     const homeHint = await hint("[data-welcome]");
     check('the home page\'s search box has the hint "Search creator by name or @handle", and it is not cut', homeHint?.words === "Search creator by name or @handle" && fits(homeHint), JSON.stringify(homeHint));
+    // A page that already has the large search box has no glass (the founder, 31 December 2026), and "Menu" is at the far end again.
+    const noGlass = async () => (await glassPlace()) === null && ((await bar()).find((piece) => piece.words.startsWith("Menu"))?.right ?? 0) >= PHONE.width - 20;
+    check('the home page shows her the large search box: no glass there, and "Menu" stands at the far end', (await count("[data-welcome]")) === 1 && (await noGlass()), JSON.stringify(await bar()));
+    await open("/search", 'main input[name="q"]');
+    check("nor on the search page", await noGlass(), JSON.stringify(await bar()));
+    await db.insert(schema.follows).values({ followerId: anna.id, hostId: mia.id, how: "self" });
+    let followingHome = false;
+    try {
+      await open("/", "[data-site-menu]");
+      followingHome = (await count("[data-welcome]")) === 0 && (await glassPlace()) !== null;
+    } finally {
+      await db.delete(schema.follows).where(and(eq(schema.follows.followerId, anna.id), eq(schema.follows.hostId, mia.id)));
+    }
+    check("once she follows a host her home page has no large box, and the glass is there", followingHome);
     // With scripts switched off the fold is the browser's own, and the links are plain links.
     await chromeDo("Emulation.setScriptExecutionDisabled", { value: true });
     await open("/calls", "[data-site-menu]");
@@ -509,7 +603,14 @@ async function main() {
     await press('[data-site-header] nav a[href="/following"]');
     const plainLed = await until(async () => (await inPage<boolean>(`window.__before !== true && document.readyState === "complete"`)) && (await pathNow()) === "/following");
     await chromeDo("Emulation.setScriptExecutionDisabled", { value: false });
-    check('with scripts switched off "Menu" still opens, and a link in it still leads to its page', named(plain).startsWith("Home | Find a host | Following") && plainLed, `${named(plain)}; at ${await pathNow()}`);
+    check('with scripts switched off "Menu" still opens, and a link in it still leads to its page', named(plain).startsWith("Home | Following") && plainLed, `${named(plain)}; at ${await pathNow()}`);
+    await chromeDo("Emulation.setScriptExecutionDisabled", { value: true });
+    await open("/calls", "[data-find-link]");
+    await inPage("window.__before = true");
+    await press("[data-find-link]");
+    const glassLed = await until(async () => (await inPage<boolean>(`window.__before !== true && document.readyState === "complete"`)) && (await pathNow()) === "/search");
+    await chromeDo("Emulation.setScriptExecutionDisabled", { value: false });
+    check("with scripts switched off the glass is a plain link to the search page", glassLed, await pathNow());
 
     // ----------------------------------------------------------------------
     console.log('\n11. "Past calls" on a phone: a card for each call');
@@ -620,6 +721,61 @@ async function main() {
     const cells = Object.values(wide).filter((one) => one !== null);
     check("\"Past calls\" is a table: its heading row is drawn, and a call's cells stand side by side in one row", named(await drawnIn("[data-calls] th")).startsWith("Started | With | Status | Payment | My rating") && wide.role === null && cells.every((one) => one?.shown === "table-cell") && cells.every((one, at) => at === 0 || one!.left >= cells[at - 1]!.right - 1) && (await inPage<string>(`getComputedStyle(document.querySelector("[data-call]")).display`)) === "table-row");
     check('its cells say only their own words (nothing for an ordinary charge, "Rate"), and the link says "Details"', wide.payment!.words === "" && wide.payment!.before === "" && wide.rating!.words === "Rate" && wide.rating!.before === "" && wide.link!.words === "Details", `${wide.payment!.before}${wide.payment!.words} / ${wide.rating!.before}${wide.rating!.words} / ${wide.link!.words}`);
+    // The magnifying glass on a computer (plans/201).
+    const wideGlass = await glassPlace();
+    const accountLink = wideBar.find((piece) => piece.words === "My account");
+    const signOut = wideBar.at(-1);
+    // The Tab key itself, from "My account": it lands on the glass, and from there on "Sign out".
+    const focused = () => inPage<string>(`(() => { const at = document.activeElement; return at?.matches("[data-find-link]") ? "the glass" : (at?.innerText ?? "").trim(); })()`);
+    await inPage(`document.querySelector('[data-site-header] nav a[href="/account"]').focus()`);
+    await key("Tab", 9);
+    const afterAccount = await focused();
+    await key("Tab", 9);
+    const keyboardOrder = `${afterAccount} / ${await focused()}`;
+    check('the glass stands between "My account" and "Sign out" on the same line, and the keyboard reaches it in that order', wideGlass !== null && Boolean(accountLink && signOut) && wideGlass.left >= accountLink!.right && wideGlass.right <= signOut!.left && oneLine([accountLink!, { ...wideGlass, words: "" }, signOut!]) && keyboardOrder === "the glass / Sign out", `${JSON.stringify(wideGlass)}; ${keyboardOrder}`);
+    const barEnds = async () => (await placeNow("[data-site-header]"))?.bottom ?? Infinity;
+    const wideMain = await mainTop();
+    await press("[data-find-link]");
+    const wideBox = await boxPlace();
+    check("a press opens the box under the bar, at its far end, with the cursor in it; the page does not move", wideBox !== null && (await cursorInBox()) && wideBox.top >= (await barEnds()) - 1 && wideBox.left > COMPUTER.width / 2 && wideBox.right <= COMPUTER.width && (await mainTop()) === wideMain && (await notWider()), JSON.stringify(wideBox));
+    await key("Tab", 9);
+    check("Tab closes it: the box does not stay open behind the keyboard", (await boxPlace()) === null);
+    await press("[data-find-link]");
+    const openedAgain = (await boxPlace()) !== null;
+    await press("main h1");
+    check("a press elsewhere on the page closes it, and so does a second press on the glass", openedAgain && (await boxPlace()) === null && (await (async () => { await press("[data-find-link]"); await press("[data-find-link]"); return (await boxPlace()) === null; })()));
+    // Where the bar's links wrap, the glass can stand anywhere: the box is tied to the bar and stays on the screen.
+    const offScreen: string[] = [];
+    for (const width of [640, 700]) {
+      await chromeDo("Emulation.setDeviceMetricsOverride", { width, height: COMPUTER.height, deviceScaleFactor: 1, mobile: false });
+      await open("/calls", "[data-find-link]");
+      await press("[data-find-link]");
+      const box = await boxPlace();
+      if (!box || box.left < 0 || box.right > width || !(await notWider()) || (await count("[data-site-menu] summary")) !== 1 || (await drawnIn("[data-site-menu] summary")).length !== 0) offScreen.push(`${width}: ${JSON.stringify(box)}`);
+    }
+    await chromeDo("Emulation.setDeviceMetricsOverride", { ...COMPUTER, deviceScaleFactor: 1, mobile: false });
+    check("at 640 and 700 pixels wide, where the links wrap, the open box is wholly on the screen", offScreen.length === 0, offScreen.join("; "));
+    // A page written from the right (Arabic): the bar is turned, and so are the glass and its box.
+    await open("/calls", "[data-find-link]");
+    await inPage(`document.documentElement.dir = "rtl"`);
+    await press("[data-find-link]");
+    const turnedGlass = await glassPlace();
+    const turnedBox = await boxPlace();
+    check("written from the right, the glass and its box stand at the left end, on the screen", turnedGlass !== null && turnedBox !== null && turnedGlass.right < COMPUTER.width / 2 && turnedBox.left >= 0 && turnedBox.right < COMPUTER.width / 2 && (await notWider()), `${JSON.stringify(turnedGlass)}; ${JSON.stringify(turnedBox)}`);
+    // A host has "Available now" in a second line of her bar. For a moment Anna has an approved profile, which is all the slide needs.
+    await db.insert(schema.hostProfiles).values({ userId: anna.id, handle: `ps${RUN}anna`, handleKey: `ps${RUN}anna`, displayName: "Anna Display", about: "", pricePer15Cents: 2000, status: "approved", hidden: true, usConfirmedAt: now });
+    let slideSeen = "";
+    try {
+      await open("/calls", "[data-site-now]");
+      await press("[data-find-link]");
+      const slide = await placeNow("[data-site-now]");
+      const hostBox = await boxPlace();
+      if (!slide || !hostBox || hostBox.top < slide.bottom - 1) slideSeen = `the slide ${JSON.stringify(slide)}; the box ${JSON.stringify(hostBox)}`;
+    } finally {
+      await db.delete(schema.hostSettings).where(eq(schema.hostSettings.userId, anna.id));
+      await db.delete(schema.hostProfiles).where(eq(schema.hostProfiles.userId, anna.id));
+    }
+    check('a host has "Available now" in a second line of her bar: the box opens under that line and covers none of it', slideSeen === "", slideSeen);
     await chromeDo("Network.clearBrowserCookies");
     await open(page(mia.handle), times("ask"));
     const wideVisitor = await bar();
