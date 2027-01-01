@@ -5,7 +5,7 @@
  */
 import type { Language } from "../../../src/lib/home/languages";
 import { clockLineSaid, leftEndsSaid, type ClockKind, type RoomWords } from "../../../src/lib/home/room-words";
-import type { AppBlocked, AppCallLive, AppConnectionPass, AppEnded, AppEndedScreen, AppMoreTime, AppMoreTimeAnswered, AppMoreTimeAsked, AppPass, AppReportForm, AppReportSent, AppRoom } from "../../../src/lib/app-door/types";
+import type { AppBlocked, AppIdChoice, AppReportPicture, AppCallLive, AppConnectionPass, AppEnded, AppEndedScreen, AppMoreTime, AppMoreTimeAnswered, AppMoreTimeAsked, AppPass, AppReportForm, AppReportSent, AppRoom } from "../../../src/lib/app-door/types";
 import { isId } from "./book-rules";
 import { isRating } from "./results-rules";
 import { messagePlace } from "./conversation-rules";
@@ -140,6 +140,32 @@ export function isReportForm(data: unknown): data is AppReportForm {
   return Array.isArray(data.reasons) && data.reasons.length > 0 && data.reasons.every((reason) => isThing(reason) && isText(reason.key) && reason.key !== "" && isText(reason.label));
 }
 
+/** The picture button of the report form (plans/203, part C), whole, or none: a form from before it, or one that takes no picture. */
+export function formPictureOf(data: AppReportForm): NonNullable<AppReportForm["picture"]> | null {
+  const picture: unknown = (data as { picture?: unknown }).picture;
+  if (!isThing(picture) || ![picture.add, picture.change, picture.wrongKind, picture.tooLarge].every((words) => isText(words) && words.trim() !== "")) return null;
+  if (!isCount(picture.maxBytes) || picture.maxBytes <= 0 || !Array.isArray(picture.noReasons) || !picture.noReasons.every(isText)) return null;
+  return { add: picture.add as string, change: picture.change as string, wrongKind: picture.wrongKind as string, tooLarge: picture.tooLarge as string, maxBytes: picture.maxBytes, noReasons: picture.noReasons };
+}
+/** Why a chosen picture cannot be sent with the report, in the form's own sentence; null for one that can. `kind`: what its first bytes say it is. */
+export function pictureRefusal(rules: NonNullable<AppReportForm["picture"]>, kind: string | null, bytes: number): string | null {
+  return kind === null ? rules.wrongKind : bytes > rules.maxBytes ? rules.tooLarge : null;
+}
+/** Where the app sends the picture chosen on the form: the report's own upload address, and nothing else. */
+export function pictureUploadOf(data: AppReportSent): { to: string; lost: string | null } | null {
+  const picture: unknown = (data as { picture?: unknown }).picture;
+  if (!isThing(picture) || !isText(picture.upload) || !/^\/api\/app\/report\/saved\/[0-9]{1,12}\/picture$/.test(picture.upload)) return null;
+  return { to: picture.upload, lost: isText(picture.lost) && picture.lost.trim() !== "" ? picture.lost : null };
+}
+/** What the upload address said became of the picture. */
+export function isReportPicture(data: unknown): data is AppReportPicture {
+  return isThing(data) && isText(data.said) && data.said.trim() !== "" && typeof data.added === "boolean";
+}
+/** A host's ID choice (plans/203, part B), whole, or none. */
+export function idChoiceOf(value: unknown): AppIdChoice | null {
+  if (!isThing(value) || ![value.title, value.label, value.save].every((words) => isText(words) && words.trim() !== "")) return null;
+  return { title: value.title as string, label: value.label as string, save: value.save as string };
+}
 export function isReportSent(data: unknown): data is AppReportSent {
   return isThing(data) && isText(data.notice) && data.notice.trim() !== "";
 }

@@ -34,6 +34,9 @@ import { owedPaymentOf } from "@/lib/payments/owing";
 import { hasBlocked } from "@/lib/follows/follows";
 import { isBlockedEitherWay } from "@/lib/safety/block-check";
 import { blockFactsBetween } from "@/lib/safety/block-facts";
+import { idChoiceShownFor } from "@/lib/safety/id-offer";
+import { isLowRating } from "@/lib/ratings/rules";
+import { hostProfileSaidIn } from "@/lib/profiles/host-profile-said";
 import { blockAgainSaid, blockAgainWhatSaid, blockLabelSaid, blockWhatSaid, byName, NOTHING_BETWEEN, reportOrBlockSaid } from "@/lib/safety/block-words";
 import { reportPersonSaid } from "@/lib/safety/report-words";
 import { blockSaidIn, reportSaidIn } from "@/lib/safety/said";
@@ -126,6 +129,11 @@ export async function resultsFor(person: { id: string; paused?: boolean }, callI
   const blockedByMe = gone ? false : await hasBlocked(person.id, otherId);
   // What stands between the two right now: the question before a block says only that (plans/203, part D).
   const blockFacts = gone ? NOTHING_BETWEEN : await blockFactsBetween(person.id, otherId, now, role === "host" ? "customer" : "host", switches.memberships !== "off");
+  // A host's ID choice, on the screen of the call with the second person she blocked or reported (plans/203, part B).
+  // (Not for a paused host: the Hosting address that saves it is for an account that is not paused.)
+  const idChoice = role === "host" && !person.paused && (await idChoiceShownFor(person.id, otherId)) ? hostProfileSaidIn(language) : null;
+  // After a booked call that one of the two ended with "End call now", "Report" and "Block" stand in front, as on the website.
+  const front = call.billing === "host" && call.endedNowBy !== null;
 
   return {
     id: call.id,
@@ -261,8 +269,9 @@ export async function resultsFor(person: { id: string; paused?: boolean }, callI
       actions: gone
         ? null
         : {
-            // As on the website: in front after a booked call that one of the two ended with "End call now".
-            front: call.billing === "host" && call.endedNowBy !== null,
+            front,
+            // After 1 or 2 stars the two also stand right under the stars (plans/203, part A); "Block" not for someone who has blocked.
+            under: !front && isLowRating(rating?.mine ?? null) ? { block: !blockedByMe } : null,
             report: reportPersonSaid(reportSaidIn(language), otherName),
             block: {
               label: blockedByMe ? blockAgainSaid(blocking, otherName) : blockLabelSaid(blocking, otherName),
@@ -272,5 +281,6 @@ export async function resultsFor(person: { id: string; paused?: boolean }, callI
             },
           },
     },
+    idChoice: idChoice ? { title: idChoice.said.verifiedTitle, label: idChoice.said.verifiedLabel, save: idChoice.smallSave } : null,
   };
 }

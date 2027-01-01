@@ -51,12 +51,12 @@ type Reply = { status: number; json: unknown; text: string; headers: http.Incomi
  * browser-like mark of its own to every request, which a phone app does not send, and which the
  * door rightly refuses.)
  */
-function plain(path: string, options: { body?: unknown; headers?: Record<string, string>; jar?: Jar } = {}): Promise<Reply> {
+function plain(path: string, options: { body?: unknown; /** A body sent as it is (a file form), with its own kind. */ raw?: { bytes: Buffer; kind: string }; headers?: Record<string, string>; jar?: Jar } = {}): Promise<Reply> {
   const url = new URL(path.startsWith("http") ? path : `${BASE}${path}`);
-  const payload = options.body !== undefined ? JSON.stringify(options.body) : undefined;
+  const payload = options.raw ? options.raw.bytes : options.body !== undefined ? JSON.stringify(options.body) : undefined;
   const headers: Record<string, string> = { ...options.headers };
   if (payload !== undefined) {
-    headers["content-type"] = "application/json";
+    headers["content-type"] = options.raw ? options.raw.kind : "application/json";
     headers["content-length"] = String(Buffer.byteLength(payload));
   }
   return new Promise((resolve, reject) => {
@@ -93,7 +93,7 @@ function plain(path: string, options: { body?: unknown; headers?: Record<string,
 }
 const asCookie = (jar: Jar) => [...jar].map(([name, value]) => `${name}=${value}`).join("; ");
 /** A request the way the phone app sends it: to the door with its sign-in in the app's own header, to the login tool as the kit does. */
-function asApp(path: string, options: { body?: unknown; jar?: Jar } = {}): Promise<Reply> {
+function asApp(path: string, options: { body?: unknown; raw?: { bytes: Buffer; kind: string }; jar?: Jar } = {}): Promise<Reply> {
   const kept = options.jar?.size ? asCookie(options.jar) : null;
   const headers: Record<string, string> = { [APP_HEADER]: "android 1.0.0" };
   if (path.startsWith("/api/app/")) {
@@ -450,7 +450,7 @@ async function main() {
       check("nobody signed in and a browser get no form", refusal((await form(`call=${open.call.id}`)).reply) === "not_signed_in" && refusal(await asBrowser(`/api/app/report?call=${open.call.id}`, { jar: cust.jar })) === "not_the_app");
       // (Without "Someone else took my call": the two of this call were never in its room together. See the end of this part.)
       check("the form, in the website's words, with the website's reasons", reply.status === 200 && body?.title === REPORT_WORDS.title && body.words === REPORT_WORDS.aboutPerson && body.what === REPORT_WORDS.what && body.more === REPORT_WORDS.more && body.send === REPORT_WORDS.send && body.danger === REPORT_WORDS.danger && body.textMax === 2000 && JSON.stringify(body.reasons) === JSON.stringify(REPORT_REASONS.filter((reason) => reason.key !== "stand_in").map((reason) => ({ key: reason.key, label: reason.label }))), reply.text.slice(0, 160));
-      check("it has exactly the parts the app knows, and is not kept on the way", keys(body) === "choose,danger,more,reasons,rules,send,stopped,textMax,title,what,words" && keys(body?.rules) === "after,before,link" && String(reply.headers["cache-control"]).includes("no-store"), keys(body));
+      check("it has exactly the parts the app knows, and is not kept on the way", keys(body) === "choose,danger,more,picture,reasons,rules,send,stopped,textMax,title,what,words" && keys(body?.rules) === "after,before,link" && String(reply.headers["cache-control"]).includes("no-store"), keys(body));
       check("after 'End call now' it says the call was ended for both; for any other call it does not", body?.stopped === REPORT_WORDS.stopped && (await form(`call=${ahead.call.id}`, cust.jar)).body?.stopped === null && (await form(`call=${open.call.id}`, stranger.jar)).body?.stopped === null);
       // A call marked as stopped whose room is not confirmed closed yet: the form does not say "has been ended for both".
       const unproven = await newCall(host.id, cust.id, { startsIn: 2 });
@@ -472,7 +472,31 @@ async function main() {
       const sent = await send({ place: "call", id: open.call.id, reason: "other", text: "  It went   badly. " }, cust.jar);
       const notice = (sent.json as AppReportSent | null)?.notice ?? "";
       const [report] = await db.select().from(schema.reports).where(eq(schema.reports.reporterId, cust.id));
-      check("the customer reports the call: thanked with the report's number, and with no receipt (the block went through)", noneYet === 0 && sent.status === 200 && keys(sent.json) === "notice,picture,receipt" && (sent.json as AppReportSent).receipt === null && notice === REPORT_WORDS.thanksPerson(report?.reference ?? -1), `${sent.status} ${sent.text.slice(0, 160)}`);
+      check("the customer reports the call: thanked with the report's number, and with no receipt (the block went through)", noneYet === 0 && sent.status === 200 && keys(sent.json) === "idChoice,notice,picture,receipt" && (sent.json as AppReportSent).receipt === null && notice === REPORT_WORDS.thanksPerson(report?.reference ?? -1), `${sent.status} ${sent.text.slice(0, 160)}`);
+      // The picture of a report, chosen on the app's form (plans/203-after-a-bad-call.md, part C): the button's words
+      // come with the form, and the picture goes to the report's own number right after the report.
+      {
+        const { default: sharp } = await import("sharp");
+        const { PHOTO_REFUSALS } = await import("../src/lib/profiles/photo-refusals");
+        const { NO_PICTURE_REASONS } = await import("../src/lib/safety/report-words");
+        check("the form has the picture button's words, the largest picture, and the reasons that take none", body?.picture?.add === "Add a picture (optional)" && body.picture.change === "Change the picture" && body.picture.wrongKind === PHOTO_REFUSALS.wrongKind && body.picture.tooLarge === PHOTO_REFUSALS.tooLarge && body.picture.maxBytes === 10 * 1024 * 1024 && JSON.stringify(body.picture.noReasons) === JSON.stringify(NO_PICTURE_REASONS), JSON.stringify(body?.picture));
+        const to = (sent.json as AppReportSent).picture?.upload ?? "";
+        check("the thank-you names the report's own upload address, and the sentence for a picture that did not get through", to === `/api/app/report/saved/${report?.reference}/picture` && (sent.json as AppReportSent).picture?.lost === "Your picture was not added to this report." && (sent.json as AppReportSent).idChoice === null, JSON.stringify(sent.json));
+        const boundary = `----check${randomUUID().slice(0, 8)}`;
+        const fileForm = (bytes: Buffer, field = "picture") => ({ bytes: Buffer.concat([Buffer.from(`--${boundary}\r\nContent-Disposition: form-data; name="${field}"; filename="picture"\r\nContent-Type: image/jpeg\r\n\r\n`), bytes, Buffer.from(`\r\n--${boundary}--\r\n`)]), kind: `multipart/form-data; boundary=${boundary}` });
+        const real = await sharp({ create: { width: 640, height: 480, channels: 3, background: { r: 40, g: 120, b: 200 } } }).jpeg().toBuffer();
+        const picturesOf = () => db.select({ id: schema.reportPictures.reportId }).from(schema.reportPictures).where(eq(schema.reportPictures.reportId, report!.id));
+        const upload = (jar: Jar | undefined, raw: { bytes: Buffer; kind: string }) => asApp(to, { jar, raw });
+        check("nobody signed in, somebody else, and a browser add no picture", refusal(await upload(undefined, fileForm(real))) === "not_signed_in" && refusal(await upload(stranger.jar, fileForm(real))) === "not_found" && refusal(await asBrowser(to, { jar: cust.jar, body: {} })) === "not_the_app" && (await picturesOf()).length === 0);
+        const notOne = await upload(cust.jar, fileForm(Buffer.from("not a picture")));
+        check("what is no picture is not added, in the upload's own sentence", notOne.status === 200 && (notOne.json as { added?: boolean } | null)?.added === false && typeof (notOne.json as { said?: string } | null)?.said === "string" && (await picturesOf()).length === 0, notOne.text.slice(0, 200));
+        const added = await upload(cust.jar, fileForm(real));
+        check("a real picture is added to the report, and said in the website's sentence", added.status === 200 && keys(added.json) === "added,said" && (added.json as { added?: boolean }).added === true && String((added.json as { said?: string }).said).startsWith("Your picture was added to this report.") && (await picturesOf()).length === 1, added.text.slice(0, 200));
+        const twice = await upload(cust.jar, fileForm(real));
+        check("a second picture is not: a report has one", (twice.json as { added?: boolean } | null)?.added === false && (twice.json as { said?: string }).said === "This report already has a picture. A report can have one." && (await picturesOf()).length === 1, twice.text.slice(0, 200));
+        const under18 = await send({ place: "profile", id: handle, reason: NO_PICTURE_REASONS[0], text: "" }, (await newPerson("nopic")).jar);
+        check("a report for a reason that takes no picture names no upload address", under18.status === 200 && (under18.json as AppReportSent).picture === null, under18.text.slice(0, 200));
+      }
       check("who it is about was worked out on the server: the other person of that call", report?.reportedId === host.id && report.context === "call" && report.contextId === open.call.id && report.reason === "other" && report.text === "It went badly." && report.urgent === false);
       check("and the person reported is blocked for the reporter, as the form said", (await db.select().from(schema.blocks).where(and(eq(schema.blocks.blockerId, cust.id), eq(schema.blocks.blockedId, host.id)))).length === 1);
       check("the coming call between the two was cancelled by the block", (await callRow(ahead.call.id)).cancelledAt !== null);

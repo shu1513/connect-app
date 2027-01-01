@@ -14,7 +14,9 @@ import { bookingFor } from "@/lib/booking/bookings";
 import { endedScreenFor } from "@/lib/call-page/ended";
 import { callStopState, reportReasonsFor } from "@/lib/safety/report-form";
 import { ENGLISH, type Language } from "@/lib/home/languages";
-import { aboutSaid, REPORT_TEXT_MAX, rulesParts } from "@/lib/safety/report-words";
+import { PICTURE } from "@/lib/projects/rules";
+import { aboutSaid, isAboutAPost, NO_PICTURE_REASONS, pictureSaid, REPORT_TEXT_MAX, rulesParts } from "@/lib/safety/report-words";
+import { words } from "@/words/areas";
 import { reportSaidIn } from "@/lib/safety/said";
 import { mayBlockThrough } from "./booking";
 import type { AppReportForm } from "./types";
@@ -55,6 +57,8 @@ export async function reportFormFor(person: { id: string }, place: AppReportPlac
     textMax: REPORT_TEXT_MAX,
     send: own.send,
     danger: own.danger,
+    // One picture, chosen on the form, as on the website's (plans/203-after-a-bad-call.md, part C). Never for a report about a post.
+    picture: isAboutAPost(place) ? null : { add: pictureSaid(report).title, change: pictureSaid(report).change, wrongKind: words(language, "photo-refusals").wrongKind, tooLarge: words(language, "photo-refusals").tooLarge, maxBytes: PICTURE.uploadMaxBytes, noReasons: [...NO_PICTURE_REASONS] },
   };
 }
 

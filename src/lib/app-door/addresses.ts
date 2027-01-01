@@ -84,6 +84,7 @@ export const APP_OPERATIONS: AppOperation[] = [
   read("report", "room-rules:isReportForm"),
   change("report", "app-room-check"),
   change("report/saved/[reference]/block", "app-conversations-check"),
+  change("report/saved/[reference]/picture", "app-room-check"),
 
   // "Available now".
   read("now", "now-rules:isNow"),

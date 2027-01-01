@@ -1,4 +1,4 @@
-import { leftEndsLine, nextPictureCorner, pictureCornerAfterDrag, picturePlace, clockLine, isBlocked, isCheckPass, isEnded, isEndedScreen, isLive, isMoreTime, isMoreTimeAnswered, isMoreTimeAsked, isPass, isReportForm, isReportSent, isRoom, pictureOf, receiptOf, laterEnd, notTheMoment, clockSentence, payAfterLine, roomPayAfter, saidEnd, readRoomAgainAfterLoss, readRoomAgainAfterRefusal, reportPlace, ROOM_WORD_NAMES } from "./room-rules";
+import { leftEndsLine, nextPictureCorner, pictureCornerAfterDrag, picturePlace, clockLine, isBlocked, isCheckPass, isEnded, isEndedScreen, isLive, isMoreTime, isMoreTimeAnswered, isMoreTimeAsked, isPass, isReportForm, isReportSent, isRoom, pictureOf, receiptOf, formPictureOf, idChoiceOf, isReportPicture, pictureRefusal, pictureUploadOf, laterEnd, notTheMoment, clockSentence, payAfterLine, roomPayAfter, saidEnd, readRoomAgainAfterLoss, readRoomAgainAfterRefusal, reportPlace, ROOM_WORD_NAMES } from "./room-rules";
 import { ROOM_WORDS } from "../../../src/lib/home/room-words";
 import { say } from "../../../src/lib/home/say";
 import { translated } from "../../../src/lib/home/translated";
@@ -273,6 +273,42 @@ describe("the report form", () => {
     expect(pictureOf({ notice: "Thank you." } as never)).toBeNull();
     expect(pictureOf({ notice: "x", receipt: null, picture: { ...picture, button: " " } })).toBeNull();
     for (const href of ["/account", "/report/saved/12/../../admin", "https://example.com/report/saved/12", "/report/saved/abc"]) expect(pictureOf({ notice: "x", receipt: null, picture: { ...picture, href } })).toBeNull();
+  });
+  it("has the picture button of the form only from a whole answer, and says why a picture cannot be used (plans/203, part C)", () => {
+    const rules = { add: "Add a picture (optional)", change: "Change the picture", wrongKind: "Please use a JPEG, PNG or WebP picture.", tooLarge: "A picture can be up to 10 MB.", maxBytes: 10 * 1024 * 1024, noReasons: ["minor", "sexual"] };
+    const form = { picture: rules } as never;
+    expect(formPictureOf(form)).toEqual(rules);
+    // A form from before it, one that takes no picture, and half a one: no button.
+    expect(formPictureOf({} as never)).toBeNull();
+    expect(formPictureOf({ picture: null } as never)).toBeNull();
+    expect(formPictureOf({ picture: { ...rules, change: " " } } as never)).toBeNull();
+    expect(formPictureOf({ picture: { ...rules, maxBytes: 0 } } as never)).toBeNull();
+    expect(formPictureOf({ picture: { ...rules, noReasons: [1] } } as never)).toBeNull();
+    // What its first bytes say comes first, then its size; a picture of exactly the limit is taken.
+    expect(pictureRefusal(rules, null, 10)).toBe(rules.wrongKind);
+    expect(pictureRefusal(rules, "image/jpeg", rules.maxBytes + 1)).toBe(rules.tooLarge);
+    expect(pictureRefusal(rules, "image/jpeg", rules.maxBytes)).toBeNull();
+    expect(pictureRefusal(rules, "image/png", 10)).toBeNull();
+  });
+  it("sends the chosen picture only to the report's own upload address", () => {
+    const picture = { button: "Add a picture on the website", href: "/report/saved/12", upload: "/api/app/report/saved/12/picture", lost: "Your picture was not added to this report." };
+    expect(pictureUploadOf({ notice: "Thank you.", receipt: null, picture })).toEqual({ to: picture.upload, lost: picture.lost });
+    expect(pictureUploadOf({ notice: "Thank you.", receipt: null, picture: { ...picture, lost: undefined } })).toEqual({ to: picture.upload, lost: null });
+    // A server from before it names none, and so does a report that takes no picture.
+    expect(pictureUploadOf({ notice: "Thank you.", receipt: null, picture: { button: picture.button, href: picture.href } })).toBeNull();
+    expect(pictureUploadOf({ notice: "Thank you.", receipt: null, picture: null })).toBeNull();
+    for (const upload of ["/api/app/account/photo", "/api/app/report/saved/12/picture/../../../account/photo", "https://example.com/api/app/report/saved/12/picture", "/api/app/report/saved/abc/picture", "/api/report/12/picture"]) expect(pictureUploadOf({ notice: "x", receipt: null, picture: { ...picture, upload } })).toBeNull();
+    // What became of it: one sentence, and whether it was added.
+    expect(isReportPicture({ said: "Your picture was added to this report.", added: true })).toBe(true);
+    expect(isReportPicture({ said: "A picture can be up to 10 MB.", added: false })).toBe(true);
+    expect(isReportPicture({ said: " ", added: true })).toBe(false);
+    expect(isReportPicture({ said: "x" })).toBe(false);
+  });
+  it("draws a host's ID choice only from a whole one (plans/203, part B)", () => {
+    const choice = { title: "Who can ask me for a call", label: "Only people who have confirmed their ID.", save: "Save" };
+    expect(idChoiceOf(choice)).toEqual(choice);
+    expect(idChoiceOf({ ...choice, extra: 1 })).toEqual(choice);
+    for (const none of [null, undefined, "x", {}, { ...choice, save: " " }, { ...choice, label: 3 }]) expect(idChoiceOf(none)).toBeNull();
   });
   it("is opened from exactly one place", () => {
     expect(reportPlace({ call: ID })).toEqual({ place: "call", id: ID });

@@ -28567,3 +28567,28 @@ people (plans/203-after-a-bad-call.md, D).
 - **Not checked:** `end-now-check` could not finish on the private test database (a seeded host has no page
   there); the box inside the phone apps was read from the server's answers, not looked at on a phone.
 
+## After a bad call, in the phone apps (plan 203, part 3; 1 January 2027)
+
+The three changes of part 1, in the apps (plans/203-after-a-bad-call.md, "Part 3").
+
+- **The server tells the apps** (src/lib/app-door): `summary.actions.under` on the screen after a call (after 1 or
+  2 stars; `block: false` for someone who has blocked), `idChoice` on that screen and on a report's thank-you,
+  `picture` on the report form (the button's words, the largest picture, the reasons that take none), and on the
+  thank-you where to send the picture (`picture.upload`).
+- **A new address of the door:** `POST /api/app/report/saved/[reference]/picture`, the twin of the website's
+  upload address, on `addReportPicture`. It answers one sentence and whether the picture was added.
+- **The app:** `mobile/src/app/results.tsx` (the two buttons under the stars, the ID box),
+  `mobile/src/app/report.tsx` (the picture button, the picture sent right after the report),
+  `mobile/src/ui/id-choice.tsx` (the box, saved at `/api/app/hosting/verified-only`). What an answer must look
+  like before it is drawn: `mobile/src/lib/room-rules.ts` and `results-rules.ts`, with their tests.
+- **Checked:** typecheck and tests of the website and of the apps; `app-room-check` (the form's picture part, the
+  upload address: nobody signed in, somebody else, a browser, no picture, a real picture, a second one, a reason
+  that takes none), `app-results-check` (under the stars after 1 and 2 stars, not after 3),
+  `app-conversations-check`, `app-posts-check`; and a walk on the iPhone simulator as a host: 2 stars, the two
+  buttons, the form, a picture chosen, let go by "Someone under 18", chosen again, sent with the report, the
+  thank-you with its picture sentence and the ID box, the box on the call's screen, ticked and saved, then a block
+  from under the stars with the new question.
+- **Not checked:** an Android phone. A picture the app refuses (wrong kind, over 10 MB) was not seen on a phone:
+  only the rule that refuses it is tested. An upload that fails on the way was not tried at all: the tests only
+  check that the sentence for it arrives with the thank-you, not that the screen shows it (CodeRabbit on #819).
+

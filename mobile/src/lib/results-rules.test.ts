@@ -1,5 +1,5 @@
 import { localSpan, localTime } from "./home-rules";
-import { isRated, isRating, isResults, nextStep, whenWords, comingCall } from "./results-rules";
+import { isRated, isRating, isResults, nextStep, underStars, whenWords, comingCall } from "./results-rules";
 
 const ID = "157202f9-5fd5-49e8-a4b7-e80af19ab4e8";
 const receipt = {
@@ -239,5 +239,19 @@ describe("the call already booked with her (plans/157, part 3)", () => {
     expect(comingCall({ ...coming, parts: { before: "", after: " " } })).toEqual(coming);
     expect(comingCall({ ...coming, parts: { before: 5, after: "" } })).toEqual(coming);
     expect(comingCall({ ...coming, parts: "x" })).toEqual(coming);
+  });
+});
+
+describe("\"Report\" and \"Block\" under the stars (plans/203, part A)", () => {
+  const actions = { front: false, report: "Report Sam", block: { label: "Block Sam", sure: "Sam can no longer request calls from you or write to you.", yes: "Block", no: "Not now" } };
+  it("stand there only by the server's whole word", () => {
+    expect(underStars({ ...actions, under: { block: true } })).toEqual({ block: true });
+    // Someone who has blocked already gets "Report" alone.
+    expect(underStars({ ...actions, under: { block: false } })).toEqual({ block: false });
+    // A server from before it, no low rating, and half a word: nothing under the stars.
+    expect(underStars(actions)).toBeNull();
+    expect(underStars({ ...actions, under: null })).toBeNull();
+    expect(underStars({ ...actions, under: {} } as never)).toBeNull();
+    expect(underStars({ ...actions, under: true } as never)).toBeNull();
   });
 });
