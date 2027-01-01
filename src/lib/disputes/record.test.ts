@@ -128,7 +128,7 @@ describe("a bank dispute began: a German host, an English customer, and the foun
     expect(messageTo("customer")).toEqual({ userId: "customer", subject: told.subject, body: told.text, path: "/calls/c1/results", key: "dispute:du_1:chargeback:began:customer:customer" });
     expect(told.subject).toBe(`Your bank opened a dispute about a payment on ${APP_NAME}`);
     expect(told.text).toContain(`Your bank told us that you disputed the payment for your call with Ana on ${whenFor({ timeZone: "America/New_York" }, CALL)} ($13.33).`);
-    expect(emailTo("customer@example.test")?.body).toBe(`${told.text}\n\nRead it in the app:\nhttps://app.example.test/calls/c1/results\n\nYou can read every message from ${APP_NAME} under "Messages" in the app:\nhttps://app.example.test/messages\n`);
+    expect(emailTo("customer@example.test")?.body).toBe(`${told.text}\n\nRead it in the app:\nhttps://app.example.test/calls/c1/results\n\nYou can read every message from ${APP_NAME} under "Messages" in the app:\nhttps://app.example.test/messages?with=app\n`);
   });
 
   // Plans/182, part 10: the disputed amount is written in the dispute's own money, for all three.

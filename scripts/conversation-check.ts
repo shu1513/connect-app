@@ -412,16 +412,17 @@ async function main() {
       // In the pages: the count in the top bar, the list, and that drawing a page marks nothing.
       await say(talk, hana.id, "Something new for Cory");
       const before = await newConversationCount(cory.id);
-      // What Connect itself wrote to him and he has not read is counted in the same number: two such messages are
-      // written here, and the number expected is worked out without the function the top bar uses.
+      // What Connect itself wrote to him and he has not read is counted in the same number, as ONE: the app is one line
+      // of his list, however many notices it holds (plans/202, rule B3). Two are written here, and the number expected is
+      // worked out without the function the top bar uses.
       await db.insert(schema.messages).values([1, 2].map((n) => ({ userId: cory.id, subject: `From ${APP_NAME} ${n}`, body: `A message from ${APP_NAME}.`, key: `talkcheck-${RUN}-notice-${n}` })));
       const total = await topBarCount(cory.id);
       const list = await page("/messages", cory.jar);
       const read = await page(`/conversations/${talk}`, cory.jar);
-      check("the top bar's Messages counts the conversation", before === 1 && total === 3 && /data-messages-link[^>]*data-unread="3"/.test(list.html) && list.words.includes("Messages (3)"), `${before} of ${total}`);
-      check("the Messages page lists it under Conversations, marked New, before what Connect wrote", list.html.includes("data-conversations") && list.html.includes('data-conversation="new"') && list.html.indexOf("Conversations") < list.html.indexOf(`From ${APP_NAME}`) && list.words.includes(hana.displayName));
+      check("the top bar's speech bubble counts the conversation, and the app's two notices as one", before === 1 && total === 2 && /data-messages-link[^>]*data-unread="2"/.test(list.html) && list.html.includes('aria-label="Messages (2)"'), `${before} of ${total}`);
+      check("the Messages page lists it as an unread line, and the app as a line of the same list", list.html.includes("data-conversations") && (list.html.match(new RegExp(`<a[^>]*href="/conversations/${talk}"[^>]*>`))?.[0] ?? "").includes('data-conversation="new"') && (list.html.match(/<a[^>]*data-inbox-line="app"[^>]*>/)?.[0] ?? "").includes('data-conversation="new"') && list.words.includes(hana.displayName));
       check("drawing the conversation's page marks nothing as shown", read.status === 200 && (await newConversationCount(cory.id)) === 1);
-      check("someone with no conversation sees the Messages page as before", !(await page("/messages", olga.jar)).html.includes("data-conversations"));
+      check("someone with no conversation has no person's line on the Messages page", !(await page("/messages", olga.jar)).html.includes('data-inbox-line="person"'));
     }
 
     // ----------------------------------------------------------------------
@@ -749,7 +750,7 @@ async function main() {
       check("and no new conversation is opened", (await openConversation({ userId: host.id, callId: freshCall.id })) === null);
       const off = await page(`/conversations/${talk}`, cory.jar);
       check("the conversation can still be read, and says that messages are switched off", off.status === 200 && off.words.includes("Looking forward to it.") && off.words.includes("Messages are switched off for the moment.") && !off.html.includes("data-composer"));
-      check("it is still listed on Messages", (await page("/messages", cory.jar)).html.includes("data-conversations"));
+      check("it is still listed on Messages", (await page("/messages", cory.jar)).html.includes('data-inbox-line="person"'));
       await setSwitches({ conversationsOff: false });
       check("switched on again, messages go through", sent(await say(talk, cory.id, "Back again")));
     }
