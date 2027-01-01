@@ -28386,3 +28386,29 @@ they see 3.2% they would be confused and not be happy".
   outcome). The waiting screen's three-minute end was not waited for; its rule is the same timer as the 5 seconds.
 - **Not built:** the phone apps (part 3), which still read the old words.
 
+## A customer confirms their ID right where they book: the phone apps (31 December 2026; plan 200, part 3)
+
+- **What the founder asked for** (plans/200-confirm-id-where-you-book.md, rule 9; "everything in mobile too"). The
+  apps get the website's box: no title, two sentences, the button "Verify who I am" that opens Stripe's check at
+  once, the green "Your identity is confirmed." after a pass, and only two lines while Stripe is checking.
+- **What changed.**
+  - `src/lib/app-door/types.ts`: `AppIdBox` (new), sent as `id` with every "the ID check comes first" answer;
+    `confirmed` with the summaries after it; `waiting` with where a check stands.
+  - `src/lib/app-door/identity.ts`: `idBoxFor` and `idRuleSaid` (new). `identityFor` sends the waiting lines, and
+    says why a check did not go through in `refused`, which every copy of the app draws in a box.
+  - `src/lib/app-door/booking.ts`, `now.ts`, `membership.ts`: send the box and the green line's words. Where
+    "your host" stands in for a name that cannot be shown, her rule still begins with a capital.
+  - `mobile/src/hosts/confirm-id-box.tsx` (new): `ConfirmIdBox`, `IdWaiting`, `IdConfirmedLine`.
+  - `mobile/src/hosts/request-box.tsx`, `mobile/src/app/book/[handle].tsx`, `mobile/src/app/member-book/[handle].tsx`:
+    draw the box in the place of the form, and the green line on the screen that showed the box just before.
+  - `mobile/src/app/identity.tsx`: while Stripe is checking, only the two lines.
+  - `mobile/src/app/h/[handle].tsx`: the line about ID and its button are gone.
+  - `mobile/src/requests/accept-setup.tsx`: the part that closes an iPhone's browser sheet is now `useClosesSheet`,
+    shared with the new box.
+  - `mobile/src/lib/book-rules.ts`, `membership-rules.ts`: `isIdBox`, and the new fields.
+- **Checks.** `scripts/app-booking-check.ts` has five new checks (the box for a host's rule and for another
+  reason, while Stripe is checking, after a "no", and the ID screen's box and tries). The field lists in
+  `app-booking-check` and `app-now-check` know the new fields. Tests: `src/lib/app-door/member-book.test.ts`,
+  `mobile/src/lib/book-rules.test.ts`, `mobile/src/lib/membership-rules.test.ts`.
+- **Walked on the iPhone simulator** with Stripe's test version; the plan's "Part 3 as built" lists what was seen
+  and what was not (the Android phone, the member's and call-now screens in the app, the three-minute end).

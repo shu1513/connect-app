@@ -30,6 +30,7 @@ import { endedWords, REQUEST_WORDS, requestPrice, requestTitle, stageWords } fro
 import { cancelQuestion } from "@/lib/home/request-words";
 import { momentInSentence } from "@/lib/moment-written";
 import { words } from "@/words/areas";
+import { idBoxFor, idRuleSaid } from "./identity";
 import { CARD_CONSENT_VERSION, cardStepOpen, LIMITS, newRequestKey } from "@/lib/booking/rules";
 import { hostRequestsSaid } from "@/lib/booking/host-requests-said";
 import { hostForMemberByHandle } from "@/lib/membership/access";
@@ -87,7 +88,9 @@ export async function bookSummaryFor(person: { id: string }, handle: string, ask
   if (page.kind === "too_soon") return { kind: "gone", title: page.kept ? tooSoonKeptSaid(said) : tooSoonSaid(said, name, page.noticeMinutes), button: book.chooseAnother };
   if (page.kind === "gone") return { kind: "gone", title: book.gone, button: book.chooseAnother };
   if (page.kind === "own") return { kind: "own", title: book.ownTitle, words: book.own };
-  if (page.kind === "confirm_id") return { kind: "confirm_id", title: book.confirmId.title, words: confirmIdWordsSaid(said, page.reason, name), small: say(book.confirmId.small, { host: name }, language), button: book.confirmId.button };
+  // (`id`: the box an app since plans/200 draws. The rest is for a copy from before, which opens its ID screen.)
+  if (page.kind === "confirm_id")
+    return { kind: "confirm_id", title: book.confirmId.title, words: confirmIdWordsSaid(said, page.reason, name), small: say(book.confirmId.small, { host: name }, language), button: book.confirmId.button, id: await idBoxFor(person, page.stand, page.reason === "host" ? idRuleSaid(name, language) : null, language) };
   const { offer } = page;
   // A time she keeps for this person (plans/56): the sentences say what really happens, as on the website's page.
   // So do they for a time out of a proposal (plans/131): choosing it books the call at once, as a kept time does.
@@ -154,6 +157,7 @@ export async function bookSummaryFor(person: { id: string }, handle: string, ask
       : null,
     // (Not for a time out of a proposal: it was said at the first request. The founder, 15 December 2026.)
     idLine: page.idConfirmed && !proposed ? say(book.idLine, { host: name }, language) : null,
+    confirmed: page.idConfirmed ? words(language, "id-check").confirmed : null,
     button,
     // Made here, as the website's page makes it when it is shown: sent twice with it, a request counts once.
     // (A key for the app carries the moment it was made, and makes a request for half a day and no longer.)

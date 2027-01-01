@@ -8,6 +8,7 @@ import { ask, unreachable } from "@/lib/api";
 import { isIdentity, isStripeCheckPage } from "@/lib/book-rules";
 import { useWatch } from "@/lib/here";
 import { useWords } from "@/lib/language";
+import { IdWaiting } from "@/hosts/confirm-id-box";
 import { useOpening } from "@/lib/opening";
 import { openOutside, openWebsite } from "@/lib/website";
 import { LegalText } from "@/ui/legal-text";
@@ -50,7 +51,8 @@ export default function IdentityScreen() {
   /** The question that is on its way, if one is: there is never a second one beside it. */
   const flight = useRef<Promise<void> | null>(null);
   const busy = useRef(false);
-  const pending = state?.pending === true && !state.passed;
+  // (With the lines of the wait, since plans/200, that part asks again itself, for three minutes: `IdWaiting`.)
+  const pending = state?.pending === true && !state.passed && !state.waiting;
 
   /** Asks where the check stands. While one question is on its way, asking again waits for that same answer. */
   const load = useCallback((): Promise<void> => {
@@ -154,6 +156,18 @@ export default function IdentityScreen() {
   if (!state) return problem ? <Problem words={problem} onRetry={() => void load()} onBack={back} /> : <Loading />;
   const agreeLine = typeof state.agreeLine === "string" ? state.agreeLine : null;
   const whatLine = typeof state.whatLine === "string" ? state.whatLine : null;
+  // Stripe is looking at a check (plans/200, rule 9): only the two lines, and nothing to press. The screen asks
+  // again by itself, and shows the result when it is there.
+  if (state.waiting && !state.passed) {
+    return (
+      <Page refreshing={pulling} onRefresh={() => void pull()}>
+        <BackLink onBack={back} />
+        <Title>{state.title}</Title>
+        {problem ? <Notice>{problem}</Notice> : null}
+        <IdWaiting box={state.waiting} onRead={load} />
+      </Page>
+    );
+  }
   return (
     <Page refreshing={pulling} onRefresh={() => void pull()}>
       <BackLink onBack={back} />

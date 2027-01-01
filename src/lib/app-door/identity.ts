@@ -13,12 +13,14 @@ import { currentVersion, linkFor, textOf, versionHref } from "@/legal/registry";
 import { DOCUMENTS } from "@/legal/versions";
 import type { Language } from "@/lib/home/languages";
 import { publicAppUrl } from "@/lib/payments/hosts";
+import { say } from "@/lib/home/say";
+import { idAgreement } from "@/lib/profiles/accept-needs";
 import { idPageState, refreshIdentity, startNumberedCheck } from "@/lib/safety/identity";
-import { IDENTITY_TRIES } from "@/lib/safety/identity-rules";
+import { IDENTITY_TRIES, type IdBoxStand } from "@/lib/safety/identity-rules";
 import { idCheckTitle } from "@/lib/safety/identity-said";
 import { agreePlain, agreeSaid, noTriesSaid, noticeTitleSaid, refusalWords, triesSaid, whatPlain } from "@/lib/safety/identity-words";
 import { words } from "@/words/areas";
-import type { AppIdentity } from "./types";
+import type { AppIdBox, AppIdentity } from "./types";
 
 /**
  * Where Stripe sends the person when the check on its page is over: one fixed page of Connect's
@@ -58,12 +60,15 @@ export async function identityFor(person: { id: string }, language: Language): P
     // Stripe is looking at a check of theirs. (Still under this name: a copy of the app from before plans/200 reads
     // no answer without it, and asks again by itself while it is true.)
     pending: state.checking,
+    // An app since plans/200 shows only these while Stripe is looking (rule 9), as the website's waiting screen.
+    waiting: !state.passed && state.checking ? { verifying: said.verifying, how: said.verifyingHow, long: said.verifyingLong } : null,
     title: idCheckTitle(language),
     words: state.passed ? [said.passed] : [whatPlain(said), ...(state.checking ? [said.pending] : state.triesLeft === 0 ? [noTriesSaid(said, language, state.ageRefused)] : [])],
     // The first of `words` again, with the marks around "Stripe" left in, for an app that draws the link.
     whatLine: state.passed ? null : said.what,
     // A check refused for its ID (plans/86): in a field of its own, which the app draws in a box above the rest, as the website's page does.
-    refused: state.passed ? null : refusal,
+    // Also why a check did not go through, while tries are left (plans/200, rule 3): the website's red box.
+    refused: state.passed ? null : (refusal ?? (state.failedId !== null && state.triesLeft > 0 && !state.checking ? (state.why ? said.why[state.why] : said.backNotThrough) : null)),
     own: canStart ? terms.own : null,
     button: canStart ? idCheckTitle(language) : null,
     // (Only once a try is used: someone who comes for the first time reads no count.)
@@ -85,6 +90,32 @@ export async function identityFor(person: { id: string }, language: Language): P
     agreed: current ? await holdsIdentityNotice(person.id, new Date()) : false,
     small: said.small,
   };
+}
+
+/**
+ * The box in the place of the form for a request, for someone who must confirm their ID first (plans/200, rule 9):
+ * the website's box (`ConfirmIdBox`), sentence for sentence. `rule`: the host's rule with her name in it, as the
+ * caller says it; null where the check is asked for another reason. `stand`: as the gathering of the page read it.
+ */
+export async function idBoxFor(person: { id: string }, stand: IdBoxStand, rule: string | null, language: Language): Promise<AppIdBox> {
+  const said = words(language, "id-check");
+  const agreement = stand === "start" ? idAgreement(language) : null;
+  return {
+    stand,
+    rule,
+    what: said.what,
+    button: idCheckTitle(language),
+    agree: agreement,
+    ...(agreement && (await holdsIdentityNotice(person.id, new Date())) ? { agreed: true as const } : {}),
+    verifying: said.verifying,
+    how: said.verifyingHow,
+    long: said.verifyingLong,
+  };
+}
+
+/** The host's rule as the box says it: "Maya only takes calls from people who have confirmed their ID." */
+export function idRuleSaid(hostName: string, language: Language): string {
+  return say(words(language, "host-page").verifiedOnly, { name: hostName }, language);
 }
 
 /**

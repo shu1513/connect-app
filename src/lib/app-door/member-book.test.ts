@@ -56,6 +56,27 @@ describe("a member's booking for the phone app, for a German reader with only so
     expect(JSON.stringify(first)).not.toContain("Gastgeberin");
   });
 
+  it("the identity check first: the box an app since plans/200 draws, with her rule and no button to start while something is to be read", async () => {
+    const first = await answer({ kind: "confirm_id", stand: "see" }, "en");
+    expect(first.kind === "confirm_id" && first.id).toEqual({
+      stand: "see",
+      rule: "Your host only takes calls from people who have confirmed their ID.",
+      what: "To confirm who you are and that you are 18 or older, follow <stripe>Stripe</stripe>'s identity confirmation steps.",
+      button: "Verify who I am",
+      agree: null,
+      verifying: "Stripe is verifying…",
+      how: "This may take 1 to 2 minutes.",
+      long: "This is taking longer than usual. You can come back later.",
+    });
+    const named = await answer({ kind: "confirm_id", stand: "checking" }, "en", "Maya");
+    expect(named.kind === "confirm_id" && [named.id?.stand, named.id?.rule]).toEqual(["checking", "Maya only takes calls from people who have confirmed their ID."]);
+  });
+
+  it("\"Your identity is confirmed.\" comes with the summary only where she asks for a confirmed ID", async () => {
+    expect(await answer(ok, "en")).toMatchObject({ kind: "ok", confirmed: null });
+    expect(await answer({ ...ok, view: { ...view, offer: { ...view.offer, verifiedOnly: true } } }, "en")).toMatchObject({ kind: "ok", confirmed: "Your identity is confirmed." });
+  });
+
   it("the summary: \"your host\" is said in the language of each sentence it stands in", async () => {
     const summary = await answer(ok, "de");
     if (summary.kind !== "ok") throw new Error("no summary");

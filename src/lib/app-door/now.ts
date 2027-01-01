@@ -33,6 +33,7 @@ import { stripePublishableKey } from "@/lib/payments/stripe";
 import { hostHeading } from "@/lib/profiles/host-page-words";
 import { publicProfile, sellerLine } from "@/lib/profiles/profiles";
 import { hostIdStand, identityState } from "@/lib/safety/identity";
+import { idBoxFor, idRuleSaid } from "./identity";
 import { idNeededSaid } from "@/lib/safety/identity-said";
 import type { AppBookSummary, AppNow } from "./types";
 import { declineAndBlockSureSaid } from "@/lib/safety/block-words";
@@ -152,7 +153,10 @@ export async function nowSummaryFor(person: { id: string }, handle: string, leng
   const name = profile.displayName;
   if (page.kind === "gone") return { kind: "gone", title: goneSaid(said, name), button: said.now.goneBack };
   if (page.kind === "own") return { kind: "own", title: book.ownTitle, words: book.own };
-  if (page.kind === "confirm_id") return { kind: "confirm_id", title: book.confirmId.title, words: confirmIdWordsSaid(booking, page.reason, name), small: say(book.confirmId.small, { host: name }, language), button: book.confirmId.button };
+  // (`id`: the box an app since plans/200 draws. The rest is for a copy from before, which opens its ID screen.)
+  if (page.kind === "confirm_id")
+    return { kind: "confirm_id", title: book.confirmId.title, words: confirmIdWordsSaid(booking, page.reason, name), small: say(book.confirmId.small, { host: name }, language), button: book.confirmId.button, id: await idBoxFor(person, page.stand, page.reason === "host" ? idRuleSaid(name, language) : null, language) };
+  const confirmed = page.idConfirmed ? words(language, "id-check").confirmed : null;
   const title = say(said.now.title, { host: name }, language);
   const idLine = page.idConfirmed ? say(book.idLine, { host: name }, language) : null;
   const { offer, paid } = page;
@@ -206,6 +210,7 @@ export async function nowSummaryFor(person: { id: string }, handle: string, leng
               version: PAY_AFTER_CARD_VERSION,
             },
       idLine,
+      confirmed,
       button: nowButton(said, paid),
       requestKey: newRequestKey(now),
       seen: { price: offer.pricePer15Cents, currency: offer.currency },
@@ -229,6 +234,7 @@ export async function nowSummaryFor(person: { id: string }, handle: string, leng
     cardTerms: null,
     cardTermsVersion: null,
     idLine,
+    confirmed,
     button: nowButton(said, paid),
     // Made here, as for a booked call: sent twice with it, a request counts once.
     requestKey: newRequestKey(now),

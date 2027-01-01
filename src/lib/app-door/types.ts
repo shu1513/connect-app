@@ -1018,6 +1018,33 @@ export type AppPart = string | { bold: string } | { time: string; written?: stri
  */
 export type AppIdNeeded = { line: string; button: string | null };
 /**
+ * What stands in the place of the form for a request while the person must confirm their ID first
+ * (plans/200-confirm-id-where-you-book.md, rules 5 and 9), as the website's box: no title.
+ *
+ *  - "start": `rule` (the host's own rule, "Maya only takes calls from people who have confirmed their ID."; null
+ *    where the check is asked for another reason) and `what` ("To confirm who you are … follow
+ *    <stripe>Stripe</stripe>'s identity confirmation steps.", the marked word opens Stripe's own page about its
+ *    check) in one paragraph, then the button, which starts a check (POST /api/app/identity/start, with `agree`'s
+ *    notice unless `agreed`) and opens Stripe's page, then `agree.line` unless `agreed`.
+ *  - "checking": Stripe is looking at their check. Only `verifying` and `how`; the app reads the summary again
+ *    every few seconds, and after three minutes says `long` and stops asking.
+ *  - "see": there is something to read first (why the last check did not go through, the tries left): `rule`, or
+ *    `what` where there is none, and the button, which opens the app's own "Verify who I am" screen.
+ */
+export type AppIdBox = {
+  stand: "start" | "checking" | "see";
+  rule: string | null;
+  what: string;
+  button: string;
+  /** Only with "start": the notice a press agrees to, and its one small line. */
+  agree: { line: string; name: string; version: string; href: string } | null;
+  /** The person has agreed to that notice already: no line is drawn and a press names no notice. */
+  agreed?: true;
+  verifying: string;
+  how: string;
+  long: string;
+};
+/**
  * The one button for what a host still needs before she can accept a call (plans/176-two-steps-to-start.md,
  * part 3): under step 2 of "Getting started", and in the place of Accept on a request she cannot accept yet.
  * `does`: "both" starts Stripe's ID check and leads on to Stripe's payout form, "identity" and "payouts" do the one
@@ -1236,12 +1263,18 @@ export type AppBookSummary =
   | { kind: "gone"; title: string; button: string }
   /** The person is looking at their own page. */
   | { kind: "own"; title: string; words: string }
-  /** The identity check comes first. */
-  | { kind: "confirm_id"; title: string; words: string; small: string; button: string }
+  /** The identity check comes first. `id`: the box an app since plans/200 draws; the other words are for a copy from before, which opens its ID screen. */
+  | { kind: "confirm_id"; title: string; words: string; small: string; button: string; id?: AppIdBox }
   /** A time the host keeps for this person, who is already taken then by a request or call of their own: said, with a way to those, and nothing to send. */
   | { kind: "taken"; title: string; words: string; button: string }
   | {
       kind: "ok";
+      /**
+       * "Your identity is confirmed." (plans/200, rule 6): for a person who has passed the check this host asks
+       * for. The app draws it in green above the form, and only when this same screen showed the ID box just before.
+       * Not sent by a server from before plans/200.
+       */
+      confirmed?: string | null;
       /** For a time the host keeps for this person: its id, which goes back with the request. Null for any other time. */
       kept: string | null;
       /** A proposal of other times this start was chosen out of (plans/131): it goes back with the request as `proposal`, and the call is booked at once. */
@@ -1290,6 +1323,8 @@ export type AppBookSummary =
   /** A call right now, with a host who is available now: what the "ok" summary has, without a time, a note or a cancelling rule. */
   | {
       kind: "now";
+      /** "Your identity is confirmed.", as in the "ok" summary. */
+      confirmed?: string | null;
       heading: AppHeading;
       title: string;
       minutes: number;
@@ -1525,6 +1560,11 @@ export type AppIdentity = {
   passed: boolean;
   /** A check is still being looked at by Stripe. */
   pending: boolean;
+  /**
+   * While Stripe is looking (plans/200, rule 9): the screen shows only these, `verifying` and `how`, and after
+   * three minutes `long`. Null otherwise. A copy of the app from before reads `words`, as it did.
+   */
+  waiting?: { verifying: string; how: string; long: string } | null;
   title: string;
   /** What to say, paragraph by paragraph. */
   words: string[];
@@ -1537,7 +1577,9 @@ export type AppIdentity = {
   /**
    * The person's newest check was refused for its ID (plans/86-one-id-one-account.md): the sentence that says why
    * ("This ID is already linked to another Connect account…", or that the ID's number could not be read). The app
-   * draws it in a box above the rest. Null when there is nothing of the kind to say.
+   * draws it in a box above the rest. Since plans/200 also the sentence for a check that did not go through while
+   * tries are left ("Your ID has expired. …", or "The check did not go through. You can try again."), as the
+   * website's page says it in its red box. Null when there is nothing of the kind to say.
    */
   refused: string | null;
   /** The sentence of the box that must be ticked before a check is started ("I am doing this check myself, with my own ID."); null when none can be started. */
@@ -2654,10 +2696,12 @@ export type AppMembershipPay = { membershipId: string; month: string; clientSecr
 export type AppMemberBook =
   /** The time cannot be booked (any more), or this person has no membership time to book from. */
   | { kind: "gone"; title: string; button: string }
-  /** The identity check comes first. */
-  | { kind: "confirm_id"; title: string; words: string; small: string; button: string }
+  /** The identity check comes first. `id`: as in `AppBookSummary`. */
+  | { kind: "confirm_id"; title: string; words: string; small: string; button: string; id?: AppIdBox }
   | {
       kind: "ok";
+      /** "Your identity is confirmed.", as in `AppBookSummary`. Not sent by a server from before plans/200. */
+      confirmed?: string | null;
       /** The host's heading, as on the ordinary booking summary. On a page hidden from the public it is her typed name alone. */
       heading: AppHeading;
       title: string;

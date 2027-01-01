@@ -86,6 +86,20 @@ describe("what a customer reads before asking", () => {
     expect(isBookSummary({ kind: "own", title: "This is your own page", words: "You cannot book a call with yourself." })).toBe(true);
     expect(isBookSummary({ kind: "confirm_id", title: "One thing first", words: "…", small: "…", button: "Verify who I am" })).toBe(true);
   });
+  it("takes the box of the ID check (plans/200), and \"Your identity is confirmed.\" with the summary after it", () => {
+    const first = { kind: "confirm_id", title: "One thing first", words: "…", small: "…", button: "Verify who I am" };
+    const agree = { line: "By continuing you agree to the <notice>Identity Check Notice</notice>.", name: "identity-check-notice", version: "2026-12-30", href: "/identity-notice?version=2026-12-30" };
+    const box = { stand: "start", rule: "Maya only takes calls from people who have confirmed their ID.", what: "To confirm … follow <stripe>Stripe</stripe>'s identity confirmation steps.", button: "Verify who I am", agree, verifying: "Stripe is verifying…", how: "This may take 1 to 2 minutes.", long: "This is taking longer than usual. You can come back later." };
+    expect(isBookSummary({ ...first, id: box })).toBe(true);
+    expect(isBookSummary({ ...first, id: { ...box, rule: null, agreed: true } })).toBe(true);
+    expect(isBookSummary({ ...first, id: { ...box, stand: "checking", agree: null } })).toBe(true);
+    expect(isBookSummary({ ...first, id: { ...box, stand: "see", agree: null } })).toBe(true);
+    // A button that would start a check without its notice; a notice where nothing can be started; a part missing.
+    for (const broken of [{ ...box, agree: null }, { ...box, agree: { ...agree, version: "" } }, { ...box, stand: "see" }, { ...box, stand: "wait" }, { ...box, agreed: false }, { ...box, what: "" }, { ...box, long: undefined }, { ...box, rule: 3 }, "box", null]) expect(isBookSummary({ ...first, id: broken })).toBe(false);
+    expect(isBookSummary({ ...summary, confirmed: "Your identity is confirmed." })).toBe(true);
+    expect(isBookSummary({ ...summary, confirmed: null })).toBe(true);
+    expect(isBookSummary({ ...summary, confirmed: true })).toBe(false);
+  });
   it("refuses an answer with a part missing or of the wrong kind", () => {
     expect(isBookSummary(null)).toBe(false);
     expect(isBookSummary({ ...summary, kind: "else" })).toBe(false);
@@ -415,6 +429,10 @@ describe("where an identity check stands", () => {
     expect(isIdentity({ ...identity, notice: { ...notice, blocks: [] } })).toBe(false);
     expect(isIdentity({ ...identity, button: null, tries: null, notice: null })).toBe(true);
     expect(isIdentity({ ...identity, button: null, tries: null, notice: "…" })).toBe(false);
+    // The lines of the wait while Stripe is looking (plans/200): all three, or nothing.
+    expect(isIdentity({ ...identity, waiting: null })).toBe(true);
+    expect(isIdentity({ ...identity, button: null, tries: null, notice: null, pending: true, waiting: { verifying: "Stripe is verifying…", how: "This may take 1 to 2 minutes.", long: "This is taking longer than usual. You can come back later." } })).toBe(true);
+    expect(isIdentity({ ...identity, waiting: { verifying: "Stripe is verifying…", how: "" } })).toBe(false);
     expect(isIdentity(identity)).toBe(true);
     // The one small line under the button (plans/176, part 4): a text or nothing; a server from before it sends none.
     expect(isIdentity({ ...identity, agreeLine: "By continuing you agree to the <notice>Identity Check Notice</notice>." })).toBe(true);

@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import type { AppMemberBook, AppMemberBooked } from "../../../../src/lib/app-door/types";
 import { say } from "../../../../src/lib/home/say";
 import { ask, unreachable } from "@/lib/api";
+import { ConfirmIdBox, IdConfirmedLine } from "@/hosts/confirm-id-box";
 import { BookingHeading } from "@/hosts/heading";
 import { chosenTime } from "@/lib/book-rules";
 import { useWatch } from "@/lib/here";
@@ -67,6 +68,8 @@ function OneSummary({ handle, time }: { handle: string; time: { start: string; l
   const [unsure, setUnsure] = useState<{ shown: Ready; body: Record<string, unknown> } | null>(null);
   /** The booking this screen made, once the server has said so. */
   const [made, setMade] = useState<string | null>(null);
+  /** This screen showed the ID check just before (plans/200, rule 6): the booking then says, in green, that it is confirmed. */
+  const [fromCheck, setFromCheck] = useState(false);
   const frozen = useRef(false);
   const newest = useRef(0);
   const busy = useRef(false);
@@ -83,6 +86,7 @@ function OneSummary({ handle, time }: { handle: string; time: { start: string; l
     const answer = await ask<AppMemberBook>(`${path}?length=${time.length}&start=${encodeURIComponent(time.start)}`);
     if (mine !== newest.current || frozen.current) return;
     if (answer.ok && isMemberBook(answer.data)) {
+      if (answer.data.kind === "confirm_id" && answer.data.id) setFromCheck(true);
       setSummary(answer.data);
       setProblem(null);
       setGone(false);
@@ -163,6 +167,16 @@ function OneSummary({ handle, time }: { handle: string; time: { start: string; l
       </Page>
     );
   }
+  // The ID check comes first: its box, with no title, as under a chosen time (plans/200, rule 9).
+  if (summary.kind === "confirm_id" && summary.id) {
+    return (
+      <Page>
+        <BackLink onBack={back} />
+        <ConfirmIdBox box={summary.id} onRead={load} />
+      </Page>
+    );
+  }
+  // (A server from before plans/200 sends no box: its words, and the way to the ID screen.)
   if (summary.kind === "confirm_id") {
     return (
       <Page title={summary.title}>
@@ -177,6 +191,7 @@ function OneSummary({ handle, time }: { handle: string; time: { start: string; l
   return (
     <Page>
       {unsure ? null : <BackLink onBack={back} />}
+      {fromCheck && shown.confirmed ? <IdConfirmedLine words={shown.confirmed} /> : null}
       <Text accessibilityRole="header" maxFontSizeMultiplier={1.5} style={[styles.title, { color: colors.text }]}>
         {shown.title}
       </Text>
