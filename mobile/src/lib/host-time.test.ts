@@ -89,7 +89,7 @@ describe("the three areas of piece 3a, as the app carries them", () => {
   it("a list of names, and the heading of her notes", () => {
     expect(listSaid(wordsIn("de", "lists"), ["Sam", "Priya", "Leo"], "de")).toBe("Sam, Priya and Leo");
     expect(listParts(LIST_WORDS, 3, "en")).toEqual([0, ", ", 1, " and ", 2]);
-    expect(notesWithSaid(wordsIn("de", "person"), "Sam", "de")).toBe("My notes with Sam");
+    expect(notesWithSaid(wordsIn("de", "person"), "Sam", "de")).toBe("My notes on Sam");
   });
 });
 

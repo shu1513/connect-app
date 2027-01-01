@@ -126,7 +126,7 @@ describe('"Requests for calls" as sentences (plans/171, part 3, piece 3o)', () =
     expect(WAITING_WORDS.newCustomer).toBe("Rating: New");
     expect(WAITING_WORDS.idConfirmed).toBe("ID confirmed");
     expect(WAITING_WORDS.declineSure("Sam")).toBe("Decline Sam's request?");
-    expect(WAITING_WORDS.noteTitle("Anna")).toBe("My notes with Anna");
+    expect(WAITING_WORDS.noteTitle("Anna")).toBe("My notes on Anna");
     expect([WAITING_WORDS.noteHint, WAITING_WORDS.noteSave, WAITING_WORDS.noteSaved, WAITING_WORDS.noteNotSaved]).toEqual(["My private notes. Only I can see them.", "Save", "Saved.", "Nothing was saved. What you typed is still in the box."]);
     expect(WAITING_WORDS.proposed).toBe(W.proposed);
     expect([HOST_NOTE_WORDS.add, HOST_NOTE_WORDS.box, HOST_NOTE_WORDS.field, HOST_NOTE_WORDS.report]).toEqual(["Add a note", "Add a note (optional)", "Note", "Report"]);

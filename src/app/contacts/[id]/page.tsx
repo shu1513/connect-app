@@ -41,7 +41,7 @@ export const dynamic = "force-dynamic";
 /**
  * The page about one person, for the host they were a customer of (plans/164-we-talked.md, rules 16 and 17). From
  * the top: their photo with her own small on its corner, their name and connected accounts; "Message" and the
- * bell; where they stand with her membership; "We talked 7 times" and what they have paid her in all (rule 23); and "My notes with Sam", open: her lasting note
+ * bell; where they stand with her membership; "We talked 7 times" and what they have paid her in all (rule 23); and "My notes on Sam", open: her lasting note
  * about them, then one entry for each of their calls, the newest first, with her note for that call (rules 10 and 11).
  *
  * Only she can open it: the person must be on her own "People I have talked to" as someone she was the host

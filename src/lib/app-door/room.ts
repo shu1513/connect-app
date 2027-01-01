@@ -75,7 +75,7 @@ export async function roomFor(person: { id: string }, callId: string, now: Date,
     // The same rule as going in (src/lib/video/enter.ts): also not while the two may no longer act, so that "Join" is
     // never offered for a room nobody can enter (plans/45-phone-apps/09a, decision 6).
     ready: page.state === "room" && roomState(call, now) !== "closed" && (await mayStillAct(call.hostId, call.customerId)),
-    // Her note about the customer, to read while she waits: "My notes with Sam" (the area "person"), "this customer"
+    // Her note about the customer, to read while she waits: "My notes on Sam" (the area "person"), "this customer"
     // where the name cannot be said, and the date lines of the note written her way (it is only shown here).
     about: role === "host" && page.about?.text ? { title: notesWithSaid(words(language, "person"), page.otherName ?? standIns(language).customer.this, language), text: noteShown(page.about.text, language) } : null,
     watchSeconds: WATCH_SECONDS,

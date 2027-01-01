@@ -11,7 +11,7 @@
  * "more-time"), "Requests for calls" alone, the name of the browser's tab ("hosting", whose link to this list it
  * is), "Cancel" ("notify"), "Not now" ("app"), "Propose another time" ("move-call"), "Save" ("account"),
  * "Saved." ("notify"), "← Hosting" (the statement's own area, on the website only), "Available now" ("host-card"),
- * "30 minutes" alone ("home"), "My notes with Sam" ("person"). Nor the question before she accepts, which she
+ * "30 minutes" alone ("home"), "My notes on Sam" ("person"). Nor the question before she accepts, which she
  * agrees to with a press (the area "host-request-terms", src/lib/booking/host-request-terms.ts), nor what a step
  * is refused with (the areas "host-request-refusals" and "invite-refusals").
  *

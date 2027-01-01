@@ -19,7 +19,7 @@ const WAIT_MS = 800;
 /** From this many characters before the limit, the page says how much room is left. */
 const SAY_ROOM_LEFT_FROM = 500;
 
-/** What the page needs of the note the server sends: the stored text, its limit, and the heading a screen reader hears ("My notes with Sam"). */
+/** What the page needs of the note the server sends: the stored text, its limit, and the heading a screen reader hears ("My notes on Sam"). */
 type Note = { title: string; text: string | null; max: number };
 
 /**
@@ -45,7 +45,7 @@ type Note = { title: string; text: string | null; max: number };
  * own address (`step`).
  *
  * `heading`: the small words over the page, where the day or "Notes" alone would not say what the page is (the
- * screen after a call: "My notes on this call", and over her lasting note "My notes with Sam"). `prompt`: the grey
+ * screen after a call: "My notes on this call", and over her lasting note "My notes on Sam"). `prompt`: the grey
  * words of the empty page where they say more than "Add a note…" (the screen after a call: "Anything that helps my future
  * calls with Sam"); they may take more than one line, and the page is as tall as they are.
  *
@@ -336,7 +336,7 @@ export function LastingNote({ always, ...page }: Parameters<typeof NotePage>[0] 
   return shown ? <NotePage {...page} /> : null;
 }
 
-export function CallNotes({ title, max, calls, open = CALL_NOTES_OPEN, onRefused, onUnsent }: { /** "My notes with Sam": what a screen reader hears, with each call's day. */ title: string; max: number; calls: AppCallNote[]; open?: number; onRefused?: (answer: Answer<unknown>) => void; onUnsent?: () => void }) {
+export function CallNotes({ title, max, calls, open = CALL_NOTES_OPEN, onRefused, onUnsent }: { /** "My notes on Sam": what a screen reader hears, with each call's day. */ title: string; max: number; calls: AppCallNote[]; open?: number; onRefused?: (answer: Answer<unknown>) => void; onUnsent?: () => void }) {
   const colors = useColors();
   const signs = useSigns();
   const said = useWords("notes");
@@ -395,7 +395,7 @@ export function CallNotes({ title, max, calls, open = CALL_NOTES_OPEN, onRefused
  * The round button with a pencil on paper that opens a person's notes on "People I have talked to", beside
  * "Message". A dot on it says a note is already there.
  */
-export function NotePencil({ label, open, hasNote, onPress, bell = false }: { /** What a screen reader hears: "My notes with Sam". */ label: string; open: boolean; hasNote: boolean; onPress: () => void; /** The same round button with a bell on it: "Remind me to check in" (plans/158), with the dot while a reminder is set. */ bell?: boolean }) {
+export function NotePencil({ label, open, hasNote, onPress, bell = false }: { /** What a screen reader hears: "My notes on Sam". */ label: string; open: boolean; hasNote: boolean; onPress: () => void; /** The same round button with a bell on it: "Remind me to check in" (plans/158), with the dot while a reminder is set. */ bell?: boolean }) {
   const colors = useColors();
   return (
     <Pressable

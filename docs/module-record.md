@@ -16309,6 +16309,9 @@ part. The check scripts were not run again after this: only that label changed, 
 
 ## The host's note is headed "My notes with Sam" (8 December 2026)
 
+(Changed on 31 December 2026, the founder: the heading is now **"My notes on Sam"** everywhere. "With" read as if Sam
+had written them with her; it also matches "My notes on this call". One sentence, the area "person".)
+
 **What it is.** A change of words only. The founder, on the pictures of a host's note beside a
 request and a call: "instead of 'Your notes with {customer name}', maybe a better way of saying
 it? ... something that doesn't seem so transitional". Fable offered "What to remember about

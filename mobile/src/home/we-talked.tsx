@@ -74,7 +74,7 @@ export function WeTalkedLines({ talked, name, said: handed, language: asked }: {
  * In the app's language (plans/171, piece 3t): the call's day and "Show more"; and a date line inside the note is
  * written the reader's way, since the note is only shown here.
  */
-export function LatestNote({ title, note, open = false }: { /** "My notes with Sam". */ title: string; note: AppLatestNote; open?: boolean }) {
+export function LatestNote({ title, note, open = false }: { /** "My notes on Sam". */ title: string; note: AppLatestNote; open?: boolean }) {
   const colors = useColors();
   // The sign before a line that folds points the way the reading goes on (lib/turn-rules.ts).
   const direction = useDirection();

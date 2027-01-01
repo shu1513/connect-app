@@ -15,7 +15,7 @@ import { WE_TALKED_WORDS, type WeTalkedWords } from "@/lib/home/we-talked";
 export type NotesSaidWords = {
   /** The area "notes": the page she writes on, "Add a note…", "Show more". */
   notes: NotesWords;
-  /** "My notes with {name}" (the area "person"). */
+  /** "My notes on {name}" (the area "person"). */
   person: Pick<PersonWords, "notesWith">;
   /** "{name}'s page" and "{name}'s newest videos" (the area "people"). */
   people: Pick<PeopleWords, "page" | "videosTitle">;

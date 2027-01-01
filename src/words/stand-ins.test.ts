@@ -39,14 +39,14 @@ describe("the stand-ins for a person whose name cannot be said (plans/171, part 
     expect(Object.keys(standIns("ja"))).toEqual(["customer", "host", "other", "member"]);
   });
 
-  it('"My notes with Sam" is the heading her notes have everywhere today', () => {
+  it('"My notes on Sam" is the heading her notes have everywhere today', () => {
     for (const name of ["Sam", "Sam Rivera", "this customer", "{name}"]) {
       const said = notesWithSaid(PERSON_WORDS, name, "en");
-      expect(said).toBe(`My notes with ${name}`);
+      expect(said).toBe(`My notes on ${name}`);
       expect(said).toBe(NOTE_PAGE_WORDS.about(name));
       expect(said).toBe(WAITING_WORDS.noteTitle(name));
     }
-    expect(notesWithSaid(words("de", "person"), "Sam", "de")).toBe("My notes with Sam");
+    expect(notesWithSaid(words("de", "person"), "Sam", "de")).toBe("My notes on Sam");
     // A made-up translation with the name first.
     expect(notesWithSaid({ notesWith: "{name}: meine Notizen" } as unknown as typeof PERSON_WORDS, "Sam", "de")).toBe("Sam: meine Notizen");
   });

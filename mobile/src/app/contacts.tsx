@@ -44,7 +44,7 @@ const notKnown = (): string => wordsNow("hours").app.notKnown;
  *
  * Since plans/164-we-talked.md (part 4) the list is short rows: a photo, a name, "Talked 7 times · Member". A
  * touch on someone who was her customer opens this screen for that one person, and everything above is there:
- * the two photos side by side, "We talked 7 times · Since March", "Message" and the bell, then "My notes with Sam"
+ * the two photos side by side, "We talked 7 times · Since March", "Message" and the bell, then "My notes on Sam"
  * with her lasting note and a note for each call, the newest first, all open. (A server from before that plan
  * sends no rows: the list is the boxes it was.)
  *

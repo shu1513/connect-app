@@ -36,7 +36,7 @@ let askedAbout: Event | null = null;
  * lasting note is no longer written: that call has its own note now. Rule 12.)
  *
  * `heading`: the small words over the page, where the day or "Notes" alone would not say what the page is (the page
- * after a call: "My notes on this call", and over her lasting note "My notes with Sam").
+ * after a call: "My notes on this call", and over her lasting note "My notes on Sam").
  *
  * `prompt`: the grey words in the page while it is empty, where they say more than "Add a note…" (the page after a
  * call: "Anything that helps my future calls with Sam"). They may take more than one line: the page is as tall

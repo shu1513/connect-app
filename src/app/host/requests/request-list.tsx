@@ -234,7 +234,7 @@ export async function requestBoxes({ hostId, waiting, from, times }: { hostId: s
                       <bdi>&ldquo;{them.words}&rdquo;</bdi>
                     </p>
                   )}
-                  {/* Her folded notes ("My notes with …") say their heading in her language themselves (the area "person"). */}
+                  {/* Her folded notes ("My notes on …") say their heading in her language themselves (the area "person"). */}
                   {them.note !== null && <AboutCustomer key={booking.id} name={customerName} text={them.note} folded />}
                   {booking.respondBy && (
                     <p className="opacity-70">

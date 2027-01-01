@@ -79,7 +79,7 @@ export async function callPageFor(person: { id: string }, callId: string, now: D
   const said = callSaid(language);
   const W = said.call;
   // For the host: her customer by name, or "this customer" in her language, and the heading of her notes about
-  // them, "My notes with Sam" (the area "person").
+  // them, "My notes on Sam" (the area "person").
   const thisCustomer = page.otherName ?? standIns(language).customer.this;
   const notesTitle = notesWithSaid(words(language, "person"), thisCustomer, language);
   // The step that pays and the way into the room are refused once the call's two people may no longer act (an account

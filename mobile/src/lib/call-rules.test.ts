@@ -110,11 +110,11 @@ describe("\"We talked 7 times\" while a host waits (plans/164, rule 6a)", () => 
   });
 
   it("her latest note comes with its heading, a call's note with that call's start", () => {
-    expect(latestNoteOf({ title: "My notes with Sam", text: "Knee is better.", callAt: "2026-12-02T18:00:00.000Z" })).not.toBeNull();
-    expect(latestNoteOf({ title: "My notes with Sam", text: "Has a dog called Miso.", callAt: null })).not.toBeNull();
+    expect(latestNoteOf({ title: "My notes on Sam", text: "Knee is better.", callAt: "2026-12-02T18:00:00.000Z" })).not.toBeNull();
+    expect(latestNoteOf({ title: "My notes on Sam", text: "Has a dog called Miso.", callAt: null })).not.toBeNull();
     expect(latestNoteOf({ text: "Knee is better.", callAt: null })).toBeNull();
-    expect(latestNoteOf({ title: "My notes with Sam", text: "", callAt: null })).toBeNull();
-    expect(latestNoteOf({ title: "My notes with Sam", text: "x", callAt: "lately" })).toBeNull();
+    expect(latestNoteOf({ title: "My notes on Sam", text: "", callAt: null })).toBeNull();
+    expect(latestNoteOf({ title: "My notes on Sam", text: "x", callAt: "lately" })).toBeNull();
     expect(latestNoteOf(undefined)).toBeNull();
   });
 });

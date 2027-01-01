@@ -111,7 +111,7 @@ export const FOLLOWERS_WORDS = {
   none: PEOPLE_WORDS.noFollowers,
   /** A follower whose name may not be shown: none, or one that holds an email address. */
   nameless: PEOPLE_WORDS.aFollower,
-  /** The same follower inside a title: "My notes with this follower". */
+  /** The same follower inside a title: "My notes on this follower". */
   namelessInWords: PEOPLE_WORDS.thisFollower,
   /** "Follows me since": the day follows. */
   since: say(PEOPLE_WORDS.since, { day: "" }, ENGLISH).trimEnd(),

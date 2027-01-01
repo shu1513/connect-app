@@ -121,7 +121,7 @@ export const APP_AREAS = {
   time: TIME_WORDS,
   /** Several names said in a row: "Sam, Priya and Leo" (piece 3a): the same. */
   lists: LIST_WORDS,
-  /** "My notes with Sam", and what a person is called where a name cannot be said (piece 3a): the same. */
+  /** "My notes on Sam", and what a person is called where a name cannot be said (piece 3a): the same. */
   person: PERSON_WORDS,
   /** The identity check, "Verify who I am" (piece 3g): the same. The server sends its screen's sentences; the app says from here what it says by itself (the box not ticked, Stripe's page that could not be opened). What a person agrees to and what a check is refused with are the server's to say (the areas "id-check-terms" and "id-check-refusals"), and are not carried here. */
   "id-check": ID_CHECK_WORDS,
