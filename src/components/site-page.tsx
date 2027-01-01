@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { FindGlass } from "@/components/find-glass";
+import { SEARCH } from "@/lib/profiles/search-rules";
 import { Suspense } from "react";
 import { availableNowSaid } from "@/lib/booking/available-now-said";
 import { nowSlideOf } from "@/lib/booking/now-slide";
@@ -146,9 +148,11 @@ async function SiteHeader({ bare, home }: { bare: boolean; home: boolean }) {
                 {said.home}
               </Link>
             )}
-            <Link href="/search" className={user ? warm.navLink : `${warm.navLink} ${warm.onlyWide}`}>
-              {words(language, "search").title}
-            </Link>
+            {!user && (
+              <Link href="/search" className={`${warm.navLink} ${warm.onlyWide}`}>
+                {words(language, "search").title}
+              </Link>
+            )}
             {user ? (
               <>
                 <Link href="/following" className={warm.navLink}>
@@ -182,6 +186,14 @@ async function SiteHeader({ bare, home }: { bare: boolean; home: boolean }) {
             )}
           </nav>
         )}
+        {/* Search, for a signed-in person: a magnifying glass, not a word in the row (the founder, 31 December 2026;
+            plans/200-search-glass-in-the-top-bar.md). It comes after the links, where it is drawn, so the keyboard
+            reaches it in that order; on a phone the styles put it beside "Menu", always in view. A press opens a
+            small search box under the bar (find-glass.tsx). A screen reader hears the search page's own name. */}
+        {user && (() => {
+          const search = words(language, "search");
+          return <FindGlass label={search.title} min={SEARCH.min} max={SEARCH.max} said={{ label: search.label, placeholder: search.placeholder, button: search.button }} />;
+        })()}
         {user && (
           <p className={warm.who}>
             <SignOutButton label={said.signOut} />
