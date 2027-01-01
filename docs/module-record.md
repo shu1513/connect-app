@@ -28309,3 +28309,44 @@ they see 3.2% they would be confused and not be happy".
 - **Not built:** parts 2 and 3; no email; no tool for staff to give tries back; no change to the legal texts
   (docs/for-the-lawyer.md, section 151).
 
+## A customer confirms their ID right where they book: the website (31 December 2026; plan 200, part 2)
+
+- **What the founder asked for** (plans/200-confirm-id-where-you-book.md, decisions 1 to 7; his yes to choices A
+  and C on pictures). The box under a chosen time has no title, says two sentences, and its button "Verify who I
+  am" opens Stripe's check at once. After a pass the person is back at the time they chose, with "Your identity
+  is confirmed." in green. While Stripe is checking: "Stripe is verifying…" and "This may take 1 to 2 minutes.",
+  nothing to press. The line above her calendar, with "Confirm mine", is gone.
+- **What changed.**
+  - `src/components/confirm-id-box.tsx` (new): the one box, used under a chosen time (`request-box.tsx`), for a
+    call right now (`now-box.tsx`), and on the pages of a kept time and a member's booking
+    (`confirm-id-first.tsx`). Three states, from `idBoxStand` (identity-rules.ts): "start" (the form that starts
+    the check, with the notice's line for someone who has not agreed yet), "checking" (the waiting lines), "see"
+    (a link to "Verify who I am", which says what happened). The three gather functions carry the state
+    (`book-page.ts`, `now-page.ts`, `member-page.ts`); `idBoxStandOf` asks Stripe first while a check can change.
+  - `src/app/identity/wait/page.tsx` (new), with `src/components/id-waiting.tsx`: the waiting screen. The server
+    asks Stripe each time; the browser asks for the page again every 5 seconds while the tab is in front, for 3
+    minutes, then says "This is taking longer than usual. You can come back later."
+  - `/identity/return`, the waiting screen and "Verify who I am" send a person on by one rule (`afterCheck`):
+    passed, back with the mark `confirmed=1`; checking, the waiting screen; not sent in, back to the box; a "no",
+    "Verify who I am". The green line needs the mark AND the server seeing that the reader has passed.
+  - "Verify who I am" (`/identity`): no "Continue where I was", no "still being looked at"; the reason for a "no"
+    in a red box (`ID_CHECK_WORDS.why`, or the plain sentence).
+  - `pathBeforeCheck` (safe-next.ts): the way back is never one of the check's own pages, and is read through
+    the extra encoding of Stripe's "Go back" link.
+  - Words: `verifying`, `verifyingHow`, `verifyingLong`, `confirmed`, `why` in; `pendingReload`, `backPending`,
+    `goOnWhere`, `confirmLink` out.
+- **Real checks.** In a hidden browser against Stripe's test version, each through the box's own button: leaving
+  Stripe without sending in (back on her page, the box as before, no try); "Consent declined" then Stripe's "Go
+  back" (the same); a fail (on "Verify who I am": the red box, "2 of 3 tries left"); a fail after a wait (the
+  waiting screen, then that page); a pass (back at the chosen time, green line); a pass after a wait (66 seconds
+  on the waiting screen, which then moved on by itself). `scripts/journey-check.ts` has 14 new checks of the box
+  and the three pages for each state; `two-steps-check` was brought up to date (a host who did not send her check
+  in goes back to the page she pressed on). Passing: `verified-check`, `id-before-call-check`, `one-id-check`,
+  `app-booking-check`, `app-now-check`, `app-hosts-check`, `stand-in-check`, `face-check-check`, `safety-check`,
+  `confirm-id-check`.
+- **Found on the way, not from this change:** `scripts/member-calls-check.ts` stops in its journey 16 with
+  "createContext is not a function", on main too. Its journey 1 passes alone.
+- **What no check here shows.** The three reason sentences with a real check (Stripe's test version has no such
+  outcome). The waiting screen's three-minute end was not waited for; its rule is the same timer as the 5 seconds.
+- **Not built:** the phone apps (part 3), which still read the old words.
+

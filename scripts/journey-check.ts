@@ -317,8 +317,48 @@ async function main() {
       check("after the welcome step the new customer is back on the time they picked", pathOf(onward.location) === chosen, pathOf(onward.location));
 
       const idFirst = await page(chosen, customer.jar);
-      check("a free call asks for the ID check first, with a way there and back", idFirst.status === 200 && idFirst.words.includes("One thing first") && linksOf(idFirst.text).includes(`/identity?next=${encodeURIComponent(chosen)}`), String(idFirst.status));
+      // The box under the chosen time has the button that opens Stripe's check itself, and carries the way back to this time (plans/200-confirm-id-where-you-book.md, rule 5).
+      const idBox = idFirst.text.match(/<div[^>]*data-id-box="start"[\s\S]*?<\/form>/)?.[0] ?? "";
+      check("a free call asks for the ID check first: the box has the button that starts it, and the way back", idFirst.status === 200 && !idFirst.words.includes("One thing first") && />Verify who I am<\/button>/.test(idBox) && unescape(idBox.match(/name="next" value="([^"]*)"/)?.[1] ?? "") === `${chosen}#request`, String(idFirst.status));
       check("that screen is no dead end: it has the top bar", barOf(idFirst.text) === "member");
+      // What the box and the check's own pages show for each way a check can stand (plans/200, rules 5 to 8). The
+      // check is written into our own record with a made-up number: Stripe cannot be asked about it, so the pages go
+      // by what is written down.
+      {
+        const backTo = `${chosen}#request`;
+        const carried = `?next=${encodeURIComponent(backTo)}`;
+        const boxOf = (html: string) => html.match(/<div[^>]*data-request-box="[^"]*"[\s\S]*?<\/div>\s*<\/div>/)?.[0] ?? "";
+        const [mine] = await db.insert(schema.identityChecks).values({ userId: customer.id, stripeSessionId: `vs_journey_${randomUUID()}`, status: "processing" }).returning();
+        const setCheck = (status: string, adult: boolean | null = null) => db.update(schema.identityChecks).set({ status, adult, checkedAt: new Date() }).where(eq(schema.identityChecks.id, mine.id));
+        const waitingBox = await page(chosen, customer.jar);
+        check("while Stripe is looking at the check, the box has the two waiting lines and no button", waitingBox.text.includes('data-id-waiting="verifying"') && words(boxOf(waitingBox.text)).includes("Stripe is verifying… This may take 1 to 2 minutes.") && !/<button|<a /.test(boxOf(waitingBox.text)), words(boxOf(waitingBox.text)));
+        const waitPage = await page(`/identity/wait${carried}`, customer.jar);
+        check("the waiting screen has those two lines and nothing to press", waitPage.status === 200 && waitPage.words.includes("Stripe is verifying… This may take 1 to 2 minutes.") && !/<form|tries left|Verify who I am<\/button>/.test(waitPage.text) && barOf(waitPage.text) === "member", String(waitPage.status));
+        check("the page \"Verify who I am\" sends such a person to the waiting screen, keeping the way back", pathOf((await send(`/identity${carried}`, { jar: customer.jar })).location) === `/identity/wait${carried}`);
+        check("and so does coming back from Stripe", pathOf((await send(`/identity/return${carried}`, { jar: customer.jar })).location).startsWith("/identity"));
+
+        await setCheck("failed");
+        const seeBox = await page(chosen, customer.jar);
+        check("after a check that did not go through, the box's button leads to \"Verify who I am\", with the way back", seeBox.text.includes('data-id-box="see"') && linksOf(boxOf(seeBox.text)).includes(`/identity${carried}`) && !boxOf(seeBox.text).includes("<form"), linksOf(boxOf(seeBox.text)).join(" "));
+        const noPage = await page(`/identity${carried}`, customer.jar);
+        check("that page says the check did not go through, counts the tries left, and has the button", noPage.text.includes("data-id-why=") && noPage.words.includes("The check did not go through. You can try again.") && noPage.words.includes("2 of 3 tries left") && />Verify who I am<\/button>/.test(noPage.text) && !noPage.words.includes("Continue where I was"));
+        check("the waiting screen has nothing to wait for and sends him to that page", pathOf((await send(`/identity/wait${carried}`, { jar: customer.jar })).location) === `/identity${carried}`);
+        check("the mark of a pass in the address shows no green line to someone who has not passed", !(await page(`${chosen}&confirmed=1`, customer.jar)).text.includes("data-id-confirmed"));
+
+        await setCheck("started");
+        const again = await page(chosen, customer.jar);
+        check("a check that was opened and not sent in is said nowhere: the box with its button, as before", again.text.includes('data-id-box="start"') && !again.words.includes("tries left"));
+
+        await setCheck("verified", true);
+        const passedTo = `${chosen}&confirmed=1#request`;
+        check("once it has passed, the waiting screen sends him back to the time he chose, with the mark", pathOf((await send(`/identity/wait${carried}`, { jar: customer.jar })).location) === passedTo, pathOf((await send(`/identity/wait${carried}`, { jar: customer.jar })).location));
+        check("and so does the page \"Verify who I am\": no \"Continue where I was\" in between", pathOf((await send(`/identity${carried}`, { jar: customer.jar })).location) === passedTo);
+        check("a way back that is one of the check's own pages is dropped", (await page(`/identity?next=${encodeURIComponent("/identity/wait")}`, customer.jar)).words.includes("Done. Your identity is confirmed."));
+        const confirmedPage = await page(`${chosen}&confirmed=1`, customer.jar);
+        check("back there, the green line stands above the form; without the mark it does not", confirmedPage.text.includes("data-id-confirmed") && confirmedPage.words.includes("Your identity is confirmed.") && /name="note"/.test(confirmedPage.text) && !(await page(chosen, customer.jar)).text.includes("data-id-confirmed"));
+        check("the line above her calendar is gone", !confirmedPage.text.includes("data-verified-only") && !confirmedPage.words.includes("Confirm mine"));
+        await db.delete(schema.identityChecks).where(eq(schema.identityChecks.id, mine.id));
+      }
       await passIdCheck(customer);
       const form = await page(chosen, customer.jar);
       check("with the ID confirmed, the same address shows the request form", form.status === 200 && /name="note"/.test(form.text) && form.words.includes(`Jo Journey ${RUN}`), String(form.status));

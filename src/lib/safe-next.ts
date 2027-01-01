@@ -35,3 +35,26 @@ export function returnPath(value: unknown): string | null {
   const path = safeNext(value);
   return path === "/" || path.length > 500 ? null : path;
 }
+
+/**
+ * The page a person was on before the identity check, to go back to once it is passed: as `returnPath`, and
+ * never one of the check's own pages (plans/200-confirm-id-where-you-book.md, rule 6). Those send a person who has
+ * passed back at once, so one of them as the way back would lead in a circle.
+ */
+export function pathBeforeCheck(value: unknown): string | null {
+  // Stripe's own "Go back" link, on the page it shows after "I do not agree", sends the address it returns to
+  // encoded once or twice more than it was given (seen 31 December 2026): "%2F%40maya" in the place of "/@maya".
+  // Read through that. What comes out is judged like any other address.
+  let given = value;
+  for (let times = 0; times < 3 && typeof given === "string" && /^%(?:25)*2F/i.test(given); times++) {
+    try {
+      given = decodeURIComponent(given);
+    } catch {
+      break;
+    }
+  }
+  const path = returnPath(given);
+  if (path === null) return null;
+  // (Read as `safeNext` read it: what is judged is what a browser follows.)
+  return /^\/identity(?:\/|$)/.test(decodeURIComponent(new URL(path, "http://here.invalid").pathname).toLowerCase()) ? null : path;
+}

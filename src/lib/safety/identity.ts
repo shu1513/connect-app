@@ -26,7 +26,7 @@ import { Refusal } from "@/lib/home/refusal";
 import { recordAdminAction } from "./audit";
 import { claimIn, letGoIfUnshownIn, lookAgainAtRefused, tellHolderIn } from "./id-claims";
 import { idMark, idMarkKeyConfigured, markSettings } from "./id-mark";
-import { adultAt, AGE_REFUSED, hostIdStand, IDENTITY_TRIES, noReason, notPassedAs, SAME_ID, SET_ASIDE, tooLateToRead, UNREADABLE, wantsMark, type HostIdStand, type NoReason, type NotPassed } from "./identity-rules";
+import { adultAt, AGE_REFUSED, hostIdStand, idBoxStand, IDENTITY_TRIES, noReason, notPassedAs, SAME_ID, SET_ASIDE, tooLateToRead, UNREADABLE, wantsMark, type HostIdStand, type IdBoxStand, type NoReason, type NotPassed } from "./identity-rules";
 import { ID_CHECK_REFUSALS, type IdRefusal } from "./identity-words";
 import { newIdMarks, newIdPassedIn } from "./new-id";
 
@@ -126,6 +126,24 @@ async function pageStateFrom(checks: (typeof schema.identityChecks.$inferSelect)
   // (Also when staff set her first check aside meanwhile: the new check keeps its own three tries.)
   const { askedAt } = await newIdMarks(reader, userId);
   return stateFrom(askedAt ? checks.filter((c) => c.createdAt.getTime() > askedAt.getTime()) : checks, userId, reader);
+}
+
+/**
+ * For the box where a customer must confirm their ID before asking for a call (plans/200, rule 5): "passed", or
+ * what the box shows. While a check of theirs can still change at Stripe, Stripe is asked first: the box looks
+ * again by itself while Stripe is checking, and it must not show a button beside a check that was just sent in.
+ * (When Stripe cannot be asked, the box goes by what is written down; the press itself asks again.)
+ */
+export async function idBoxStandOf(userId: string): Promise<IdBoxStand | "passed"> {
+  let state = await identityState(userId);
+  if (state.passed) return "passed";
+  if (state.open) {
+    await refreshIdentity(userId).catch(() => undefined);
+    state = await identityState(userId);
+    if (state.passed) return "passed";
+  }
+  // (As the press will judge it: `mayStart`.)
+  return idBoxStand(await idPageState(userId));
 }
 
 async function stateFrom(checks: (typeof schema.identityChecks.$inferSelect)[], userId: string, reader: Reader): Promise<IdentityState> {
@@ -345,7 +363,8 @@ function lookedFrom(session: Stripe.Identity.VerificationSession): Looked {
     status: session.status,
     userId: session.metadata?.userId ?? null,
     errorCode: session.last_error ? (session.last_error.code ?? "unknown") : null,
-    ran: report !== null,
+    // (There whether or not Stripe sent it in full: unexpanded, it is the report's id.)
+    ran: session.last_verification_report !== null && session.last_verification_report !== undefined,
     processedAt: report ? new Date(report.created * 1000) : null,
     kind: report?.document?.type ?? null,
     country: report?.document?.issuing_country ?? null,

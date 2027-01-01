@@ -5,7 +5,7 @@ import { acceptIdentityNotice, AgreementError, readShown } from "@/legal/accept"
 import { viewerLanguage } from "@/lib/language";
 import { withNotice } from "@/lib/notice";
 import { publicAppUrl } from "@/lib/payments/hosts";
-import { returnPath } from "@/lib/safe-next";
+import { pathBeforeCheck } from "@/lib/safe-next";
 import { IdentityError, IdentityHeld, startIdentityCheck } from "@/lib/safety/identity";
 import { requireActiveUser } from "@/lib/session";
 import { words } from "@/words/areas";
@@ -13,6 +13,9 @@ import { refusalSaid } from "@/words/said";
 
 /**
  * Sends the person to Stripe's identity pages. The page to go back to afterwards travels along, checked at every step.
+ * Pressed on the page "Verify who I am", and in the box where a customer asks a host for a call
+ * (src/components/confirm-id-box.tsx; plans/200-confirm-id-where-you-book.md, decision 3). Whatever keeps a check
+ * from being started is said on the page "Verify who I am".
  *
  * Pressing the button is the person's agreement to the Identity Check Notice linked under it (plans/46,
  * decision 9; plans/176-two-steps-to-start.md, part 4: no box is ticked any more). That is written down first, in
@@ -25,16 +28,17 @@ import { refusalSaid } from "@/words/said";
 export async function startIdentity(formData: FormData) {
   // A paused account starts no check, as in the phone app: the page sends a paused person away, and a page left open must not get past that.
   const user = await requireActiveUser();
-  const next = returnPath(formData.get("next"));
+  const next = pathBeforeCheck(formData.get("next"));
   const carry = next ? `?next=${encodeURIComponent(next)}` : "";
   let url: string;
   try {
     const noticeVersion = await acceptIdentityNotice({ userId: user.id, shown: readShown(formData.get("shown")), now: new Date() });
     url = await startIdentityCheck(user, `${publicAppUrl()}/identity/return${carry}`, noticeVersion);
   } catch (error) {
-    // Nothing to say (plans/200, rule 2): Stripe is looking at a check of theirs, or will not check them because of
-    // their age, and the page says so; or the account was paused by what the look at Stripe found, and its own page says why.
-    if (error instanceof IdentityHeld) redirect(error.why === "paused" ? "/paused" : `/identity${carry}`);
+    // Nothing to say (plans/200, rule 2): Stripe is looking at a check of theirs, and the waiting screen shows that;
+    // or it will not check them because of their age, and the page says so; or the account was paused by what the
+    // look at Stripe found, and its own page says why.
+    if (error instanceof IdentityHeld) redirect(error.why === "paused" ? "/paused" : error.why === "checking" ? `/identity/wait${carry}` : `/identity${carry}`);
     const known = error instanceof IdentityError || error instanceof AgreementError;
     const language = await viewerLanguage();
     const message = known ? refusalSaid(error, language) : words(language, "id-check").notStarted;

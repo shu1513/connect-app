@@ -1,6 +1,7 @@
 # Plan 200: a customer confirms their ID right where they book
 
-**Status:** Part 1 (the rules on the server) is built. Parts 2 and 3 are not. The founder said yes
+**Status:** Parts 1 (the rules on the server) and 2 (the website) are built. Part 3 (the phone
+apps) is not. The founder said yes
 to the sentences and to choices A and C on 31 December 2026. Written 31 December 2026 by the builder (Fable), from the code as it was on `main` after
 pull request 809 and from what the founder said that day, on pictures of the screens as they are.
 
@@ -362,6 +363,29 @@ Built as the rules above say, with Astra's read of the code (six points, all tak
 `docs/module-record.md`. Two things differ from what was first written here, both in rule 2 and both
 noted there: nothing is locked (one reading decides), and a press that arrives again within ten
 seconds is answered with the same check. Sentences e and f are in; a to d come with part 2.
+
+## Part 2 as built (31 December 2026)
+
+Built as rules 5 to 8 and choice A say. What differs from, or adds to, what is written above:
+
+- **The box after three minutes of waiting** says sentence c too, like the waiting screen (rule 5 only
+  said that it stops asking). One small part draws both (`src/components/id-waiting.tsx`).
+- **The page "Verify who I am" says why the last check did not go through by itself**, in a red box
+  under its title, whenever the newest check Stripe ran was a "no" and a try is left. It is no
+  longer a message that only someone coming back from Stripe reads: the box's button ("see") leads
+  to this page later too, and it must say the same then.
+- **A host coming back without having sent her check in** goes back to the page she pressed on
+  (`/start` or her Hosting page), where the button stands as before, and no longer to "Verify who
+  I am". The same rule as for a customer.
+- **Stripe's own "Go back" link after "I do not agree"** returns to us with the way back encoded
+  twice. `pathBeforeCheck` reads through that, so such a person lands on the host's page again.
+- **Stripe's test version** offers five outcomes: pass, fail, each of them "async" (after a wait),
+  and "Consent declined". It offers no expired ID and no selfie mismatch, so the three reason
+  sentences (d) were not seen with a real check; the page was seen with the plain sentence.
+- **The green line for a member's booking** is shown when the address has the mark and the host
+  only takes people with a confirmed ID (that summary is shown to nobody else, so the person has
+  passed).
+- The phone apps still get the old words and open their ID screen from the box, until part 3.
 
 ## Not built, and why
 

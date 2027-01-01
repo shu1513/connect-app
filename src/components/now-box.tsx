@@ -1,10 +1,9 @@
 import { hourOf } from "@/lib/home/hourly-price";
-import Link from "next/link";
+import { ConfirmIdBox, IdConfirmedLine } from "@/components/confirm-id-box";
 import { RequestForm } from "@/components/request-form";
 import { Sentence } from "@/components/sentence";
-import { warm } from "@/components/warm-ui";
 import { bookSaid } from "@/lib/booking/book-said";
-import { cardWords, confirmIdWordsSaid, formWords } from "@/lib/booking/book-words";
+import { cardWords, formWords } from "@/lib/booking/book-words";
 import { gatherNowPage } from "@/lib/booking/now-page";
 import { perMinuteCents } from "@/lib/booking/now-rules";
 import { nowSaid } from "@/lib/booking/now-said";
@@ -36,7 +35,7 @@ import { words } from "@/words/areas";
  * the press agrees to about the card (the area "now-card-terms"), and the fold lines, the card's labels and "one
  * thing first", which the request box under a chosen time says too (the area "booking").
  */
-export async function NowBox({ profile, length, here, now }: { profile: { userId: string; handle: string; displayName: string }; length: unknown; here: string; now: Date }) {
+export async function NowBox({ profile, length, here, now, confirmed }: { /** The address says the person has just come back from the identity check (plans/200, rule 6). */ confirmed?: boolean; profile: { userId: string; handle: string; displayName: string }; length: unknown; here: string; now: Date }) {
   const person = await getSignedIn();
   if (!person || person.closed || !person.emailVerified || !person.welcomed) return null;
   const language = await viewerLanguage();
@@ -49,16 +48,7 @@ export async function NowBox({ profile, length, here, now }: { profile: { userId
     return (
       <div className="mt-4" data-now-box={page.kind} role="status">
         {page.kind === "confirm_id" ? (
-          <>
-            <p className="font-semibold">{book.confirmId.title}</p>
-            <p className="mt-2 text-sm">{confirmIdWordsSaid(booking, page.reason, profile.displayName)}</p>
-            <p className="mt-2 text-sm opacity-70">{say(book.confirmId.small, { host: profile.displayName }, language)}</p>
-            <p className="mt-4">
-              <Link href={`/identity?next=${encodeURIComponent(here)}`} className={`${warm.button} ${warm.reserve}`}>
-                {book.confirmId.button}
-              </Link>
-            </p>
-          </>
+          <ConfirmIdBox userId={person.id} reason={page.reason} hostName={profile.displayName} next={`${here}#call-now`} stand={page.stand} />
         ) : page.kind === "own" ? (
           <p>{book.own}</p>
         ) : (
@@ -79,6 +69,7 @@ export async function NowBox({ profile, length, here, now }: { profile: { userId
 
   return (
     <div className="mt-2" data-now-box="ok">
+      {confirmed && page.idConfirmed && <IdConfirmedLine />}
       {/* The price, from the same look at her offer that the button sends as the price seen. */}
       <p className="font-medium" data-now-price={payAfter ? "by-the-minute" : "length"}>
         {payAfter ? payAfterPrice(formatMoney(hourOf(offer.pricePer15Cents), offer.currency), perMinute, "customer", said) : lengthChoiceIn({ page: words(language, "host-page"), lengths: booking.lengths }, page.minutes, offer.pricePer15Cents, language, offer.currency)}

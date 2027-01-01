@@ -17,7 +17,9 @@ import { BookingHeading } from "@/components/host-heading";
 import { hostHeading, type HostHeading } from "@/lib/profiles/host-page-words";
 import { publicProfile } from "@/lib/profiles/profiles";
 import { SellerLine } from "@/components/seller-line";
+import { IdConfirmedLine } from "@/components/confirm-id-box";
 import { ConfirmIdFirst } from "@/components/confirm-id-first";
+import { CONFIRMED_MARK } from "@/lib/safety/identity-rules";
 import { getSignedIn } from "@/lib/session";
 import { bookMember } from "./actions";
 import { RequestBox } from "@/components/request-box";
@@ -65,7 +67,7 @@ export default async function BookPage(props: PageProps<"/h/[handle]/book">) {
   // Her confirmed account under the title of the page where the customer says yes (plans/62-stand-in-hosts.md,
   // decision 28). A page hidden from the public, opened by a member, has none to show.
   const heading = hostHeading(profile.displayName, "socials" in profile ? profile.socials[0] : null);
-  if (asMember) return <MemberBook profile={profile} heading={heading} person={person} minutes={Number(length)} startsAt={new Date(String(start))} now={now} problem={problem} here={here} />;
+  if (asMember) return <MemberBook profile={profile} heading={heading} person={person} minutes={Number(length)} startsAt={new Date(String(start))} now={now} problem={problem} here={here} confirmed={query[CONFIRMED_MARK] === "1"} />;
   // An ordinary time is asked for on her calendar itself (plans/122-book-on-the-calendar.md): an address of this
   // page from before opens her page with that time chosen.
   if (typeof kept !== "string" || !isUuid(kept)) {
@@ -82,7 +84,9 @@ export default async function BookPage(props: PageProps<"/h/[handle]/book">) {
   const { book } = said;
   // The rough figure beside a price in another money than the reader's own (plans/182, part 13).
   const rough = await roughFigureFor({ timeZone: person.timeZone, headers: await headers() });
-  if (page.kind === "confirm_id") return <ConfirmIdFirst reason={page.reason} hostName={profile.displayName} next={here} said={said} />;
+  if (page.kind === "confirm_id") return <ConfirmIdFirst userId={person.id} reason={page.reason} hostName={profile.displayName} next={here} stand={page.stand} />;
+  // Just back from the identity check (plans/200, rule 6): the box's green line, only for someone the server sees as passed.
+  const backFromCheck = query[CONFIRMED_MARK] === "1";
 
   return (
     <SitePage className="mx-auto w-full max-w-xl px-4 py-12">
@@ -117,7 +121,7 @@ export default async function BookPage(props: PageProps<"/h/[handle]/book">) {
           </div>
         </dl>
       )}
-      <RequestBox profile={profile} asked={{ kept }} here={here} now={now} />
+      <RequestBox profile={profile} asked={{ kept }} here={here} now={now} confirmed={backFromCheck} />
     </SitePage>
   );
 }
@@ -127,7 +131,7 @@ export default async function BookPage(props: PageProps<"/h/[handle]/book">) {
  *
  * In the reader's language (plans/171, part 4, piece 4c): its own sentences (the areas "member-book" and "member-book-terms"), and the ones it shares with the request box (the area "booking").
  */
-async function MemberBook(props: { profile: { userId: string; handle: string; displayName: string }; heading: HostHeading; person: { id: string }; minutes: number; startsAt: Date; now: Date; problem: string | null; here: string }) {
+async function MemberBook(props: { profile: { userId: string; handle: string; displayName: string }; heading: HostHeading; person: { id: string }; minutes: number; startsAt: Date; now: Date; problem: string | null; here: string; /** The address says the person has just come back from the identity check (plans/200, rule 6). */ confirmed: boolean }) {
   const { profile, person, minutes, startsAt, now, problem } = props;
   const back = `/@${profile.handle}?mlength=${minutes || ""}#member`;
   const page = await gatherMemberBook(person, profile, minutes, startsAt, now);
@@ -154,7 +158,7 @@ async function MemberBook(props: { profile: { userId: string; handle: string; di
       </SitePage>
     );
   }
-  if (page.kind === "confirm_id") return <ConfirmIdFirst reason="host" hostName={profile.displayName} next={props.here} said={said} />;
+  if (page.kind === "confirm_id") return <ConfirmIdFirst userId={person.id} reason="host" hostName={profile.displayName} next={props.here} stand={page.stand} />;
   const { view, cents } = page;
   const { month, offer } = view;
 
@@ -199,6 +203,12 @@ async function MemberBook(props: { profile: { userId: string; handle: string; di
         <SellerLine hostId={profile.userId} name={profile.displayName} />
       </section>
 
+      {/* (She only takes people with a confirmed ID, and this summary is shown to nobody else: so this person has passed.) */}
+      {props.confirmed && offer.verifiedOnly && (
+        <div className="mt-6">
+          <IdConfirmedLine />
+        </div>
+      )}
       <form action={bookMember} className="mt-6 space-y-4">
         <input type="hidden" name="handle" value={profile.handle} />
         <input type="hidden" name="start" value={startsAt.toISOString()} />

@@ -84,14 +84,23 @@ describe('the page "Verify who I am" reads in English as it always did', () => {
     expect(whatPlain(ID_CHECK_WORDS)).toBe("To confirm who you are and that you are 18 or older, follow Stripe's identity confirmation steps.");
     expect(STRIPE_ID_HELP).toBe("https://support.stripe.com/questions/stripe-identity-faq");
     expect(ID_CHECK_WORDS.pending).toBe("Your last check is still being looked at. This usually takes a minute or two.");
-    // The website wrote the second sentence after the first by hand.
-    expect(ID_CHECK_WORDS.pendingReload).toBe(`${ID_CHECK_WORDS.pending} Reload this page to see the result.`);
+    // The website has its waiting screen (plans/200): the founder's two lines, and Astra's for after three minutes.
+    expect([ID_CHECK_WORDS.verifying, ID_CHECK_WORDS.verifyingHow, ID_CHECK_WORDS.verifyingLong]).toEqual(["Stripe is verifying…", "This may take 1 to 2 minutes.", "This is taking longer than usual. You can come back later."]);
+    expect(ID_CHECK_WORDS).not.toHaveProperty("pendingReload");
+    expect(ID_CHECK_WORDS.confirmed).toBe("Your identity is confirmed.");
+    expect(ID_CHECK_WORDS.why).toEqual({
+      expired: "Your ID has expired. Please use one that is still valid.",
+      selfie: "Your selfie did not match the photo on your ID. Please try again.",
+      kind: "This ID cannot be checked. Please use a passport, a driving licence or an ID card.",
+    });
     expect(noTriesSaid(ID_CHECK_WORDS, "en")).toBe("You have used all 3 tries. Please write to us.");
     expect([3, 2, 1].map((left) => triesSaid(ID_CHECK_WORDS, left, "en"))).toEqual(["3 of 3 tries left", "2 of 3 tries left", "1 of 3 tries left"]);
     expect(ID_CHECK_WORDS.noticeOpen).toBe("open it on its own page");
     expect(ID_CHECK_WORDS.small).toBe("Hosts you ask for a call can see that your ID is confirmed. They never see your ID, your photos or the name on it.");
     expect(ID_CHECK_WORDS.notStarted).toBe("The check could not be started. Please try again.");
-    expect([ID_CHECK_WORDS.backWhere, ID_CHECK_WORDS.goOnWhere]).toEqual(["Back to where I was", "Continue where I was"]);
+    // "Continue where I was" is gone (plans/200, decision 5): someone who has passed is sent back at once.
+    expect(ID_CHECK_WORDS.backWhere).toBe("Back to where I was");
+    expect(ID_CHECK_WORDS).not.toHaveProperty("goOnWhere");
   });
 
   it("the notice keeps its own name, a legal document's; only \"draft\" is said around it", () => {
@@ -112,9 +121,8 @@ describe('the page "Verify who I am" reads in English as it always did', () => {
   });
 
   it("back from Stripe's pages, on the website and for someone who came from the phone app", () => {
-    expect([ID_CHECK_WORDS.backPassed, ID_CHECK_WORDS.backPending, ID_CHECK_WORDS.backNotThrough, ID_CHECK_WORDS.backNotRead]).toEqual([
+    expect([ID_CHECK_WORDS.backPassed, ID_CHECK_WORDS.backNotThrough, ID_CHECK_WORDS.backNotRead]).toEqual([
       "Thank you. Your identity is confirmed.",
-      "Thank you. Stripe is still checking; this usually takes a minute or two. Reload this page in a moment.",
       "The check did not go through. You can try again.",
       "We could not read the result from Stripe just now. Please reload this page in a minute.",
     ]);
@@ -273,6 +281,10 @@ describe("the pages, the door and the app's screen say nothing by themselves", (
     "../../app/identity/page.tsx",
     "../../app/identity/actions.ts",
     "../../app/identity/return/page.tsx",
+    "../../app/identity/wait/page.tsx",
+    "../../components/confirm-id-box.tsx",
+    "../../components/confirm-id-first.tsx",
+    "../../components/id-waiting.tsx",
     "../../app/identity/done/page.tsx",
     "../../app/identity/done/stay/page.tsx",
     "../../components/identity-done.tsx",

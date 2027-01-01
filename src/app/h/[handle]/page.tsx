@@ -69,6 +69,7 @@ import { HostIdNeeded } from "@/components/host-id-needed";
 import { setVideoHidden } from "./video-actions";
 import { deletePostAction } from "./text-post-actions";
 import { WritePost } from "./write-post";
+import { CONFIRMED_MARK } from "@/lib/safety/identity-rules";
 import { switches } from "@/lib/safety/switches";
 import { warm } from "@/components/warm-ui";
 import { APP_NAME } from "@/lib/home/app-name";
@@ -183,6 +184,8 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
   const callLength = typeof query.length === "string" && /^\d{1,3}$/.test(query.length) ? query.length : null;
   const callHere = `/@${profile.handle}?call=now${callLength ? `&length=${callLength}` : ""}`;
   const callOpen = query.call === "now";
+  // Just back from the identity check (plans/200, rule 6). The boxes show their green line only if the server also sees that this person has passed.
+  const backFromCheck = query[CONFIRMED_MARK] === "1";
   if (callOpen) {
     const person = await getSignedIn();
     if (!person || person.closed || !person.emailVerified) redirect(`/signup?next=${encodeURIComponent(`${callHere}#call-now`)}`);
@@ -191,7 +194,7 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
   // The time the person chose on her calendar stands in the address, as an exact moment; anything else there is no time at all.
   const startDate = typeof query.start === "string" ? new Date(query.start) : null;
   const askedStart = startDate && !Number.isNaN(startDate.getTime()) ? startDate.toISOString() : null;
-  const { unusedBackAt, offer, follow, memberView, own, invitedUntil, memberChosen, memberTimes, part, chosen, starts, now, rating, project, latestPost, mine, offerIdCheck, keptForViewer, videos, introVideo, addIntro, together } = await gatherHostPage(viewer, profile, query, { project: true, kept: true, known: await loadOffer(profile.userId) });
+  const { unusedBackAt, offer, follow, memberView, own, invitedUntil, memberChosen, memberTimes, part, chosen, starts, now, rating, project, latestPost, mine, keptForViewer, videos, introVideo, addIntro, together } = await gatherHostPage(viewer, profile, query, { project: true, kept: true, known: await loadOffer(profile.userId) });
   // "Add my intro video" opens in place (the founder, 29 December 2026): read only for her, and only while it is offered.
   const introStand = addIntro ? await introVideoForHosting(profile.userId) : null;
   const introSaid = addIntro ? await accountsSaid(language) : null;
@@ -527,7 +530,7 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
                     goOn={RESERVE}
                     box={{
                       start: partStart,
-                      node: partStart ? <RequestBox profile={profile} asked={{ start: partStart, part: "1" }} here={`/@${profile.handle}?part=1&start=${encodeURIComponent(partStart)}`} now={new Date()} /> : null,
+                      node: partStart ? <RequestBox profile={profile} asked={{ start: partStart, part: "1" }} here={`/@${profile.handle}?part=1&start=${encodeURIComponent(partStart)}`} now={new Date()} confirmed={backFromCheck} /> : null,
                     }}
                   />
                 </div>
@@ -577,7 +580,7 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
             callOpen ? (
               // (The open box draws the price itself, from the same look at her offer that its button sends: the
               // price read and the price agreed to are then one, also when she changes it at that very moment.)
-              <NowBox profile={profile} length={undefined} here={callHere} now={new Date()} />
+              <NowBox profile={profile} length={undefined} here={callHere} now={new Date()} confirmed={backFromCheck} />
             ) : (
               <>
                 <p className="mt-2 font-medium" data-now-price="by-the-minute">
@@ -593,7 +596,7 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
             )
           ) : callOpen && callLength && now.lengths.includes(Number(callLength)) ? (
             // A host who does not charge: the length that was chosen, and the same box with no card.
-            <NowBox profile={profile} length={callLength} here={callHere} now={new Date()} />
+            <NowBox profile={profile} length={callLength} here={callHere} now={new Date()} confirmed={backFromCheck} />
           ) : (
             <form method="get" action={`/@${profile.handle}#call-now`} className="mt-4 flex flex-wrap items-end gap-3 text-sm">
               <input type="hidden" name="call" value="now" />
@@ -635,20 +638,8 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
           </>
         ) : (
           <>
-            {/* A host who only takes calls from people with a confirmed ID: said here since the price box left the page. */}
-            {offer.verifiedOnly && (
-              <p className="mt-2" data-verified-only>
-                {say(said.verifiedOnly, { name: profile.displayName }, language)}
-                {offerIdCheck && (
-                  <>
-                    {" "}
-                    <Link href={`/identity?next=${encodeURIComponent(boxStart ? `/@${profile.handle}?length=${chosen}&start=${encodeURIComponent(boxStart)}` : `/@${profile.handle}`)}`} className="underline underline-offset-2">
-                      {said.confirmLink}
-                    </Link>
-                  </>
-                )}
-              </p>
-            )}
+            {/* (That she only takes calls from people with a confirmed ID is no longer said above her calendar: the box
+                under a chosen time says it to whoever it concerns, plans/200-confirm-id-where-you-book.md, choice A.) */}
             <CallLengths href={(minutes) => `/@${profile.handle}?length=${minutes}#ask`} section="ask" lengths={offer.lengths} chosen={chosen} price={(minutes) => lengthPriceIn(lengths, minutes, offer.pricePer15Cents, language, offer.currency, rough)} language={language} />
             {starts.length === 0 ? (
               <p className="mt-4 text-sm opacity-70">{said.noTimes}</p>
@@ -663,7 +654,7 @@ export default async function HostPublicPage(props: PageProps<"/h/[handle]">) {
                   goOn={RESERVE}
                   box={{
                     start: boxStart,
-                    node: boxStart ? <RequestBox profile={profile} asked={{ start: boxStart, length: chosen }} here={`/@${profile.handle}?length=${chosen}&start=${encodeURIComponent(boxStart)}`} now={new Date()} /> : null,
+                    node: boxStart ? <RequestBox profile={profile} asked={{ start: boxStart, length: chosen }} here={`/@${profile.handle}?length=${chosen}&start=${encodeURIComponent(boxStart)}`} now={new Date()} confirmed={backFromCheck} /> : null,
                   }}
                 />
               </div>
