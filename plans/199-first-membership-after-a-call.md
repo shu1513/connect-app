@@ -233,7 +233,9 @@ Rules 3 and 3b above, as he chose them. How they are built:
   customer never joined do not count; 5 stars keep it above, 3 take it away); `scripts/app-people-check.ts`, part
   9b; and a real walk in a browser: nothing with one call left unrated, the button above the stars with two, a
   real press on 5 stars (stays above), on 2 stars (gone), the form opened above the stars, "Create membership",
-  and the same call for a host who rates (button under the stars).
+  and the same call for a host who rates (button under the stars). On the Android test phone too: above the empty
+  stars, still above after a press on 5 stars, and under the stars for a host who rates. (The iPhone app was not
+  looked at: the same screen code runs on both.)
 - **Not built:** after "Create membership" the invitation's question stands in the invitation's own place, under
   the stars, also where the button stood above them (one place for the invitation everywhere).
 - **Astra's read of this part** (31 December 2026): three points, two taken. Taken: with no stars given, the
