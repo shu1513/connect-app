@@ -28280,9 +28280,12 @@ they see 3.2% they would be confused and not be happy".
 - **Astra read the plan (eight points, all taken) and the code (four points, three taken);** both lists are at the
   end of the plan. The point that mattered: on the hours calendar and a person's notes, a press on the glass asked
   "Leave this page without saving?"; it no longer does.
+- **CodeRabbit's read: two points (minor), both taken.** A host picked from the small box on the hours calendar or
+  a person's notes left the page without the question, and what was not saved was lost: it asks now, by a press
+  and by the keyboard. The check script removes its temporary follow even when it stops halfway.
 - **Checked:** `scripts/phone-size-check.ts` (27 new lines: phone at 375 and 360 pixels, computer, 640 and 700
-  pixels, a host's bar with "Available now", a page written from the right, a real tap, scripts off) and one new
-  line in `scripts/hosting-browser-check.ts`; typecheck, lint and the unit tests.
+  pixels, a host's bar with "Available now", a page written from the right, a real tap, scripts off) and two new
+  lines in `scripts/hosting-browser-check.ts`; typecheck, lint and the unit tests.
 - **Not built, not checked:** a browser from before 2023 (no `:has`) shows the glass on the search page too; on an
   iPhone a tap on an empty part of the page may not close the box (a tap on anything that can be pressed does); no
   real iPhone was used, and the right-to-left check turns the page's direction without switching to Arabic.

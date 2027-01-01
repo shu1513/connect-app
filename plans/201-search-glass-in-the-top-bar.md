@@ -146,3 +146,13 @@ Four points; three taken, one left.
    page would undo the keyboard order on a computer (point 2 of the read above).
 3. Taken. The check of the keyboard order on a computer now presses the Tab key itself.
 4. Taken. The check "a press on her in the list opens her page" now presses as a mouse does, down and then up.
+
+## CodeRabbit's read (31 December 2026)
+
+Two points, both taken.
+
+1. A host picked from the small box leads to her page without a link, so the hours calendar and a person's notes
+   did not ask "Leave this page without saving?" although what was painted or typed would be lost. The lines of the
+   list are now marked like "Sign out" (`data-leaves`), and Enter on a marked line presses it, so both ways ask.
+   `scripts/hosting-browser-check.ts` checks both.
+2. In `scripts/phone-size-check.ts` the follow made for one check is now removed even when that check stops halfway.

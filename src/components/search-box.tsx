@@ -100,7 +100,8 @@ export function SearchBox({
       setActive(-1);
     } else if (event.key === "Enter" && shown && active >= 0) {
       event.preventDefault();
-      go(hosts[active]);
+      // As a press on that line, so a page that asks before it is left with something unsaved asks here too (see `data-leaves` below).
+      document.getElementById(`${listId}-${active}`)?.click();
     }
   }
 
@@ -150,6 +151,9 @@ export function SearchBox({
               id={`${listId}-${i}`}
               role="option"
               aria-selected={i === active}
+              // It leads to her page. From the small box of the top bar that can be away from the hours calendar or a
+              // person's notes with something unsaved: marked like "Sign out", those pages ask first (plans/201).
+              data-leaves
               onMouseDown={(event) => event.preventDefault()}
               onClick={() => go(host)}
               onMouseEnter={() => setActive(i)}

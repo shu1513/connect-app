@@ -586,9 +586,13 @@ async function main() {
     await open("/search", 'main input[name="q"]');
     check("nor on the search page", await noGlass(), JSON.stringify(await bar()));
     await db.insert(schema.follows).values({ followerId: anna.id, hostId: mia.id, how: "self" });
-    await open("/", "[data-site-menu]");
-    const followingHome = (await count("[data-welcome]")) === 0 && (await glassPlace()) !== null;
-    await db.delete(schema.follows).where(and(eq(schema.follows.followerId, anna.id), eq(schema.follows.hostId, mia.id)));
+    let followingHome = false;
+    try {
+      await open("/", "[data-site-menu]");
+      followingHome = (await count("[data-welcome]")) === 0 && (await glassPlace()) !== null;
+    } finally {
+      await db.delete(schema.follows).where(and(eq(schema.follows.followerId, anna.id), eq(schema.follows.hostId, mia.id)));
+    }
     check("once she follows a host her home page has no large box, and the glass is there", followingHome);
     // With scripts switched off the fold is the browser's own, and the links are plain links.
     await chromeDo("Emulation.setScriptExecutionDisabled", { value: true });
