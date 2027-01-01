@@ -92,6 +92,9 @@ describe("the box where a customer confirms their ID, and where a person goes af
     expect(withConfirmedMark("/@maya?length=30&start=2027-01-02T10%3A00%3A00.000Z#request")).toBe("/@maya?length=30&start=2027-01-02T10%3A00%3A00.000Z&confirmed=1#request");
     expect(withConfirmedMark("/@maya/book?kept=1")).toBe("/@maya/book?kept=1&confirmed=1");
     expect(withConfirmedMark("/@maya#call-now")).toBe("/@maya?confirmed=1#call-now");
+    // An address that carries the mark already (someone who came back once before) gets it once.
+    expect(withConfirmedMark("/@maya?confirmed=1#request")).toBe("/@maya?confirmed=1#request");
+    expect(withConfirmedMark("/@maya?confirmed=1&length=30&confirmed=0")).toBe("/@maya?length=30&confirmed=1");
     expect(CONFIRMED_MARK).toBe("confirmed");
   });
 });

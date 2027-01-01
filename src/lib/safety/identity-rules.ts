@@ -127,10 +127,12 @@ export function afterCheck(state: { passed: boolean; checking: boolean; triesLef
 
 /** The mark in a page's address that says "you have just come back from the check" (rule 6). It shows nothing by itself: the page also looks whether the person reading has passed. */
 export const CONFIRMED_MARK = "confirmed";
-/** `path` (a page of ours, perhaps with a place on it after "#") with that mark. */
+/** `path` (a page of ours, perhaps with a place on it after "#") with that mark, once: a mark it already carries is not written a second time (the page reads one value). */
 export function withConfirmedMark(path: string): string {
   const [before, place] = path.split("#", 2);
-  return `${before}${before.includes("?") ? "&" : "?"}${CONFIRMED_MARK}=1${place === undefined ? "" : `#${place}`}`;
+  const [page, query = ""] = before.split("?", 2);
+  const kept = query.split("&").filter((part) => part !== "" && part.split("=", 1)[0] !== CONFIRMED_MARK);
+  return `${page}?${[...kept, `${CONFIRMED_MARK}=1`].join("&")}${place === undefined ? "" : `#${place}`}`;
 }
 
 export type HostIdStand = "passed" | "pending" | "age_refused" | "no_tries" | "to_do";
