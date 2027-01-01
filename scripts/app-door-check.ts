@@ -279,7 +279,7 @@ async function main() {
       check("the step tells the app what to show", shown.status === 200 && step?.done === false && step.returning === false && Array.isArray(step.timeZones) && step.timeZones.includes("America/New_York") && step.timeZones.includes("UTC"), `${shown.status}`);
       // The step's own words come from the server, the same as on the website's page (plans/91). Nothing is announced
       // on the step any more: the place for it stays, empty, for copies of the app that are already installed.
-      check("the step has exactly the parts the app knows", Object.keys(step ?? {}).sort().join(",") === "adult,agreements,button,coming,done,returning,sentence,timeZone,timeZones,title,words", Object.keys(step ?? {}).join(","));
+      check("the step has exactly the parts the app knows", Object.keys(step ?? {}).sort().join(",") === "adult,agreements,button,coming,done,returning,sentence,timeZone,timeZones,title,whole,words", Object.keys(step ?? {}).join(","));
       check("it says its own words, as for a first sign-up, and asks for the tick", step?.title === "One last step" && step.words.startsWith("Welcome, ") && step.sentence === 'By pressing "Finish sign-up" you agree to the' && step.button === "Finish sign-up" && step.adult === true, JSON.stringify([step?.title, step?.words, step?.sentence, step?.button, step?.adult]));
       check("and announces nothing", Array.isArray(step?.coming) && step.coming.length === 0, JSON.stringify(step?.coming));
       check("nobody signed in is refused at the step", refusal(await asApp("/api/app/welcome")) === "not_signed_in" && refusal(await asApp("/api/app/welcome", { body: { adult: true, agreements: agreed, timeZone: "UTC" } })) === "not_signed_in");
@@ -418,7 +418,7 @@ async function main() {
       const asked = await asApp("/api/app/sign-up");
       const form = asked.json as AppSignUpStep | null;
       check("the app is told what the form shows: the tick, a sentence that names the button, and the three documents, each with the address of exactly its version", asked.status === 200 && form?.adult === "I am 18 or older." && form.button === "Create account" && form.sentence === 'By pressing "Create account" you agree to the' && form.agreements.map((a) => a.name).join() === "terms-of-service,payment-terms,community-rules" && form.agreements.every((a) => a.title.length > 0 && a.href.endsWith(`?version=${a.version}`)), `${asked.status} ${asked.text.slice(0, 120)}`);
-      check("exactly those parts, and nothing else", Object.keys(form ?? {}).sort().join(",") === "adult,agreements,button,sentence", Object.keys(form ?? {}).join(","));
+      check("exactly those parts, and nothing else", Object.keys(form ?? {}).sort().join(",") === "adult,agreements,button,sentence,whole", Object.keys(form ?? {}).join(","));
       check("a browser is refused at the app's address", refusal(await asBrowser("/api/app/sign-up")) === "not_the_app");
       const agreed = (form?.agreements ?? []).map(({ name, version }) => ({ name, version }));
 
