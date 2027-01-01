@@ -325,7 +325,7 @@ describe("\"Maya has a time open\": the message from the app and its email", () 
     return wait;
   }
   const written = () => ({ message: inserted(schema.messages)[0], email: inserted(schema.emailOutbox)[0] });
-  const END = `\n\nSee Maya Lopez's calendar:\nhttps://app.example.test/@maya-lopez\n\nYou can read every message from ${APP_NAME} under "Messages" in the app:\nhttps://app.example.test/messages\n\nStop telling me about Maya Lopez:\n${STOP}\n\n${APP_NAME} · ${ADDRESS}\n`;
+  const END = `\n\nSee Maya Lopez's calendar:\nhttps://app.example.test/@maya-lopez\n\nYou can read every message from ${APP_NAME} under "Messages" in the app:\nhttps://app.example.test/messages?with=app\n\nStop telling me about Maya Lopez:\n${STOP}\n\n${APP_NAME} · ${ADDRESS}\n`;
 
   it("for an English receiver: to the letter what it was, one time and several", async () => {
     process.env.TIME_OPENS_EMAILS_ADDRESS = ADDRESS;
@@ -369,7 +369,7 @@ describe("\"Maya has a time open\": the message from the app and its email", () 
     expect([message.subject, message.body, message.path]).toEqual(["5 freie Termine bei Maya Lopez", text, "/@maya-lopez"]);
     expect(email.subject).toBe("5 freie Termine bei Maya Lopez");
     expect(email.body).toBe(
-      `${text}\n\nKalender von Maya Lopez ansehen →\nhttps://app.example.test/@maya-lopez\n\nUnter „Nachrichten“ stehen alle Nachrichten von ${APP_NAME}:\nhttps://app.example.test/messages\n\nNichts mehr über Maya Lopez erfahren:\n${STOP}\n\n${APP_NAME} · ${ADDRESS}\n`,
+      `${text}\n\nKalender von Maya Lopez ansehen →\nhttps://app.example.test/@maya-lopez\n\nUnter „Nachrichten“ stehen alle Nachrichten von ${APP_NAME}:\nhttps://app.example.test/messages?with=app\n\nNichts mehr über Maya Lopez erfahren:\n${STOP}\n\n${APP_NAME} · ${ADDRESS}\n`,
     );
     expect(email.body).not.toMatch(/Tue|Dec |PM|times open|Stop telling|See Maya/);
     // The round's own read of the switches, and one of the founder's list of languages, for him.

@@ -73,7 +73,7 @@ export async function tell(tx: Writer, telling: Telling): Promise<boolean> {
     to: telling.to.email,
     key: telling.key,
     subject: telling.subject,
-    text: `${telling.text}\n${path ? `\n${frame.linkLine(telling.emailLinkWords)}\n${appUrl()}${path}\n` : ""}\n${frame.everyMessage()}\n${appUrl()}/messages\n${telling.emailEnd ? `\n${telling.emailEnd}\n` : ""}`,
+    text: `${telling.text}\n${path ? `\n${frame.linkLine(telling.emailLinkWords)}\n${appUrl()}${path}\n` : ""}\n${frame.everyMessage()}\n${appUrl()}/messages?with=app\n${telling.emailEnd ? `\n${telling.emailEnd}\n` : ""}`,
     expiresAt: telling.emailExpiresAt,
     headers: telling.emailHeaders,
     calendarFile: telling.calendarFile,
@@ -137,8 +137,9 @@ export async function markShown(userId: string, shownIds: string[], alsoOlderTha
   const mine = and(eq(schema.messages.userId, userId), isNull(schema.messages.readAt));
   if (shownIds.length > 0) await db.update(schema.messages).set({ readAt: now }).where(and(mine, inArray(schema.messages.id, shownIds)));
   if (alsoOlderThan) {
-    // A message that is not this person's gives no moment, and then nothing is marked.
-    const before = sql`(select anchor.created_at from messages anchor where anchor.id = ${alsoOlderThan} and anchor.user_id = ${userId})`;
-    await db.update(schema.messages).set({ readAt: now }).where(and(mine, sql`${schema.messages.createdAt} < ${before}`));
+    // A message that is not this person's gives no moment, and then nothing is marked. "Older" as the page orders
+    // them: by moment, and among messages of one moment by id, so that none of those is left out (plans/202).
+    const before = sql`(select anchor.created_at, anchor.id from messages anchor where anchor.id = ${alsoOlderThan} and anchor.user_id = ${userId})`;
+    await db.update(schema.messages).set({ readAt: now }).where(and(mine, sql`(${schema.messages.createdAt}, ${schema.messages.id}) < ${before}`));
   }
 }

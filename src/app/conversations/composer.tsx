@@ -22,10 +22,13 @@ import type { ComposerState } from "./composer-state";
  * way, makes one message; and words that were changed after a lost answer are sent as a message
  * of their own, never mistaken for the one before.
  *
+ * `compact`: the open box as one line with "Send" beside it, for the bottom of a conversation (plans/202). Closed,
+ * the box is the same either way.
+ *
  * `max` is handed in by the page, and so is `said`: the box's sentences in the reader's language. This file runs
  * in the browser, which holds no translations (plans/171, part 4, piece 4e).
  */
-export function Composer({ conversationId, said, max, open }: { conversationId: string; said: ComposerSaid; max: number; open: boolean }) {
+export function Composer({ conversationId, said, max, open, compact = false }: { conversationId: string; said: ComposerSaid; max: number; open: boolean; compact?: boolean }) {
   const [state, formAction, pending] = useActionState<ComposerState, FormData>(send, { error: null, sentKey: null, draft: "" });
   const key = useRef<{ key: string; words: string } | null>(null);
   // How long the text in the box is, once the person has typed since the server's last answer.
@@ -50,6 +53,29 @@ export function Composer({ conversationId, said, max, open }: { conversationId: 
   }
 
   if (!open && !hasText && !state.error) return null;
+
+  // On a conversation's page (plans/202, rule C3): one line that grows no taller, with "Send" beside it, at the bottom.
+  if (compact && open) {
+    return (
+      <form action={formAction} className="pt-3 text-sm" data-composer="open">
+        <input type="hidden" name="conversationId" value={conversationId} />
+        <div className="flex items-end gap-2">
+          <label className="min-w-0 flex-1">
+            <span className="sr-only">{said.label}</span>
+            <textarea dir="auto" name="text" rows={1} maxLength={max} required placeholder={said.label} defaultValue={state.draft} readOnly={pending} onChange={(event) => setTyped({ since: state, length: event.target.value.length })} className="block w-full resize-none rounded-3xl border border-[#d6d3d1] bg-white px-4 py-2.5" />
+          </label>
+          <button type="submit" disabled={pending} className="min-h-11 rounded-full bg-[#c2410c] px-5 font-bold text-white">
+            {pending ? said.sending : said.send}
+          </button>
+        </div>
+        {state.error && (
+          <p role="alert" className="mt-2 rounded border border-red-600 p-3" data-send-error>
+            {state.error}
+          </p>
+        )}
+      </form>
+    );
+  }
 
   return (
     <form action={formAction} className="mt-6 text-sm" data-composer={open ? "open" : "kept"}>
