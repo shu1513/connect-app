@@ -153,12 +153,10 @@ describe("the words of a host's profile, in English as before", () => {
     for (const minutes of FREE_CANCEL_CHOICES_MINUTES) expect(minutes % 60).toBe(0);
   });
 
-  it("who can ask her, with the two readings of the line under the tick", () => {
+  it("who can ask her: the title asks, the tick answers, and nothing stands under it", () => {
     expect(HOST_PROFILE_WORDS.verifiedTitle).toBe("Who can ask me for a call");
-    expect(HOST_PROFILE_WORDS.verifiedLabel).toBe("Only people who have confirmed their ID can ask me for a call.");
-    expect(english.verifiedHint(false)).toBe("Stripe checks a photo ID and a selfie. You see only the result. Requests already waiting stay.");
-    // As it was glued for a host whose price is zero.
-    expect(english.verifiedHint(true)).toBe(`${HOST_PROFILE_WORDS.verifiedHint}${" Your calls are free, so everyone who asks already has to confirm their ID."}`);
+    expect(HOST_PROFILE_WORDS.verifiedLabel).toBe("Only people who have confirmed their ID.");
+    expect(Object.keys(HOST_PROFILE_WORDS).filter((name) => name.startsWith("verifiedHint"))).toEqual([]);
   });
 
   it("the phone apps carry \"host-profile\": it says nothing about a project, a contribution, a diary, a tip or a membership", () => {
@@ -218,7 +216,7 @@ describe("the same in a made-up language that orders its words another way", () 
     expect(FREE_CANCEL_CHOICES_MINUTES.map((minutes) => german.cancelChoice(minutes))).toEqual(["Jederzeit vor dem Beginn (unsere Voreinstellung)", "Bis 1 Stunde vor dem Beginn", "Bis 12 Stunden vor dem Beginn", "Bis 24 Stunden vor dem Beginn"]);
     expect(german.stands({ status: "pending", hidden: false })).toBe("Noch nicht öffentlich.");
     // A sentence nobody translated is the English one.
-    expect(german.verifiedHint(true)).toBe(HOST_PROFILE_WORDS.verifiedHintFree);
+    expect(german.said.verifiedLabel).toBe(HOST_PROFILE_WORDS.verifiedLabel);
   });
 });
 

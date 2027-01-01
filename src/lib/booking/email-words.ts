@@ -212,6 +212,8 @@ export const BOOKING_EMAIL_TERMS = {
   setupPayouts: "Before you can accept it, your payout setup has to be finished. The button is on that page.",
   idPending: "Before you can accept it, your ID check has to be finished. See where it stands:",
   idNoTries: "Before you can accept it, you need to confirm who you are, and you have used all {tries, plural, one {# try} other {# tries}} of the ID check. Please write to us.",
+  /** In its place for a host Stripe will not check because of her age (plans/200-confirm-id-where-you-book.md, rule 4; the founder, 31 December 2026). */
+  idAgeRefused: "Before you can accept it, you need to confirm who you are. Stripe cannot check your ID. Please write to us.",
 
   /** In a reminder to the customer of a call paid by card: what the call charges. {amount}: the booked price. */
   paidNote: "You pay for the time {name} is in the call during the booked time (up to {amount}), including time they spend waiting for you inside it; the 5 minutes before the start are not counted.",

@@ -874,9 +874,6 @@ export default async function HostPage(props: PageProps<"/host">) {
             <input type="checkbox" name="verifiedOnly" defaultChecked={settings.verifiedOnly} className="mt-1" />
             <span>{mine.said.verifiedLabel}</span>
           </label>
-          <p className="text-sm opacity-70">
-            {mine.verifiedHint(profile?.pricePer15Cents === 0)}
-          </p>
           <button type="submit" className="rounded border border-neutral-500 px-3 py-1.5 text-sm">
             {mine.smallSave}
           </button>

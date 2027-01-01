@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { currentVersion, textOf } from "@/legal/registry";
 import { DOCUMENTS } from "@/legal/versions";
-import { adultAt, ID_MARK_NOTICE, tooLateToRead, wantsMark } from "./identity-rules";
+import { adultAt, AGE_CODE, hostIdStand, ID_MARK_NOTICE, noReason, notPassedAs, tooLateToRead, wantsMark } from "./identity-rules";
 
 // Born on 2 December 2008: the 18th birthday is 2 December 2026.
 const born = { year: 2008, month: 12, day: 2 };
@@ -58,4 +58,59 @@ describe("one ID, one account (plans/86): which checks get a mark, and when a ch
   });
 
   // (That each refusal has its own sentence, and that none names an account, is held with the sentences: ./identity-words.test.ts.)
+});
+
+describe("a check that has not passed: what Stripe's answer is written down as (plans/200, rules 1, 2 and 4)", () => {
+  const seen = (status: string, errorCode: string | null, ran: boolean) => ({ status, errorCode, ran });
+
+  it("a try is a check Stripe ran: an error with a report is failed, an error without one is not sent in", () => {
+    expect(notPassedAs(seen("requires_input", "document_expired", true), "processing")).toBe("failed");
+    // "I do not agree" on Stripe's first page: Stripe made no report and bills nothing.
+    expect(notPassedAs(seen("requires_input", "consent_declined", false), "started")).toBe("started");
+    // One written down as failed before this rule is sorted again at the next look.
+    expect(notPassedAs(seen("requires_input", "consent_declined", false), "failed")).toBe("started");
+  });
+
+  it("opened and not sent in is \"started\", and Stripe looking at it is \"processing\"", () => {
+    expect(notPassedAs(seen("requires_input", null, false), "started")).toBe("started");
+    expect(notPassedAs(seen("processing", null, false), "started")).toBe("processing");
+    expect(notPassedAs(seen("processing", null, true), "failed")).toBe("processing");
+  });
+
+  it("an answer with no error may be an older one that arrives late: it never writes over processing or failed", () => {
+    expect(notPassedAs(seen("requires_input", null, false), "processing")).toBe("processing");
+    expect(notPassedAs(seen("requires_input", null, true), "failed")).toBe("failed");
+  });
+
+  it("cancelled before Stripe ran it is cancelled; cancelled after Stripe ran it stays a used try", () => {
+    expect(notPassedAs(seen("canceled", null, false), "started")).toBe("canceled");
+    expect(notPassedAs(seen("canceled", "consent_declined", false), "started")).toBe("canceled");
+    expect(notPassedAs(seen("canceled", "selfie_face_mismatch", true), "started")).toBe("failed");
+  });
+
+  it("refused for the age is looked for first, with or without a report, whatever else Stripe says", () => {
+    expect(AGE_CODE).toBe("under_supported_age");
+    for (const status of ["requires_input", "canceled", "processing"]) for (const ran of [true, false]) expect(notPassedAs(seen(status, AGE_CODE, ran), "started")).toBe("age");
+  });
+
+  it("the reason is said only where the person can do something about it", () => {
+    expect(noReason("document_expired")).toBe("expired");
+    expect(noReason("selfie_face_mismatch")).toBe("selfie");
+    for (const code of ["document_type_not_supported", "country_not_supported", "selfie_document_missing_photo"]) expect(noReason(code)).toBe("kind");
+    // Nothing that would help a cheat, and nothing for Stripe's two "could not be verified".
+    for (const code of ["selfie_manipulated", "document_unverified_other", "selfie_unverified_other", "consent_declined", AGE_CODE, "unknown", null]) expect(noReason(code)).toBeNull();
+  });
+});
+
+describe("where a host stands with the check (plans/82; plans/200)", () => {
+  const state = (over: Partial<Parameters<typeof hostIdStand>[0]>) => hostIdStand({ passed: false, checking: false, triesLeft: 3, ageRefused: false, ...over });
+
+  it("passed, being checked, refused for the age, out of tries, or still to do, in that order", () => {
+    expect(state({})).toBe("to_do");
+    expect(state({ triesLeft: 0 })).toBe("no_tries");
+    expect(state({ triesLeft: 0, ageRefused: true })).toBe("age_refused");
+    // Her third check is running: she waits, and is not told that she has no tries.
+    expect(state({ triesLeft: 0, checking: true })).toBe("pending");
+    expect(state({ passed: true, checking: true, triesLeft: 0 })).toBe("passed");
+  });
 });

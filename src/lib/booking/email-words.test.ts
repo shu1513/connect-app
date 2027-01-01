@@ -35,7 +35,7 @@ describe("the sentences of the emails about bookings, requests and reminders", (
       }
     }
     expect(sentencesOf(BOOKING_EMAIL)).toHaveLength(Object.keys(BOOKING_EMAIL).length);
-    expect([sentencesOf(BOOKING_EMAIL).length, sentencesOf(BOOKING_EMAIL_TERMS).length]).toEqual([61, 33]);
+    expect([sentencesOf(BOOKING_EMAIL).length, sentencesOf(BOOKING_EMAIL_TERMS).length]).toEqual([61, 34]);
   });
 
   it("what a bank shows while a price is held is said in the words it always had", () => {
@@ -51,6 +51,7 @@ describe("the sentences of the emails about bookings, requests and reminders", (
     expect(BOOKING_EMAIL_TERMS.idNeeded).toBe(HOST_ID_WORDS.inEmail);
     expect(BOOKING_EMAIL_TERMS.idPending).toBe(HOST_ID_WORDS.inEmailPending);
     expect(say(BOOKING_EMAIL_TERMS.idNoTries, { tries: IDENTITY_TRIES }, "en")).toBe(HOST_ID_WORDS.inEmailNoTries);
+    expect(BOOKING_EMAIL_TERMS.idAgeRefused).toBe(ID_CHECK_EMAILS.inEmailAgeRefused);
     expect([ID_CHECK_EMAILS.inEmail, ID_CHECK_EMAILS.inEmailPending, ID_CHECK_EMAILS.inEmailNoTries]).toEqual([HOST_ID_WORDS.inEmail, HOST_ID_WORDS.inEmailPending, HOST_ID_WORDS.inEmailNoTries]);
   });
 

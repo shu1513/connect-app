@@ -189,6 +189,7 @@ export const MADE_UP_GERMAN: Record<string, Record<string, string>> = {
     setupPayouts: "Bevor du annehmen kannst, muss deine Auszahlungseinrichtung abgeschlossen sein. Den Knopf dafür findest du auf dieser Seite.",
     idPending: "Bevor du annehmen kannst, muss deine Ausweisprüfung abgeschlossen sein. Sieh nach, wo sie steht:",
     idNoTries: "Bevor du annehmen kannst, musst du bestätigen, wer du bist, und du hast {tries, plural, one {deinen # Versuch} other {alle # Versuche}} der Ausweisprüfung verbraucht. Bitte schreib uns.",
+    idAgeRefused: "Bevor du annehmen kannst, musst du bestätigen, wer du bist. Stripe kann deinen Ausweis nicht prüfen. Bitte schreib uns.",
     paidNote: "Du zahlst (bis zu {amount}) für die Zeit, in der {name} während der gebuchten Zeit im Anruf ist, auch wenn dort auf dich gewartet wird; die 5 Minuten vor dem Beginn zählen nicht.",
   },
 };

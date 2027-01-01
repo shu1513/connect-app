@@ -3,7 +3,7 @@ import { startIdentityFor } from "@/lib/app-door/identity";
 import { shownFrom } from "@/lib/app-door/shown";
 import type { AppIdentityStart } from "@/lib/app-door/types";
 import { AgreementError } from "@/legal/accept";
-import { IdentityError } from "@/lib/safety/identity";
+import { IdentityError, IdentityHeld } from "@/lib/safety/identity";
 import { words } from "@/words/areas";
 
 /**
@@ -38,6 +38,13 @@ export async function POST(request: Request) {
     return answer(body);
   } catch (error) {
     if (error instanceof IdentityError || error instanceof AgreementError) return refuseWith("not_valid", error, asked.language);
+    // Stripe is looking at a check of theirs, or will not check them because of their age (plans/200, rules 2 and 4):
+    // nothing is started, and the app, which asks where the check stands after every press, shows that. (An account
+    // paused in this very moment is told so by its next question.)
+    if (error instanceof IdentityHeld) {
+      const said = words(asked.language, "id-check");
+      return refuse("not_valid", error.why === "checking" ? said.pending : error.why === "age" ? said.ageRefused : said.notStarted, undefined, asked.language);
+    }
     console.error("[identity] could not start a check for the app", error);
     return refuse("not_valid", words(asked.language, "id-check").notStarted, undefined, asked.language);
   }

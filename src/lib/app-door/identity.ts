@@ -16,7 +16,7 @@ import { publicAppUrl } from "@/lib/payments/hosts";
 import { idPageState, refreshIdentity, startNumberedCheck } from "@/lib/safety/identity";
 import { IDENTITY_TRIES } from "@/lib/safety/identity-rules";
 import { idCheckTitle } from "@/lib/safety/identity-said";
-import { agreePlain, agreeSaid, noTriesSaid, noticeTitleSaid, refusalWords, startButton, triesSaid, whatPlain } from "@/lib/safety/identity-words";
+import { agreePlain, agreeSaid, noTriesSaid, noticeTitleSaid, refusalWords, triesSaid, whatPlain } from "@/lib/safety/identity-words";
 import { words } from "@/words/areas";
 import type { AppIdentity } from "./types";
 
@@ -38,10 +38,12 @@ export const IDENTITY_DONE_PATH = "/identity/done";
 export async function identityFor(person: { id: string }, language: Language): Promise<AppIdentity | null> {
   // (`idPageState`: for a host who is asked to do the check again, the screen shows it once more: plans/179, part 2.)
   let state = await idPageState(person.id);
-  if (!state.passed && (state.pending || state.triesLeft < IDENTITY_TRIES)) state = await refreshIdentity(person.id).catch(() => state);
+  // (`open`: a check of theirs can still change at Stripe, also one that was only just sent in, plans/200, rule 1.)
+  if (!state.passed && (state.open || state.triesLeft < IDENTITY_TRIES)) state = await refreshIdentity(person.id).catch(() => state);
   const [now] = await db.select({ pausedAt: schema.user.pausedAt }).from(schema.user).where(eq(schema.user.id, person.id));
   if (now?.pausedAt) return null;
-  const canStart = !state.passed && state.triesLeft > 0;
+  // (While Stripe is looking at a check there is no button: the server would start nothing, plans/200, rule 2.)
+  const canStart = !state.passed && state.triesLeft > 0 && !state.checking;
   const said = words(language, "id-check");
   // What the person agrees to: an area of its own (`ID_CHECK_TERMS`).
   const terms = words(language, "id-check-terms");
@@ -53,15 +55,17 @@ export async function identityFor(person: { id: string }, language: Language): P
   const current = canStart ? currentVersion("identity-check-notice", new Date()) : null;
   return {
     passed: state.passed,
-    pending: state.pending,
+    // Stripe is looking at a check of theirs. (Still under this name: a copy of the app from before plans/200 reads
+    // no answer without it, and asks again by itself while it is true.)
+    pending: state.checking,
     title: idCheckTitle(language),
-    words: state.passed ? [said.passed] : [whatPlain(said), ...(state.pending ? [said.pending] : []), ...(state.triesLeft === 0 ? [noTriesSaid(said, language)] : [])],
+    words: state.passed ? [said.passed] : [whatPlain(said), ...(state.checking ? [said.pending] : state.triesLeft === 0 ? [noTriesSaid(said, language, state.ageRefused)] : [])],
     // The first of `words` again, with the marks around "Stripe" left in, for an app that draws the link.
     whatLine: state.passed ? null : said.what,
     // A check refused for its ID (plans/86): in a field of its own, which the app draws in a box above the rest, as the website's page does.
     refused: state.passed ? null : refusal,
     own: canStart ? terms.own : null,
-    button: canStart ? startButton(terms, state.pending, idCheckTitle(language)) : null,
+    button: canStart ? idCheckTitle(language) : null,
     // (Only once a try is used: someone who comes for the first time reads no count.)
     tries: canStart && state.triesLeft < IDENTITY_TRIES ? triesSaid(said, state.triesLeft, language) : null,
     notice: current

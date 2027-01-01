@@ -22,5 +22,6 @@ export const idCheckTitle = (language: Language): string => words(language, "boo
  * or a form that is greyed out. Null for a host who has passed.
  */
 export function idNeededSaid(stand: HostIdStand, line: IdNeededLine, language: Language): IdNeeded | null {
-  return idNeededWith({ needed: words(language, "id-check").needed, button: idCheckTitle(language) }, stand, line, language);
+  const said = words(language, "id-check");
+  return idNeededWith({ needed: said.needed, ageRefused: said.ageRefused, button: idCheckTitle(language) }, stand, line, language);
 }

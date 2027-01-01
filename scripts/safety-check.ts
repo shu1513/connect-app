@@ -439,7 +439,8 @@ async function main() {
       check("the check's own line keeps the version of the notice it was started under", Boolean(noticeVersion) && startedCheck?.noticeVersion === noticeVersion, String(startedCheck?.noticeVersion));
       check("a check can be started at Stripe and gives a page to go to", url.startsWith("https://"));
       const state = await refreshIdentity(newHost.id);
-      check("until Stripe has an answer, nothing counts as passed", state.passed === false && state.triesLeft === 2, JSON.stringify(state));
+      // (A check that was opened and not sent in is no used try: plans/200-confirm-id-where-you-book.md, rule 1.)
+      check("until Stripe has an answer, nothing counts as passed, and opening a check uses no try", state.passed === false && state.triesLeft === 3 && state.open && !state.checking, JSON.stringify(state));
       await db.update(schema.identityChecks).set({ status: "verified", adult: true, verifiedName: "Checked Host" }).where(eq(schema.identityChecks.userId, newHost.id));
       check("once passed, approval works", (await approve().then(() => true).catch(() => false)) && (await identityState(newHost.id)).verifiedName === "Checked Host");
 
