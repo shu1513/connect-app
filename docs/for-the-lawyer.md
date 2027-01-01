@@ -9875,3 +9875,57 @@ Until now the phone apps took no picture for a report: the thank-you had a butto
    send (the apps already send a profile photo, so "Photos" should be named there already), with the purpose
    "safety reports".
 
+## 155. An AI may one day look at reports and their pictures (an idea only, 1 January 2027; the founder's question; nothing is built)
+
+The founder asked whether reports, with the picture a person may add, could be looked at by an AI that decides
+what to do. Nothing of this is built. Today no AI and no checking service sees a report's picture or its text,
+and the documents and screens promise exactly that. This section lists what must change **in the same change
+that builds it**, so that the documents never describe something the Service does not do.
+
+What the documents and screens say today:
+
+- Privacy Policy, the short version: "one still picture that a person on the call sends us with a report. Only
+  our staff see it, unless we must hand it over or need it as evidence (section 4.4)".
+- Privacy Policy, section 4.2: "Only staff see that picture, except where section 4.4 applies; the person it
+  shows is not shown it, and no machine compares it with a face."
+- The report form and the report's page, on the website and in the phone apps: "Only Creator Blvd's team sees
+  it."
+- Privacy Policy, section 5: the three checking services (OpenAI, Microsoft, Sightengine) are listed for
+  "Check pictures before they are shown" and get "Our copy of the picture only". A report's picture is not sent
+  to them.
+
+What would have to change:
+
+1. **The "only staff" promise**, in both places of the Privacy Policy and on the screens of the website and the
+   apps. The Terms' sentence "one still picture that you send only to Creator Blvd with a report" (section 7.1a)
+   would need the same look.
+2. **Section 5, the list of companies:** the AI company by name, what it does ("reads reports and their
+   pictures for us") and what it gets: the report's text, the picture, and whatever of the profile, the booking
+   note and the messages is sent with them.
+3. **Section 3, steps taken without a person.** If the AI only sorts reports or proposes a step and a member of
+   staff decides, the row "act on reports" needs a line that software reads them first. If the AI itself pauses
+   an account, closes a report or gives a refund, that is a new automatic step and must be listed there with
+   how a person asks for a human look.
+
+Questions:
+
+1. **Is our legitimate interest in keeping people safe enough** to send a report's picture to an AI company?
+   The picture shows the *other* person on the call, who did not choose to send it and is never shown it, and
+   it can show a face, a room, a child or something sexual.
+2. **Does an AI that reads a picture of a face count as handling biometric information** (for example under the
+   Illinois law on biometric information, or as special-category information in the UK and the EU), even when
+   it only describes what it sees and compares no face? Must "no machine compares it with a face" stay true?
+3. **If the AI itself decides** (a pause, a closed report, a refused or given refund): is that a decision
+   "based solely on automated processing" with a significant effect (GDPR Article 22 and the UK rule)? Is the
+   Service's existing promise "you can always ask a person to look" enough, or must the person be told about
+   the AI at the moment of the decision?
+4. **What must the contract with the AI company say?** We would want: it keeps nothing after it has answered,
+   it does not train on what we send, and it acts only on our instructions. Is anything more needed for
+   information sent from the UK or the EU to a company in the United States?
+5. **A picture that shows something illegal.** Section 34 already asks what staff must do with such a picture.
+   If an AI sees it first: does what the AI reports count as our knowing, and from which moment?
+6. **People who reported before the change** were told that only staff see their picture. May an AI look at
+   those older pictures, or only at pictures sent after the documents changed?
+7. **Must the change be announced** as a new version that people accept when they open the Service (plan 91),
+   or is a changed Privacy Policy with a new date enough?
+
