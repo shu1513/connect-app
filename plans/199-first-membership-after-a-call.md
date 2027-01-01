@@ -197,6 +197,8 @@ after her call does not meet the button again), and said: "Add it".
   membership is switched off no longer has her whole Hosting row read each time her list of people loads (one small
   reading of her offer comes first). And her good calls are counted by way of her own calls, which the database
   finds by their host, instead of looking through everyone's ratings.
+- **CodeRabbit's read of this part**: one point, taken. Part 9b of the check script is skipped, and says so, where
+  Stripe is not set up (nobody can offer a membership there), as the script's part about inviting already is.
 
 ## What is not built, and why (kept up to date)
 

@@ -811,7 +811,9 @@ async function main() {
 
     // ----------------------------------------------------------------------
     console.log("\n9b. A host who has no membership yet: the way to her first one, beside a person (plans/199)");
-    {
+    // (Without Stripe nobody can offer a membership, so there is no such button to look for.)
+    if (!process.env.STRIPE_SECRET_KEY?.startsWith("sk_test_")) console.log("  SKIPPED: a membership can only be offered with Stripe set up for the app (a test key), and none is set here");
+    else {
       // Nora could offer a membership (a page with a price, paid out, her ID confirmed, memberships open for her) and has never made one.
       const nora = await asHost(await newPerson("nora"), "nora", `Nora New ${RUN}`, { price: 2000 });
       const cody = await account("cody");
