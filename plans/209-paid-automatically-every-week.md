@@ -48,7 +48,9 @@ and 9 ("the rest I go with your recommendation of 'Yes'"), and to 5 and 6 after 
 free, and the 25 cents stay on the 'Collect earnings' button." He has also asked whether Tuesday at 4:00 AM
 is the best time; see "The day and the hour, asked again" at the end.
 
-1. **Every Tuesday at 4:00 AM in the host's own time zone**, what is ready at that moment is sent. Money
+1. **Every Tuesday at 4:00 AM in the host's own time zone**, what is ready at that moment is sent. (A
+   payment that starts late, after the helper was down or on a daily retry, sends what is ready when it
+   starts: see "When it cannot go on Tuesday".) Money
    from a call is ready 24 hours after the call, so this pays the calls that ended before Monday 4:00 AM:
    Uber's week, with our 24 hours included.
 2. **The weekly payment is free. The payout fee (25 cents for a host in the United States) stays on a
@@ -155,7 +157,11 @@ is $80 and of the second $40 (what is hers after our fee and the payment process
   fee of a press), and Tuesday sends the $40 call, all $40.00.
 - With less than $1.00 ready on Tuesday, nothing is sent. It joins the next payment. (Proposed by the
   builder: each payment costs us about 25 cents at Stripe. Where Stripe's own smallest payment to a bank
-  in her country is higher, `smallestPayoutOf`, that one holds.)
+  in her country is higher, `smallestPayoutOf`, that one holds.) **But never for ever:** once the oldest
+  part of it has been ready for 28 days, the next Tuesday sends it anyway, so a host who stops with 50
+  cents is still paid, with no reminder needed (CodeRabbit: without this, taking out the 90-day send
+  would leave such an amount with us for good). Read from the shares' own dates; nothing new is stored.
+  Only an amount under Stripe's own smallest payment stays, as today: Stripe will not send it.
 - A call that ends on Monday at 5:00 AM is ready on Tuesday at 5:00 AM, an hour late for that Tuesday. It
   is paid the Tuesday after, or sooner if she presses.
 
@@ -217,8 +223,14 @@ submission".
   - no send for a Tuesday before the day this rule starts.
 - **What.** The collection her own press would make at that moment (`collectEarnings`): the same shares,
   every hold of today, and **no payout fee** (decision 2). What counts as "ready" is her press's rule: 24 hours after a
-  call, and with a refund request not before she has answered (decision 9). Once started, it takes what is ready then (a share that became ready at
-  4:05 AM goes with it; nobody is harmed by that).
+  call, and with a refund request not before she has answered (decision 9). **Once started, it takes what is ready at that moment, not
+  only what was ready at 4:00 AM.** That is meant, and it holds for a late start too: a share that became
+  ready at 4:05 AM goes with it, and so does Wednesday's call when the payment only goes on Thursday (the
+  helper was down, or her payout account was not ready until then). The Tuesday moment decides only
+  *whether* a payment is started. She gets that money sooner, and the collection stays exactly the one her
+  press would make, with no second way to pick shares. One thing follows, and is accepted: for a host
+  paid from her own Stripe account, a share sent on Thursday ends her own refund of that call then, a few
+  days before the next Tuesday would have.
 - **Two things the weekly send does not do that her press does** (both are the helper's rules of today):
   it does not send money we hold for her while she owes Creator Blvd money that is not yet taken, called
   off or settled (plan 79's check, kept: we do not send money by ourselves to someone who owes us); and it
@@ -280,7 +292,10 @@ Three parts, each its own pull request, so that no screen promises a Tuesday bef
   4:00 AM" must count the holds of that moment, not only a share's ready date; a weekly try that was
   written and not run before her next Tuesday is ended without sending (today's recovery would run it at
   any age); and a collection that was accepted and then refused whole by Stripe counts as "could not go",
-  not as that week's payment.
+  not as that week's payment: **the step that records the refusal empties that try's `week_of`**, so the
+  unique index lets the daily retry make that week's payment (CodeRabbit: a try is marked "collected"
+  when its collection is accepted, before Stripe answers, `mayCollect`, so without this the refused try
+  would keep the week). A collection with no answer yet, and one that went through, keep it.
 - A real check script, `scripts/weekly-payment-check.ts`.
 
 **Part C: switched on, and said everywhere.**
@@ -318,6 +333,10 @@ Monday at 6 PM. Today her money for that call is ready on Tuesday at 10:30 PM, s
   asks for a refund": `earnings-box-words.ts`; the answer "When do I get the money?" on /creators,
   `become-words.ts`). That stays true until she has answered. New: "... or until you have answered a
   refund request" (the founder, 1 January 2027: "we go with your proposition").
+- Dates already written under the old rule (CodeRabbit): asking writes the 2 days into a payment's
+  `transferDueAt`, and a collection reads that stored date. The migration of this part sets it again, to
+  24 hours after the call's end, for every payment not yet sent whose call has a request. Holds are
+  untouched, so nothing goes out before she has answered.
 - The checks that expect 2 days today are changed with it: `src/lib/payments/rules.test.ts`,
   `scripts/refunds-check.ts`, `scripts/member-calls-check.ts`.
 - Astra's look (1 January 2027): "Plan 209's proposed rule is sound." It walked eight cases (an early
@@ -507,4 +526,11 @@ can miss Tuesday and go out the Tuesday after, whatever day is chosen.
 **A wording Astra proposed, and the founder took:** "Your weekly payment starts automatically every
 Tuesday at 4:00 AM, your local time." ("starts", because the bank comes later.) It replaces "Paid
 automatically every Tuesday at 4:00 AM." everywhere in this plan.
+
+## CodeRabbit's review (2 January 2027, pull request 836)
+
+Five points on this plan, all real, all taken: an amount under $1.00 is sent after 28 days at the latest;
+a payment that starts late takes what is ready when it starts, said outright in decision 1 and in the
+rule; a collection Stripe refuses whole frees its week; dates stored under the 2-day rule are set again;
+and the lawyer's section 161 now names the $1.00 and the one place a week.
 

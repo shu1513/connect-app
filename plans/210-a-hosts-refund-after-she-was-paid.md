@@ -84,7 +84,9 @@ proportion, and Stripe keeps the card fee of the first payment (about $1.53 on $
    founder.
 4. **Set aside first, then Stripe.** The amount is set aside in the same step that writes the refund down,
    with her account locked the way a collection locks it. It stays set aside while Stripe's answer is not
-   known, and is let go only when Stripe has clearly said no.
+   known, and is let go only when Stripe has clearly said no. **While Stripe's answer to such a refund is
+   not known, no collection of hers is made**, by her press or by the weekly payment (the weekly payment
+   tries again the next day). So nothing is ever taken for a refund that then does not happen.
 5. **Her next payments take it first**, whether she presses "Collect earnings" or the weekly payment runs.
    A payment can take a part: with $40.00 set aside and $25.00 ready, all $25.00 goes there, nothing is
    sent, no payout fee is taken, and $15.00 waits for the payment after. With $95.00 ready, the weekly payment
@@ -192,7 +194,11 @@ refuses a confirmation without the two amounts.
 
 - **Stripe says no at once:** the set-aside is let go in the step that records the no.
 - **Stripe's answer is lost:** the set-aside stays; the helper asks Stripe what became of the refund, as
-  it does for every refund today (`jobs.ts`, `refund-tries.ts`).
+  it does for every refund today (`jobs.ts`, `refund-tries.ts`). Until it knows, no collection of hers is
+  accepted (rule 4; checked under her lock in the step that accepts a collection, beside the check for a
+  collection without its answer). CodeRabbit: otherwise a collection could take the $40.00, Stripe could
+  then say no, and letting the set-aside go would not give her the $40.00 back. This way there is nothing
+  to give back. Stripe answers a refund at once almost always, so the wait is minutes, and rare.
 - **The refund fails days later** (the guest's card no longer exists). The money comes back to Creator
   Blvd, and the guest is still owed it (Host Agreement 8.5). Today's code would then undo the refund in
   the books and give Hana her $40.00 share back (`undoFailedRefund`). For these refunds it must not: the
@@ -236,8 +242,11 @@ change that builds part C to E. No email about a changed agreement (plan 91).
 
 - **Host Agreement 8.2.** Today: "you can still give a refund from your earnings page until you have
   collected that money. After you have collected it, only Connect can refund the customer". New: for a
-  payment made through our account she can give it until 30 days after the call ended, out of earnings
-  not yet sent; for a payment made in her own name, until she was paid for it. And the short version.
+  **call paid by card** through our account she can give it until 30 days after the call ended, out of
+  earnings not yet sent; for a payment made in her own name, and for everything that is not a call paid
+  by card (time of a member's call, a thank-you, a contribution), until she was paid for it, as today.
+  And the short version. (CodeRabbit: "a payment made through our account" alone would have promised
+  more than is built.)
 - **6.4 and 6.5.** The refund takes the whole loss of her share, also when the earlier payment carried the
   payout fee, and costs no payout fee itself.
 - **7.2, 7.4 and 7.7.** Earnings can be set aside for a refund she gave, and her next payment is what is
@@ -340,4 +349,9 @@ removes nothing from the build; it makes the rare cases rarer.
 failed and a bank dispute on the same payment need the two totals kept apart; the refunded call's transfer
 can have no room at all; and an unanswered request can be older than 30 days, so her answer to it is not
 under the 30 days.
+
+## CodeRabbit's review (2 January 2027, pull request 836)
+
+Two points, both taken: no collection while Stripe's answer to such a refund is not known (rule 4), and
+the new Host Agreement 8.2 speaks of a call paid by card only.
 
