@@ -481,3 +481,28 @@ Tuesday. Nine points, fewer than the first time, and five of them about the new 
 6. to 8. Three points for the day part B is built (holds at the Tuesday moment, an old try, a collection
    Stripe refused whole): written into part B, and "A Tuesday with nothing to send stays empty" into the rule.
 9. What a host reads after she was paid: the website removes the refund form, the apps say the sentence.
+
+## The day and the hour, asked again (1 January 2027)
+
+The founder: "is 'Tuesday at 4:00 AM' the best time? what do you and astra think?" Both answered
+separately, and both say: keep it.
+
+- **Tuesday is the earliest day that pays the whole weekend.** With the 24 hours after a call, a Monday
+  morning payment would leave almost all of Sunday's calls for the week after. Wednesday adds one more day
+  of calls and gives up a banking day.
+- **Most bank holidays in the United States fall on a Monday.**
+- **The bank before the weekend.** Stripe's 1 to 4 business days from a Tuesday are Wednesday, Thursday,
+  Friday or Monday; from a Wednesday they are Thursday, Friday, Monday or Tuesday.
+- **4:00 AM** counts a late Sunday night as Sunday, is the hour with the fewest calls, and is clear of the
+  hour a clock change skips or repeats. Midnight cuts off a host still working; 6:00 AM gains nothing; one
+  hour for the whole world would give every host a different cut-off and a sentence that is harder to say.
+
+**One thing Astra added that the founder should know.** A host paid from her own Stripe account (every
+country but the United States and Hungary) also waits until Stripe has made the money available in that
+account, which takes Stripe some days (`rules.ts`, "at_stripe"). So for her, some of the weekend's calls
+can miss Tuesday and go out the Tuesday after, whatever day is chosen.
+
+**A wording Astra proposed**, not taken without the founder: "Your weekly payment starts automatically
+every Tuesday at 4:00 AM, your local time." ("starts", because the bank comes later.) The plan's line, to
+which the founder said yes, is "Paid automatically every Tuesday at 4:00 AM."
+
