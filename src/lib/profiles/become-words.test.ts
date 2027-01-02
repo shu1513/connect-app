@@ -49,7 +49,7 @@ describe("the words", () => {
     const answers = becomeAnswers(BECOME, "en");
     expect(answers[0].a).toContain("fee for hosting is 2% of each payment");
     expect(answers[0].a).toContain("a payment processing fee of 2.9% plus 30 cents");
-    expect(answers[0].a).toContain("In addition, a 25¢ payout fee is taken each time you collect to cover Stripe's charges to send money to your bank.");
+    expect(answers[0].a).toContain("In addition, a 25¢ payout fee is taken each time you collect, to cover Stripe's transfer to your bank.");
     // No total (the founder, 26 December 2026): the two fees say it.
     expect(answers[0].a).not.toContain("4.9%");
     expect(answers[4].a).toBe("Yes, from $4.00 per hour, in US dollars.");
@@ -104,7 +104,7 @@ describe("the answers that follow the reader's country (plans/187)", () => {
 
   it("a country abroad reads its own fee in its own money (plans/189): for a host and a card in Germany, 1.5% plus €0.25", () => {
     expect(there("DE").cost).toBe(
-      "Joining is free and there is no monthly fee. Creator Blvd's fee for hosting is 2% of each payment. Stripe, the payment company, has a payment processing fee of 1.5% plus €0.25 for a host and a card in Germany. In addition, a payout fee of 0.25% plus €0.10 is taken each time you collect to cover Stripe's charges to send money to your bank. Other countries have other rates; you see yours on the sign-up form, before you apply.",
+      "Joining is free and there is no monthly fee. Creator Blvd's fee for hosting is 2% of each payment. Stripe, the payment company, has a payment processing fee of 1.5% plus €0.25 for a host and a card in Germany. In addition, a payout fee of 0.25% plus €0.10 is taken each time you collect, to cover Stripe's transfer to your bank. Other countries have other rates; you see yours on the sign-up form, before you apply.",
     );
     expect(there("GB").cost).toContain("1.5% plus £0.20 for a host and a card in the United Kingdom. In addition, a payout fee of 0.25% plus £0.10 is taken");
     expect(there("NL").cost).toContain("for a host and a card in the Netherlands.");
@@ -140,7 +140,7 @@ describe("the answers that follow the reader's country (plans/187)", () => {
     for (const country of hostCountries(true)) {
       const { cost, money } = there(country.code);
       expect(cost).toContain("Creator Blvd's fee for hosting is 2% of each payment.");
-      expect(cost).toMatch(/In addition, a (25¢ payout fee|payout fee of 0\.25% plus \S+( \S+)?) is taken each time you collect to cover Stripe's charges to send money to your bank\./);
+      expect(cost).toMatch(/In addition, a (25¢ payout fee|payout fee of 0\.25% plus \S+( \S+)?) is taken each time you collect, to cover Stripe's transfer to your bank\./);
       expect(cost).not.toMatch(/\{|\}|undefined|NaN/);
       expect(money).not.toMatch(/\{|\}|undefined/);
       expect(money.startsWith("The money for a call is ready 24 hours after the call ends at the earliest")).toBe(true);
@@ -233,7 +233,7 @@ describe('the page in a reader\'s language (the area "become", plans/171, piece 
       {
         by: "cost",
         q: "What does it cost?",
-        a: "Joining is free and there is no monthly fee. Creator Blvd's fee for hosting is 2% of each payment. Stripe, the payment company, has a payment processing fee of 2.9% plus 30 cents for a host and a card in the United States. In addition, a 25¢ payout fee is taken each time you collect to cover Stripe's charges to send money to your bank. Other countries have other rates; you see yours on the sign-up form, before you apply.",
+        a: "Joining is free and there is no monthly fee. Creator Blvd's fee for hosting is 2% of each payment. Stripe, the payment company, has a payment processing fee of 2.9% plus 30 cents for a host and a card in the United States. In addition, a 25¢ payout fee is taken each time you collect, to cover Stripe's transfer to your bank. Other countries have other rates; you see yours on the sign-up form, before you apply.",
       },
       {
         by: "money",

@@ -170,10 +170,10 @@ describe("Tom's fee in his own words and money (plans/182, part 3)", () => {
 describe("what a host is told ahead of time about a collection (the founder, 27 December 2026)", () => {
   it("among her fee lines: each money's own charge, and never Australia's numbers for a US dollar price", () => {
     const last = (lines: string[]) => lines[lines.length - 1];
-    expect(last(feeRuleLinesSaid(FEE_TERMS, feeWordsViewFor("AU", "aud")))).toBe("In addition, a payout fee of 0.25% plus 25¢ is taken each time you collect to cover Stripe's charges to send money to your bank.");
-    expect(last(feeRuleLinesSaid(FEE_TERMS, feeWordsViewFor("AU")))).toBe("In addition, a 25¢ payout fee is taken each time you collect to cover Stripe's charges to send money to your bank.");
-    expect(last(feeRuleLinesSaid(FEE_TERMS, feeWordsViewFor("US")))).toBe("In addition, a 25¢ payout fee is taken each time you collect to cover Stripe's charges to send money to your bank.");
-    expect(last(feeRuleLinesSaid(FEE_TERMS))).toBe("In addition, a 25¢ payout fee is taken each time you collect to cover Stripe's charges to send money to your bank.");
+    expect(last(feeRuleLinesSaid(FEE_TERMS, feeWordsViewFor("AU", "aud")))).toBe("In addition, a payout fee of 0.25% plus 25¢ is taken each time you collect, to cover Stripe's transfer to your bank.");
+    expect(last(feeRuleLinesSaid(FEE_TERMS, feeWordsViewFor("AU")))).toBe("In addition, a 25¢ payout fee is taken each time you collect, to cover Stripe's transfer to your bank.");
+    expect(last(feeRuleLinesSaid(FEE_TERMS, feeWordsViewFor("US")))).toBe("In addition, a 25¢ payout fee is taken each time you collect, to cover Stripe's transfer to your bank.");
+    expect(last(feeRuleLinesSaid(FEE_TERMS))).toBe("In addition, a 25¢ payout fee is taken each time you collect, to cover Stripe's transfer to your bank.");
     for (const { code } of [...HOST_COUNTRIES, ...SIX_HOST_COUNTRIES]) expect(feeRuleLinesSaid(FEE_TERMS, feeWordsViewFor(code)).join(" "), code).not.toContain("0.25%");
   });
 

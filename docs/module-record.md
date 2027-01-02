@@ -28684,3 +28684,23 @@ Instagram's paragraph stays, in his wording. Plan: `plans/206-accounts-in-my-acc
   scripts named in the pull request, the unit tests, both type checks, lint, and the phone app's tests. Real
   pictures of a host's and a customer's Account page and of the Hosting page were shown to the founder. Not
   checked: a phone or simulator walk of the app's screens; a real sign-in at Instagram, TikTok or Google.
+
+## The payout fee sentence, shorter (1 January 2027)
+
+The founder found the end of the fee line too long ("to cover Stripe's charges to send money to your bank").
+After several tries of his and mine, and one round of wordings from Astra (none taken), he chose his own:
+
+"In addition, a 25¢ payout fee is taken each time you collect, to cover Stripe's transfer to your bank."
+
+- **Where**: the three sentences of `FEE_TERMS.rule` (`collection`, `collectionWithPercent`,
+  `collectionAmount`, `src/lib/payments/fee-terms.ts`) and the three answers under "What does it cost?" on the
+  page for creators (`src/lib/profiles/become-words.ts`), which hold the same sentence word for word. The phone
+  apps are sent these sentences, so nothing changed in `mobile/`. The area has no translations.
+- **Set aside, and why**: "for Stripe's transfer fee" and "Stripe's transfer fee to your bank" (each names the 25
+  cents as one fee of Stripe's; Stripe charges for each payment to a bank, and pays a host in the United States
+  once a business day however often she collects); "transfer cost to your bank" (reads as a cost to her bank);
+  naming Stripe's $2 for each month an account is paid (the app pays it, not the host).
+- **The agreements**: not changed. The Host Agreement of 31 December 2026, section 6.4, already says the fee is
+  "a fixed fee of ours for each collection, not Stripe's bill for your collection passed on". Whether it should
+  name the 0.25% and the $2 a month is question 3 of section 136 in `docs/for-the-lawyer.md`.
+- **Checked**: the unit tests, the type check and lint. No page was looked at in a browser: only words changed.

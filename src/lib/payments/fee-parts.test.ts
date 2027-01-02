@@ -54,7 +54,7 @@ describe("the fee as its two parts", () => {
 describe("the fee in words", () => {
   it("the paragraph under Getting paid, to the letter", () => {
     expect(feeRuleWords()).toBe(
-      `The fee is 4.9% plus 30 cents per paid call: ${APP_NAME}'s fee for hosting is 2%, and the payment company, Stripe, has a payment processing fee of 2.9% plus 30 cents. A card from outside the United States costs another 1.5%. In addition, a 25¢ payout fee is taken each time you collect to cover Stripe's charges to send money to your bank.`,
+      `The fee is 4.9% plus 30 cents per paid call: ${APP_NAME}'s fee for hosting is 2%, and the payment company, Stripe, has a payment processing fee of 2.9% plus 30 cents. A card from outside the United States costs another 1.5%. In addition, a 25¢ payout fee is taken each time you collect, to cover Stripe's transfer to your bank.`,
     );
   });
 

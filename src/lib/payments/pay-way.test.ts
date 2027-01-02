@@ -166,7 +166,7 @@ describe("the fee sentences for a host paid the host's way", () => {
 
   it("Tom in Australia reads his own rates, and the plan's figures for a $20 call", () => {
     expect(feeRuleWords(feeWordsViewFor("AU"))).toBe(
-      `The fee is 5.65% plus 20 cents per paid call: ${APP_NAME}'s fee for hosting is 2%, and the payment company, Stripe, has a payment processing fee of 3.65% plus 20 cents. Stripe's fee includes its 2% for turning dollars into your own money. A card from outside Australia costs another 1.85%. In addition, a 25¢ payout fee is taken each time you collect to cover Stripe's charges to send money to your bank.`,
+      `The fee is 5.65% plus 20 cents per paid call: ${APP_NAME}'s fee for hosting is 2%, and the payment company, Stripe, has a payment processing fee of 3.65% plus 20 cents. Stripe's fee includes its 2% for turning dollars into your own money. A card from outside Australia costs another 1.85%. In addition, a 25¢ payout fee is taken each time you collect, to cover Stripe's transfer to your bank.`,
     );
     expect(feeExampleWords(2000, { view: feeWordsViewFor("AU") })).toBe(
       `Of a 15-minute call at $20.00, paid with a card from Australia, you get $18.67 (93.4%). ${APP_NAME}'s fee for hosting is $0.40 (2%), and the payment company, Stripe, has a payment processing fee of $0.93 (3.65% plus 20 cents): 6.7% in total. With a card from outside Australia, Stripe's fee is $1.30 (another 1.85% of the payment), so 8.5% in total, and you get $18.30.`,
@@ -175,7 +175,7 @@ describe("the fee sentences for a host paid the host's way", () => {
 
   it("a host in Japan reads one rate, with no fixed amount and no dearer card", () => {
     expect(feeRuleWords(feeWordsViewFor("JP"))).toBe(
-      `The fee is 7.6% per paid call, whatever card the customer pays with: ${APP_NAME}'s fee for hosting is 2%, and the payment company, Stripe, has a payment processing fee of 5.6%. Stripe's fee includes its 2% for turning dollars into your own money. In addition, a 25¢ payout fee is taken each time you collect to cover Stripe's charges to send money to your bank.`,
+      `The fee is 7.6% per paid call, whatever card the customer pays with: ${APP_NAME}'s fee for hosting is 2%, and the payment company, Stripe, has a payment processing fee of 5.6%. Stripe's fee includes its 2% for turning dollars into your own money. In addition, a 25¢ payout fee is taken each time you collect, to cover Stripe's transfer to your bank.`,
     );
     expect(feeExampleWords(2000, { view: feeWordsViewFor("JP") })).toBe(
       `Of a 15-minute call at $20.00, paid with a card from Japan, you get $18.48 (92.4%). ${APP_NAME}'s fee for hosting is $0.40 (2%), and the payment company, Stripe, has a payment processing fee of $1.12 (5.6%): 7.6% in total.`,
