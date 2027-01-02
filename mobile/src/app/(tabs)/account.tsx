@@ -12,6 +12,7 @@ import { useLanguage, useWords } from "@/lib/language";
 import { useOpening } from "@/lib/opening";
 import { pausedWords } from "@/lib/opening-rules";
 import { zoneShown } from "@/lib/where-rules";
+import { Photo } from "@/ui/photo";
 import { TopPhoto } from "@/ui/top-photo";
 import { Button, Card, Field, Heading, Loading, Notice, Page, Problem, QuietLink, TextLink, Tick, Words } from "@/ui/pieces";
 import { ZoneList } from "@/ui/zone-list";
@@ -358,7 +359,12 @@ export default function AccountPlace() {
         <>
           {/* Their photo at the top, with a small camera: pressing it opens the photo screen (the founder, 1 January 2027).
               A photo that was removed and reported has no screen to open: the sentence about it stands here instead. */}
-          {account.photo.open ? <TopPhoto photoId={own?.locked ? null : (own?.id ?? null)} name={details.name.value} label={account.photo.open} camera onPress={() => router.push("/photo")} /> : null}
+          {account.photo.open ? (
+            <TopPhoto photoId={own?.locked ? null : (own?.id ?? null)} name={details.name.value} label={account.photo.open} camera onPress={() => router.push("/photo")} />
+          ) : own && !own.locked ? (
+            // A paused account: the photo they have is still shown, with nothing to press (the server sends no way to change it).
+            <Photo photoId={own.id} name={details.name.value} top />
+          ) : null}
           {/* What a host was sent in place of her photo part until 15 December 2026: a sentence that leads to her Hosting screens. */}
           {account.photo.onHosting ? <TextLink label={account.photo.onHosting} onPress={() => router.push("/hosting/photo")} /> : null}
           {own?.locked ? <Words>{own.locked}</Words> : null}

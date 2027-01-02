@@ -108,3 +108,26 @@ Not taken, and why:
   plan 35.
 - **Connecting YouTube from "My intro video" comes back to her accounts, with the video part closed.** YouTube
   sign-in is switched off; to be looked at when it is switched on.
+
+## 1 January 2027: her photo left this page's rows (the founder's decision)
+
+The founder: "My photo" should not be a row of its own; a large round picture with a way to change it, as on
+other apps. Asked whether it belongs on the Hosting page too, he chose: **"My account only."**
+
+- **The Account page** shows the person's photo (or their letter) as a round picture at the top, with a small
+  camera on it. Pressing it opens, right under it, the same choices as before: a photo from a connected account,
+  "Remove", the upload. There is no heading "My photo" any more.
+- **The Hosting page** has no row "My photo". It shows the same picture above "Hosting", without a camera; pressing
+  it opens the Account page with the choices open.
+- Every photo step on the website leads back to the Account page (or to `/start` when pressed there). Unlinking an
+  account that takes her photo with it sends her to the Account page's photo.
+- **The phone apps** do the same: a photo with a camera at the top of Account, a plain photo above "Hosting"; both
+  open the photo screen that was there before.
+
+Not taken, and why:
+
+- **The apps' older photo screen under Hosting (`/hosting/photo`) stays.** Installed copies and the unlink step
+  open it; it is the same screen.
+- **The name under the picture.** The Account page's picture takes its letter from her host name, the apps' from
+  her account name. The founder decided the same day that there will be one name only; that is its own change.
+

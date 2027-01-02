@@ -151,6 +151,10 @@ export default function HostingScreen() {
       }}
     >
       <BackLink onBack={back} />
+      {/* Her photo, or her letters, as customers see it on her page, above the heading as on the website. It is changed
+          from her Account screen (the founder, 1 January 2027: "My account only"), so here it has no camera; pressing
+          it opens the photo screen. */}
+      {profile && page.photo ? <TopPhoto photoId={page.photo.locked ? null : page.photo.id} name={profile.displayName} label={page.photo.locked ? own.aboutPhoto : page.photo.id ? own.changePhoto : own.choosePhoto} camera={false} onPress={() => router.push("/photo")} /> : null}
       <Title>{title}</Title>
       {/* Where her page stands, at the top and not inside a row that may be closed. A page anyone can open: its address, and "Share my link" into the phone's own share sheet ("Copy", Instagram, Messages and the rest). */}
       {profile?.shareUrl ? (
@@ -216,9 +220,6 @@ export default function HostingScreen() {
 
       {profile ? (
         <>
-          {/* Her photo, or her letters, as customers see it on her page. It is changed from her Account screen (the
-              founder, 1 January 2027: "My account only"), so here it has no camera; pressing it opens the photo screen. */}
-          {page.photo ? <TopPhoto photoId={page.photo.locked ? null : page.photo.id} name={profile.displayName} label={page.photo.locked ? own.aboutPhoto : page.photo.id ? own.changePhoto : own.choosePhoto} camera={false} onPress={() => router.push("/photo")} /> : null}
           {/* Her page: her profile and her accounts. */}
           <Rows>
             <Row name={profileSaid.title}>
