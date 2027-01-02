@@ -236,7 +236,7 @@ describe("the page's words as a words object (plans/171, piece 2k)", () => {
     expect(notesWithSaid(PERSON_WORDS, "Sam", "en")).toBe("My notes on Sam");
     expect(paidHowWords(E, { kind: null, role: "customer", pricePer15: null, upTo: null })).toBe("Free call");
     expect(paidHowWords(E, { kind: "member_call", role: "customer", pricePer15: "$20.00", upTo: "$40.00" })).toBe("paid from your membership, up to $40.00");
-    expect(paidHowWords(E, { kind: "member_call", role: "host", pricePer15: "$20.00", upTo: "$40.00" })).toBe("paid from the customer's membership, up to $40.00");
+    expect(paidHowWords(E, { kind: "member_call", role: "host", pricePer15: "$20.00", upTo: "$40.00" })).toBe("paid from the guest's membership, up to $40.00");
     expect(say(CALL_WORDS.when, { how: "up to $40.00" }, "en")).toBe("<when></when> · up to $40.00");
     expect(say(CALL_WORDS.callNowWhen, { how: "-" }, "en")).toBe("Call now: <when></when> · -");
     expect(say(CALL_WORDS.hostWaits, { name: "Ben" }, "en")).toBe("Waiting for Ben to confirm their card.");

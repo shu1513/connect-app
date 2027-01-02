@@ -77,12 +77,12 @@ export const REFUND_EMAIL_TERMS = {
   // ---- To the host with a request: where the money stands, what she can do and until when
   /** A member's call whose month is disputed at the member's bank. */
   requestFrozen:
-    "This call was paid from the customer's membership, and that month's payment is frozen because of a dispute at their bank. While it is frozen, nothing of that month moves. You can answer on the call's page; your answer is carried out only if the dispute is decided in {app}'s favour.",
+    "This call was paid from the guest's membership, and that month's payment is frozen because of a dispute at their bank. While it is frozen, nothing of that month moves. You can answer on the call's page; your answer is carried out only if the dispute is decided in {app}'s favour.",
   /** A member's call: its time is already used; still being decided; not used yet, with the time by which an answer costs nothing. */
-  requestMemberTaken: "This call was paid from the customer's membership, and its time has already been used. You can give time back, or say no.",
-  requestMemberDeciding: "This call was paid from the customer's membership. What it uses is still being decided (its record is under review at {app}), so there is nothing for you to answer yet. The call's page shows when there is.",
+  requestMemberTaken: "This call was paid from the guest's membership, and its time has already been used. You can give time back, or say no.",
+  requestMemberDeciding: "This call was paid from the guest's membership. What it uses is still being decided (its record is under review at {app}), so there is nothing for you to answer yet. The call's page shows when there is.",
   requestMemberBy:
-    "This call was paid from the customer's membership, and nothing has been used for it yet. If you answer by {when}, you can give a full refund, a partial refund, or no refund; what you refund goes back to the customer (as membership time, or to their card once that month can no longer be booked from). After that the full amount is used, and you can still give time back.",
+    "This call was paid from the guest's membership, and nothing has been used for it yet. If you answer by {when}, you can give a full refund, a partial refund, or no refund; what you refund goes back to the guest (as membership time, or to their card once that month can no longer be booked from). After that the full amount is used, and you can still give time back.",
   /** A call paid by card: the money is already taken; still being decided. */
   requestCardTaken: "The money for this call has already been taken. You can give a refund, or say no.",
   requestCardDeciding: "The charge for this call is still being decided (its record is under review at {app}, or the money is just being taken), so there is nothing for you to answer yet. The call's page shows when there is.",
@@ -90,7 +90,7 @@ export const REFUND_EMAIL_TERMS = {
   answerBy: "Answer by {when}.",
   /** In the reminder, for a member's call. */
   reminderMemberBy:
-    "If you answer by {when}, you can still give a full or partial refund, and what you refund goes back to the customer (as membership time, or to their card once that month can no longer be booked from). After that the full amount is used.",
+    "If you answer by {when}, you can still give a full or partial refund, and what you refund goes back to the guest (as membership time, or to their card once that month can no longer be booked from). After that the full amount is used.",
 
   // ---- To the customer: the answer given before the money was taken
   /** A call with one charge. (With more than one, each charge has a line of its own: the area "refund-terms", "{label}: full refund.") */

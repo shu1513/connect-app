@@ -57,7 +57,7 @@ const labels = (words: ReturnType<typeof receiptWords>) => words.rows.map((row) 
 describe("a receipt is written in the payment's own money (plans/182, part 6)", () => {
   /** Every word of a receipt, in one string. */
   const all = (words: ReturnType<typeof receiptWords>) => JSON.stringify(words);
-  it("a payment in Australian dollars reads A$ in every amount, for the host and for the customer", () => {
+  it("a payment in Australian dollars reads A$ in every amount, for the host and for the guest", () => {
     for (const role of ["host", "customer"] as const) {
       const dollars = all(receiptWords(input({ role })));
       const own = all(receiptWords(input({ role }, { currency: "aud" })));
@@ -102,7 +102,7 @@ describe("a receipt, by who reads it", () => {
     expect(payout("admin")).toEqual(["Not collected yet. It waits for the host's answer to the refund request."]);
   });
 
-  it("the two people read \"Total\", the founder \"Paid by the customer\"; a wait of the host's is said only when there was one (the founder, 21 December 2026)", () => {
+  it("the two people read \"Total\", the founder \"Paid by the guest\"; a wait of the host's is said only when there was one (the founder, 21 December 2026)", () => {
     expect(labels(receiptWords(input({ role: "customer" })))).toContain("Total");
     expect(labels(receiptWords(input({ role: "admin" })))).toContain("Paid by the customer");
     const noWait = { frozenHostSeconds: 600, frozenTogetherSeconds: 600 } as Partial<Payment>;
@@ -117,7 +117,7 @@ describe("a receipt, by who reads it", () => {
     expect(RESULTS_WORDS.recordForTwo({ status: "needs_review", stillConnected: false }, false).label).toBe("Needs review");
   });
 
-  it("the customer reads the same charge, and nothing of the fee, the share or the payout", () => {
+  it("the guest reads the same charge, and nothing of the fee, the share or the payout", () => {
     const words = receiptWords(input({ role: "customer" }));
     expect(labels(words)).toEqual(["Price", "Time together", "Time the host waited", "Total"]);
     const all = JSON.stringify(words);
@@ -142,7 +142,7 @@ describe("a charge that is still to be taken", () => {
 
   it("says what the record gives now, and when it is taken", () => {
     const words = receiptWords(input({ waiting: { cents: 1333, takeAt, decided: false, askedFor: false } }, held));
-    expect(words.headline).toBe("$40.00 is held on the customer's card. The charge is worked out after the call.");
+    expect(words.headline).toBe("$40.00 is held on the guest's card. The charge is worked out after the call.");
     // The customer reads it about his own card (plans/61).
     expect(receiptWords({ ...input({ waiting: { cents: 1333, takeAt, decided: false, askedFor: false } }, held), role: "customer" }).headline).toBe("$40.00 is held on your card. The charge is worked out after the call.");
     expect(words.toBe).toEqual(["To be charged: ", { bold: "$13.33" }, ", on ", { time: takeAt.toISOString() }, ". Nothing is taken from the card before then."]);
@@ -161,7 +161,7 @@ describe("a charge that is still to be taken", () => {
     expect(words.toBe).toEqual(["To be used from the membership: ", { bold: "nothing" }, ", on ", { time: takeAt.toISOString() }, ". Nothing is used before then, and what is not used comes back."]);
   });
 
-  it("money that waits because the customer reported that someone else took the call: each reads it in their own words (plan 62)", () => {
+  it("money that waits because the guest reported that someone else took the call: each reads it in their own words (plan 62)", () => {
     const reviewReason = "A customer reported that someone else took this call (R-123).";
     const waits = (role: ReceiptInput["role"], payment: Partial<Payment> = {}) => receiptWords(input({ role, waiting: { cents: 1333, takeAt, decided: false, askedFor: false } }, { ...held, needsReview: true, reviewReason, ...payment }));
     expect(waits("customer").headline).toBe("$40.00 is held. You told us that someone else took this call. We will email you whether it is charged.");
@@ -189,7 +189,7 @@ describe("what a receipt says about the end of the call and about money given ba
   it('a charge that includes the rest of the booking says who ended the call, by role, and never that anybody was reported', () => {
     const why = (role: "host" | "customer") => receiptWords(input({ role }, { chargeReason: "customer_ended" })).rows.find((row) => row.label === "Why this amount")?.value;
     expect(why("customer")).toEqual(["You ended the call: the time the host was in the call, and the rest of the booked time"]);
-    expect(why("host")).toEqual(["The customer ended the call: the time the host was in the call, and the rest of the booked time"]);
+    expect(why("host")).toEqual(["The guest ended the call: the time the host was in the call, and the rest of the booked time"]);
     expect(JSON.stringify(receiptWords(input({ role: "host" }, { chargeReason: "customer_ended" })))).not.toMatch(/report/i);
   });
 
@@ -244,7 +244,7 @@ describe("the other sentences of the page after a call", () => {
     expect(RESULTS_WORDS.endedNow("You", at, "Only your time in the call up to that moment is charged.")).toEqual(["You ended this call on ", { time: at.toISOString() }, ', with "End call now". Only your time in the call up to that moment is charged.']);
     expect(RESULTS_WORDS.endedNow("Maya", at, null).at(-1)).toBe(', with "End call now".');
     expect(RESULTS_WORDS.cancelled({ cancelledAt: at, cancelledBy: "admin", cancelledLate: false })).toEqual([`This call was cancelled by ${APP_NAME} on `, { time: at.toISOString() }, "."]);
-    expect(RESULTS_WORDS.cancelled({ cancelledAt: at, cancelledBy: "customer", cancelledLate: true })).toEqual(["This call was cancelled by the customer on ", { time: at.toISOString() }, ", after the free cancelling period."]);
+    expect(RESULTS_WORDS.cancelled({ cancelledAt: at, cancelledBy: "customer", cancelledLate: true })).toEqual(["This call was cancelled by the guest on ", { time: at.toISOString() }, ", after the free cancelling period."]);
   });
 
   it("where the record stands, and a stretch of connected time", () => {
@@ -333,12 +333,12 @@ describe("the receipts of a call now that is paid for afterwards (plans/85-call-
     expect(receiptWords(input({ billing: "together", addedMinutes: 60 }, { ...first, bookedCents: 8000, chargedCents: 8000 })).title).toBe("Payment for the next part of the call");
   });
 
-  it("a part that waits is not \"waiting for the customer to confirm and pay\"; a part that is owed says so to each of the two", () => {
+  it("a part that waits is not \"waiting for the guest to confirm and pay\"; a part that is owed says so to each of the two", () => {
     const waiting = { ...first, status: "awaiting_payment", chargedCents: null } as Partial<Payment>;
     expect(receiptWords(input({ role: "customer" }, waiting)).headline).toBe("Not charged yet. Your card is charged for the time you were both in this part of the call.");
     const owed = { ...waiting, bookedCents: 1600, unpaidAt: new Date("2026-12-06T10:20:00.000Z") } as Partial<Payment>;
     expect(receiptWords(input({ role: "customer" }, owed)).headline).toBe("You owe $16.00 for this part of the call: the card payment did not go through. You can pay it on the call's page.");
-    expect(receiptWords(input({ role: "host" }, owed)).headline).toBe("The customer's payment of $16.00 for this part of the call did not go through. You are paid for it when they pay.");
+    expect(receiptWords(input({ role: "host" }, owed)).headline).toBe("The guest's payment of $16.00 for this part of the call did not go through. You are paid for it when they pay.");
     expect(receiptWords(input({}, { ...first, status: "closed_uncharged" })).headline).toBe("Nothing was charged for this part of the call.");
   });
 
@@ -382,7 +382,7 @@ describe("the one line about a call's money (plans/153)", () => {
     expect(line("customer")).toBeNull();
   });
 
-  it("the host reads her share, the customer what he paid", () => {
+  it("the host reads her share, the guest what he paid", () => {
     expect(line("host", one())).toEqual({ words: "You earned $38.04", open: false });
     // (Worked out, and not drawn: a customer is not reminded of what the call cost. The founder, 21 December 2026.)
     expect(line("customer", one())).toEqual({ words: "You paid $40.00", open: false, quiet: true });

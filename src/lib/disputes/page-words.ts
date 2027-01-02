@@ -84,7 +84,7 @@ export const DISPUTE_WORDS = {
     appeal: "The bank is looking at it once more (an appeal).",
     deciding: "The bank is deciding. That can take up to three months.",
     won: "It has ended: the payment stands.",
-    lost: "It has ended: the bank decided for the customer.",
+    lost: "It has ended: the bank decided for the guest.",
     closedQuestion: "The bank closed its question. It did not become a dispute.",
     closed: "It was closed without a decision by the bank.",
   },
@@ -110,9 +110,9 @@ export const DISPUTE_WORDS = {
 
   // The box of take-backs, above its entries.
   takeBacksHead: "Money {app} takes back",
-  takeBacksWords: "You had collected your share of this payment before the bank decided for the customer.",
+  takeBacksWords: "You had collected your share of this payment before the bank decided for the guest.",
   /** For a host paid in the host's own name, when the dispute was lost before collecting (plans/78, part 3b). */
-  takeBacksWordsAtOnce: "You had not collected your share of this payment yet when the bank decided for the customer. It was still in your Stripe account, and was taken back out of it.",
+  takeBacksWordsAtOnce: "You had not collected your share of this payment yet when the bank decided for the guest. It was still in your Stripe account, and was taken back out of it.",
 
   // What a press of one of the two buttons answers.
   savedFight: "Saved. {app} sends the bank its record of this payment.",
@@ -136,17 +136,17 @@ export const DISPUTE_TERMS = {
   /** The first choice: its name, which is also its button, and what it does. */
   fight: "Fight it",
   fightWords:
-    "{app} sends the bank its record of this payment: what was paid for, and what the record shows of it. The bank then decides. If it decides for you, this dispute no longer holds the money for this payment back. If it decides for the customer, your share of it is no longer yours.",
+    "{app} sends the bank its record of this payment: what was paid for, and what the record shows of it. The bank then decides. If it decides for you, this dispute no longer holds the money for this payment back. If it decides for the guest, your share of it is no longer yours.",
   /** The second choice. `{amount}`: the disputed amount. */
   giveBack: "Give the money back",
   giveBackWords:
-    "{app} tells the bank that it does not contest the dispute. This is not a refund from you: the bank has already taken the {amount}, and it stays with the customer. Your share of it is no longer yours. If you had already collected it, {app} asks Stripe to take it back from your Stripe balance, after a message with the amount and 14 days.",
+    "{app} tells the bank that it does not contest the dispute. This is not a refund from you: the bank has already taken the {amount}, and it stays with the guest. Your share of it is no longer yours. If you had already collected it, {app} asks Stripe to take it back from your Stripe balance, after a message with the amount and 14 days.",
   /**
    * In its place when the bank's figure is in another money than the payment (plans/182, part 14;
    * takeback-rules.ts, `bankInOtherMoney`): the app works out no amount then and takes nothing by itself, a person
    * settles it. So the sentence stops before the message and the 14 days.
    */
-  giveBackWordsBankOtherMoney: "{app} tells the bank that it does not contest the dispute. This is not a refund from you: the bank has already taken the {amount}, and it stays with the customer. Your share of it is no longer yours.",
+  giveBackWordsBankOtherMoney: "{app} tells the bank that it does not contest the dispute. This is not a refund from you: the bank has already taken the {amount}, and it stays with the guest. Your share of it is no longer yours.",
 
   /** What the dispute means for her money, a paragraph for each state. */
   means: {
@@ -157,7 +157,7 @@ export const DISPUTE_TERMS = {
      * whatever its size (rules.ts, `planFor`), so the reason is the money, as the founder's own note says.
      */
     networkOtherMoney: "This is a dispute about the card network's own rules. {app} fights one by itself only when it is in US dollars.",
-    open: "While this is open, the money for this payment cannot be collected. The bank decides how it ends, and we will tell you when it has. Please do not contact the customer about it.",
+    open: "While this is open, the money for this payment cannot be collected. The bank decides how it ends, and we will tell you when it has. Please do not contact the guest about it.",
     /** One word leads to her earnings: the website makes it a link to her Hosting page, the app opens her earnings screen. */
     free: "This dispute no longer holds the money for this payment back. Your <earnings>earnings</earnings> show when it can be collected.",
     /** `{amount}`: the disputed amount. */

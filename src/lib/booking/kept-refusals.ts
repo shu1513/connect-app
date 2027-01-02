@@ -16,7 +16,7 @@ import { say, type Values } from "@/lib/home/say";
 export const KEPT_TIME_REFUSALS = {
   // --- Why a time cannot be kept, or removed
   notYourself: "You cannot keep a time for yourself.",
-  notThisPerson: "You can keep a time only for someone who has been your customer in a call, and only while the two of you can still book with each other.",
+  notThisPerson: "You can keep a time only for someone who has been your guest in a call, and only while the two of you can still book with each other.",
   noStart: "Enter the day and time the call starts.",
   cannotBeBooked: "You cannot be booked right now, so a time cannot be kept. Check that your page is approved and not hidden, that you have weekly hours, and that your payout account is ready if you charge for calls.",
   notALength: "Choose one of the call lengths you offer.",

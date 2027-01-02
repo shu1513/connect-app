@@ -19,7 +19,7 @@ const results = {
   role: "customer",
   title: "Call results",
   who: "Call with Maya",
-  roleWords: "(you are the customer)",
+  roleWords: "(you are the guest)",
   booked: ["Booked ", { time: "2026-11-20T17:00:00.000Z" }, " to ", { time: "2026-11-20T17:30:00.000Z" }, " (30 minutes)."],
   rating: null,
   note: null,
@@ -123,7 +123,7 @@ describe("the results of a call", () => {
     expect(isResults({ ...results, role: "host", note, datedNotes: { ...datedNotes, list: [{ id: "n1", day: "2026-12-12", dayWords: "Sat, Dec 12, 2026", text: "Exam today." }] } })).toBe(false);
     expect(isResults({ ...results, receipts: [], free: "This was a free call. Nothing is charged." })).toBe(true);
     expect(isResults({ ...results, ended: ["Maya ended this call on ", { time: "2026-11-20T17:10:00.000Z" }, ', with "End call now".'] })).toBe(true);
-    expect(isResults({ ...results, receipts: [{ ...receipt, toBe: ["To be charged: ", { bold: "$13.33" }, ", on ", { time: "2026-11-21T17:03:00.000Z" }, "."], small: ["A line."], warnings: ["The customer's bank is disputing this charge."], givenBack: ["Refund of $5.00 by the host: sent"] }] })).toBe(true);
+    expect(isResults({ ...results, receipts: [{ ...receipt, toBe: ["To be charged: ", { bold: "$13.33" }, ", on ", { time: "2026-11-21T17:03:00.000Z" }, "."], small: ["A line."], warnings: ["The guest's bank is disputing this charge."], givenBack: ["Refund of $5.00 by the host: sent"] }] })).toBe(true);
   });
 
   it("are refused with a part missing or of the wrong kind", () => {

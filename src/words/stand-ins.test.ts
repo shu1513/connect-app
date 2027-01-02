@@ -14,7 +14,7 @@ describe("the stand-ins for a person whose name cannot be said (plans/171, part 
     // "A customer" / "this customer", "A host" / "this host": the rule for a name that holds an email address.
     expect([who.customer.a, who.customer.this, who.host.a, who.host.this]).toEqual([NAMELESS.customer.name, NAMELESS.customer.inWords, NAMELESS.host.name, NAMELESS.host.inWords]);
     expect(who).toEqual({
-      customer: { a: "A customer", the: "the customer", theFirst: "The customer", this: "this customer", thisFirst: "This customer" },
+      customer: { a: "A guest", the: "the guest", theFirst: "The guest", this: "this guest", thisFirst: "This guest" },
       host: { a: "A host", the: "the host", theFirst: "The host", this: "this host", thisFirst: "This host" },
       other: { the: "the other person", theFirst: "The other person" },
       member: { the: "the member", theFirst: "The member" },
@@ -40,7 +40,7 @@ describe("the stand-ins for a person whose name cannot be said (plans/171, part 
   });
 
   it('"My notes on Sam" is the heading her notes have everywhere today', () => {
-    for (const name of ["Sam", "Sam Rivera", "this customer", "{name}"]) {
+    for (const name of ["Sam", "Sam Rivera", "this guest", "{name}"]) {
       const said = notesWithSaid(PERSON_WORDS, name, "en");
       expect(said).toBe(`My notes on ${name}`);
       expect(said).toBe(NOTE_PAGE_WORDS.about(name));

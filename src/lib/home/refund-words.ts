@@ -57,8 +57,8 @@ export const REFUND_WORDS = {
   recordChanged:
     "The connection record changed while you were looking at it (a late message from the video service). Nothing was sent. Here it is as it stands now: please look again and send your request if you still want to.",
   /** What the host is told after her answer. */
-  answerSaved: "Your answer was saved and the customer has been told. The payment below shows the amount once it has been applied.",
-  declineSaved: "Your answer was saved and the customer has been told.",
+  answerSaved: "Your answer was saved and the guest has been told. The payment below shows the amount once it has been applied.",
+  declineSaved: "Your answer was saved and the guest has been told.",
   /** It cannot be told what became of a step on a request. The phone app reads the request again; the website's page is loaded again. */
   notConfirmedApp: "We could not confirm what happened. Look again to see where the request stands before trying again.",
   notConfirmedPage: "We could not confirm what happened. Reload this page to see where the request stands before trying again.",
@@ -72,13 +72,13 @@ export const REFUND_WORDS = {
    * Stripe and not confirmed yet; asked for with no answer yet; failed at Stripe after it had first gone through.
    * `{amount}`: the money. `{why}`: Stripe's own name for its reason, written as Stripe gives it.
    */
-  refundSent: "The refund of {amount} was sent to the customer.",
+  refundSent: "The refund of {amount} was sent to the guest.",
   refundAccepted: "The refund of {amount} is on its way: Stripe has accepted it and has not confirmed it yet. The app finishes it by itself.",
   refundRecorded:
     "The refund of {amount} was recorded, and what came of it at Stripe is not confirmed yet: it may have gone through, or it may not have reached Stripe. The app finds out by itself; mostly that takes a few minutes, at the longest a day. Wait until the payment's page shows what happened, and do not refund it a second time before that.",
-  refundFailedAfter: "The refund of {amount} failed at Stripe after it had first gone through: the customer did not get the money. The app is undoing its record of it, which takes a few minutes; nobody owes anything for it.",
+  refundFailedAfter: "The refund of {amount} failed at Stripe after it had first gone through: the guest did not get the money. The app is undoing its record of it, which takes a few minutes; nobody owes anything for it.",
   refundFailedAfterWhy:
-    "The refund of {amount} failed at Stripe after it had first gone through ({why}): the customer did not get the money. The app is undoing its record of it, which takes a few minutes; nobody owes anything for it.",
+    "The refund of {amount} failed at Stripe after it had first gone through ({why}): the guest did not get the money. The app is undoing its record of it, which takes a few minutes; nobody owes anything for it.",
   /** With several payments answered at once, each sentence names its own payment. `{said}`: what came of that payment, a sentence. */
   paymentSaid: "{label}: {said}",
   /** The button under "We could not confirm what happened", in the phone app. */
@@ -167,13 +167,13 @@ export const REFUND_WORDS = {
   giveBackMore: "Give back more",
   refundMore: "Refund more",
   giveBackLabel: "Give back to the member (US dollars, up to {amount})",
-  refundLabel: "Refund to the customer (US dollars, up to {amount})",
+  refundLabel: "Refund to the guest (US dollars, up to {amount})",
   /** The same two for a payment in Australian dollars (plans/182, part 10): `{amount}` is "A$35.00". */
   giveBackLabelAud: "Give back to the member (Australian dollars, up to {amount})",
-  refundLabelAud: "Refund to the customer (Australian dollars, up to {amount})",
+  refundLabelAud: "Refund to the guest (Australian dollars, up to {amount})",
   /** The same two for a payment in any other money of a host's country (plans/189): `{money}` is "euros", `{amount}` "€35.00". */
   giveBackLabelOwn: "Give back to the member ({money}, up to {amount})",
-  refundLabelOwn: "Refund to the customer ({money}, up to {amount})",
+  refundLabelOwn: "Refund to the guest ({money}, up to {amount})",
 
   // ---- The row on a host's home page
   /** The bold beginning of the row, as her email and the box on the call's page say it. */
@@ -272,7 +272,7 @@ export const REFUND_TERMS = {
   /** Under the form with which she gives back, a member's time and a card's money. */
   giveBackHint:
     "This call was paid from the member's membership. What you give back is membership time again while they can still book from that month; after that, its money is paid back to their card. You can give back until your share is sent to you, and our fee is returned in the same proportion.",
-  refundHint: "You can refund until your share is sent to you. Our fee is returned in the same proportion, so a full refund gives the customer everything back.",
+  refundHint: "You can refund until your share is sent to you. Our fee is returned in the same proportion, so a full refund gives the guest everything back.",
 
   // ---- The questions the phone app asks once more, because none of these can be taken back
   sureAnswerTitle: "Send this answer?",
@@ -291,7 +291,7 @@ export const REFUND_TERMS = {
   sureGiveBackTitle: "Give back?",
   sureRefundTitle: "Refund?",
   sureGiveBack: "Give {amount} back to the member? It cannot be taken back afterwards.",
-  sureRefund: "Refund {amount} to the customer? A refund cannot be taken back afterwards.",
+  sureRefund: "Refund {amount} to the guest? A refund cannot be taken back afterwards.",
 
   // ---- The app's own answer (plans/77-bad-connection-refund.md): what was decided, the reason, the evidence,
   // where the evidence comes from, and how to have a person look at it.

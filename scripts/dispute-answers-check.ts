@@ -192,7 +192,7 @@ async function main() {
       let row = await rowOf(d.id);
       check("exactly then it is sent, and \"no answer\" is written down as fight", row.answer === "proof" && row.choice === "fight" && row.chosenAs === "silence" && (await atStripe(d.id)).evidence_details?.submission_count === 1, `${row.answer} ${row.choice} ${row.chosenAs}`);
       check("the host can no longer choose after their time", (await refused(chooseAnswer({ disputeId: d.id, by: host.id, choice: "give_back", now: new Date(until.getTime() + 1000) }))) !== null);
-      check("Stripe says the bank decided for the customer", (await becomes(d.id, "lost")) === "lost");
+      check("Stripe says the bank decided for the guest", (await becomes(d.id, "lost")) === "lost");
       await handleStripeEvent(message("charge.dispute.closed", d.id));
       await helperLooks(d.id);
       row = await rowOf(d.id);
@@ -237,7 +237,7 @@ async function main() {
       await handleStripeEvent(message("charge.dispute.closed", d.id));
       await helperLooks(d.id);
       const row = await rowOf(d.id);
-      check("won after the app's answer: the money can move again and the customer can pay again", row.outcome === "won" && row.answer === "proof" && (await reload(d.payment.id)).disputeOpen === false && (await whyNoNewPayment(db, customer.id)) === null);
+      check("won after the app's answer: the money can move again and the guest can pay again", row.outcome === "won" && row.answer === "proof" && (await reload(d.payment.id)).disputeOpen === false && (await whyNoNewPayment(db, customer.id)) === null);
       check("the customer is told both", (await messagesAbout(d.id)).some((m) => m.userId === customer.id && m.key.includes(":ended:won:") && m.body.includes("let the payment stand") && m.body.includes("This dispute no longer keeps you from starting new bookings and payments")));
     }
 

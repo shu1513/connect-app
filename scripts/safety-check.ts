@@ -343,7 +343,7 @@ async function main() {
       const liveHost = await person("livehost5");
       const live = await B.createTestCall({ hostId: liveHost.id, customerId: cory.id, startsAt: liveStart, endsAt: new Date(liveStart.getTime() + 10 * 60_000), pricePer15Cents: 0, freeCancelMinutes: 0 });
       const before = await send(`/api/calls/${live.callId}/token`, { method: "POST", jar: coryJar });
-      check("before the stop, the customer can get into the call", before.status === 200, String(before.status));
+      check("before the stop, the guest can get into the call", before.status === 200, String(before.status));
       // With the host not in the call the press ends nothing (src/lib/safety/calls.ts); once she has been in it, it ends it.
       const aloneStop = await send(`/api/calls/${live.callId}/end-now`, { method: "POST", jar: coryJar });
       check("with the host not in the call, the button ends nothing and says so", aloneStop.status === 200 && aloneStop.json?.ended === "nobody" && (await db.select().from(schema.calls).where(eq(schema.calls.id, live.callId)))[0].safetyEndedAt === null, `${aloneStop.status} ${JSON.stringify(aloneStop.json)}`);

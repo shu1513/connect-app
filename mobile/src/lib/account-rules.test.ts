@@ -26,7 +26,7 @@ const account = (over: Partial<AppAccount> = {}): AppAccount => ({
     save: "Save",
   },
   photo: { title: "My photo", onHosting: null, own: ownPhoto(), open: "Add, change or remove my photo" },
-  ratings: { title: "My ratings", words: "After a call, each person rates the other.", lines: ["As a host: not enough ratings yet", "As a customer: ★ 4.6 from 5 ratings"] },
+  ratings: { title: "My ratings", words: "After a call, each person rates the other.", lines: ["As a host: not enough ratings yet", "As a guest: ★ 4.6 from 5 ratings"] },
   identity: { title: "My ID", confirmed: false, words: "Not confirmed. Confirm who you are with a photo of your ID and a selfie.", button: "Verify who I am", small: "They never see your ID or the name on it." },
   password: { title: "Password", current: "Current password", next: "New password (at least 12 characters)", min: 12, max: 128, button: "Change password", wrong: "Your current password is not right.", changed: "Your password was changed. Your other devices have been signed out.", notKnown: "We could not tell whether your password was changed." },
   notifications: { title: "Notifications", words: "Reminders are up to you.", reminders: { label: "Email me a reminder before my calls", also: "This also controls call and request reminders on your phones.", on: true }, save: "Save" },

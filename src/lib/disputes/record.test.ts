@@ -106,7 +106,7 @@ describe("a bank dispute began: a German host, an English customer, and the foun
     const message = messageTo("host");
     expect(message?.subject).toBe("Die Bank von Ben bestreitet eine Zahlung");
     const paragraphs = String(message?.body).split("\n\n");
-    expect(paragraphs[0]).toBe(`Um die Zahlung vom ${whenSaid({ timeZone: "Europe/Berlin" }, CALL, "de")} für dein Gespräch mit Ben ($13.33) hat die Bank von Ben einen Streit eröffnet. This means the customer asked their bank to take the payment back.`);
+    expect(paragraphs[0]).toBe(`Um die Zahlung vom ${whenSaid({ timeZone: "Europe/Berlin" }, CALL, "de")} für dein Gespräch mit Ben ($13.33) hat die Bank von Ben einen Streit eröffnet. This means the guest asked their bank to take the payment back.`);
     expect(paragraphs[2]).toBe(`Bis ${whenSaid({ timeZone: "Europe/Berlin" }, UNTIL, "de")} wählst du auf der Seite des Streits, was ${APP_NAME} tut. Sonst kämpft ${APP_NAME}.`);
     const email = emailTo("host@example.test");
     expect(email?.subject).toBe(message?.subject);
@@ -159,7 +159,7 @@ describe("a bank dispute began: a German host, an English customer, and the foun
     rows.people = [person("host", "Ana Host", "America/New_York", "en"), person("customer", "Ben", "Europe/Berlin", "de")];
     await tellAll(tx, about, dispute(), { began: true });
     expect(messageTo("host")?.subject).toBe("Ben's bank is disputing a payment");
-    expect(String(messageTo("host")?.body)).toContain(`on ${whenFor({ timeZone: "America/New_York" }, CALL)} ($13.33). This means the customer asked their bank to take the payment back.`);
+    expect(String(messageTo("host")?.body)).toContain(`on ${whenFor({ timeZone: "America/New_York" }, CALL)} ($13.33). This means the guest asked their bank to take the payment back.`);
     expect(messageTo("customer")?.subject).toBe(`Auf ${APP_NAME}: deine Bank hat einen Streit um eine Zahlung eröffnet`);
   });
 
@@ -194,7 +194,7 @@ describe("the other events", () => {
   it("it ended: each of the two in their own language, the founder in English; an email that asks nothing does not run out", async () => {
     rows.people = [person("host", "Ana Host", "America/New_York", null), person("customer", "Ben", "Europe/Berlin", "de")];
     await tellAll(tx, about, dispute({ status: "lost", outcome: "lost", askUntil: null }), { ended: "lost" });
-    expect(messageTo("host")?.subject).toBe("A bank dispute has ended: the bank decided for the customer");
+    expect(messageTo("host")?.subject).toBe("A bank dispute has ended: the bank decided for the guest");
     expect(messageTo("customer")?.subject).toBe("Ein Bankstreit ist zu Ende: deine Bank entschied für dich");
     // A sentence of his that still waits for its translation is English, whole.
     expect(String(messageTo("customer")?.body)).toContain(`The dispute your bank had opened over the payment for your call with Ana on ${whenFor({ timeZone: "Europe/Berlin" }, CALL)} has ended: your bank decided in your favour.`);

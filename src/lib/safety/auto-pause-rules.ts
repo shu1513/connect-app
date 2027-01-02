@@ -66,7 +66,7 @@ export function warnedLongEnough(warnedAt: Date | null, now: Date): boolean {
   return warnedAt !== null && now.getTime() - warnedAt.getTime() >= AUTO_PAUSE.warnDays * 24 * 3_600_000;
 }
 
-const roleWords = (as: "host" | "customer") => (as === "host" ? "as a host" : "as a customer");
+const roleWords = (as: "host" | "customer") => (as === "host" ? "as a host" : "as a guest");
 const BEING_ENDED = "Their waiting requests are being ended and their calls that have not started cancelled, at no charge; if one could not be ended, a second email says so. Their memberships are paused, and so are the monthly contributions that had begun: each member can resume once the pause is lifted, and those contributions carry on by themselves then. (A contribution still at its first card step, and a single payment that was not taken yet, have ended.)";
 
 /**
@@ -134,7 +134,7 @@ export const AUTO_PAUSE_WORDS = {
    * no account: ./hold.ts). Kept for the accounts that were paused that way before: their reason and their email's sentence.
    */
   standIn: {
-    reason: "Paused automatically: customers told us that someone other than this host took their calls.",
+    reason: "Paused automatically: guests told us that someone other than this host took their calls.",
     because: { kind: "standIn" } as PauseCause,
   },
 } as const;

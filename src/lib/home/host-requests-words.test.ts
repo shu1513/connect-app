@@ -46,7 +46,7 @@ describe('"Requests for calls" as sentences (plans/171, part 3, piece 3o)', () =
       declineSure: "Decline {name}'s request?",
       toAcceptCall: "To accept this call:",
       accepted: "Accepted. The call is booked.",
-      declined: "Declined. The customer has been told.",
+      declined: "Declined. The guest has been told.",
       proposeSend: "Propose this time",
       proposed: "Proposed. Their request for the old time has ended, and they were told about the time you are keeping for them.",
       proposeNotSent: "{app} could not tell whether that was sent. Check your connection and load this page again: if the request is still here, nothing was proposed, and you can propose the time again.",

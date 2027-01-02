@@ -59,15 +59,15 @@ describe("the emails about a refund, for an English receiver: to the letter what
       `The charge for this call is still being decided (its record is under review at ${APP_NAME}, or the money is just being taken), so there is nothing for you to answer yet. The call's page shows when there is.`,
     );
     expect(deadline({ paid: "membership" })).toBe(
-      `This call was paid from the customer's membership, and nothing has been used for it yet. If you answer by ${BY_WHEN}, you can give a full refund, a partial refund, or no refund; what you refund goes back to the customer (as membership time, or to their card once that month can no longer be booked from). After that the full amount is used, and you can still give time back.`,
+      `This call was paid from the guest's membership, and nothing has been used for it yet. If you answer by ${BY_WHEN}, you can give a full refund, a partial refund, or no refund; what you refund goes back to the guest (as membership time, or to their card once that month can no longer be booked from). After that the full amount is used, and you can still give time back.`,
     );
-    expect(deadline({ paid: "membership", money: "taken" })).toBe("This call was paid from the customer's membership, and its time has already been used. You can give time back, or say no.");
+    expect(deadline({ paid: "membership", money: "taken" })).toBe("This call was paid from the guest's membership, and its time has already been used. You can give time back, or say no.");
     expect(deadline({ paid: "membership", money: "being_decided" })).toBe(
-      `This call was paid from the customer's membership. What it uses is still being decided (its record is under review at ${APP_NAME}), so there is nothing for you to answer yet. The call's page shows when there is.`,
+      `This call was paid from the guest's membership. What it uses is still being decided (its record is under review at ${APP_NAME}), so there is nothing for you to answer yet. The call's page shows when there is.`,
     );
     for (const money of [{ answerBy: BY }, "being_decided", "taken"] as const)
       expect(deadline({ paid: "frozen", money })).toBe(
-        `This call was paid from the customer's membership, and that month's payment is frozen because of a dispute at their bank. While it is frozen, nothing of that month moves. You can answer on the call's page; your answer is carried out only if the dispute is decided in ${APP_NAME}'s favour.`,
+        `This call was paid from the guest's membership, and that month's payment is frozen because of a dispute at their bank. While it is frozen, nothing of that month moves. You can answer on the call's page; your answer is carried out only if the dispute is decided in ${APP_NAME}'s favour.`,
       );
   });
 
@@ -78,7 +78,7 @@ describe("the emails about a refund, for an English receiver: to the letter what
       text: `Sam Park asked for a refund for your call on ${WHEN}, and you have not answered yet.\n\nAnswer by ${BY_WHEN}.\n\nAnswer here:\n${PAGE}\n`,
     });
     expect(reminder("membership").text).toBe(
-      `Sam Park asked for a refund for your call on ${WHEN}, and you have not answered yet.\n\nIf you answer by ${BY_WHEN}, you can still give a full or partial refund, and what you refund goes back to the customer (as membership time, or to their card once that month can no longer be booked from). After that the full amount is used.\n\nAnswer here:\n${PAGE}\n`,
+      `Sam Park asked for a refund for your call on ${WHEN}, and you have not answered yet.\n\nIf you answer by ${BY_WHEN}, you can still give a full or partial refund, and what you refund goes back to the guest (as membership time, or to their card once that month can no longer be booked from). After that the full amount is used.\n\nAnswer here:\n${PAGE}\n`,
     );
   });
 
@@ -324,7 +324,7 @@ describe("the emails about a refund for a German receiver (made-up translations:
   it("a sentence that still waits for its translation is English whole: the moment inside it too", () => {
     // "This call was paid from the customer's membership, and its time has already been used. …" has no translation above.
     const taken = requestEmail(GERMAN, { host: BERLIN, customerName: "Sam", startsAt: STARTS, reason: "other", note: "", paid: "membership", money: "taken", page: PAGE }).text;
-    expect(taken).toContain("\n\nThis call was paid from the customer's membership, and its time has already been used. You can give time back, or say no.\n\n");
+    expect(taken).toContain("\n\nThis call was paid from the guest's membership, and its time has already been used. You can give time back, or say no.\n\n");
     // Only the first line is translated: the deadline waits, and its moment is written the English way, in HER time zone.
     const half: RefundEmailSaid = { ...GERMAN, terms: translated(REFUND_EMAIL_TERMS, {}) };
     const text = requestEmail(half, { host: BERLIN, customerName: "Sam", startsAt: STARTS, reason: "other", note: "", paid: "card", money: { answerBy: BY }, page: PAGE }).text;

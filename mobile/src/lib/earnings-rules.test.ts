@@ -5,7 +5,7 @@ import { APP_NAME } from "../../../src/lib/home/app-name";
 const NOT_KNOWN = 'We could not confirm what happened. Look at the time of "My last collection" below.';
 type Box = NonNullable<AppEarnings["box"]>;
 const box = (over: Partial<Box> = {}): Box => ({
-  rules: ["The money for a call is ready 24 hours after it ends, or later if the customer has not paid yet or asks for a refund."],
+  rules: ["The money for a call is ready 24 hours after it ends, or later if the guest has not paid yet or asks for a refund."],
   ready: [{ bold: "Ready to collect: $29.36" }, " (from 2 calls and other earnings)"],
   why: null,
   collect: { id: "0b7e1d0e-6f6f-4b0e-9d2c-3a1f5c7e9a11", words: "$29.36, less the $0.25 payout fee: $29.11 will be sent to your Stripe payout account. Stripe then pays your bank.", button: "Collect earnings", no: "Not now", notKnown: NOT_KNOWN },
@@ -24,7 +24,7 @@ const box = (over: Partial<Box> = {}): Box => ({
 });
 /** Her bank disputes, as the short list, and the way from a held-back line to one of them. */
 const DISPUTES = { title: "Bank disputes", entries: [{ id: "du_1TomsDispute", about: "Tom's bank has opened a dispute over the payment for your call with Tom on Thursday, December 3 at 2:00 PM EST.", amount: "$40.00", where: "The bank is waiting for an answer." }] };
-const HELD = { words: ["Call on ", { time: "2026-11-29T18:00:00.000Z" }, ", $12.38: ", "the customer's bank is disputing this charge"], callId: "call-1", dispute: { id: "du_1TomsDispute", read: "Read about this dispute" } };
+const HELD = { words: ["Call on ", { time: "2026-11-29T18:00:00.000Z" }, ", $12.38: ", "the guest's bank is disputing this charge"], callId: "call-1", dispute: { id: "du_1TomsDispute", read: "Read about this dispute" } };
 /** Money she owes back, as the list under her last collection. */
 const OWED = { title: "Money I owe back, or that was taken back", entries: [{ id: "0b7e1d0e-6f6f-4b0e-9d2c-3a1f5c7e9a12", words: ["$12.38 is being taken back now."], read: "Read about this" }] };
 const earnings = (over: Partial<AppEarnings> = {}): AppEarnings => ({ title: "My earnings", lastKnown: null, none: null, toPayouts: null, box: box(), statement: "Your yearly statement is on the website.", ...over });

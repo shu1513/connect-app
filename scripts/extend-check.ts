@@ -516,7 +516,7 @@ async function main() {
       await X.closeFinishedExtensions(new Date(call.endsAt.getTime() + 5 * MINUTE));
       check("and the helper lets the declined one's hold go", (await firstPayment()).status === "closed_uncharged" && (await intentOf(await firstPayment())).status === "canceled");
       const all = await paymentsOfCall(callId);
-      check("in all the customer paid the booked price plus one extension: $26.67", all.reduce((sum, p) => sum + (p.chargedCents ?? 0), 0) === 2667);
+      check("in all the guest paid the booked price plus one extension: $26.67", all.reduce((sum, p) => sum + (p.chargedCents ?? 0), 0) === 2667);
     }
 
     // ----------------------------------------------------------------------
@@ -603,7 +603,7 @@ async function main() {
       const [known] = await db.select().from(schema.stripeCustomers).where(eq(schema.stripeCustomers.userId, cust.id));
       const lineOf = async (card: string) => (await db.select().from(schema.bookingCards).where(eq(schema.bookingCards.stripePaymentMethodId, card)))[0];
       const keptAtStripe = async (card: string) => (await stripe().paymentMethods.retrieve(card)).customer === known.stripeCustomerId;
-      check("it is another card than the saved one, and Stripe keeps both for this customer", typed !== first && (await keptAtStripe(typed)) && (await keptAtStripe(first)));
+      check("it is another card than the saved one, and Stripe keeps both for this guest", typed !== first && (await keptAtStripe(typed)) && (await keptAtStripe(first)));
       check("the typed card is written down as the booking's card, and remembered as a booking's", (await bookingOf(callId)).stripePaymentMethodId === typed && (await lineOf(typed))?.bookingId === tried.id && (await lineOf(typed))?.removedAt === null);
 
       const asked = await ask(callId, cust, 5, 80);

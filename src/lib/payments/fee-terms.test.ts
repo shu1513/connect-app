@@ -38,7 +38,7 @@ describe("the fee in words, one whole sentence a line", () => {
     ]);
     // Japan: no fixed amount, and every card costs the same.
     expect(feeRuleLinesSaid(FEE_TERMS, feeWordsViewFor("JP"))[0]).toBe(
-      `The fee is 7.6% per paid call, whatever card the customer pays with: ${APP_NAME}'s fee for hosting is 2%, and the payment company, Stripe, has a payment processing fee of 5.6%.`,
+      `The fee is 7.6% per paid call, whatever card the guest pays with: ${APP_NAME}'s fee for hosting is 2%, and the payment company, Stripe, has a payment processing fee of 5.6%.`,
     );
     // Gibraltar: two kinds of card cost more.
     expect(feeRuleLinesSaid(FEE_TERMS, feeWordsViewFor("GI"))[2]).toBe("A card from the European Economic Area costs another 1%, and a card from anywhere else outside Gibraltar another 1.75%.");

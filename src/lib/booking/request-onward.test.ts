@@ -18,7 +18,7 @@ describe("where a request's old address sends a person (plans/141)", () => {
   it("the host of a request that is no call: her list of requests, told how it ended when it has", () => {
     expect(onwardFrom(asked, "host", null)).toEqual({ path: "/host/requests", notice: null });
     expect(onwardFrom({ ...asked, stage: "declined", endedReason: "declined by the host" }, "host", "Declined.")).toEqual({ path: "/host/requests", notice: "Declined." });
-    expect(onwardFrom({ ...asked, stage: "taken_back" }, "host", null)).toEqual({ path: "/host/requests", notice: "The customer cancelled this request." });
+    expect(onwardFrom({ ...asked, stage: "taken_back" }, "host", null)).toEqual({ path: "/host/requests", notice: "The guest cancelled this request." });
     expect(onwardFrom({ ...asked, stage: "ran_out", endedReason: "not answered in time" }, "host", null).notice).toBe("This request ended because it was not answered in time.");
   });
 

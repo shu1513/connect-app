@@ -479,7 +479,7 @@ async function main() {
       const receipt = await page(`/calls/${callId}/results`, customer.jar);
       check("the customer's results page shows the charge, and offers to book again", receipt.status === 200 && receipt.words.includes(dollars) && linksOf(receipt.text).includes(`/@${hanaOffer.handle}`), String(receipt.status));
       await rateCall({ callId, raterId: customer.id, stars: 5, now: new Date() });
-      check("the paid host's customer list now has this customer", (await contactsOf(hana.id, new Date())).some((c) => c.userId === customer.id));
+      check("the paid host's customer list now has this guest", (await contactsOf(hana.id, new Date())).some((c) => c.userId === customer.id));
     }
 
     // ----------------------------------------------------------------------

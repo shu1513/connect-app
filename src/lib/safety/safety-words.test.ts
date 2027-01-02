@@ -125,7 +125,7 @@ describe("where the sentences of a report, a block and the face check stand", ()
 });
 
 describe("the English reads word for word as the code before the move wrote it", () => {
-  const names = ["Sam", "Maya Host", "this customer"];
+  const names = ["Sam", "Maya Host", "this guest"];
   const counts = [0, 1, 2, 3, 7, 21];
 
   it("a report: the form, the thank-yous, the receipt and the picture", () => {
@@ -259,8 +259,8 @@ describe("the English reads word for word as the code before the move wrote it",
     expect(blockTitleSaid(ENGLISH_BLOCK, null)).toBe("Block this person?");
     expect(BLOCK_WORDS.sure).toBe("This person and you will have no more calls with each other, and any requests or future calls between you end.");
     // A person named by a stand-in: small inside the sentence, with a capital where the sentence begins.
-    expect(blockWhatSaid(ENGLISH_BLOCK, { name: "this customer", first: "This customer" }, "customer", { ...NOTHING_BETWEEN, calls: true, theirMembership: true })).toBe(
-      "This customer can no longer request calls from you or write to you. Your booked calls with this customer are cancelled. This customer's membership with you ends. This customer is not told that you blocked them.",
+    expect(blockWhatSaid(ENGLISH_BLOCK, { name: "this guest", first: "This guest" }, "customer", { ...NOTHING_BETWEEN, calls: true, theirMembership: true })).toBe(
+      "This guest can no longer request calls from you or write to you. Your booked calls with this guest are cancelled. This guest's membership with you ends. This guest is not told that you blocked them.",
     );
     // A call that is charged is only said with booked calls, and the last line is there in every case.
     expect(blockWhatSaid(ENGLISH_BLOCK, byName("Maya"), "host", { ...NOTHING_BETWEEN, charged: true })).toBe("You will have no more calls with Maya, and Maya can no longer write to you. Maya is not told that you blocked them.");
@@ -331,10 +331,10 @@ describe("the English reads word for word as the code before the move wrote it",
   it("the face check: its page, what she agrees to, and what keeps her out", () => {
     expect(FACE_TRIES).toBe(3);
     expect([FACE_WORDS.title, FACE_WORDS.button, FACE_WORDS.backToCall, FACE_WORDS.start]).toEqual(["Face check", "Do the face check", "Back to my call", "Start the face check"]);
-    expect(FACE_WORDS.needed).toBe("Before you enter this call, please do a quick face check. A customer told us that someone else took one of your calls. One check that passes is enough.");
-    expect(FACE_WORDS.noTries("help@example.test")).toBe("The face check did not pass 3 times, so you cannot enter this call. The customer is not charged for it. If you are the host of this page, write to help@example.test and a person will look at it.");
+    expect(FACE_WORDS.needed).toBe("Before you enter this call, please do a quick face check. A guest told us that someone else took one of your calls. One check that passes is enough.");
+    expect(FACE_WORDS.noTries("help@example.test")).toBe("The face check did not pass 3 times, so you cannot enter this call. The guest is not charged for it. If you are the host of this page, write to help@example.test and a person will look at it.");
     expect(FACE_WORDS.why).toBe(
-      "A customer told us that someone else took one of your calls. So we ask for one quick face check before this call. You look into your camera for a few seconds, and the picture is compared with the one from your identity check. Nothing of it is kept.",
+      "A guest told us that someone else took one of your calls. So we ask for one quick face check before this call. You look into your camera for a few seconds, and the picture is compared with the one from your identity check. Nothing of it is kept.",
     );
     expect(FACE_WORDS.notNeeded).toBe("No face check is needed for this call.");
     expect(FACE_WORDS.notOpenYet).toBe("The face check opens when the call's room opens, 5 minutes before the call starts. Please come back then.");
@@ -349,7 +349,7 @@ describe("the English reads word for word as the code before the move wrote it",
     }
     // The page shows the count only once a try is used: nothing the first time.
     expect([3, 2, 1].map((left) => faceTriesShown(ENGLISH_FACE, left))).toEqual([null, "2 of 3 tries left for this call", "1 of 3 tries left for this call"]);
-    expect(FACE_WORDS.noElsewhere).toBe("You do not have to agree. If you do not, you cannot enter this call, and the customer is not charged for it.");
+    expect(FACE_WORDS.noElsewhere).toBe("You do not have to agree. If you do not, you cannot enter this call, and the guest is not charged for it.");
     expect(FACE_WORDS.noByEye).toBe("You do not have to agree. If you do not, you can still enter this call, and a person on our team compares your pictures by eye instead.");
     expect(FACE_WORDS.enterWithout).toBe("I do not agree: enter without the face check");
     expect(FACE_WORDS.notFinished).toBe("The check was not finished. Please start it again.");
@@ -360,7 +360,7 @@ describe("the English reads word for word as the code before the move wrote it",
     expect(FACE_WORDS.noIdPicture("help@example.test")).toBe("The face check cannot be made: the picture from your identity check could not be used. You cannot enter this call until our team has looked. They have been told. You can also write to help@example.test.");
     // The email to the host is written in her language from the area "safety-email-terms" (part 5, piece 5j); in English it is as before.
     expect(FACE_WORDS.hostSubject).toBe("A face check before your next call");
-    expect(FACE_WORDS.newIdNeeded).toBe("Before you enter this call, please do the identity check again. A customer told us that someone else took one of your calls, and the picture from your first identity check is no longer there to compare with.");
+    expect(FACE_WORDS.newIdNeeded).toBe("Before you enter this call, please do the identity check again. A guest told us that someone else took one of your calls, and the picture from your first identity check is no longer there to compare with.");
     expect(FACE_WORDS.byEyeWaits("help@example.test")).toBe("We could not tell by ourselves that your new identity check shows the same ID as your earlier one, so a person on our team compares the pictures. You cannot enter this call until they have. They have been told. You can also write to help@example.test.");
     expect(FACE_WORDS.newIdButton).toBe("Do the identity check");
     expect(AREAS["safety-email-terms"].faceSubject).toBe(FACE_WORDS.hostSubject);
@@ -368,9 +368,9 @@ describe("the English reads word for word as the code before the move wrote it",
 
   it("a host on hold (plans/179, part 3): her box, the check she starts from her own pages, and what it answers", () => {
     expect([HOLD_CHECK_PAGE, NO_CALL]).toEqual(["/face-check", ""]);
-    expect(FACE_WORDS.holdNotice).toBe("Customers told us that someone other than you took their calls. Nobody can book you until you pass a face check.");
+    expect(FACE_WORDS.holdNotice).toBe("Guests told us that someone other than you took their calls. Nobody can book you until you pass a face check.");
     expect(FACE_WORDS.whyHold).toBe(
-      "Customers told us that someone other than you took their calls. So we ask for one quick face check before anyone can book you again. You look into your camera for a few seconds, and the picture is compared with the one from your identity check. Nothing of it is kept.",
+      "Guests told us that someone other than you took their calls. So we ask for one quick face check before anyone can book you again. You look into your camera for a few seconds, and the picture is compared with the one from your identity check. Nothing of it is kept.",
     );
     expect(FACE_CHECK_TERMS.noHoldElsewhere).toBe("You do not have to agree. If you do not, nobody can book you until you do.");
     expect(FACE_CHECK_TERMS.noHoldByEye).toBe("You do not have to agree. If you do not, a person on our team compares your pictures by eye instead, and you can be booked again once they have.");
@@ -382,7 +382,7 @@ describe("the English reads word for word as the code before the move wrote it",
     // No sentence of the check that belongs to no call speaks of "this call".
     for (const name of ["holdNotNeeded", "holdDone", "holdNoTries", "holdSaidNo", "holdNewIdNeeded", "holdNotSetUp", "holdNoIdPicture"] as const) expect(FACE_CHECK_REFUSALS[name], name).not.toContain("call.");
     expect(FACE_WORDS.holdSaidNo("help@example.test")).toBe("A person on our team compares your pictures by eye. You can be booked again once they have. They have been told. You can also write to help@example.test.");
-    expect(FACE_WORDS.holdNewIdNeeded).toBe("Please do the identity check again. Customers told us that someone other than you took their calls, and the picture from your first identity check is no longer there to compare with.");
+    expect(FACE_WORDS.holdNewIdNeeded).toBe("Please do the identity check again. Guests told us that someone other than you took their calls, and the picture from your first identity check is no longer there to compare with.");
     // The count is for 24 hours, and shown only once a try is used.
     expect([3, 2, 1, 0].map((left) => holdTriesShown(ENGLISH_FACE, left))).toEqual([null, "2 of 3 tries left for now", "1 of 3 tries left for now", "0 of 3 tries left for now"]);
     // Never who, and never how many: no sentence of hers has a number of customers or reports in it.

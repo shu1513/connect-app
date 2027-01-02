@@ -41,7 +41,7 @@ describe("a host's people in English, word for word (plans/171, part 3, piece 3t
     expect([callsWithYouSaid(W, 1, "Dec 2, 2026", "en"), callsWithYouSaid(W, 2, "Dec 2, 2026", "en")]).toEqual(["1 call with you, the last on Dec 2, 2026", "2 calls with you, the last on Dec 2, 2026"]);
     expect([W.followersTitle, W.noFollowers, W.aFollower, W.thisFollower, W.askedOnly, W.older, W.newer, W.myNotes, W.closeNotes]).toEqual([
       "My followers",
-      "Nobody follows you yet. People follow you from your page, and a customer follows you after a call.",
+      "Nobody follows you yet. People follow you from your page, and a guest follows you after a call.",
       "A follower",
       "this follower",
       "Has asked me for a call",

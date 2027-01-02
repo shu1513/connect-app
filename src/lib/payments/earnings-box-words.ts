@@ -84,13 +84,13 @@ export const EARNINGS_TERMS = {
    * A host who is paid through the site's own account reads the first two.
    */
   rules: {
-    ready: "The money for a call is ready 24 hours after it ends, or later if the customer has not paid yet or asks for a refund.",
+    ready: "The money for a call is ready 24 hours after it ends, or later if the guest has not paid yet or asks for a refund.",
     /**
      * In place of the line above, with the two lines after it, for a host who is paid in the host's own name
      * (plans/78, piece 2d): the money is in that host's own Stripe account from the moment the call is paid, and
      * Stripe makes it available there some days later.
      */
-    readyOwnAccount: "The money for a call is ready 24 hours after it ends, or later if the customer has not paid yet or asks for a refund, and not before Stripe has made it available in your Stripe account.",
+    readyOwnAccount: "The money for a call is ready 24 hours after it ends, or later if the guest has not paid yet or asks for a refund, and not before Stripe has made it available in your Stripe account.",
     stripeDays: "That takes Stripe some days; the day is shown beside each payment that waits for it.",
     memberMonth: "The money for a member's month is ready one day after the month ends at the earliest; its fee is taken once, on the month's payment.",
   },
@@ -98,13 +98,13 @@ export const EARNINGS_TERMS = {
   rulesAbroad: "Your earnings are counted in US dollars. When you collect, Stripe turns them into your own money at its exchange rate of that moment, and pays your bank. What that exchange costs is in Stripe's rate.",
   /** In its place for a host who is paid in the host's own name (plans/78, piece 2d). */
   rulesOwnAccount:
-    "The customer pays in US dollars. When a call is paid, Stripe turns your share into your own money at its exchange rate of that moment and keeps it in your own Stripe account until you collect. So each amount here is in US dollars and, in brackets, in your own money as it stands in your Stripe account. Stripe does not keep money there for more than 90 days: once earnings have waited there for 75 days, we have what is ready paid to your bank ourselves, less the usual payout fee.",
+    "The guest pays in US dollars. When a call is paid, Stripe turns your share into your own money at its exchange rate of that moment and keeps it in your own Stripe account until you collect. So each amount here is in US dollars and, in brackets, in your own money as it stands in your Stripe account. Stripe does not keep money there for more than 90 days: once earnings have waited there for 75 days, we have what is ready paid to your bank ourselves, less the usual payout fee.",
   /**
    * In its place for a host whose price is in her own money (plans/182, part 9): nothing is exchanged, and every
    * amount is written once.
    */
   rulesOwnMoney:
-    "The customer pays in your own money, and it is kept in your own Stripe account until you collect. Stripe does not keep money there for more than 90 days: once earnings have waited there for 75 days, we have what is ready paid to your bank ourselves, less the usual payout fee.",
+    "The guest pays in your own money, and it is kept in your own Stripe account until you collect. Stripe does not keep money there for more than 90 days: once earnings have waited there for 75 days, we have what is ready paid to your bank ourselves, less the usual payout fee.",
   /** And for a host in the United States. */
   afterHome: "Stripe then pays your bank. A first payout typically takes 7 to 14 days.",
   // Under the box.
@@ -160,8 +160,8 @@ export const EARNINGS_TERMS = {
     request: "waiting for your answer to a refund request",
     answerApplying: "your answer to a refund request is being applied",
     beingSent: "being checked with Stripe",
-    disputeOpen: "the customer's bank is disputing this charge",
-    disputeLost: "the customer's bank decided for the customer on this charge",
+    disputeOpen: "the guest's bank is disputing this charge",
+    disputeLost: "the guest's bank decided for the guest on this charge",
     notYet: "not ready yet",
     // A payment made in the host's name whose money Stripe has not made available yet (plans/78, piece 2d).
     atStripeFrom: "Stripe makes this money available on <when></when>",

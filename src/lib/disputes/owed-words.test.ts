@@ -155,7 +155,7 @@ describe("money a host owes back, as the website and the app both say it", () =>
     );
     // After a lost bank dispute, and after our answer to her objection (no way to object is named any more).
     expect(flat(said.listEntry(debt({ refundId: null, status: "answered" }), money))).toBe(
-      `$12.38 is owed back: you had collected your share of a payment the customer's bank then took back. ${APP_NAME} asks Stripe to take it from your Stripe balance not before 3 days after our answer to your objection reached you by email.`,
+      `$12.38 is owed back: you had collected your share of a payment the guest's bank then took back. ${APP_NAME} asks Stripe to take it from your Stripe balance not before 3 days after our answer to your objection reached you by email.`,
     );
     expect(flat(said.listEntry(debt({ status: "answered", dueAt: DUE }), money))).toBe(`${told}from [2026-12-14T18:00:00.000Z].`);
     expect(flat(said.listEntry(debt({ status: "objected" }), money))).toBe("$12.38 is owed back, and you told us this is wrong. Nothing is taken until we have answered you.");
@@ -203,7 +203,7 @@ describe("money a host owes back, as the website and the app both say it", () =>
     for (const thing of THINGS) {
       for (const fellAway of [true, false]) {
         for (const customer of ["Ben", null]) {
-          const name = customer ?? "the customer";
+          const name = customer ?? "the guest";
           const before = Old.refundedWords({ fellAway, customerName: name, refunded: "$20.00", what: whatBefore(thing, name) });
           const now = onWeb.refunded({ fellAway, customer, refunded: "$20.00", what: thing });
           expect(flat(now), JSON.stringify({ thing, fellAway, customer })).toBe(flat(before));
@@ -220,9 +220,9 @@ describe("money a host owes back, as the website and the app both say it", () =>
     expect(said.byHand(debt({ status: "taken", byHandCents: 500 }), false, money)).toBe(`Of that, $5.00 was taken by a reversal a person at ${APP_NAME} made at Stripe.`);
     expect(said.byHand(debt({ status: "cancelled", byHandCents: 500 }), true, money)).toBe(`Of that, $5.00 was taken by a reversal a person at ${APP_NAME} made at Stripe.`);
     expect(said.overpaid("$1.00")).toBe(`$1.00 was taken from your Stripe balance on top of what you owed. That money is yours: a person at ${APP_NAME} gives it back to you.`);
-    expect(said.fellAway(null)).toBe("Stripe first confirmed it and then reported that it failed: the customer's bank sent the money back. So nothing is owed for it.");
+    expect(said.fellAway(null)).toBe("Stripe first confirmed it and then reported that it failed: the guest's bank sent the money back. So nothing is owed for it.");
     expect(said.fellAway("$12.38")).toBe(
-      `Stripe first confirmed it and then reported that it failed: the customer's bank sent the money back. So nothing is owed for it. You had already paid $12.38 back for it. That money is yours: a person at ${APP_NAME} gives it back to you.`,
+      `Stripe first confirmed it and then reported that it failed: the guest's bank sent the money back. So nothing is owed for it. You had already paid $12.38 back for it. That money is yours: a person at ${APP_NAME} gives it back to you.`,
     );
     expect([said.overpaid("$1.00"), said.fellAway(null), said.fellAway("$12.38")]).toEqual([Old.overpaidWords("$1.00"), Old.fellAwayWords(null), Old.fellAwayWords("$12.38")]);
   });
@@ -311,12 +311,12 @@ describe("money a host owes back, as the website and the app both say it", () =>
     expect(Object.entries(AREAS).flatMap(([area, sentences]) => (sentencesOf(sentences).some((one) => one.english === elsewhere) ? [area] : []))).toEqual(["host-profile"]);
     const month: Thing = { kind: "month", number: 2 };
     const what = "a payment for Ben's membership with you (month 2)";
-    expect(flat(said.lost("Ben", month))).toBe(`The dispute Ben's bank had opened over ${what} is lost: the bank decided for the customer and took the money back from ${APP_NAME}. You had already collected your share of that payment.`);
-    expect(flat(said.lostAtFirst("Ben", month))).toBe(`The dispute Ben's bank had opened over ${what} was lost at first: the bank had decided for the customer and taken the money back from ${APP_NAME}. You had already collected your share of that payment.`);
+    expect(flat(said.lost("Ben", month))).toBe(`The dispute Ben's bank had opened over ${what} is lost: the bank decided for the guest and took the money back from ${APP_NAME}. You had already collected your share of that payment.`);
+    expect(flat(said.lostAtFirst("Ben", month))).toBe(`The dispute Ben's bank had opened over ${what} was lost at first: the bank had decided for the guest and taken the money back from ${APP_NAME}. You had already collected your share of that payment.`);
     // The first is the opening of the notice she was sent, which reads this very sentence since part 5 (./takeback-words.ts): it is the English the notice had before, for every payment.
     for (const thing of THINGS) {
       for (const customer of ["Ben", null]) {
-        const name = customer ?? "the customer";
+        const name = customer ?? "the guest";
         expect(flat(onWeb.lost(customer, thing)), JSON.stringify(thing)).toBe(lostWords(name, whatBefore(thing, name)));
         expect(flat(onWeb.lostAtFirst(customer, thing)), JSON.stringify(thing)).toBe(Old.lostAtFirstWords(name, whatBefore(thing, name)));
       }
@@ -376,7 +376,7 @@ describe("money a host owes back in another language", () => {
     expect(flat(added)).toBe(`${APP_NAME} has given Ben $20.00 back for the payment for your call with Ben on [2026-11-23T20:00:00.000Z] (the time added during the call). You had already collected your share of that payment, so the money came from ${APP_NAME}.`);
     expect(writtenIn(added)).toEqual(["en"]);
     expect(flat(xx.refunded({ fellAway: true, customer: null, refunded: "$20.00", what: THING }))).toBe(
-      `${APP_NAME} had wanted to give the customer $20.00 back for the payment for your call with the customer on [2026-11-23T20:00:00.000Z]. You had already collected your share of that payment, so the money came from ${APP_NAME}.`,
+      `${APP_NAME} had wanted to give the guest $20.00 back for the payment for your call with the guest on [2026-11-23T20:00:00.000Z]. You had already collected your share of that payment, so the money came from ${APP_NAME}.`,
     );
     // An entry whose sentence is translated while what was first owed is not (and the other way round): English for both.
     expect(flat(xx.disputeEntry(debt({ refundId: null, dueAt: DUE, amountCents: 700, byHandCents: 500 }), money))).toBe(

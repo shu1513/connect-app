@@ -125,7 +125,7 @@ describe("cancelling", () => {
   });
 });
 
-describe("when the customer can pay", () => {
+describe("when the guest can pay", () => {
   const call = { startsAt: START, endsAt: END };
   it("not more than 2 days before the start", () => {
     expect(payWindow({ ...call, now: at("2027-01-11T08:59:59Z") })).toBe("too_early");
@@ -206,7 +206,7 @@ describe("when the money for a call is taken", () => {
   const NOT_GIVEN = plus(HELD, 96); // Stripe did not say: 4 days are assumed
   const LONG_END = plus(START, 6); // the same call with time added, up to six hours
 
-  it("nobody asked: the customer can ask until 24 hours after the call's start, and the money is taken 3 minutes later, on any card", () => {
+  it("nobody asked: the guest can ask until 24 hours after the call's start, and the money is taken 3 minutes later, on any card", () => {
     for (const holdExpiresAt of [VISA, SEVEN_DAYS, NOT_GIVEN]) {
       const timing = moneyTiming({ callStartsAt: START, requestedAt: null, holdExpiresAt });
       expect(timing.askBy).toEqual(plus(START, 24));

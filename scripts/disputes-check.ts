@@ -209,7 +209,7 @@ async function main() {
       const toHost = told.find((m) => m.userId === host.id)!;
       const toCustomer = told.find((m) => m.userId === customer.id)!;
       check("the host is told whose bank, what for, how much, and that the money cannot be collected", toHost.body.includes(customer.name) && toHost.body.includes("$13.33") && toHost.body.includes("your call with") && toHost.body.includes("cannot be collected"), toHost.body.slice(0, 160));
-      check("and is asked not to contact the customer", toHost.body.includes("do not contact the customer"));
+      check("and is asked not to contact the customer", toHost.body.includes("do not contact the guest"));
       check("the host's message leads to the dispute's page", toHost.path === `/disputes/${d1.id}`);
       check("the customer is told their bank can withdraw it, and where to write", toCustomer.body.includes("withdraw") && toCustomer.body.includes("$13.33") && toCustomer.body.includes("write to us at"), toCustomer.body.slice(0, 160));
       check("the customer's message leads to the call's page, not to the dispute's", toCustomer.path === `/calls/${first.call.id}/results`);
@@ -268,7 +268,7 @@ async function main() {
       check("an hour later the look records the ending", row.outcome === "lost" && row.endedAt !== null && row.status === "lost", `${row.outcome} ${row.status}`);
       check("the money stays held back after a lost dispute", (await reload(first.payment.id)).disputeOpen === true);
       const ended = (await messagesAbout(d1.id)).filter((m) => m.key.includes(":ended:lost:"));
-      check("the host and the customer are told how it ended, once", ended.length === both && ended.some((m) => m.userId === host.id && m.body.includes("no longer yours") && m.body.includes("decided for the customer") && m.body.includes("$13.33")) && ended.some((m) => m.userId === customer.id && m.body.includes("decided in your favour") && m.body.includes("$13.33")), `${ended.length}`);
+      check("the host and the customer are told how it ended, once", ended.length === both && ended.some((m) => m.userId === host.id && m.body.includes("no longer yours") && m.body.includes("decided for the guest") && m.body.includes("$13.33")) && ended.some((m) => m.userId === customer.id && m.body.includes("decided in your favour") && m.body.includes("$13.33")), `${ended.length}`);
       check("the host is told what happens to a share they had collected: a message first, then 14 days", ended.filter((m) => m.userId === host.id).every((m) => m.body.includes("you get a message with the amount first") && !/will write|taken back/i.test(m.body)));
       check("and each admin is told by email, with what the app does about a share that was collected", (await emailsAbout(d1.id)).filter((mail) => mail.dedupeKey?.includes(":ended:lost:founder:") && mail.body.includes("asks Stripe to take it back")).length === admins.length);
       await handleStripeEvent(message("charge.dispute.closed", d1.id));

@@ -110,19 +110,19 @@ export function beganWords(role: Role, facts: Facts): Told {
           subject: `${facts.customerName}'s bank is asking about a payment`,
           text:
             `${facts.customerName}'s bank has asked about ${facts.what} (${facts.amount}).\n\n` +
-            `This is a question from the bank, not yet a dispute. It often means the customer did not recognise the payment on their statement. ` +
+            `This is a question from the bank, not yet a dispute. It often means the guest did not recognise the payment on their statement. ` +
             (facts.standing === "waiting" && facts.plan === "answer" ? `${APP_NAME} is answering it now, with its record of this payment. ` : "") +
             `While the bank's question is open, the money for this payment cannot be collected. We will tell you how it ends.\n\n` +
-            `Please do not contact the customer about it.`,
+            `Please do not contact the guest about it.`,
         }
       : {
           subject: `${facts.customerName}'s bank is disputing a payment`,
           text:
-            `${facts.customerName}'s bank has opened a dispute over ${facts.what} (${facts.amount}). This means the customer asked their bank to take the payment back.\n\n` +
+            `${facts.customerName}'s bank has opened a dispute over ${facts.what} (${facts.amount}). This means the guest asked their bank to take the payment back.\n\n` +
             `The bank's reason: ${facts.reason}.\n\n` +
             `${hostNext(facts)}\n\n` +
             `While the dispute is open, the money for this payment cannot be collected. ${WAIT}\n\n` +
-            `Please do not contact the customer about it.`,
+            `Please do not contact the guest about it.`,
         };
   }
   if (role === "customer") {
@@ -201,7 +201,7 @@ export function endedWords(role: Role, facts: Facts, outcome: Outcome): Told {
     : again;
   const text =
     role === "host"
-      ? `The dispute ${facts.customerName}'s bank had opened over ${facts.what} has ended: the bank decided for the customer, and the ${facts.amount} does not come back to ${APP_NAME}.\n\n` +
+      ? `The dispute ${facts.customerName}'s bank had opened over ${facts.what} has ended: the bank decided for the guest, and the ${facts.amount} does not come back to ${APP_NAME}.\n\n` +
         `Your share of that money is no longer yours, and the money for this payment stays held back. If you had already collected it, ${APP_NAME} asks Stripe to take it back from your Stripe balance: ` +
         `you get a message with the amount first, and nothing is taken for 14 days after that.\n\n` +
         `If you think this is wrong, write to us at ${facts.supportEmail}.`
@@ -211,7 +211,7 @@ export function endedWords(role: Role, facts: Facts, outcome: Outcome): Told {
           `The host's share of this payment stays held back. If the host had already collected it, the app tells them the amount and, 14 days later, asks Stripe to take it back out of the transfer. ` +
           `You get an email when that is so, and can cancel it on the dispute's page until the app starts it.` +
           (facts.stopStays ? `\n\nThe customer cannot start new payments until you allow it again, on the dispute's page.` : "");
-  return { subject: role === "founder" ? `A bank dispute was lost: ${facts.customerName} and ${facts.hostName}` : role === "customer" ? "A bank dispute has ended: your bank decided in your favour" : "A bank dispute has ended: the bank decided for the customer", text };
+  return { subject: role === "founder" ? `A bank dispute was lost: ${facts.customerName} and ${facts.hostName}` : role === "customer" ? "A bank dispute has ended: your bank decided in your favour" : "A bank dispute has ended: the bank decided for the guest", text };
 }
 
 /** To the founder only: a dispute that was lost is being looked at by the bank once more. */

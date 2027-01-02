@@ -93,7 +93,7 @@ export default async function DisputePage(props: PageProps<"/disputes/[id]">) {
   const [customer] = await db.select({ name: schema.user.name }).from(schema.user).where(eq(schema.user.id, dispute.customerId));
   const [host] = await db.select({ name: schema.user.name }).from(schema.user).where(eq(schema.user.id, dispute.hostId));
   const [profile] = await db.select({ displayName: schema.hostProfiles.displayName }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, dispute.hostId));
-  const names = { host: profile?.displayName ?? host?.name ?? "the host", customer: customer?.name ?? "the customer" };
+  const names = { host: profile?.displayName ?? host?.name ?? "the host", customer: customer?.name ?? "the guest" };
   // What the payment is called. The host's sentence names it by itself, in her language; the founder's own words for it are handed in as they are written.
   const opening = asHost ? said.opening(dispute.stage === "question", customer?.name ?? null, about?.thing ?? null) : said.opening(dispute.stage === "question", names.customer, about ? { written: about.what("founder", user, names) } : null);
   const question = dispute.stage === "question";

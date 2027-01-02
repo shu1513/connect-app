@@ -152,7 +152,7 @@ describe("the reminders before a call", () => {
     expect(germanOne.customer[0][1]).toContain("ist dein Anruf mit deine Gastgeberin (30 Minuten). Du zahlst (bis zu $50.00) für die Zeit, in der deine Gastgeberin während");
     // Only the host's row is found: "your customer".
     const toHost = await reminded("day", { customer: null, host: null }, { people: "host" });
-    expect(toHost.host[0][0]).toBe("Tomorrow: your call with your customer");
+    expect(toHost.host[0][0]).toBe("Tomorrow: your call with your guest");
     const toGermanHost = await reminded("day", { customer: null, host: "de" }, { people: "host" });
     expect(toGermanHost.host[0][0]).toBe("Morgen: dein Anruf mit dein Kunde");
   });

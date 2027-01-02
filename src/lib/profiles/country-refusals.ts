@@ -20,7 +20,7 @@ export const COUNTRY_REFUSALS = {
   /** Said to a host who starts a second move while one is under way. */
   moveAlready: "You have already started a move to {country}. Finish it or cancel it first. Nothing was changed.",
   noMove: "No move is under way. Nothing was changed.",
-  owes: "You cannot change your country while you owe money back or a customer's bank dispute is open. Once that is settled, you can.",
+  owes: "You cannot change your country while you owe money back or a guest's bank dispute is open. Once that is settled, you can.",
   /** A host with no payout account for whom we hold earnings presses for one of the six countries. */
   payoutsFirst: "{app} holds earnings for you, or a payment to you is on its way. Before you can change to {countries}, set up payouts for the country you are in now. Nothing was changed.",
   /** Her new country cannot be paid in the money of her price, and no price in US dollars came with the change (plans/182, part 11). */

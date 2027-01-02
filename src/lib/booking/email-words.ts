@@ -188,14 +188,14 @@ export const BOOKING_EMAIL_TERMS = {
   /** To the customer of a call cancelled because its money was not held by the cut-off. */
   unpaidCustomer: "The hold for your call on {when} could not be placed in time, so the call was cancelled. Nothing was charged.",
   /** To its host. */
-  unpaidHost: "The price of the call on {when} could not be held on the customer's card in time, so the call was cancelled.",
+  unpaidHost: "The price of the call on {when} could not be held on the guest's card in time, so the call was cancelled.",
 
   // A part of a call that is paid for afterwards could not be charged (plans/85, decision 8): what the customer
   // owes and cannot do until it is paid; and for the host, that she is paid if he pays.
   owedCustomer: "Your card could not be charged for your call with {host} on {when}. You owe {amount} for it.",
   owedUntilPaid: "Until it is paid, you cannot ask for or book a new call on {app}. Please open the call's page and pay there, with the same card or another one. As soon as it is paid, you can ask for calls again.",
-  owedHost: "The customer's card could not be charged for your call on {when} ({amount}).",
-  owedHostPaid: "They cannot ask for or book a new call on {app} until they have paid. If they pay, you are paid for this call as for any other. If they do not, you are not paid for it: a call now is paid for after the call, and {app} does not pay in the customer's place.",
+  owedHost: "The guest's card could not be charged for your call on {when} ({amount}).",
+  owedHostPaid: "They cannot ask for or book a new call on {app} until they have paid. If they pay, you are paid for this call as for any other. If they do not, you are not paid for it: a call now is paid for after the call, and {app} does not pay in the guest's place.",
 
   // Until when a host can answer, and what happens if she does not.
   /** In the email about new requests. {when}: the soonest deadline among them. */

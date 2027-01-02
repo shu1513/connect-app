@@ -80,7 +80,7 @@ export function inCalendarSaid(words: Pick<CallWords, "inGoogleCalendar" | "inOu
 
 // plans/171, part 2: this screen is moved by a later piece.
 /** "(you are the host)", beside the title of a call's results. */
-export const youAreWords = (role: "host" | "customer") => `(you are the ${role})`;
+export const youAreWords = (role: "host" | "customer") => `(you are the ${role === "customer" ? "guest" : role})`;
 
 /** The host's cancelling rule for this call, as the customer reads it before the card is held. */
 export function cancelRuleSentence(said: CallSaid, freeCancelMinutes: number, bookedPrice: string): string {

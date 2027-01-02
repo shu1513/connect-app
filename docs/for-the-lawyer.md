@@ -10244,3 +10244,39 @@ wording is the builder's):
    connect. Enough in the Privacy Policy alone?
 3. **Meta and TikTok.** Do their platform terms ask for anything beside the button that the removed paragraphs
    gave?
+
+## 160. The screens say "guest" where the agreements say "customer" (new, 1 January 2027; plan 207; the founder's decision; built, website and phone apps)
+
+**What changed** (`plans/207-guest-in-place-of-customer.md`):
+
+- The founder, 1 January 2027: the word "customer" "doesn't sound good or comfortable to people", and "I generally
+  don't like the word 'customer'". He chose "guest". Every sentence a host or a guest reads on a screen, in an
+  email or in a phone notification now says "guest" where it said "customer": the two ratings on the Account page
+  ("As a host:", "As a guest:"), what a host reads about money ("The guest's card could not be charged"), the
+  emails about a bank dispute, a refund, a tip, a pause, a face check, and the yearly summary ("Paid by guests").
+  About 140 words in 50 files. Nothing about what the app does changed: only the word.
+- **The agreements were not changed.** All the legal documents (`src/legal/documents/`) and the notes about their
+  versions still say "customer". So do the texts sent to a bank as evidence in a dispute, and a few sentences that
+  are saved in the database and read back later (see the plan for the list).
+- The agreements do not define the word "customer": they use it as an ordinary word (first in section 2 of the
+  Terms, "A customer books calls to take them personally").
+
+**Questions for the lawyer:**
+
+1. **One line in the agreements.** Should the Terms, the Payment Terms and the Host Agreement each say once that
+   "guest" on the screens and in emails means the person the agreements call the "customer", so that nobody can
+   argue a rule for customers does not apply to a "guest"? (The founder asked this himself, and was told: yes, as
+   a point for the lawyer; the agreements are not changed without his word.)
+2. **Or the other way round:** should the agreements themselves say "guest" throughout, in their next version? A
+   "guest" in ordinary speech does not pay; here the guest is the paying person. Does the word weaken anything
+   (that a call is a paid service, the cancelling rules, the refusal of a chargeback)?
+3. **Sentences a host agrees to beside a button** now say "guest" (the fee line: "whatever card the guest pays
+   with"; "The guest pays after the call. If their card fails, the call ends and you are not paid for up to about
+   an hour and a quarter of it."), while the Host Agreement's sections on the same points say "customer". Is that
+   a problem before question 1 is settled?
+4. **Evidence for a bank** keeps "customer" on purpose (a bank and Stripe use that word). It quotes what the app
+   showed the person. Where a quoted sentence now says "guest", is one explaining line in the evidence needed?
+5. **The pause for low ratings.** The email and the paused page now say "your average rating as a guest". The
+   agreements' sections on the automatic pause say "as a customer". Same question as 3.
+6. **The founder plans to rename "host" to "creator" on the screens later** (said 1 January 2027, not built). The
+   same questions will come up for that word.

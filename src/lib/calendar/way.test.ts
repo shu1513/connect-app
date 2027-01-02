@@ -87,7 +87,7 @@ beforeEach(() => {
 });
 
 describe("the calendar file of an email is written in the RECEIVER's language", () => {
-  it("a German customer of an English host: his file is German, hers is English, for the same call", async () => {
+  it("a German guest of an English host: his file is German, hers is English, for the same call", async () => {
     const his = await fileFor({ ...sam, language: "de" }, "customer", "Maya Lopez");
     const hers = await fileFor({ ...maya, language: "en" }, "host", "Sam Reed");
     expect(field(his, "SUMMARY")).toBe("SUMMARY:Creator Blvd: Gespräch mit Maya Lopez");
@@ -120,7 +120,7 @@ describe("the calendar file of an email is written in the RECEIVER's language", 
 
   it("the other person's name is never an address: the stand-in, in the receiver's language", async () => {
     expect(field(await fileFor({ ...sam, language: "de" }, "customer", "maya@example.test"), "SUMMARY")).toBe("SUMMARY:Creator Blvd: Gespräch mit deiner Gastgeberin");
-    expect(field(await fileFor({ ...maya, language: "en" }, "host", "sam@example.test"), "SUMMARY")).toBe("SUMMARY:Call with your customer (Creator Blvd)");
+    expect(field(await fileFor({ ...maya, language: "en" }, "host", "sam@example.test"), "SUMMARY")).toBe("SUMMARY:Call with your guest (Creator Blvd)");
     expect(field(await fileFor({ ...maya, language: "de" }, "host", "sam@example.test"), "SUMMARY")).toBe("SUMMARY:Creator Blvd: Gespräch mit deinem Kunden");
     // No name at all: the same stand-in.
     expect(field(await fileFor({ ...maya, language: "de" }, "host", null), "SUMMARY")).toBe("SUMMARY:Creator Blvd: Gespräch mit deinem Kunden");
@@ -159,11 +159,11 @@ describe('the "Add to calendar" button is written in the language of the person 
     return calendarEntryOf(call, role, otherName, now);
   };
 
-  it("a German customer's entry is German, his English host's is English, with the same number as their emails' files", async () => {
+  it("a German guest's entry is German, his English host's is English, with the same number as their emails' files", async () => {
     expect(await entryFor("customer", "Maya Lopez")).toEqual({ uid: `call-${CALL}-customer`, count: 2, title: "Creator Blvd: Gespräch mit Maya Lopez", sentence: "Öffne Creator Blvd, um dieses Gespräch zu verschieben oder abzusagen.", startsAt, endsAt, page: `http://localhost:3000/calls/${CALL}` });
     expect(await entryFor("host", "Sam Reed")).toEqual({ uid: `call-${CALL}-host`, count: 2, title: "Call with Sam Reed (Creator Blvd)", sentence: "To move or cancel this call, open it on Creator Blvd.", startsAt, endsAt, page: `http://localhost:3000/calls/${CALL}` });
     expect((await entryFor("customer", null))?.title).toBe("Creator Blvd: Gespräch mit deiner Gastgeberin");
-    expect((await entryFor("host", null))?.title).toBe("Call with your customer (Creator Blvd)");
+    expect((await entryFor("host", null))?.title).toBe("Call with your guest (Creator Blvd)");
   });
 
   it("a call with no button asks nothing about a language", async () => {
@@ -178,9 +178,9 @@ describe("the words of an entry, as every way asks for them", () => {
   it("English is to the letter what it was; German is read from the three areas", () => {
     expect(entryWordsIn("en", "customer", "Maya Lopez")).toEqual({ title: "Call with Maya Lopez (Creator Blvd)", sentence: "To move or cancel this call, open it on Creator Blvd." });
     expect(entryWordsIn("en", "customer", null).title).toBe("Call with your host (Creator Blvd)");
-    expect(entryWordsIn("en", "host", "  ").title).toBe("Call with your customer (Creator Blvd)");
+    expect(entryWordsIn("en", "host", "  ").title).toBe("Call with your guest (Creator Blvd)");
     expect(entryWordsIn("de", "host", "Sam Reed")).toEqual({ title: "Creator Blvd: Gespräch mit Sam Reed", sentence: "Öffne Creator Blvd, um dieses Gespräch zu verschieben oder abzusagen." });
     // A language with no translation of the area yet: English whole, the stand-in too.
-    expect(entryWordsIn("fr", "host", null)).toEqual({ title: "Call with your customer (Creator Blvd)", sentence: "To move or cancel this call, open it on Creator Blvd." });
+    expect(entryWordsIn("fr", "host", null)).toEqual({ title: "Call with your guest (Creator Blvd)", sentence: "To move or cancel this call, open it on Creator Blvd." });
   });
 });

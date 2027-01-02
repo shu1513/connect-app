@@ -83,7 +83,7 @@ describe("a refund request", () => {
     expect(said(requestWords(input({ role: "customer", deciding: false, fromMembership: true })).standing?.words)).toMatch(/^Waiting for Maya's answer\. Nothing of your membership time is used for this call before /);
   });
 
-  it("only whoever decides gets a form; the customer is told that it waits", () => {
+  it("only whoever decides gets a form; the guest is told that it waits", () => {
     const words = requestWords(input({ role: "customer", deciding: false }));
     expect(words.answer).toBeNull();
     expect(words.decline).toBeNull();
@@ -156,7 +156,7 @@ describe("giving money back", () => {
 
   it("the host can give back what is left, until her share is sent", () => {
     const { form, collected } = back();
-    expect(form?.label).toBe("Refund to the customer (US dollars, up to $35.00)");
+    expect(form?.label).toBe("Refund to the guest (US dollars, up to $35.00)");
     expect(form?.button).toBe("Refund");
     // Folded to one line until it is pressed: "Refund more" after a refund, "Refund" before any.
     expect(form?.open).toBe("Refund more");
@@ -187,7 +187,7 @@ describe("giving money back", () => {
   });
 
   it("the question asked once more names the amount, in each moment's own words", () => {
-    expect(sureGiveBack(1250, false)).toBe("Refund $12.50 to the customer? A refund cannot be taken back afterwards.");
+    expect(sureGiveBack(1250, false)).toBe("Refund $12.50 to the guest? A refund cannot be taken back afterwards.");
     expect(sureGiveBack(1250, true)).toBe("Give $12.50 back to the member? It cannot be taken back afterwards.");
     expect(sureAnswerLine("The call itself", "full", null, 2000)).toBe("The call itself: no refund ($20.00 is charged).");
     expect(sureAnswerLine("The call itself", "full", null, null)).toBe("The call itself: no refund.");
@@ -245,7 +245,7 @@ describe("a call paid in another money (plans/182, part 10): each amount in the 
     expect(sureAnswerLine("The call itself", "less", 700, null, ENGLISH_REFUND, "aud")).toBe("The call itself: partial refund: no more than A$7.00 is charged.");
     expect(sureAfterLine("The call itself", "nothing", 5000, ENGLISH_REFUND, "aud")).toBe("The call itself: full refund of A$50.00");
     expect(sureAfterLine("The call itself", "less", 2000, ENGLISH_REFUND, "aud")).toBe("The call itself: partial refund of A$20.00");
-    expect(sureGiveBack(1250, false, ENGLISH_REFUND, "aud")).toBe("Refund A$12.50 to the customer? A refund cannot be taken back afterwards.");
+    expect(sureGiveBack(1250, false, ENGLISH_REFUND, "aud")).toBe("Refund A$12.50 to the guest? A refund cannot be taken back afterwards.");
     expect(sureGiveBack(1250, true, ENGLISH_REFUND, "aud")).toBe("Give A$12.50 back to the member? It cannot be taken back afterwards.");
     // Named as US dollars, each is the sentence it always was.
     expect([answerLine("less", 700, null, ENGLISH_REFUND, "usd"), sureAfterLine("The call itself", "less", 2000, ENGLISH_REFUND, "usd"), sureGiveBack(1250, false, ENGLISH_REFUND, "usd")]).toEqual([answerLine("less", 700), sureAfterLine("The call itself", "less", 2000), sureGiveBack(1250, false)]);
@@ -254,20 +254,20 @@ describe("a call paid in another money (plans/182, part 10): each amount in the 
   it("giving money back: the field says the money and the most in it", () => {
     const charged = { kind: "card", status: "charged", chargedCents: 4000, refundedCents: 500, transferStatus: "due", disputeOpen: false, currency: "aud" } as unknown as Payment;
     const back = (payment: Partial<Payment> = {}) => giveBackWords({ payment: { ...charged, ...payment } as Payment, role: "host", monthFrozen: false });
-    expect(back().form).toMatchObject({ label: "Refund to the customer (Australian dollars, up to A$35.00)", button: "Refund", open: "Refund more", maxCents: 3500 });
+    expect(back().form).toMatchObject({ label: "Refund to the guest (Australian dollars, up to A$35.00)", button: "Refund", open: "Refund more", maxCents: 3500 });
     expect(back({ kind: "member_call" }).form).toMatchObject({ label: "Give back to the member (Australian dollars, up to A$35.00)", button: "Give back", maxCents: 3500 });
     // US dollars, named: word for word what it was.
-    expect(back({ currency: "usd" }).form?.label).toBe("Refund to the customer (US dollars, up to $35.00)");
+    expect(back({ currency: "usd" }).form?.label).toBe("Refund to the guest (US dollars, up to $35.00)");
     expect(back({ currency: "usd", kind: "member_call" }).form?.label).toBe("Give back to the member (US dollars, up to $35.00)");
   });
 
   it("the new names stand beside the old ones, which are word for word what they were", () => {
-    expect([REFUND_WORDS.partialField, REFUND_WORDS.dollars, REFUND_WORDS.giveBackLabel, REFUND_WORDS.refundLabel]).toEqual(["Partial refund, in US dollars", "US dollars", "Give back to the member (US dollars, up to {amount})", "Refund to the customer (US dollars, up to {amount})"]);
+    expect([REFUND_WORDS.partialField, REFUND_WORDS.dollars, REFUND_WORDS.giveBackLabel, REFUND_WORDS.refundLabel]).toEqual(["Partial refund, in US dollars", "US dollars", "Give back to the member (US dollars, up to {amount})", "Refund to the guest (US dollars, up to {amount})"]);
     expect([REFUND_WORDS.partialFieldAud, REFUND_WORDS.dollarsAud, REFUND_WORDS.giveBackLabelAud, REFUND_WORDS.refundLabelAud]).toEqual([
       "Partial refund, in Australian dollars",
       "Australian dollars",
       "Give back to the member (Australian dollars, up to {amount})",
-      "Refund to the customer (Australian dollars, up to {amount})",
+      "Refund to the guest (Australian dollars, up to {amount})",
     ]);
   });
 });
@@ -460,15 +460,15 @@ describe("a label or a stand-in INSIDE a sentence follows that sentence (a made-
     expect(said(words.decided?.head)).toBe(`Am <${ASKED.toISOString()}> antwortete die Gastgeberin:`);
     // These wait: English through and through.
     expect(words.message).toBe('Message from the host: "Sorry."');
-    expect(requestWords(input({ said: german, names: nobody })).answer?.messageLabel).toBe("Message to the customer (optional)");
+    expect(requestWords(input({ said: german, names: nobody })).answer?.messageLabel).toBe("Message to the guest (optional)");
     expect(said(requestWords(input({ said: german, names: nobody, role: "customer", deciding: false })).standing?.words)).toBe(
       `Waiting for the host's answer. Nothing is taken from your card before <${BY.toISOString()}> unless the host answers sooner. If there is no answer by then, the charge is taken in full; the host can still refund you afterwards.`,
     );
     expect(said(askWords(nobody, BY, false, german).intro)).toBe(`If something went wrong on this call, you can ask the host for a refund until <${BY.toISOString()}>. the host decides.`);
-    expect(sureDecline(nobody.customer, german)).toBe("the customer is told that there is no refund. An answer cannot be changed afterwards.");
+    expect(sureDecline(nobody.customer, german)).toBe("the guest is told that there is no refund. An answer cannot be changed afterwards.");
     // The form to give back, with no name handed in at all.
     const payment = { kind: "card", status: "charged", chargedCents: 4000, refundedCents: 500, transferStatus: "due", disputeOpen: false } as unknown as Payment;
-    expect(giveBackWords({ payment, role: "host", monthFrozen: false, said: german }).form?.messageLabel).toBe("Message to the customer (optional)");
+    expect(giveBackWords({ payment, role: "host", monthFrozen: false, said: german }).form?.messageLabel).toBe("Message to the guest (optional)");
     const done: RefundSaid = { ...german, refund: translated(REFUND_WORDS, { messageTo: [REFUND_WORDS.messageTo, "Nachricht an {customer} (freiwillig)"] }) };
     expect(giveBackWords({ payment, role: "host", monthFrozen: false, said: done }).form?.messageLabel).toBe("Nachricht an der Kunde (freiwillig)");
     expect(giveBackWords({ payment, role: "host", customer: "Dana", monthFrozen: false, said: done }).form?.messageLabel).toBe("Nachricht an Dana (freiwillig)");
@@ -480,12 +480,12 @@ describe("a label or a stand-in INSIDE a sentence follows that sentence (a made-
     const record = recordWords(summary, nobody, german);
     expect(record.rows.map((row) => row.label)).toEqual(["die Gastgeberin", "der Kunde"]);
     expect(said(record.connections[0])).toBe("die Gastgeberin: bis <2026-11-20T17:10:00.000Z> verbunden, seit <2026-11-20T17:00:00.000Z>.");
-    expect(said(record.connections[1])).toBe("the customer: the video service recorded no connection inside the call's time.");
+    expect(said(record.connections[1])).toBe("the guest: the video service recorded no connection inside the call's time.");
   });
 
   it("in English, and on a test server that marks what waits, nothing changes: the label is the English one inside its sentence's marks", () => {
     expect(sureAnswerLine({ said: "The call itself", english: "The call itself" }, "full", null, 1550)).toBe(sureAnswerLine("The call itself", "full", null, 1550));
-    expect(sureDecline({ said: "the customer", english: "the customer" })).toBe(sureDecline("the customer"));
+    expect(sureDecline({ said: "the guest", english: "the guest" })).toBe(sureDecline("the guest"));
     const marked: RefundSaid = { ...ENGLISH_REFUND, language: "de", refund: translated(REFUND_WORDS, {}, true), terms: translated(REFUND_TERMS, {}, true) };
     expect(label(null, marked)).toEqual({ said: "‹The call itself›", english: "The call itself" });
     expect(sureAnswerLine(label(null, marked), "full", null, null, marked)).toBe("‹The call itself: no refund.›");

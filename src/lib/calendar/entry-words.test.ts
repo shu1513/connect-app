@@ -38,7 +38,7 @@ describe('the words of a calendar entry (the area "calendar-entry")', () => {
     const sentences = sentencesOf(CALENDAR_ENTRY_WORDS);
     expect(sentences.map((one) => one.english)).toEqual(["Call with {name} ({app})", "To move or cancel this call, open it on {app}."]);
     expect(sentences.flatMap((one) => faultsOfEnglish(one.english).map((fault) => `${one.name}: ${fault}`))).toEqual([]);
-    expect([ENGLISH_ENTRY.yourHost, ENGLISH_ENTRY.yourCustomer]).toEqual(["your host", "your customer"]);
+    expect([ENGLISH_ENTRY.yourHost, ENGLISH_ENTRY.yourCustomer]).toEqual(["your host", "your guest"]);
     expect(ENGLISH_ENTRY.yourHost).toBe(AREAS.membership.yourHost);
     expect(ENGLISH_ENTRY.yourHost).toBe(MEMBERSHIP_WORDS.yourHost);
     expect(ENGLISH_ENTRY.yourCustomer).toBe(AREAS["delete-account"].yourCustomer);
@@ -57,7 +57,7 @@ describe('the words of a calendar entry (the area "calendar-entry")', () => {
         expect(entryWritten(ENGLISH_ENTRY, "en", { name, is }).title, `${name}, ${is}`).toBe(`Call with ${otherPersonNamed(name, is)} (Creator Blvd)`);
       }
     }
-    expect(entryWritten(ENGLISH_ENTRY, "en", { name: "tom@example.test", is: "customer" }).title).toBe("Call with your customer (Creator Blvd)");
+    expect(entryWritten(ENGLISH_ENTRY, "en", { name: "tom@example.test", is: "customer" }).title).toBe("Call with your guest (Creator Blvd)");
     expect(entryWritten(ENGLISH_ENTRY, "en", { name: null, is: "host" }).title).toBe("Call with your host (Creator Blvd)");
   });
 
@@ -77,10 +77,10 @@ describe('the words of a calendar entry (the area "calendar-entry")', () => {
   it("a title that still waits for its translation is English whole: the stand-in inside it too", () => {
     const half: EntrySet = { ...german, words: translated(CALENDAR_ENTRY_WORDS, { sentence: [CALENDAR_ENTRY_WORDS.sentence, "Öffne {app}, um dieses Gespräch zu verschieben oder abzusagen."] }) };
     expect(entryWritten(half, "de", { name: null, is: "host" })).toEqual({ title: "Call with your host (Creator Blvd)", sentence: "Öffne Creator Blvd, um dieses Gespräch zu verschieben oder abzusagen." });
-    expect(entryWritten(half, "de", { name: "tom@example.test", is: "customer" }).title).toBe("Call with your customer (Creator Blvd)");
+    expect(entryWritten(half, "de", { name: "tom@example.test", is: "customer" }).title).toBe("Call with your guest (Creator Blvd)");
     // On a test server a waiting sentence stands between marks: still English inside.
     const marked: EntrySet = { ...german, words: translated(CALENDAR_ENTRY_WORDS, {}, true) };
-    expect(entryWritten(marked, "de", { name: null, is: "customer" }).title).toBe("‹Call with your customer (Creator Blvd)›");
+    expect(entryWritten(marked, "de", { name: null, is: "customer" }).title).toBe("‹Call with your guest (Creator Blvd)›");
   });
 
   it("a name that is a function is asked in the language of the title it goes into, and is still never an address", () => {

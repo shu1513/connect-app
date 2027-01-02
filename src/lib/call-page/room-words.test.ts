@@ -21,7 +21,7 @@ describe("the call screen of a call now that is paid for afterwards (plans/85-ca
     expect(endsAtSaid(E, { why: "customer_next", ...ben, at: "1:58 PM", nextAt: "2:00 PM" })).toBe("This call ends at 1:58 PM because Ben has another call at 2:00 PM.");
     expect(endsAtSaid(E, { why: "longest", ...anna, at: "7:42 PM", nextAt: null })).toBe("This call ends at 7:42 PM: 6 hours is the longest a call can run.");
     expect(endsAtSaid(E, { why: "bank_no", ...anna, at: "1:17 PM", nextAt: null })).toBe("This call ends at 1:17 PM: your card payment did not go through. You can pay after the call.");
-    expect(endsAtSaid(E, { why: "bank_no", ...ben, at: "1:17 PM", nextAt: null })).toBe("This call ends at 1:17 PM: the customer's payment did not go through.");
+    expect(endsAtSaid(E, { why: "bank_no", ...ben, at: "1:17 PM", nextAt: null })).toBe("This call ends at 1:17 PM: the guest's payment did not go through.");
     // Where the time of the booked call is not known, the sentence ends without it.
     expect(endsAtSaid(E, { why: "host_next", ...anna, at: "1:58 PM", nextAt: null })).toBe("This call ends at 1:58 PM because Anna has another call.");
     expect(endsAtSaid(E, { why: "host_next", ...ben, at: "1:58 PM", nextAt: null })).toBe("This call ends at 1:58 PM because you have another call.");
@@ -33,7 +33,7 @@ describe("the call screen of a call now that is paid for afterwards (plans/85-ca
 
   it("the countdown never runs without its reason, and each of the two reads their own (decision 7)", () => {
     expect(countdownReasonSaid(E, { why: "bank_no", ...anna, nextAt: null })).toBe("Your card payment did not go through. You can pay after the call.");
-    expect(countdownReasonSaid(E, { why: "bank_no", ...ben, nextAt: null })).toBe("The customer's payment did not go through.");
+    expect(countdownReasonSaid(E, { why: "bank_no", ...ben, nextAt: null })).toBe("The guest's payment did not go through.");
     expect(countdownReasonSaid(E, { why: "host_next", ...anna, nextAt: "2:00 PM" })).toBe("Anna has another call at 2:00 PM.");
     expect(countdownReasonSaid(E, { why: "host_next", ...anna, nextAt: null })).toBe("Anna has another call.");
     expect(countdownReasonSaid(E, { why: "host_next", ...ben, nextAt: "2:00 PM" })).toBe("You have another call at 2:00 PM.");
@@ -46,12 +46,12 @@ describe("the call screen of a call now that is paid for afterwards (plans/85-ca
       for (const who of [anna, ben]) expect(countdownReasonSaid(E, { why, ...who, nextAt: null }).length).toBeGreaterThan(10);
     }
     // The host is never told what the customer's bank said beyond "did not go through", and the customer's own words are not shown to her.
-    expect(countdownReasonSaid(E, { why: "waiting", ...ben, nextAt: null })).toBe("The customer's bank has not answered yet.");
+    expect(countdownReasonSaid(E, { why: "waiting", ...ben, nextAt: null })).toBe("The guest's bank has not answered yet.");
   });
 
   it("while nothing ends the call, the line says that it has no length and what is paid", () => {
     expect(goesOnSaid(E, "customer", "$80.00", "$1.33")).toBe("No fixed length: the call goes on until one of you ends it. You pay $1.33 a minute for the time you are both in it.");
-    expect(goesOnSaid(E, "host", "$80.00", "$1.33")).toBe("No fixed length: the call goes on until one of you ends it. The customer pays $80.00 per hour for the time you are both in it.");
+    expect(goesOnSaid(E, "host", "$80.00", "$1.33")).toBe("No fixed length: the call goes on until one of you ends it. The guest pays $80.00 per hour for the time you are both in it.");
   });
 
   it("a translated sentence puts the name and the two times where its language has them (plans/171, piece 2l)", () => {

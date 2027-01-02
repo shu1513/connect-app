@@ -93,7 +93,7 @@ export function listEntryWords(
     case "objected":
       return [`${amount} is owed back, and you told us this is wrong. Nothing is taken until we have answered you.`];
     default: {
-      const lead = `${amount} is owed back: you had collected your share of a payment ${debt.refundId ? `that ${APP_NAME} then refunded` : "the customer's bank then took back"}. ${APP_NAME} asks Stripe to take it from your Stripe balance `;
+      const lead = `${amount} is owed back: you had collected your share of a payment ${debt.refundId ? `that ${APP_NAME} then refunded` : "the guest's bank then took back"}. ${APP_NAME} asks Stripe to take it from your Stripe balance `;
       const after =
         (!debt.dueAt && debt.noticeProblemToldAt ? " We could not reach you by email about this, so nothing is taken for now; please check the email address of your account." : "") +
         (debt.status === "told" ? " If you think this is wrong, you can say so on its page; nothing is taken then until we have answered you." : "");
@@ -112,7 +112,7 @@ export const titleWords = (afterRefund: boolean): string => `Money owed back aft
 
 /** After "This refund did not go through after all.": what happened, and what becomes of money she had already paid back for it (written out, or null). */
 export const fellAwayWords = (paidBack: string | null): string =>
-  `Stripe first confirmed it and then reported that it failed: the customer's bank sent the money back. So nothing is owed for it.${paidBack ? ` You had already paid ${paidBack} back for it. That money is yours: a person at ${APP_NAME} gives it back to you.` : ""}`;
+  `Stripe first confirmed it and then reported that it failed: the guest's bank sent the money back. So nothing is owed for it.${paidBack ? ` You had already paid ${paidBack} back for it. That money is yours: a person at ${APP_NAME} gives it back to you.` : ""}`;
 
 /** What was refunded, to whom and for which payment. `fellAway`: the refund failed at Stripe after all. */
 export function refundedWords(facts: { fellAway: boolean; customerName: string; refunded: string; what: string }): OwedPart[] {
@@ -247,4 +247,4 @@ export const leftoverWords = (paidBack: string): string => `The bank has since l
  * `lostWords` in takeback-words.ts.)
  */
 export const lostAtFirstWords = (customerName: string, what: string): string =>
-  `The dispute ${customerName}'s bank had opened over ${what} was lost at first: the bank had decided for the customer and taken the money back from ${APP_NAME}. You had already collected your share of that payment.`;
+  `The dispute ${customerName}'s bank had opened over ${what} was lost at first: the bank had decided for the guest and taken the money back from ${APP_NAME}. You had already collected your share of that payment.`;

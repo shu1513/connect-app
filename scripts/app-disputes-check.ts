@@ -360,7 +360,7 @@ async function main() {
   const over = (outcome: "won" | "lost", ago: number): Partial<typeof D.$inferInsert> => ({ ...FOUGHT, status: outcome, outcome, endedAt: moment(ago), askUntil: null });
   const probes: Array<{ remove: () => Promise<void> }> = [];
 
-  const OPEN = "While this is open, the money for this payment cannot be collected. The bank decides how it ends, and we will tell you when it has. Please do not contact the customer about it.";
+  const OPEN = "While this is open, the money for this payment cannot be collected. The bank decides how it ends, and we will tell you when it has. Please do not contact the guest about it.";
   const FREE = "This dispute no longer holds the money for this payment back. Your [earnings] show when it can be collected.";
   const NOTHING = "There is nothing to choose here any more: the time to choose is over, or the bank is no longer waiting for an answer.";
   const SAVED_FIGHT = `Saved. ${APP_NAME} sends the bank its record of this payment.`;
@@ -430,8 +430,8 @@ async function main() {
           title: `What should ${APP_NAME} do?`,
           words: ["Choose by ", whenFor(NY, askUntil), `. If you do not choose by then, ${APP_NAME} fights it. Your first choice stands: it cannot be changed afterwards.`],
           options: [
-            { choice: "fight", label: "Fight it", words: `${APP_NAME} sends the bank its record of this payment: what was paid for, and what the record shows of it. The bank then decides. If it decides for you, this dispute no longer holds the money for this payment back. If it decides for the customer, your share of it is no longer yours.` },
-            { choice: "give_back", label: "Give the money back", words: `${APP_NAME} tells the bank that it does not contest the dispute. This is not a refund from you: the bank has already taken the $40.00, and it stays with the customer. Your share of it is no longer yours. If you had already collected it, ${APP_NAME} asks Stripe to take it back from your Stripe balance, after a message with the amount and 14 days.` },
+            { choice: "fight", label: "Fight it", words: `${APP_NAME} sends the bank its record of this payment: what was paid for, and what the record shows of it. The bank then decides. If it decides for you, this dispute no longer holds the money for this payment back. If it decides for the guest, your share of it is no longer yours.` },
+            { choice: "give_back", label: "Give the money back", words: `${APP_NAME} tells the bank that it does not contest the dispute. This is not a refund from you: the bank has already taken the $40.00, and it stays with the guest. Your share of it is no longer yours. If you had already collected it, ${APP_NAME} asks Stripe to take it back from your Stripe balance, after a message with the amount and 14 days.` },
           ],
           no: "Not now",
         }),
@@ -487,7 +487,7 @@ async function main() {
     const won = await at(over("won", 30 * MINUTE));
     check("won: the payment stands, and the word \"earnings\" leads to her earnings", where(won) === "It has ended: the payment stands." && means(won) === FREE && JSON.stringify(won.means) === JSON.stringify([{ words: "This dispute no longer holds the money for this payment back. Your ", earnings: { link: "earnings", after: " show when it can be collected." } }]), won.means);
     const lost = await at(over("lost", 30 * MINUTE));
-    check("lost: the bank decided for the customer, and what that means for her share", where(lost) === "It has ended: the bank decided for the customer." && means(lost) === `Your share of the $40.00 the bank took back is no longer yours, and the money for this payment stays held back. If you had already collected it, ${APP_NAME} asks Stripe to take it back from your Stripe balance: you get a message with the amount first, and nothing is taken for 14 days after that.` && lost.takeBacks === null, lost.means);
+    check("lost: the bank decided for the customer, and what that means for her share", where(lost) === "It has ended: the bank decided for the guest." && means(lost) === `Your share of the $40.00 the bank took back is no longer yours, and the money for this payment stays held back. If you had already collected it, ${APP_NAME} asks Stripe to take it back from your Stripe balance: you get a message with the amount first, and nothing is taken for 14 days after that.` && lost.takeBacks === null, lost.means);
     const closed = await at({ status: "prevented", outcome: "closed", endedAt: moment(30 * MINUTE), askUntil: null });
     const closedQuestion = await at({ stage: "question", status: "warning_closed", outcome: "closed", endedAt: moment(30 * MINUTE), askUntil: null });
     check("closed without a decision, as a dispute and as a bank's question", where(closed) === "It was closed without a decision by the bank." && where(closedQuestion) === "The bank closed its question. It did not become a dispute." && means(closed) === FREE && means(closedQuestion) === FREE, `${where(closed)} / ${where(closedQuestion)}`);
@@ -588,14 +588,14 @@ async function main() {
     );
     check("an entry is the opening sentence, the amount and where it stands", shown?.entries[0].about === `${tom.name}'s bank has opened a dispute over the payment for your call with ${tom.name} on ${whenFor(NY, olgasCall.call.startsAt)}.` && shown.entries[0].amount === "$40.00" && shown.entries[0].where === "The bank is waiting for an answer." && shown.entries[1].where === "The bank is deciding. That can take up to three months." && shown.entries[2].where === "It has ended: the payment stands.", shown?.entries[0]);
     const heldLine = olgasBox.waiting?.lines.find((one) => one.callId === heldCall.call.id);
-    check("the dispute that was lost long ago is no longer in the list, and the line of the payment it holds back still leads to it", !shown?.entries.some((entry) => entry.id === oldLost) && JSON.stringify(heldLine?.dispute) === JSON.stringify({ id: oldLost, read: READ }) && flat(heldLine?.words).endsWith(", $12.38: the customer's bank decided for the customer on this charge"), heldLine);
-    check("and by that number its screen opens", where(await one(olga, oldLost)) === "It has ended: the bank decided for the customer.");
+    check("the dispute that was lost long ago is no longer in the list, and the line of the payment it holds back still leads to it", !shown?.entries.some((entry) => entry.id === oldLost) && JSON.stringify(heldLine?.dispute) === JSON.stringify({ id: oldLost, read: READ }) && flat(heldLine?.words).endsWith(", $12.38: the guest's bank decided for the guest on this charge"), heldLine);
+    check("and by that number its screen opens", where(await one(olga, oldLost)) === "It has ended: the bank decided for the guest.");
     // A dispute on her payment that is written as somebody else's (it should never be): the line says what the website says, and leads nowhere.
     const heldToo = await callShare(olga, tom, false);
     const foreign = await dispute(boss, tom, { paymentId: heldToo.paymentId });
     hiddenMarks.push(foreign);
     const foreignLine = (await earnings(olga)).waiting?.lines.find((one) => one.callId === heldToo.call.id);
-    check("a held-back line whose dispute is not her own: the website's words, and no way", foreignLine !== undefined && foreignLine.dispute === null && flat(foreignLine.words).endsWith("the customer's bank is disputing this charge"), foreignLine);
+    check("a held-back line whose dispute is not her own: the website's words, and no way", foreignLine !== undefined && foreignLine.dispute === null && flat(foreignLine.words).endsWith("the guest's bank is disputing this charge"), foreignLine);
     await db.delete(D).where(eq(D.id, foreign));
 
     // ----------------------------------------------------------------------
@@ -654,7 +654,7 @@ async function main() {
     const lostPage = await one(hana, lostId);
     check(
       "the box \"Money Connect takes back\": the website's heading and sentence, and one entry with what was first owed, its number and \"Read about this\"",
-      JSON.stringify(lostPage.takeBacks) === JSON.stringify({ title: `Money ${APP_NAME} takes back`, words: "You had collected your share of this payment before the bank decided for the customer.", entries: [{ id: debt.id, amount: "$12.38", read: "Read about this" }] }),
+      JSON.stringify(lostPage.takeBacks) === JSON.stringify({ title: `Money ${APP_NAME} takes back`, words: "You had collected your share of this payment before the bank decided for the guest.", entries: [{ id: debt.id, amount: "$12.38", read: "Read about this" }] }),
       lostPage.takeBacks,
     );
     const owedReply = await asApp(`/api/app/hosting/owed/${debt.id}`, { jar: hana.jar });
@@ -670,7 +670,7 @@ async function main() {
     await db.update(schema.user).set({ name: `Ema <${ema.email}>` }).where(eq(schema.user.id, ema.id));
     const emasCall = await callShare(hana, ema);
     const emas = await dispute(hana, ema, { paymentId: emasCall.paymentId });
-    const SAFE = `the customer's bank has opened a dispute over the payment for your call with the customer on ${whenFor(NY, emasCall.call.startsAt)}.`;
+    const SAFE = `the guest's bank has opened a dispute over the payment for your call with the guest on ${whenFor(NY, emasCall.call.startsAt)}.`;
     const nameless = await one(hana, emas);
     const inList = (await list(hana))?.entries.find((entry) => entry.id === emas);
     check("the opening sentence says \"the customer\" in both places, on the screen and in the list, and the address is in neither", nameless.about === SAFE && inList?.about === SAFE && !JSON.stringify([nameless, inList]).includes(ema.email), nameless.about);
@@ -682,7 +682,7 @@ async function main() {
     const toTakeBack = (await one(hana, emasLost)).takeBacks?.entries[0];
     const emasOwed = await asApp(`/api/app/hosting/owed/${toTakeBack?.id}`, { jar: hana.jar });
     const emasOpening = flat((emasOwed.json as AppOwed | null)?.lines?.[0]);
-    check("touching \"Read about this\" on her lost dispute: the take-back's screen says \"the customer\" in both places too, and the address is nowhere in its answer", toTakeBack?.id === emasDebt.id && emasOwed.status === 200 && emasOpening.startsWith(`The dispute the customer's bank had opened over the payment for your call with the customer on ${whenFor(NY, emasSecond.call.startsAt)} is lost:`) && !emasOwed.text.includes(ema.email), emasOpening);
+    check("touching \"Read about this\" on her lost dispute: the take-back's screen says \"the guest\" in both places too, and the address is nowhere in its answer", toTakeBack?.id === emasDebt.id && emasOwed.status === 200 && emasOpening.startsWith(`The dispute the guest's bank had opened over the payment for your call with the guest on ${whenFor(NY, emasSecond.call.startsAt)} is lost:`) && !emasOwed.text.includes(ema.email), emasOpening);
 
     // ----------------------------------------------------------------------
     console.log("\n10. What the app never shows: a dispute over a contribution, and one over a tip");

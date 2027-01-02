@@ -75,12 +75,12 @@ describe("a bank dispute's page, as the website and the app both say it", () => 
     expect([said.title(true), said.title(false)]).toEqual(["A bank's question about a payment", "A bank dispute"]);
     expect(flat(said.opening(true, "Tom", THING))).toBe(`Tom's bank has asked about ${WHAT}.`);
     expect(flat(said.opening(false, "Tom", THING))).toBe(`Tom's bank has opened a dispute over ${WHAT}.`);
-    expect(flat(said.opening(false, null, { kind: "month", number: 2 }))).toBe("the customer's bank has opened a dispute over a payment for the customer's membership with you (month 2).");
+    expect(flat(said.opening(false, null, { kind: "month", number: 2 }))).toBe("the guest's bank has opened a dispute over a payment for the guest's membership with you (month 2).");
     // The call's time is handed over as a moment, with the language of its sentence.
     expect(said.opening(false, "Tom", THING)).toEqual(["Tom's bank has opened a dispute over ", "the payment for your call with Tom on ", { day: CALL, written: "en" }, "."]);
     // What the founder reads names the payment in the founder's own words, which are handed in written.
-    expect(flat(said.opening(false, "Tom", { written: "the payment for the call of Hana (host) and Tom (customer) on Thursday, December 3 at 2:00 PM EST" }))).toBe(
-      "Tom's bank has opened a dispute over the payment for the call of Hana (host) and Tom (customer) on Thursday, December 3 at 2:00 PM EST.",
+    expect(flat(said.opening(false, "Tom", { written: "the payment for the call of Hana (host) and Tom (guest) on Thursday, December 3 at 2:00 PM EST" }))).toBe(
+      "Tom's bank has opened a dispute over the payment for the call of Hana (host) and Tom (guest) on Thursday, December 3 at 2:00 PM EST.",
     );
     // A payment the code cannot name.
     expect(flat(said.opening(true, "Tom", null))).toBe("Tom's bank has asked about a payment.");
@@ -90,7 +90,7 @@ describe("a bank dispute's page, as the website and the app both say it", () => 
     for (const thing of THINGS) {
       for (const question of [true, false]) {
         for (const customer of ["Tom", null]) {
-          const name = customer ?? "the customer";
+          const name = customer ?? "the guest";
           expect(flat(onWeb.opening(question, customer, thing)), JSON.stringify({ thing, question, customer })).toBe(Old.openingWords(question, name, whatBefore(thing, name)));
         }
       }
@@ -138,7 +138,7 @@ describe("a bank dispute's page, as the website and the app both say it", () => 
     expect(said.where(dispute({ stage: "question", status: "warning_under_review" }))).toBe("The bank is deciding. That can take up to three months.");
     expect(said.where(dispute({ status: "appeal_under_review" }))).toBe("The bank is looking at it once more (an appeal).");
     expect(said.where(dispute({ status: "won" }))).toBe("It has ended: the payment stands.");
-    expect(said.where(dispute({ status: "lost" }))).toBe("It has ended: the bank decided for the customer.");
+    expect(said.where(dispute({ status: "lost" }))).toBe("It has ended: the bank decided for the guest.");
     expect(said.where(dispute({ stage: "question", status: "warning_closed" }))).toBe("The bank closed its question. It did not become a dispute.");
     expect(said.where(dispute({ status: "prevented" }))).toBe("It was closed without a decision by the bank.");
     // A status this code does not know is with the bank: it must never read as an ending.
@@ -153,10 +153,10 @@ describe("a bank dispute's page, as the website and the app both say it", () => 
     expect(said.chooseBy(UNTIL)).toEqual(["Choose by ", { day: UNTIL, written: "en" }, `. If you do not choose by then, ${APP_NAME} fights it. Your first choice stands: it cannot be changed afterwards.`]);
     expect([said.fight, said.giveBack]).toEqual(["Fight it", "Give the money back"]);
     expect(said.fightWords).toBe(
-      `${APP_NAME} sends the bank its record of this payment: what was paid for, and what the record shows of it. The bank then decides. If it decides for you, this dispute no longer holds the money for this payment back. If it decides for the customer, your share of it is no longer yours.`,
+      `${APP_NAME} sends the bank its record of this payment: what was paid for, and what the record shows of it. The bank then decides. If it decides for you, this dispute no longer holds the money for this payment back. If it decides for the guest, your share of it is no longer yours.`,
     );
     expect(said.giveBackWords("$40.00")).toBe(
-      `${APP_NAME} tells the bank that it does not contest the dispute. This is not a refund from you: the bank has already taken the $40.00, and it stays with the customer. Your share of it is no longer yours. If you had already collected it, ${APP_NAME} asks Stripe to take it back from your Stripe balance, after a message with the amount and 14 days.`,
+      `${APP_NAME} tells the bank that it does not contest the dispute. This is not a refund from you: the bank has already taken the $40.00, and it stays with the guest. Your share of it is no longer yours. If you had already collected it, ${APP_NAME} asks Stripe to take it back from your Stripe balance, after a message with the amount and 14 days.`,
     );
     // As before, to the letter.
     expect([said.chooseHead, said.fight, said.fightWords, said.giveBack]).toEqual([Old.DISPUTE_WORDS.chooseHead, Old.DISPUTE_WORDS.fight, Old.DISPUTE_WORDS.fightWords, Old.DISPUTE_WORDS.giveBack]);
@@ -196,7 +196,7 @@ describe("a bank dispute's page, as the website and the app both say it", () => 
   });
 
   it("what it means for her money, in each state", () => {
-    const OPEN = { kind: "open", sentence: "While this is open, the money for this payment cannot be collected. The bank decides how it ends, and we will tell you when it has. Please do not contact the customer about it." };
+    const OPEN = { kind: "open", sentence: "While this is open, the money for this payment cannot be collected. The bank decides how it ends, and we will tell you when it has. Please do not contact the guest about it." };
     const FREE = { kind: "free", sentence: "This dispute no longer holds the money for this payment back. Your <earnings>earnings</earnings> show when it can be collected." };
     expect(said.means(dispute(), "ask", "$40.00")).toEqual([OPEN]);
     expect(said.means(dispute({ status: "under_review" }), "ask", "$40.00")).toEqual([OPEN]);
@@ -233,7 +233,7 @@ describe("a bank dispute's page, as the website and the app both say it", () => 
   });
 
   it("what is true for another money (plans/182, part 14): why a dispute about the network's rules is left alone, and a loss a person settles", () => {
-    const OPEN = { kind: "open", sentence: "While this is open, the money for this payment cannot be collected. The bank decides how it ends, and we will tell you when it has. Please do not contact the customer about it." };
+    const OPEN = { kind: "open", sentence: "While this is open, the money for this payment cannot be collected. The bank decides how it ends, and we will tell you when it has. Please do not contact the guest about it." };
     // Tom's payment was in Australian dollars: such a dispute is left alone whatever its size, so the reason he reads is the money.
     expect(said.means(dispute({ currency: "aud" }), "leave", "A$40.00")).toEqual([{ kind: "network", sentence: `This is a dispute about the card network's own rules. ${APP_NAME} fights one by itself only when it is in US dollars.` }, OPEN]);
     expect(said.means(dispute({ currency: "AUD" }), "leave", "A$40.00")).toEqual(said.means(dispute({ currency: "aud" }), "leave", "A$40.00"));
@@ -241,7 +241,7 @@ describe("a bank dispute's page, as the website and the app both say it", () => 
     // Lost, and the bank's figure is in another money than the payment: a person settles it, so no message and no 14 days are promised.
     const lost = said.means(dispute({ status: "lost", currency: "eur" }), "ask", "€26.00", true);
     expect(lost).toEqual([{ kind: "lost", sentence: "Your share of the €26.00 the bank took back is no longer yours, and the money for this payment stays held back." }]);
-    expect(said.giveBackWords("€26.00", true)).toBe(`${APP_NAME} tells the bank that it does not contest the dispute. This is not a refund from you: the bank has already taken the €26.00, and it stays with the customer. Your share of it is no longer yours.`);
+    expect(said.giveBackWords("€26.00", true)).toBe(`${APP_NAME} tells the bank that it does not contest the dispute. This is not a refund from you: the bank has already taken the €26.00, and it stays with the guest. Your share of it is no longer yours.`);
     for (const sentence of [lost[0].sentence, said.giveBackWords("€26.00", true)]) expect(sentence).not.toMatch(/14 days|message|asks Stripe/);
     // Each of the two is the usual sentence up to where it stops being true: nothing was added.
     expect(said.means(dispute({ status: "lost" }), "ask", "€26.00")[0].sentence.startsWith(lost[0].sentence)).toBe(true);
@@ -266,8 +266,8 @@ describe("a bank dispute's page, as the website and the app both say it", () => 
 
   it("the box of take-backs, and what a press answers", () => {
     expect(said.takeBacksHead).toBe(`Money ${APP_NAME} takes back`);
-    expect(said.takeBacksWords).toBe("You had collected your share of this payment before the bank decided for the customer.");
-    expect(said.takeBacksWordsAtOnce).toBe("You had not collected your share of this payment yet when the bank decided for the customer. It was still in your Stripe account, and was taken back out of it.");
+    expect(said.takeBacksWords).toBe("You had collected your share of this payment before the bank decided for the guest.");
+    expect(said.takeBacksWordsAtOnce).toBe("You had not collected your share of this payment yet when the bank decided for the guest. It was still in your Stripe account, and was taken back out of it.");
     expect(said.savedFight).toBe(`Saved. ${APP_NAME} sends the bank its record of this payment.`);
     expect(said.savedGiveBack).toBe(`Saved. ${APP_NAME} tells the bank that it does not contest this dispute.`);
     expect([said.takeBacksHead, said.takeBacksWords, said.takeBacksWordsAtOnce, said.savedFight, said.savedGiveBack]).toEqual([
@@ -341,7 +341,7 @@ describe("a bank dispute's page in another language", () => {
     // The same for a question, whose sentence waits while the payment's name is translated.
     expect(flat(xx.opening(true, "Tom", THING))).toBe(`Tom's bank has asked about ${WHAT}.`);
     // "the customer" follows the line: English in an English line, even where the reader has a word for it.
-    expect(flat(xx.opening(true, null, THING))).toBe("the customer's bank has asked about the payment for your call with the customer on [2026-12-03T19:00:00.000Z].");
+    expect(flat(xx.opening(true, null, THING))).toBe("the guest's bank has asked about the payment for your call with the guest on [2026-12-03T19:00:00.000Z].");
     // The website's own names wait too: the line is English.
     const web = disputeLines({ ...told, web: WEB });
     expect(flat(web.opening(false, "Tom", { kind: "gift", tip: true, callStartsAt: CALL, project: null }))).toBe("Tom's bank has opened a dispute over a tip for the call on [2026-12-03T19:00:00.000Z] from Tom.");

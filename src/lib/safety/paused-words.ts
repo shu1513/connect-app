@@ -44,8 +44,8 @@ export const PAUSED_ACCOUNT_TERMS = {
   reasons: {
     reports: "Paused automatically: several different people who had paid calls with this account reported it within a short time.",
     ratingsHost: "Paused automatically: an average rating as a host of {average} or lower from {raters} or more people, counting paid calls only.",
-    ratingsCustomer: "Paused automatically: an average rating as a customer of {average} or lower from {raters} or more people, counting paid calls only.",
-    standIn: "Paused automatically: customers told us that someone other than this host took their calls.",
+    ratingsCustomer: "Paused automatically: an average rating as a guest of {average} or lower from {raters} or more people, counting paid calls only.",
+    standIn: "Paused automatically: guests told us that someone other than this host took their calls.",
     /** After "Nobody under 18.", for the pause the app makes when an identity check gives an age under 18. */
     underageCheck: "An identity check gave an age under 18.",
     /** The titles of the rules, each with its full stop: how the reason of a pause made by a person at the app begins. */

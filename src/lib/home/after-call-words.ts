@@ -70,14 +70,14 @@ export const AFTER_CALL_WORDS = {
   endedByOther: '{name} ended this call on <at></at>, with "End call now".',
   /** The same, where the other person's name is not known. */
   endedByHost: 'The host ended this call on <at></at>, with "End call now".',
-  endedByCustomer: 'The customer ended this call on <at></at>, with "End call now".',
+  endedByCustomer: 'The guest ended this call on <at></at>, with "End call now".',
   /** A call ended with the earlier button: its charge was a person's to decide. */
   endedOld: 'This call was ended with "End call and report" on <at></at>. Time after that is not counted, and the charge is decided by a person.',
   /** A cancelled call: by whom and when, and whether it was after the time in which cancelling is free. `app`: the app's name. */
   cancelledByHost: "This call was cancelled by the host on <at></at>.",
   cancelledByHostLate: "This call was cancelled by the host on <at></at>, after the free cancelling period.",
-  cancelledByCustomer: "This call was cancelled by the customer on <at></at>.",
-  cancelledByCustomerLate: "This call was cancelled by the customer on <at></at>, after the free cancelling period.",
+  cancelledByCustomer: "This call was cancelled by the guest on <at></at>.",
+  cancelledByCustomerLate: "This call was cancelled by the guest on <at></at>, after the free cancelling period.",
   cancelledByApp: "This call was cancelled by {app} on <at></at>.",
   cancelledByAppLate: "This call was cancelled by {app} on <at></at>, after the free cancelling period.",
   /** In the receipts' place, for a call with no payment at all. */

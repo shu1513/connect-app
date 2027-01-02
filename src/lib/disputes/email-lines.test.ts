@@ -109,7 +109,7 @@ function everyState(): EmailFacts[] {
   return every;
 }
 
-describe("what a host and a customer are written about a bank dispute, for an English receiver: to the letter what it was", () => {
+describe("what a host and a guest are written about a bank dispute, for an English receiver: to the letter what it was", () => {
   it("every message, in every state: the subject and the words are what the old functions glued together", () => {
     let compared = 0;
     const same = (now: { subject: string; text: string }, was: { subject: string; text: string }, about: () => string) => {
@@ -146,15 +146,15 @@ describe("what a host and a customer are written about a bank dispute, for an En
     expect(compared).toBe(11 * 7 * 4 * 2 * 5);
   });
 
-  it("two of them written out: a host asked to choose, and a customer whose bank decided for them after the app's own proof", () => {
+  it("two of them written out: a host asked to choose, and a guest whose bank decided for them after the app's own proof", () => {
     expect(english.began("host", person)).toEqual({
       subject: "Ben's bank is disputing a payment",
       text:
-        "Ben's bank has opened a dispute over the payment for your call with Ben on Monday, November 16 at 3:00 PM EST ($13.33). This means the customer asked their bank to take the payment back.\n\n" +
+        "Ben's bank has opened a dispute over the payment for your call with Ben on Monday, November 16 at 3:00 PM EST ($13.33). This means the guest asked their bank to take the payment back.\n\n" +
         "The bank's reason: the cardholder says they did not make this payment.\n\n" +
         `You choose what ${APP_NAME} does: fight the dispute, or give the money back. Choose by Saturday, November 21 at 8:00 PM EST on the dispute's page. If you do not choose by then, ${APP_NAME} fights it: it sends the bank its record of this payment.\n\n` +
         "While the dispute is open, the money for this payment cannot be collected. The bank decides how it ends, which can take up to three months. We will tell you when it has.\n\n" +
-        "Please do not contact the customer about it.",
+        "Please do not contact the guest about it.",
     });
     expect(english.ended("customer", { ...person, stopStays: true, thing: THINGS[6] }, "lost")).toEqual({
       subject: "A bank dispute has ended: your bank decided in your favour",
@@ -215,7 +215,7 @@ describe("what the founder is written about a bank dispute stays English, to the
                   for (const duePassed of [false, true])
                     for (const appealWaits of [false, true])
                       for (const stopStays of [false, true]) {
-                        const facts: Facts = { stage, standing, noAnswer, plan, compliance, askUntil, what: "the payment for the call of Ana (host) and Ben (customer) on Monday", amount: "$13.33", reason: reasonWords("general"), dueBy, duePassed, appealWaits, stopStays, hostName: "Ana", customerName: "Ben" };
+                        const facts: Facts = { stage, standing, noAnswer, plan, compliance, askUntil, what: "the payment for the call of Ana (host) and Ben (guest) on Monday", amount: "$13.33", reason: reasonWords("general"), dueBy, duePassed, appealWaits, stopStays, hostName: "Ana", customerName: "Ben" };
                         const was: Old.Facts = { ...facts, membership: false, supportEmail: "support@connect.example" };
                         expect(beganWords(facts)).toEqual(Old.beganWords("founder", was));
                         for (const outcome of OUTCOMES) expect(endedWords(facts, outcome)).toEqual(Old.endedWords("founder", was, outcome));
@@ -242,7 +242,7 @@ const pairs = (words: unknown, made: Record<string, string>): Translations => {
   return Object.fromEntries(sentences.flatMap((one) => (made[one.name] ? [[one.name, [one.english, made[one.name]] as const]] : [])));
 };
 
-describe("what a host and a customer are written about a bank dispute, for a German receiver (made-up translations)", () => {
+describe("what a host and a guest are written about a bank dispute, for a German receiver (made-up translations)", () => {
   const WORDS_DE = translated(
     DISPUTE_EMAIL,
     pairs(DISPUTE_EMAIL, {
@@ -343,7 +343,7 @@ describe("what a host and a customer are written about a bank dispute, for a Ger
     expect([callDe, untilDe]).not.toContain(whenFor(BERLIN, CALL));
   });
 
-  it("the bank asked a question: the host's message and the customer's", () => {
+  it("the bank asked a question: the host's message and the guest's", () => {
     expect(xx.began("host", { ...hers, stage: "question", plan: "answer", askUntil: null })).toEqual({
       subject: "Die Bank von Ben fragt nach einer Zahlung",
       text:
@@ -379,7 +379,7 @@ describe("what a host and a customer are written about a bank dispute, for a Ger
     expect(xx.began("host", { ...hers, reason: "something_new" }).text).toContain("ein Grund ohne Worte (bei Stripe „something_new“): so begründet es die Bank.");
   });
 
-  it("the bank opened a dispute: the customer's message, for a call and for a membership's month", () => {
+  it("the bank opened a dispute: the guest's message, for a call and for a membership's month", () => {
     expect(xx.began("customer", hers)).toEqual({
       subject: `Auf ${APP_NAME}: deine Bank hat einen Streit um eine Zahlung eröffnet`,
       text:
@@ -425,7 +425,7 @@ describe("what a host and a customer are written about a bank dispute, for a Ger
     });
   });
 
-  it("the bank decided for the customer", () => {
+  it("the bank decided for the guest", () => {
     expect(xx.ended("host", hers, "lost")).toEqual({
       subject: "Ein Bankstreit ist zu Ende: die Bank entschied für den Kunden",
       text:
@@ -440,7 +440,7 @@ describe("what a host and a customer are written about a bank dispute, for a Ger
     expect(xx.ended("customer", { ...hers, stopStays: true }, "lost").text.split("\n\n")[1]).toBe(`Unter support@connect.example sieht es sich ein Mensch an. Neue Buchungen bleiben für dein Konto aus, weil ${APP_NAME} der Bank seine Aufzeichnungen geschickt hatte.`);
   });
 
-  it("the receiver's language decides, not the other person's: the same dispute is written in English for the English customer", () => {
+  it("the receiver's language decides, not the other person's: the same dispute is written in English for the English guest", () => {
     // One dispute, two receivers: she reads German in Berlin's time, he reads English in New York's, to the letter as before.
     const his = { ...person, receiver: NEW_YORK };
     expect(xx.began("host", hers).subject).toBe("Die Bank von Ben bestreitet eine Zahlung");
@@ -461,7 +461,7 @@ describe("what a host and a customer are written about a bank dispute, for a Ger
     expect(xx.choice({ ...hers, thing: THINGS[4] }).text.split("\n\n")[0]).toBe(`Offen ist ein Streit der Bank von Ben um ein Trinkgeld von Ben für das Gespräch am ${callDe} ($13.33).`);
     // The sentence waits while the payment's name is translated: English for both.
     const half = disputeEmails({ ...german, words: translated(DISPUTE_EMAIL, pairs(DISPUTE_EMAIL, { "host.disputeSubject": "Die Bank von {customer} bestreitet eine Zahlung", "host.reason": "{reason}: so begründet es die Bank." })) });
-    expect(half.began("host", hers).text.split("\n\n")[0]).toBe(`Ben's bank has opened a dispute over the payment for your call with Ben on ${whenFor(BERLIN, CALL)} ($13.33). This means the customer asked their bank to take the payment back.`);
+    expect(half.began("host", hers).text.split("\n\n")[0]).toBe(`Ben's bank has opened a dispute over the payment for your call with Ben on ${whenFor(BERLIN, CALL)} ($13.33). This means the guest asked their bank to take the payment back.`);
     expect(half.began("host", hers).subject).toBe("Die Bank von Ben bestreitet eine Zahlung");
     // The bank's reason follows the sentence it stands in: a reason that waits makes the sentence English, and a sentence that waits makes the reason English.
     expect(xx.began("host", { ...hers, reason: "duplicate" }).text.split("\n\n")[1]).toBe("The bank's reason: the cardholder says they were charged twice.");
@@ -496,7 +496,7 @@ describe("what a host and a customer are written about a bank dispute, for a Ger
       hosting: translated(FRAME_WORDS, {}, true).hosting,
     });
     expect(marked.began("host", person).text.split("\n\n").slice(0, 2)).toEqual([
-      "‹Ben's bank has opened a dispute over ‹the payment for your call with Ben on Monday, November 16 at 3:00 PM EST› ($13.33).› ‹This means the customer asked their bank to take the payment back.›",
+      "‹Ben's bank has opened a dispute over ‹the payment for your call with Ben on Monday, November 16 at 3:00 PM EST› ($13.33).› ‹This means the guest asked their bank to take the payment back.›",
       "‹The bank's reason: ‹the cardholder says they did not make this payment›.›",
     ]);
     // (A place's name inside a sentence that waits is the English one, inside that sentence's marks.)

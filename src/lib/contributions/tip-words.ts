@@ -73,7 +73,7 @@ export const TIP_WORDS = {
 
   // The same line, as the host of the call reads it.
   hostTitle: "A tip of {amount} from {customer}",
-  hostHeld: "It is held on the customer's card and taken on <when></when>. Until then they can cancel it, and you can let it go. A payment fee of {fee} comes out of it, and {reaches} is yours.",
+  hostHeld: "It is held on the guest's card and taken on <when></when>. Until then they can cancel it, and you can let it go. A payment fee of {fee} comes out of it, and {reaches} is yours.",
   hostCancelling: "It is being cancelled. This page says so once that is done.",
   hostCancelled: "It was cancelled before the money was taken. Nothing was charged.",
   /** The first sentence about a tip whose money was taken; her share and what became of it follow. */
@@ -86,19 +86,19 @@ export const TIP_WORDS = {
   sentAfter: "{amount} was sent to you, after {charge} of the payout fee.",
   among: "It is among your earnings; the earliest day to collect it is <when></when>.",
   hostProblem: "Something about this payment needs a look by {app}. Nothing has been written for you yet.",
-  hostTakenCancelled: "It had been cancelled before, so all of it goes back to the customer.",
-  backToCustomer: "{amount} was paid back to the customer.",
-  onWayToCustomer: "{amount} is on its way back to the customer.",
-  disputed: "The customer's bank has disputed this charge. Nothing can be collected or refunded from it for now.",
+  hostTakenCancelled: "It had been cancelled before, so all of it goes back to the guest.",
+  backToCustomer: "{amount} was paid back to the guest.",
+  onWayToCustomer: "{amount} is on its way back to the guest.",
+  disputed: "The guest's bank has disputed this charge. Nothing can be collected or refunded from it for now.",
   /** Her two steps: letting a held tip go, and giving back all or part of a taken one. */
   letGo: "Let it go",
-  letGoNote: "Nothing is charged to the customer, and it costs nobody anything.",
+  letGoNote: "Nothing is charged to the guest, and it costs nobody anything.",
   giveBack: "Give back, in dollars",
   /** The same for a tip in Australian dollars (plans/182, part 10). */
   giveBackAud: "Give back, in Australian dollars",
   /** The same for a tip in any other money of a host's country (plans/189): `{money}` is "euros". */
   giveBackOwn: "Give back, in {money}",
   refund: "Refund",
-  refundNote: "The customer paid {amount} (the tip; its payment fee came out of it). What you give back goes to their card, and your share gets smaller in the same proportion.",
+  refundNote: "The guest paid {amount} (the tip; its payment fee came out of it). What you give back goes to their card, and your share gets smaller in the same proportion.",
   collectedOnly: "You have collected this tip, so only {app} can refund it now. If {app} does, you owe your share of it back.",
 } as const;

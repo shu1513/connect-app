@@ -32,7 +32,7 @@ export const FEE_TERMS = {
     fixed:
       "The fee is {percent}% plus {cents, plural, one {# cent} other {# cents}} per paid call: {app}'s fee for hosting is {hosting}%, and the payment company, Stripe, has a payment processing fee of {stripe}% plus {cents, plural, one {# cent} other {# cents}}.",
     fixedAnyCard:
-      "The fee is {percent}% plus {cents, plural, one {# cent} other {# cents}} per paid call, whatever card the customer pays with: {app}'s fee for hosting is {hosting}%, and the payment company, Stripe, has a payment processing fee of {stripe}% plus {cents, plural, one {# cent} other {# cents}}.",
+      "The fee is {percent}% plus {cents, plural, one {# cent} other {# cents}} per paid call, whatever card the guest pays with: {app}'s fee for hosting is {hosting}%, and the payment company, Stripe, has a payment processing fee of {stripe}% plus {cents, plural, one {# cent} other {# cents}}.",
     /**
      * The same where the fixed amount is not counted in cents (plans/189: pence, kronor, koruna …): `{amount}` is it
      * as written, "€0.25", "SEK 1.80".
@@ -41,7 +41,7 @@ export const FEE_TERMS = {
       "The fee is {percent}% plus {amount} per paid call: {app}'s fee for hosting is {hosting}%, and the payment company, Stripe, has a payment processing fee of {stripe}% plus {amount}.",
     plain: "The fee is {percent}% per paid call: {app}'s fee for hosting is {hosting}%, and the payment company, Stripe, has a payment processing fee of {stripe}%.",
     plainAnyCard:
-      "The fee is {percent}% per paid call, whatever card the customer pays with: {app}'s fee for hosting is {hosting}%, and the payment company, Stripe, has a payment processing fee of {stripe}%.",
+      "The fee is {percent}% per paid call, whatever card the guest pays with: {app}'s fee for hosting is {hosting}%, and the payment company, Stripe, has a payment processing fee of {stripe}%.",
     /** For a host who is paid in her own name (plans/78). */
     exchange: "Stripe's fee includes its 2% for turning dollars into your own money.",
     /** `{more}`: how much more such a card costs. */

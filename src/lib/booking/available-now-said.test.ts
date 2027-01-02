@@ -82,7 +82,7 @@ describe("what switching Available now on is refused with", () => {
 describe("what a host agrees to by sliding Available now on", () => {
   it("reads in English as it did behind the i", () => {
     expect(AVAILABLE_NOW_TERMS).toEqual({
-      payAfterHost: "The customer pays after the call. If their card fails, the call ends and you are not paid for up to about an hour and a quarter of it.",
+      payAfterHost: "The guest pays after the call. If their card fails, the call ends and you are not paid for up to about an hour and a quarter of it.",
       payAfterHostFee: "The fixed card fee comes out of your share for each payment. A long call can be more than one payment.",
     });
   });
@@ -114,7 +114,7 @@ describe("what the website's slide is handed", () => {
     expect([NOW_WORDS.onHeading, NOW_WORDS.offHeading]).toEqual(["You are available now", "You are not available right now"]);
     expect(NOW_WORDS.requestsHeading(1)).toBe("Asking for a call now (1)");
     expect([NOW_WORDS.answerWithinBefore, NOW_WORDS.answerWithinAfter]).toEqual(["Answer within ", ". "]);
-    expect(NOW_WORDS.declined).toBe("Declined. The customer has been told.");
+    expect(NOW_WORDS.declined).toBe("Declined. The guest has been told.");
     expect(NOW_WORDS.arrived).toEqual({ title: "A request for a call now", words: "Someone is asking for a call right now. You have 2 minutes to answer.", open: "Show it", later: "Later" });
   });
 

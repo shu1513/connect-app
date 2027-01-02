@@ -285,7 +285,7 @@ describe("member time on the screens it shares (plans/171, part 4, piece 4c)", (
   it("the page of a call paid with member time", () => {
     const said: CallSaid = { ...ENGLISH_CALL, member: germanTime };
     expect(paidHowWords(said, { kind: "member_call", role: "customer", pricePer15: null, upTo: "$40.00" })).toBe("bis zu $40.00, aus deiner Mitgliedschaft bezahlt");
-    expect(paidHowWords(ENGLISH_CALL, { kind: "member_call", role: "host", pricePer15: null, upTo: "$40.00" })).toBe("paid from the customer's membership, up to $40.00");
+    expect(paidHowWords(ENGLISH_CALL, { kind: "member_call", role: "host", pricePer15: null, upTo: "$40.00" })).toBe("paid from the guest's membership, up to $40.00");
     expect(paidHowWords(ENGLISH_CALL, { kind: "card", role: "customer", pricePer15: "$20.00", upTo: "$6.67", memberMinutes: 10 })).toBe("10 min member time + up to $6.67");
     const points = payPoints(said, { minutes: 15, bookedPrice: "$6.67", cancelRule: "…", memberMinutes: 10 }).map(plain);
     expect(points).toContain("10 Minuten davon sind Mitgliedszeit. Der Rest kostet *$6.67* per Karte.");

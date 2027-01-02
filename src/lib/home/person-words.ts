@@ -18,11 +18,11 @@ import { say } from "./say";
 
 export const PERSON_WORDS = {
   /** In place of a customer's name that may not be shown (it holds an email address): as a heading. */
-  aCustomer: "A customer",
+  aCustomer: "A guest",
   /** The same inside a sentence, a button or a title: "Message this customer". */
-  thisCustomer: "this customer",
+  thisCustomer: "this guest",
   /** The same at the start of a sentence: "This customer is not taking messages right now." */
-  thisCustomerFirst: "This customer",
+  thisCustomerFirst: "This guest",
   /** In place of a host's name that may not be shown, inside a sentence: "Message this host". */
   thisHost: "this host",
   /** In place of the name of the other person of a call, whoever that is, inside a sentence. */

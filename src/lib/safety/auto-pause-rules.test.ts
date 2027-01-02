@@ -7,7 +7,7 @@ import { APP_NAME } from "@/lib/home/app-name";
 const because = (cause: PauseCause): string => pausedWhySaid(ENGLISH_SAFETY_SAID, cause);
 
 describe("when reports pause an account by themselves", () => {
-  it("not under 5 different people, whatever share of the customers they are", () => {
+  it("not under 5 different people, whatever share of the guests they are", () => {
     expect(reportsPause({ reporters: 4, people: 4 })).toBe(false);
     expect(reportsPause({ reporters: 0, people: 0 })).toBe(false);
   });
@@ -16,7 +16,7 @@ describe("when reports pause an account by themselves", () => {
     expect(reportsPause({ reporters: 5, people: 12 })).toBe(true);
     expect(reportsPause({ reporters: 5, people: 50 })).toBe(true);
   });
-  it("not when they are a smaller share: a busy account is judged against its many customers", () => {
+  it("not when they are a smaller share: a busy account is judged against its many guests", () => {
     expect(reportsPause({ reporters: 5, people: 51 })).toBe(false);
     expect(reportsPause({ reporters: 5, people: 600 })).toBe(false);
     expect(reportsPause({ reporters: 59, people: 600 })).toBe(false);
@@ -62,7 +62,7 @@ describe("what a person paused by the app is told", () => {
     }
     expect(because(AUTO_PAUSE_WORDS.reports.because)).toContain(`The app made this pause by itself, without a person at ${APP_NAME} deciding it`);
     expect(AUTO_PAUSE_WORDS.ratings.reason("host")).toBe("Paused automatically: an average rating as a host of 2.0 or lower from 11 or more people, counting paid calls only.");
-    expect(because(AUTO_PAUSE_WORDS.ratings.because("customer"))).toContain("as a customer, counting paid calls only, is 2.0 or lower from 11 or more people");
+    expect(because(AUTO_PAUSE_WORDS.ratings.because("customer"))).toContain("as a guest, counting paid calls only, is 2.0 or lower from 11 or more people");
   });
   it("the warning names the two lines and the days, and neither their average nor any rating", () => {
     const text = AUTO_PAUSE_WORDS.ratings.warnText("Hana", "host", "help@example.com");
@@ -79,12 +79,12 @@ describe("what a person paused by the app is told", () => {
 });
 
 describe("the pause at the second report that someone else took a call (plan 62)", () => {
-  it("two different customers are the line", () => {
+  it("two different guests are the line", () => {
     expect(AUTO_PAUSE.standInReporters).toBe(2);
   });
   it("the host is told in general words: never who, never how many", () => {
     for (const text of [AUTO_PAUSE_WORDS.standIn.reason, because(AUTO_PAUSE_WORDS.standIn.because)]) {
-      expect(text).toMatch(/customers told us that someone other than (you|this host) took their calls/);
+      expect(text).toMatch(/guests told us that someone other than (you|this host) took their calls/);
       expect(text).not.toMatch(/\d|two|second/i);
     }
     expect(because(AUTO_PAUSE_WORDS.standIn.because)).toContain(`The app made this pause by itself, without a person at ${APP_NAME} deciding it`);

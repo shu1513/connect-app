@@ -18,7 +18,7 @@
  */
 export const AVAILABLE_NOW_TERMS = {
   /** That she carries the loss, and how much at most. */
-  payAfterHost: "The customer pays after the call. If their card fails, the call ends and you are not paid for up to about an hour and a quarter of it.",
+  payAfterHost: "The guest pays after the call. If their card fails, the call ends and you are not paid for up to about an hour and a quarter of it.",
   /** That the fixed card fee is hers on each payment. */
   payAfterHostFee: "The fixed card fee comes out of your share for each payment. A long call can be more than one payment.",
 } as const;

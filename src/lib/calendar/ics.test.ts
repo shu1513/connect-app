@@ -132,9 +132,9 @@ describe("the calendar file that goes with an email about a booked call", () => 
 
   it("never names the other person by a name that holds an email address", () => {
     expect(otherPersonNamed("Maya Lopez", "host")).toBe("Maya Lopez");
-    expect(otherPersonNamed("tom@example.test", "customer")).toBe("your customer");
+    expect(otherPersonNamed("tom@example.test", "customer")).toBe("your guest");
     expect(otherPersonNamed("Maya (maya@example.test)", "host")).toBe("your host");
-    expect(otherPersonNamed("  ", "customer")).toBe("your customer");
+    expect(otherPersonNamed("  ", "customer")).toBe("your guest");
     expect(otherPersonNamed(null, "host")).toBe("your host");
     // So the title of a host's entry holds no address when her customer saved his address as his name.
     expect(calendarFile({ ...facts, title: calendarTitle(otherPersonNamed("tom@example.test", "customer")), to: { name: "Maya Lopez", email: "maya@example.test" } })).not.toContain("tom@example.test");

@@ -436,7 +436,7 @@ async function main() {
       check("the customer cannot write into the quiet conversation", refusedAs(await say(id, guest.id)) === "book_again");
       const first = await say(id, host.id, "I have Thursday free.");
       check("the host can, and her message is marked as one that woke it", first.ok && (await messagesIn(id))[0]?.woke === true);
-      check("now the customer can answer", sent(await say(id, guest.id, "Yes please")));
+      check("now the guest can answer", sent(await say(id, guest.id, "Yes please")));
       check("her second message inside her own 7 days does not count as waking it again", sent(await say(id, host.id, "Great")) && (await messagesIn(id))[2]?.woke === false);
       await hostWroteDaysAgo(id, 8);
       await say(id, guest.id).then((r) => check("eight days after her last message he cannot write again: his own answers did not move the date", refusedAs(r) === "book_again"));

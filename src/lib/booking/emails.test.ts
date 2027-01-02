@@ -288,7 +288,7 @@ const CASES: Case[] = [
     setting: { booking: { partMonthId: "m1", memberMinutes: 10, memberCents: 1234 }, money: "card" },
     english: {
       customer: { subject: "Your call with Maya Lopez was cancelled", lines: [`The hold for your call on ${SAM_EN} could not be placed in time, so the call was cancelled. Nothing was charged. The $12.34 of your membership that was set aside for it will be paid back to your card.`] },
-      host: { subject: "Your call with Sam Reed was cancelled", lines: [`The price of the call on ${MAYA_EN} could not be held on the customer's card in time, so the call was cancelled. That time is open again.`] },
+      host: { subject: "Your call with Sam Reed was cancelled", lines: [`The price of the call on ${MAYA_EN} could not be held on the guest's card in time, so the call was cancelled. That time is open again.`] },
     },
     german: {
       customer: {
@@ -329,7 +329,7 @@ const CASES: Case[] = [
     },
   },
   {
-    what: "cancelled by its customer, whose own calendar gets the cancellation",
+    what: "cancelled by its guest, whose own calendar gets the cancellation",
     event: "cancelled_by_customer",
     setting: { files: true },
     english: {
@@ -400,7 +400,7 @@ const CASES: Case[] = [
     german: { customer: { subject: "Dein Anruf wurde von Maya Lopez abgesagt", lines: ["Dein Sofort-Anruf mit Maya Lopez wurde von Maya Lopez abgesagt. Du zahlst nichts."] } },
   },
   {
-    what: "a call now cancelled by its customer",
+    what: "a call now cancelled by its guest",
     event: "cancelled_by_customer",
     setting: { booking: { source: "now" } },
     english: { host: { subject: "Sam Reed cancelled their call", lines: ["The call now with Sam Reed was cancelled by Sam Reed."] } },
@@ -478,7 +478,7 @@ const CASES: Case[] = [
     german: { customer: { subject: "Dein Anruf wurde von Maya Lopez abgesagt", lines: [`Maya Lopez hat deinen Anruf am ${SAM_DE} abgesagt.`, "Die Zeit dafür ist wieder in deiner Mitgliedschaft."] } },
   },
   {
-    what: "a member's call cancelled by its customer",
+    what: "a member's call cancelled by its guest",
     event: "cancelled_by_customer",
     setting: { booking: { source: "member" }, money: "used" },
     english: { host: { subject: "Sam Reed cancelled their call", lines: [`The call on ${MAYA_EN} was cancelled by Sam Reed. That time is open again.`] } },
@@ -529,13 +529,13 @@ describe("the emails of a booking: each of the two in their own language", () =>
         }
       });
 
-      it("a German customer and an English host: his email is German, hers English", async () => {
+      it("a German guest and an English host: his email is German, hers English", async () => {
         const written = await happened(one.event, { customer: "de", host: "en" }, one.setting);
         expect(seen(written.customer)).toEqual(expected("de", "Sam Reed", one.german.customer));
         expect(seen(written.host)).toEqual(expected("en", "Maya L", one.english.host));
       });
 
-      it("an English customer and a German host: his email is English, hers German", async () => {
+      it("an English guest and a German host: his email is English, hers German", async () => {
         const written = await happened(one.event, { customer: null, host: "de" }, one.setting);
         expect(seen(written.customer)).toEqual(expected("en", "Sam Reed", one.english.customer));
         expect(seen(written.host)).toEqual(expected("de", "Maya L", one.german.host));
@@ -565,7 +565,7 @@ describe("the emails of a booking: each of the two in their own language", () =>
     expect((await happened("accepted", { customer: null, host: null }, { booking: { partMonthId: "m1", memberMinutes: 0 } })).customer[0].body).not.toContain("member time");
   });
 
-  it("a request that ended is kept as a message, in the customer's language, with the email's words", async () => {
+  it("a request that ended is kept as a message, in the guest's language, with the email's words", async () => {
     const setting = { booking: { endedReason: DECLINED_BY_HOST } };
     const english = await happened("declined", { customer: null, host: "de" }, setting);
     expect(english.messages).toEqual([{ userId: "c1", subject: "Maya Lopez could not take your request", body: `Maya Lopez could not make ${SAM_EN}. You are welcome to ask for another time. ${NOTHING_EN}`, key: "declined:b1:customer" }]);
@@ -591,8 +591,8 @@ describe("the emails of a booking: each of the two in their own language", () =>
     expect(germanOne.customer[0].subject).toBe(`Abgesagt: ${SAM_DE}, dein Anruf mit deine Gastgeberin`);
     // His name is an address: her calendar email says "your customer".
     const toHost = await happened("accepted", { customer: null, host: null }, { files: true, customerName: "sam@example.test" });
-    expect(toHost.host[0].subject).toBe(`Call with your customer, ${MAYA_EN}`);
-    expect(toHost.host[0].body).toContain("Your 30-minute call with your customer is booked. This email puts it into your calendar.");
+    expect(toHost.host[0].subject).toBe(`Call with your guest, ${MAYA_EN}`);
+    expect(toHost.host[0].body).toContain("Your 30-minute call with your guest is booked. This email puts it into your calendar.");
     const toGermanHost = await happened("accepted", { customer: null, host: "de" }, { files: true, customerName: "sam@example.test" });
     expect(toGermanHost.host[0].subject).toBe(`${MAYA_DE}: Anruf mit dein Kunde`);
     expect(toGermanHost.host[0].body).toContain("Dein Anruf mit dein Kunde (30 Minuten) ist gebucht.");
@@ -608,7 +608,7 @@ describe("the emails of a booking: each of the two in their own language", () =>
     set.open = [];
     const written = await happened("cancelled_unpaid", { customer: "de", host: "de" });
     expect(seen(written.customer)).toEqual(expected("en", "Sam Reed", { subject: "Your call with Maya Lopez was cancelled", lines: [`The hold for your call on ${SAM_EN} could not be placed in time, so the call was cancelled. Nothing was charged.`] }));
-    expect(seen(written.host)).toEqual(expected("en", "Maya L", { subject: "Your call with Sam Reed was cancelled", lines: [`The price of the call on ${MAYA_EN} could not be held on the customer's card in time, so the call was cancelled. That time is open again.`] }));
+    expect(seen(written.host)).toEqual(expected("en", "Maya L", { subject: "Your call with Sam Reed was cancelled", lines: [`The price of the call on ${MAYA_EN} could not be held on the guest's card in time, so the call was cancelled. That time is open again.`] }));
   });
 
   it("a round of translating that left the \"-terms\" area out: those sentences are English whole, their day too", async () => {
@@ -650,8 +650,8 @@ describe("a payment that is owed after a call paid for afterwards", () => {
   const EN_HOST: Said = {
     subject: "The payment for your call did not go through",
     lines: [
-      `The customer's card could not be charged for your call on ${MAYA_EN} ($2.50).`,
-      `They cannot ask for or book a new call on ${APP_NAME} until they have paid. If they pay, you are paid for this call as for any other. If they do not, you are not paid for it: a call now is paid for after the call, and ${APP_NAME} does not pay in the customer's place.`,
+      `The guest's card could not be charged for your call on ${MAYA_EN} ($2.50).`,
+      `They cannot ask for or book a new call on ${APP_NAME} until they have paid. If they pay, you are paid for this call as for any other. If they do not, you are not paid for it: a call now is paid for after the call, and ${APP_NAME} does not pay in the guest's place.`,
     ],
     link: CALL,
   };

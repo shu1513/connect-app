@@ -83,7 +83,7 @@ describe("what the host is told when a chargeback opens", () => {
   });
 });
 
-describe("what the customer is told", () => {
+describe("what the guest is told", () => {
   it("is kind, says how to undo it, and says what they cannot do while it is open", () => {
     const told = said.began("customer", person).text;
     expect(told).toContain("you disputed the payment for your call with Ana on Monday, November 16 at 3:00 PM EST ($13.33)");
@@ -187,15 +187,15 @@ describe("the other messages", () => {
     }
   });
 
-  it("says what the bank decided when a dispute is lost, never that the customer already has the money", () => {
+  it("says what the bank decided when a dispute is lost, never that the guest already has the money", () => {
     const told = said.ended("host", person, "lost").text;
-    expect(told).toContain("the bank decided for the customer, and the $13.33 does not come back");
+    expect(told).toContain("the bank decided for the guest, and the $13.33 does not come back");
     expect(told).toContain(`${APP_NAME} asks Stripe to take it back from your Stripe balance`);
     expect(told).toContain("nothing is taken for 14 days after that");
     for (const told of [said.ended("host", person, "lost"), said.ended("customer", person, "lost"), endedWords(facts, "lost")]) expect(all(told)).not.toMatch(/returned/);
   });
 
-  it("tells the founder that a customer stays stopped, and where to change that", () => {
+  it("tells the founder that a guest stays stopped, and where to change that", () => {
     expect(endedWords({ ...facts, stopStays: true }, "lost").text).toContain("cannot start new payments until you allow it again");
     expect(endedWords(facts, "lost").text).not.toContain("until you allow it");
   });
