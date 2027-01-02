@@ -256,6 +256,10 @@ async function main() {
     const after = (await asApp("/api/app/hosting", { who: maya })).json as AppHosting | null;
     check("on again: both, and her screen shows it on", (hersOn.json as AppAccountDone | null)?.said === slideWords("on", "YouTube", mayasLine.nameKey) && (await sourceOf(maya.id))?.isOn === true && (await lineOf(maya.id, "youtube")).hostVideosFor === channelOf("m") && after?.accounts?.list.find((one) => one.id === mayasLine.id)?.hostVideos?.on === true, hersOn.text);
 
+    const oldOff = await asApp(`/api/app/hosting/accounts/${mayasLine.id}/videos-off`, { who: maya, body: {} });
+    check('an app from before the one slide presses its older "off": both are off then too', oldOff.status === 200 && (await sourceOf(maya.id))?.isOn === false && (await lineOf(maya.id, "youtube")).hostVideosFor === null, oldOff.text);
+    await press(maya, mayasLine.id, slideBody({ channel: channelOf("m") }, true));
+
     console.log("\n4. The row a host is sent (YouTube and the pictures pretended)");
     await press(sam, channelLine.id, slideBody({ channel: CHANNEL }, true));
     const reader: Reader = { list: async () => ({ kind: "listed", videos: [1, 2, 3, 4].map((n) => ({ itemKey: videoOf(n), title: `Video number ${n}`, publishedAt: new Date(now.getTime() - n * DAY) })) }) };

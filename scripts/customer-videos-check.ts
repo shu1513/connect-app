@@ -306,6 +306,14 @@ async function main() {
     await db.update(accounts).set({ hostVideosFor: CHANNEL, hostVideosAt: new Date() }).where(eq(accounts.id, replaced.id));
     check("a yes that is kept for another number than the linked channel's counts for nothing", (await V.channelSaidYesFor(sam.id)) === null && !V.saidYes(await lineOf(sam.id, "youtube")) && !(await shownTo(maya.id)));
     check("he says yes for the new channel: its videos are shown, not the old one's", (await V.setShown(sam.id, replaced.id, OTHER, true, new Date())) && same(await rowKeys(maya.id, about(sam.id)), [videoOf(9)]));
+    // A video the person hid on their own page ("Hidden. Only I see this.") is not shown to the hosts they book either.
+    const [ownSource] = await db.insert(schema.postSources).values({ userId: sam.id, network: "youtube", accountKey: OTHER, nameKey: `samother${RUN}`, isOn: true, startedAt: new Date(), lookedAt: new Date(), nextLookAt: new Date(Date.now() + 86_400_000) }).returning();
+    const [ownPost] = await db.insert(schema.networkPosts).values({ sourceId: ownSource.id, userId: sam.id, network: "youtube", itemKey: videoOf(9), words: "hidden by himself", publishedAt: new Date(), state: "hidden", checkedAt: new Date() }).returning();
+    const whileHidden = await rowKeys(maya.id, about(sam.id));
+    await db.update(schema.networkPosts).set({ state: "shown" }).where(eq(schema.networkPosts.id, ownPost.id));
+    check("a video he hid on his own page is not in the row for his hosts, and is back once he shows it again", same(whileHidden, []) && same(await rowKeys(maya.id, about(sam.id)), [videoOf(9)]), whileHidden.join());
+    await db.delete(schema.networkPosts).where(eq(schema.networkPosts.id, ownPost.id));
+    await db.delete(schema.postSources).where(eq(schema.postSources.id, ownSource.id));
 
     // ----------------------------------------------------------------------
     console.log("\n6. The addresses and the pages");
@@ -357,7 +365,7 @@ async function main() {
     check("a paused host's press on shows her videos to the hosts she books, and switches no posts on", pausedPress?.posts === null && (await sourceOf(maya.id))?.isOn === false && V.saidYes(await lineOf(maya.id, "youtube")));
     const onPress = await mayasPress(true);
     check("on: both again, and she is told that her videos will appear", onPress?.posts === "on" && (await sourceOf(maya.id))?.isOn === true && V.saidYes(await lineOf(maya.id, "youtube")));
-    check("a press from a page that showed another channel switches her videos for hosts on for nobody", (await mayasPress(false)) !== null && (await S.setVideosSlide({ userId: maya.id, accountId: mayasLine.id, channel: OTHER, on: true, paused: false })) !== null && !V.saidYes(await lineOf(maya.id, "youtube")));
+    check("a press from a page that showed another channel than the one linked now switches nothing on: not her videos for hosts, not her posts", (await mayasPress(false)) !== null && (await S.setVideosSlide({ userId: maya.id, accountId: mayasLine.id, channel: OTHER, on: true, paused: false }))?.posts === null && !V.saidYes(await lineOf(maya.id, "youtube")) && (await sourceOf(maya.id))?.isOn === false);
     await mayasPress(true);
     check("somebody else's press on her account, and a press on no account at all, move nothing", (await S.setVideosSlide({ userId: sam.id, accountId: mayasLine.id, channel: channelOf("c"), on: false, paused: false })) === null && (await S.setVideosSlide({ userId: maya.id, accountId: "not-an-id", channel: channelOf("c"), on: false, paused: false })) === null && (await sourceOf(maya.id))?.isOn === true && V.saidYes(await lineOf(maya.id, "youtube")));
     const samsPress = await S.setVideosSlide({ userId: sam.id, accountId: replaced.id, channel: OTHER, on: false, paused: false });

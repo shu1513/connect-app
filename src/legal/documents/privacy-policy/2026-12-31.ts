@@ -287,7 +287,7 @@ call and in their own notes and reminders (section 6).
   offers no narrower permission for the one thing we need. **We ask Google one question with
   it: which channel you signed in as. We read and keep that channel's number and its @name,
   both of which anyone can see on YouTube, and nothing else.** We use them to show the channel
-  as yours on Connect and to show its public videos and picture where you chose that: its
+  as yours on Connect and to show its public videos and picture as this policy says: its
   public picture when you use that as your photo, a host's new videos as posts (section 2.1),
   and your own newest public videos for the hosts you book, unless you switched that off
   (section 4.1). We do not use them

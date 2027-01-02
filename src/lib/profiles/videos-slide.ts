@@ -1,5 +1,5 @@
 /**
- * The one slide "Show my YouTube videos" beside a linked account (plans/204-one-videos-slide.md; the founder,
+ * The one slide "Show my YouTube videos" beside a linked account (plans/205-one-videos-slide.md; the founder,
  * 1 January 2027). It took the place of two: "Show my new YouTube videos on …" (a host's new videos as posts on her
  * page, plans/103-new-videos-as-posts.md) and "Show my newest videos to hosts I book" (a person's newest videos for
  * the hosts they book, plans/166-a-customers-videos-for-his-host.md). One press moves both.
@@ -49,12 +49,17 @@ export function videosSlideOn(account: Line, host: boolean, postsOn: readonly st
 export async function setVideosSlide(input: { userId: string; accountId: string; channel: string; on: boolean; paused: boolean; now?: Date }): Promise<{ network: string; nameKey: string; posts: VideosOutcome | null } | null> {
   if (!IS_ID.test(input.accountId)) return null;
   const accounts = schema.socialAccounts;
-  const [account] = await db
-    .select({ network: accounts.network, nameKey: accounts.nameKey })
+  const [found] = await db
+    .select({ network: accounts.network, nameKey: accounts.nameKey, confirmedAt: accounts.confirmedAt, providerAccountId: accounts.providerAccountId })
     .from(accounts)
     .where(and(eq(accounts.id, input.accountId), eq(accounts.userId, input.userId)));
-  if (!account) return null;
-  await setShown(input.userId, input.accountId, input.channel, input.on, input.now ?? new Date());
+  if (!found) return null;
+  const account = { network: found.network, nameKey: found.nameKey };
+  const shown = await setShown(input.userId, input.accountId, input.channel, input.on, input.now ?? new Date());
+  // A press "on" from a screen that showed another channel than the one linked now switches nothing on: neither
+  // half of the slide is a yes for a channel the person was not looking at. (A line from the days of a code in the
+  // bio has no number to compare; its posts ask for a sign-in, as before.)
+  if (input.on && canShowVideos(found) && !shown) return { ...account, posts: null };
   if (!isPostNetwork(account.network)) return { ...account, posts: null };
   const [profile] = await db.select({ userId: schema.hostProfiles.userId }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, input.userId));
   const applies = postsApply(account.network, Boolean(profile), (await switches()).postsNetworks);

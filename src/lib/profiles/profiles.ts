@@ -754,7 +754,14 @@ export async function confirmSocialByLogin(input: { userId: string; network: "ti
       // network, the source is kept switched off: she was told nothing. Before the account is written, so that the
       // source of this same channel under an older name is kept and not swept away with the old name.
       if (host && isPostNetwork(input.network)) {
-        const on = (await switches(tx)).postsNetworks.some((named) => named === input.network);
+        // One switch, one choice (plans/205-one-videos-slide.md): someone who linked this same channel before and
+        // switched its videos off (as a customer, say, before hosting) keeps that: a source opened now is kept off.
+        const [was] = await tx
+          .select({ providerAccountId: schema.socialAccounts.providerAccountId, hostVideosFor: schema.socialAccounts.hostVideosFor })
+          .from(schema.socialAccounts)
+          .where(and(eq(schema.socialAccounts.userId, input.userId), eq(schema.socialAccounts.network, input.network)));
+        const offBefore = Boolean(was) && was.providerAccountId === input.accountId && was.hostVideosFor !== input.accountId;
+        const on = !offBefore && (await switches(tx)).postsNetworks.some((named) => named === input.network);
         const hers = await sourceOfSignedInStep(tx, { userId: input.userId, network: input.network, accountKey: input.accountId, nameKey: confirmed.nameKey, on }, now);
         // The channel's videos are shown for another host already (a channel that changed hands, proven there with a
         // code under its old name): nothing of this step is kept, also not the removal of her own older source.

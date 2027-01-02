@@ -64,3 +64,35 @@ The Host Agreement (section 13.5, posts are on from connecting) names no label a
 ## Checked
 
 See `docs/module-record.md`, "One switch for a channel's videos (plan 205)".
+
+## What the reviews changed (1 January 2027)
+
+The automatic security check of the commit, and one read by Astra (GPT-6.3 Astra, eight points, each checked
+against the code). Taken:
+
+1. **A press "on" from an out-of-date screen switches nothing on.** Maya has channel A open on a screen, links
+   channel B in its place and switches B off. A press on the old screen used to start B's posts. Now it moves
+   neither half. (Both reviews found this.)
+2. **A video she hid on her own page is not shown to the hosts she books either.** "Hidden. Only I see this."
+   was true of her page and the feed only; the row a booked host sees now leaves that video out too.
+3. **Her earlier "off" holds when she starts hosting.** Sam links his channel as a customer and switches its
+   videos off. Later he hosts and signs in with the same channel: no posts start, and he is promised nothing.
+   One press then switches both on.
+4. **An older phone app's "off" switches off both halves**, so that off means nothing is shown.
+5. **"You can switch that off in Hosting, under the account."** The sentence after linking said "below", which is
+   not true on the sign-up steps and on the intro-video page, where the same sentence is shown.
+6. **The Privacy Policy**, section 2.3: "where you chose that" is now "as this policy says".
+7. The check scripts now test points 1 to 4.
+
+Not taken, and why:
+
+- *Two presses at the same instant on two devices (on here, off there) can leave one half on.* The switch then
+  stands "on", truthfully, and one more press switches everything off.
+- *A phone app from before 23 December 2026 no longer shows a switch.* No phone app has been given to anyone.
+- *The website's check presses the rule, not the button.* The button itself was pressed in a real browser for the
+  pictures (on, then off, with the sentence "Done. Your YouTube videos are no longer shown on Creator Blvd."), and
+  the phone apps' address is pressed for real by `scripts/app-customer-videos-check.ts`.
+
+One thing to know: if the founder has posts switched off for a network at the moment a host links her channel,
+her switch stands on (for the hosts she books) and her posts do not start by themselves when he switches posts on
+later; she presses off and on once. Posts for YouTube are on.

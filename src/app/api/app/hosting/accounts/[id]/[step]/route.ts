@@ -2,6 +2,7 @@ import { answer, appRequest, refuse, refuseWith } from "@/lib/app-door/gate";
 import { signInOnFor } from "@/lib/profiles/sign-ins";
 import type { AppHostingDone } from "@/lib/app-door/types";
 import { and, eq } from "drizzle-orm";
+import { setShown } from "@/lib/customer-videos/shown";
 import { db, schema } from "@/db";
 import { isPostNetwork } from "@/lib/posts/rules";
 import { NETWORK_NAMES } from "@/lib/posts/views";
@@ -44,6 +45,9 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
         .from(schema.socialAccounts)
         .where(and(eq(schema.socialAccounts.id, id), eq(schema.socialAccounts.userId, me.id)));
       if (!mine || !isPostNetwork(mine.network)) return refuse("not_found", undefined, undefined, asked.language);
+      // An app from before the one slide (plans/205-one-videos-slide.md) presses this. Its "off" switches off both
+      // halves, so that off means nothing is shown; its "on" moves her posts only, as it always did.
+      if (step === "videos-off") await setShown(me.id, id, "", false, new Date());
       const { outcome } = await switchVideos(me.id, mine.network, step === "videos-on");
       return answer({ said: slideSaid(outcome, NETWORK_NAMES[mine.network], mine.nameKey, signInOnFor(mine.network), words(asked.language, "videos"), said, asked.language) } satisfies AppHostingDone);
     }

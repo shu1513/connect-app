@@ -28640,3 +28640,8 @@ both, and it is on by default. Plan: `plans/205-one-videos-slide.md`. Lawyer: se
   pass. Unit tests, type check and lint of the website and of the phone app: all pass.
 - **Not checked:** a real phone or simulator walk of the two phone screens (their rules and the door's answers
   are tested); a real sign-in at Google (the check scripts pretend Google's answer).
+- **After the security check and Astra's read** (`plans/205-one-videos-slide.md`, "What the reviews changed"):
+  a press from an out-of-date screen switches nothing on; a video she hid herself is left out of the row for the
+  hosts she books; an earlier "off" holds when a customer starts hosting; an older app's "off" switches off both;
+  "in Hosting, under the account". All four check scripts, the unit tests, the type check and lint were run again
+  after these fixes and pass (three unit tests time out when everything runs at once on this Mac, and pass alone).

@@ -70,11 +70,11 @@ describe("her accounts, in English as before (the area \"accounts\")", () => {
   it("\"confirmed\" with the line about her videos is the two halves a screen used to put together", () => {
     const whole = say(ACCOUNTS_WORDS.nowConfirmedWithVideos, { network: "YouTube", name: "anna", app: APP_NAME }, "en");
     expect(whole).toBe(`${say(ACCOUNTS_WORDS.nowConfirmed, { network: "YouTube", name: "anna" }, "en")}${POST_WORDS.onFromNow("YouTube")}`);
-    expect(whole).toBe(`YouTube @anna is confirmed. Your new YouTube videos will now appear on your ${APP_NAME} page by themselves, and hosts you book see your newest videos. You can switch that off below, under the account.`);
+    expect(whole).toBe(`YouTube @anna is confirmed. Your new YouTube videos will now appear on your ${APP_NAME} page by themselves, and hosts you book see your newest videos. You can switch that off in Hosting, under the account.`);
   });
 
   it("someone whose videos are no posts is told that the hosts they book see them (plans/205: on by default)", () => {
-    expect(say(ACCOUNTS_WORDS.nowConfirmedBooked, { network: "YouTube", name: "sam" }, "en")).toBe("YouTube @sam is confirmed. Hosts you book now see your newest YouTube videos. You can switch that off below.");
+    expect(say(ACCOUNTS_WORDS.nowConfirmedBooked, { network: "YouTube", name: "sam" }, "en")).toBe("YouTube @sam is confirmed. Hosts you book now see your newest YouTube videos. You can switch that off in Hosting, under the account.");
   });
 
   it("a translation may put the network and the name in another order", () => {

@@ -123,7 +123,7 @@ async function main() {
   const videosWords = POST_WORDS.onFromNow("YouTube");
   // With no posts (no host profile, or the founder has them off): the newest videos are still shown to the hosts the
   // person books from this moment, and they are told so (plans/205-one-videos-slide.md: on by default).
-  const bookedWords = (name: string) => `YouTube @${named(name)} is confirmed. Hosts you book now see your newest YouTube videos. You can switch that off below.`;
+  const bookedWords = (name: string) => `YouTube @${named(name)} is confirmed. Hosts you book now see your newest YouTube videos. You can switch that off in Hosting, under the account.`;
   const Slide = await import("../src/lib/profiles/videos-slide");
 
   try {
@@ -235,6 +235,16 @@ async function main() {
     const whileFounderOff = await signIn(cleo, says(found("cleo")));
     await setSwitches({ postsNetworks: ["youtube"] });
     check("the founder has switched posts off since: signing in again promises no videos, and her own slide is left as it stands", whileFounderOff === bookedWords("cleo") && (await sourceOf(cleo))?.isOn === true, whileFounderOff);
+
+    // One switch, one choice: he linked the channel as a customer, switched its videos off, and hosts later.
+    const olga = await person("olga");
+    const olgaFirst = await signIn(olga, says(found("olga")));
+    await Slide.setVideosSlide({ userId: olga, accountId: (await entryOf(olga)).id, channel: channel("olga"), on: false, paused: false });
+    await db.insert(schema.hostProfiles).values({ userId: olga, handle: `yc${RUN}olga`.toLowerCase(), handleKey: `yc${RUN}olga`.toLowerCase(), displayName: "Host olga", pricePer15Cents: 0, status: "pending", usConfirmedAt: start });
+    const olgaAgain = await signIn(olga, says(found("olga")));
+    check("someone who switched a channel's videos off before hosting, and signs in with it again as a host: no posts start, nothing is shown to hosts, and nothing is promised", olgaFirst === bookedWords("olga") && olgaAgain === confirmedWords("olga") && (await sourceOf(olga))?.isOn === false && (await entryOf(olga)).hostVideosFor === null, `${olgaFirst} / ${olgaAgain}`);
+    const olgaOn = await Slide.setVideosSlide({ userId: olga, accountId: (await entryOf(olga)).id, channel: channel("olga"), on: true, paused: false });
+    check("her one press then switches both on", olgaOn?.posts === "on" && (await sourceOf(olga))?.isOn === true && (await entryOf(olga)).hostVideosFor === channel("olga"), olgaOn?.posts ?? "");
 
     const eve = await host("eve");
     const fay = await host("fay");
