@@ -296,9 +296,17 @@ Monday at 6 PM. Today her money for that call is ready on Tuesday at 10:30 PM, s
 - `refunds/requests.ts`: asking no longer moves the ready date of money that was already taken to 2 days.
 - `membership/calls.ts` and `membership/months.ts` use the same function and follow.
 - Host Agreement 7.2 ("2 days after the call ends and not before you have answered the request") becomes
-  "not before you have answered the request". No screen names the 2 days.
-- Checked by Astra before it is built: that nothing else relied on the second day (the automatic connection
-  refund, the founder's answer, a request on a call paid afterwards).
+  "not before you have answered the request". No screen names the 2 days. Two screens say that a refund
+  request makes the money later ("ready 24 hours after it ends, or later if the guest has not paid yet or
+  asks for a refund": `earnings-box-words.ts`; the answer "When do I get the money?" on /creators,
+  `become-words.ts`). That stays true until she has answered; proposed: "... or until you have answered a
+  refund request". The founder's words to choose.
+- The checks that expect 2 days today are changed with it: `src/lib/payments/rules.test.ts`,
+  `scripts/refunds-check.ts`, `scripts/member-calls-check.ts`.
+- Astra's look (1 January 2027): "Plan 209's proposed rule is sound." It walked eight cases (an early
+  answer, no answer, the automatic connection refund, the founder's answer, a call paid afterwards, a call
+  paid partly with member time, a membership month in the host's name, a request in the guest's last
+  minutes) and in none could money be collected too early.
 
 ## What can go wrong with money, and what holds
 

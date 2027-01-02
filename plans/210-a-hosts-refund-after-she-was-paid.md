@@ -72,7 +72,9 @@ proportion, and Stripe keeps the card fee of the first payment (about $1.53 on $
 1. A guest's 24 hours to ask and a host's 24 hours to answer stay as they are.
 2. A host can refund a call paid by card **after she was paid for it, until 30 days after the call
    ended**, when that payment was made through Creator Blvd's account (the United States, Hungary). Sam's
-   call ended on 3 March at 10:30 PM: Hana can refund it until 2 April at 10:30 PM. The 30 days are the
+   call ended on 3 March at 10:30 PM: Hana can refund it until 2 April at 10:30 PM. The 30 days are for
+   a refund of her own free will only: a guest's refund request that she has not answered stays hers to
+   answer, with a refund too, however old it is. The 30 days are the
    founder's; that they count from the call's end is the builder's and Astra's. It follows the payment, not where she
    lives today: a host who moved keeps it for her older payments.
 3. **She needs what her share of that call loses**, in earnings that are ready and not already set aside.
@@ -160,8 +162,10 @@ refuses a confirmation without the two amounts.
   a host was sent for a call (a lost dispute, a refund by Creator Blvd after collection), the carried part
   is added. What she then owes follows the take-back that exists, with its notice and 14 days. It cannot
   all be taken from Amy's own transfer; the transfer of the call she refunded (Sam's) was left whole and
-  has room, though not always all of it: if Sam's $40.00 share carried the payout fee, $39.75 was
-  transferred, and the last 25 cents have to be got back another way, with the same notice. The exact
+  has room, though not always: if Sam's $40.00 share carried the payout fee, $39.75 was transferred; and
+  if Sam's share had itself gone whole to an earlier refund, there is no transfer at all. So the other
+  way of getting it back (out of her next payments, with the same notice) must be able to carry all of
+  it. The exact
   steps are settled with Astra on the day this part is built. `collect-preview.ts`, the
   sending to a deleted or silent host (`uncollected.ts`) and the weekly payment of plan 209 read the same
   number. The weekly payment does not "wait while she owes money" for this: it is what pays it.
@@ -189,7 +193,11 @@ refuses a confirmation without the two amounts.
   the books and give Hana her $40.00 share back (`undoFailedRefund`). For these refunds it must not: the
   refund stands in the books, Sam goes on the list "Owed by hand" for his $42.38, Hana's $40.00 stays
   used, and no second refund of it can be started. Her $40.00 goes back to her only if it turns out that
-  Sam is not owed after all. This one rare case is not automatic today either.
+  Sam is not owed after all. This one rare case is not automatic today either. Two things to keep apart
+  when it is built: the books hold both what Sam is owed ($42.38) and what Stripe really refunded (then
+  nothing), because settling a later bank dispute compares Stripe's refunded total with the app's
+  (`disputes/takeback.ts`); and when the refund failed *because of* a bank dispute, nothing is owed to Sam
+  by hand while the bank decides.
 - **Two presses, or a press while a collection runs:** her lock. Whoever is first wins; the other sees
   the smaller number.
 - **A bank dispute, or a refund by Creator Blvd, on a call whose share already went to a set-aside**
@@ -323,4 +331,9 @@ not three; she is sent $54.75, not $55.00.
 On the 30 days Astra was asked separately and answered 30 days from the end of the call: with 14 she would
 have about one week after her payment to earn the money, with 30 about three. It also found that the limit
 removes nothing from the build; it makes the rare cases rarer.
+
+**A last short look** (the same day, after these were written in): three more, all taken. A refund that
+failed and a bank dispute on the same payment need the two totals kept apart; the refunded call's transfer
+can have no room at all; and an unanswered request can be older than 30 days, so her answer to it is not
+under the 30 days.
 
