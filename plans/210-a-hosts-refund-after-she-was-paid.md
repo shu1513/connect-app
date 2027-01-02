@@ -276,15 +276,14 @@ that watch today's rules are run again (`owed-check`, `payments-check`, `host-wa
 ## For the founder to decide
 
 Already yours: hosts decide refunds; she earns it first; 30 days; no "Refund" line once it is over; no
-country where it is not safe. Still open:
+country where it is not safe; and the weekly payment in every country ("I think all countries should have
+the same auto weekly pay", 1 January 2027). So in the other countries a host's own refund ends when she is
+paid, about a week after the call; refunds a guest asks for are not touched, in any country. Still open:
 
 1. **United States and Hungary now; every other country without it.** The tries at Stripe decide whether
    a second piece can add them.
-2. **The weekly payment in those other countries.** There a host's own refund still ends when she is paid,
-   now about a week after the call. Refunds a guest asks for are not touched: she decides those before she
-   is paid, in every country. Recommended: the weekly payment goes ahead there too.
-3. **The amount:** the whole loss of her share, also when the earlier payment carried the payout fee.
-4. **The sentences** under "What the host sees".
+2. **The amount:** the whole loss of her share, also when the earlier payment carried the payout fee.
+3. **The sentences** under "What the host sees".
 
 ## The two plans this one was made from
 

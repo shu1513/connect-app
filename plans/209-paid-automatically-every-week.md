@@ -51,7 +51,8 @@ Each needs a yes or a no. My recommendation is "yes" to each.
    that money". What it means for a host: one who collects once a month pays $3 a year today; paid every
    week she pays about $13 a year.
 3. **On for every host, with no switch**, and **"Collect earnings" stays** for a host who wants her money
-   sooner.
+   sooner. In every country: "I think all countries should have the same auto weekly pay" (the founder,
+   1 January 2027, asked whether countries where a host cannot refund after she was paid should wait).
 4. **Nothing is written to her when a weekly payment goes out**: no email, no message, no phone notice. She
    sees it under "Earnings" and in her bank.
 5. **One message when a weekly payment cannot be sent because her payout account is not ready**: once, and
