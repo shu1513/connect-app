@@ -209,9 +209,9 @@ async function main() {
       await inPage(`location.hash = "#membership"`);
       await pause(300);
       check("and so does a part named while the page is already open", (await rows()).filter((row) => row.endsWith(" open")).join() === "paid open,membership open", (await rows()).join());
-      // Links on other pages still lead to these parts by name (Home to "paid", the membership page to "membership", "Getting started" to "profile" and "social").
+      // Links on other pages still lead to these parts by name (Home to "paid", the membership page to "membership", "Getting started" to "profile"). Her accounts are no part here since plans/206.
       const sections = await inPage<string[]>(`[...document.querySelectorAll("section[id]")].map((s) => s.id)`);
-      check("the parts other pages lead to keep their names", ["profile", "social", "paid", "membership"].every((id) => sections.includes(id)), sections.join());
+      check("the parts other pages lead to keep their names", ["profile", "paid", "membership"].every((id) => sections.includes(id)) && !sections.includes("social"), sections.join());
       check("the page is not wider than the window", await inPage<boolean>("document.documentElement.scrollWidth <= window.innerWidth"));
     }
 

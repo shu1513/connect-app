@@ -112,6 +112,8 @@ function Opened() {
           <Stack.Screen name="hosting/index" />
           <Stack.Screen name="hosting/profile" />
           <Stack.Screen name="hosting/accounts" />
+          {/* "My social media accounts" of someone with no host profile, from the Account screen (plans/206). */}
+          <Stack.Screen name="accounts" />
           <Stack.Screen name="hosting/live" />
           <Stack.Screen name="hosting/photo" />
           <Stack.Screen name="hosting/payouts" />

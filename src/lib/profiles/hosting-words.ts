@@ -218,13 +218,10 @@ export const ACCOUNT_WORDS = {
   isHeading: ACCOUNTS_WORDS.isHeading,
   headingChanged: ACCOUNTS_WORDS.headingChanged,
   removed: ACCOUNTS_WORDS.removed,
-  /** The website's three buttons, and the lines under each. */
+  /** The website's three buttons, and the one line under the Instagram one (plans/206: nothing under the other two). */
   connectYouTube: say(ACCOUNTS_WORDS.connect, { network: "YouTube" }, "en"),
-  connectYouTubeWords: say(ACCOUNTS_TERMS.youtube, { app: APP_NAME }, "en"),
   connectTikTok: say(ACCOUNTS_WORDS.connect, { network: "TikTok" }, "en"),
-  connectTikTokWords: ACCOUNTS_TERMS.tiktok,
   connectInstagram: say(ACCOUNTS_WORDS.connect, { network: "Instagram" }, "en"),
-  connectInstagramWords: ACCOUNTS_TERMS.instagram,
   instagramKind: ACCOUNTS_TERMS.instagramKind,
   // Not about her accounts: a step that needs a host profile refuses with it (changing her country, starting a
   // move). An English copy of the sentence every step of the Hosting page shares (the area "hosting-refusals").

@@ -105,9 +105,9 @@ describe("a host's people in English, word for word (plans/171, part 3, piece 3t
     for (const said of ['words(language, "people")', "rowSaid(list,", "pastCallsSaid(list,", "list.callsLastOn", 'paidSaid(words(language, "people")']) expect(door, said).toContain(said);
     expect(read("src/lib/app-door/followers.ts")).toContain('words(language, "people")');
     expect(read("src/lib/app-door/customer-videos.ts")).toContain('videosTitleSaid(words(language, "people")');
-    // The slide stands in three places. It is "Show my YouTube videos" since plans/205-one-videos-slide.md, a
+    // The slide stands in two places (one on the website since plans/206: "My social media accounts" on the Account page). It is "Show my YouTube videos" since plans/205-one-videos-slide.md, a
     // sentence of the area "videos": each place asks for it there, and none writes it or the older one itself.
-    for (const path of ["src/app/host/page.tsx", "src/components/photo-part.tsx", "src/lib/app-door/hosting.ts"]) {
+    for (const path of ["src/components/accounts-part.tsx", "src/lib/app-door/hosting.ts"]) {
       const source = read(path);
       expect(source, path).toContain(".slide(");
       for (const gone of ['"people").videosSlide', "CUSTOMER_VIDEOS_WORDS", "hosts I book"]) expect(source, `${path}: ${gone}`).not.toContain(gone);

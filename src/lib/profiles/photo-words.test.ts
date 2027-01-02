@@ -139,8 +139,9 @@ describe("a host's photo, as the website and the app both say it", () => {
     expect(hosting).toContain('<Link href="/account?at=photo#photo"');
     expect(hosting).not.toMatch(/PhotoPart|TopPhoto/);
     // Who sees it is said to someone with no host profile only (a host's photo is on her public page).
-    expect(page).toContain("{!host && <p className=\"mt-2 text-sm opacity-70\">{connected.length > 0 || connect.length > 0 ? own.photo.whoSeesWithAccounts : own.photo.whoSees}</p>}");
-    expect(page).toContain("{accounts && <p className=\"mt-2 text-sm opacity-70\">{own.photo.whoSeesAccounts}</p>}");
+    // It names the accounts too once the person has connected one (plans/132; plans/206: the accounts themselves stand further down the page).
+    expect(page).toContain("{!host && <p className=\"mt-2 text-sm opacity-70\">{connectedCount > 0 ? own.photo.whoSeesWithAccounts : own.photo.whoSees}</p>}");
+    expect(page).toContain("{connectedCount > 0 && <p className=\"mt-2 text-sm opacity-70\">{own.photo.whoSeesAccounts}</p>}");
     expect(page).toContain("justRemoved ? own.photo.letterInstead : host ? own.photo.noneLetter : own.photo.noneLetterForHosts");
     const actions = readFileSync("src/app/account/actions.ts", "utf8");
     for (const piece of ["said.removed : said.noneToRemove", "notice = said.wentWrong;"]) expect(actions).toContain(piece);
@@ -148,18 +149,20 @@ describe("a host's photo, as the website and the app both say it", () => {
     expect(P.noneForHosts).toBe("You have no photo yet. Hosts see the first letter of your name.");
   });
 
-  it("someone with no host profile connects an account in the photo part, and a host does not (plans/129)", () => {
-    // The three buttons carry the words of the Hosting page's buttons, and only stand there for someone who is no host.
-    for (const piece of ["mine.connect(NETWORKS.instagram.label)", "mine.connect(NETWORKS.tiktok.label)", "mine.connect(NETWORKS.youtube.label)"]) expect(page).toContain(piece);
-    expect(page).toContain("const connect = host\n    ? []");
-    expect(page).toContain("const connected = host ? [] :");
-    // A network that cannot give a photo right now is not offered: connecting it would lead nowhere.
-    expect(page).toContain("].filter((one) => one.on && !confirmed(one.network));");
-    // A connected account can be taken away again, also beside a photo that was removed and reported.
-    expect(page.split("{accounts}").length).toBe(3);
-    // Removing it says something only when the photo went with it.
-    // (The step is one for the website and the phone app, plans/137-disconnect-an-account.md; the sentence itself is pinned with the account words.)
-    expect(readFileSync("src/app/account/actions.ts", "utf8")).toContain("notice = await disconnectOwn(user.id,");
+  it("nobody connects or unlinks an account in the photo part any more: that is \"My social media accounts\", on the same page (plans/206)", () => {
+    for (const gone of ["connectInstagram", "connectTikTok", "connectYouTube", "removeConnected", "VideosSlide", "data-connected-accounts"]) expect(page, gone).not.toContain(gone);
+    const part = readFileSync("src/components/accounts-part.tsx", "utf8");
+    // Someone who does not host is offered a network that can give a photo right now and that they have not connected (plans/129, rule 7).
+    expect(part).toContain('{ network: "instagram" as const, on: Boolean(bioSettings().instagram) && instagramSignInOn() && !has("instagram"), action: connectInstagram },');
+    expect(part).toContain('{ network: "tiktok" as const, on: tiktokSignInOn() && !has("tiktok"), action: connectTikTok },');
+    expect(part).toContain('{ network: "youtube" as const, on: youtubePhotoOn() && !has("youtube"), action: connectYouTube },');
+    // With nothing to connect and nothing connected they have no such part at all.
+    expect(part).toContain("if (!host && buttons.length === 0 && connected.length === 0) return null;");
+    // The Account page draws it for everyone, and the Hosting page has none.
+    expect(readFileSync("src/app/account/page.tsx", "utf8")).toContain("<AccountsPart userId={user.id} host={Boolean(hostProfile)} said={accountsSaidHere} language={language} now={new Date()} />");
+    expect(readFileSync("src/app/host/page.tsx", "utf8")).not.toMatch(/AccountsPart|id="social"|connectInstagram|connectTikTok|removeSocial|pickHeading/);
+    // Unlinking is one step for everyone, on the website and in the phone app (plans/137-disconnect-an-account.md).
+    // It says something only when the photo went with the account; the sentence itself is pinned with the account words.
     expect(readFileSync("src/lib/profiles/disconnect.ts", "utf8")).toContain('return gone ? said.photoWentToo : "";');
   });
 

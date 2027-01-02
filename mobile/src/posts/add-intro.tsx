@@ -47,7 +47,7 @@ export function AddIntro({ label, part, onSay, onRead }: { label: string; part: 
     },
     [],
   );
-  if (!part) return <TextLink label={label} onPress={() => router.push("/hosting/accounts")} />;
+  if (!part) return <TextLink label={label} onPress={() => router.push({ pathname: "/hosting/accounts", params: { part: "intro" } })} />;
 
   const close = () => {
     setOpen(false);

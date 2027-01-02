@@ -22,7 +22,6 @@ import { countryRefusalSaid, countrySaid } from "@/lib/profiles/country-said";
 import { cancelMove, changeCountryFor, earlierAccountsOf, moveLink } from "@/lib/profiles/move";
 import {
   answerHostBox,
-  isHost,
   ProfileError,
   removeSocialName,
   chooseHeading,
@@ -49,6 +48,7 @@ import { startYouTubeLogin } from "@/lib/profiles/youtube-login";
 import { requireActiveUser, requireUser } from "@/lib/session";
 import { ownPageAfterIntro, removeIntroVideo, saveIntroVideo } from "@/lib/intro/intro";
 import { accountsSaid } from "@/lib/profiles/accounts-said";
+import { accountsAddress } from "@/lib/profiles/accounts-address";
 import { isNetwork, NETWORKS } from "@/lib/profiles/social";
 import { say } from "@/lib/home/say";
 import { MissedCallsError, takeCallsAgain } from "@/lib/missed-calls/missed-calls";
@@ -63,12 +63,19 @@ function back(text: string, part?: HostPart): never {
   redirect(part ? hostPartAddress(part, text) : withNotice("/host", text));
 }
 
+/** A step that connects an account could not start: said where everyone connects, in "My social media accounts" on the Account page (plans/206). */
+function notConnected(text: string): never {
+  backToAccounts(text);
+}
+
 /**
- * A step that connects an account could not start. A host is told on her Hosting page, where she connects. Anyone
- * else connects in the photo part of the Account page, and is told there (plans/129-customers-connect-accounts.md).
+ * Back to "My social media accounts" on the Account page, with what the step has to say (plans/206). The page is
+ * told that it changed first: with nothing to say the address is the one the person is on already, and a page is
+ * not drawn again for an address it has.
  */
-async function notConnected(userId: string, text: string): Promise<never> {
-  redirect((await isHost(userId)) ? hostPartAddress("social", text) : photoAddress("/account", text));
+function backToAccounts(text: string): never {
+  revalidatePath("/account");
+  redirect(accountsAddress(text));
 }
 
 /**
@@ -394,7 +401,7 @@ export async function setVisibility(formData: FormData) {
 /** The slide "Show my new videos on Connect" under a confirmed account (plans/103-new-videos-as-posts.md). */
 export async function setVideos(formData: FormData) {
   // (A paused account can press it too: it is theirs to switch off at any time. Nothing of her page is switched on for one.)
-  const user = await requireUser("/host");
+  const user = await requireUser("/account");
   let notice = "";
   // What a step answers is said in the reader's language, and travels in the address so (plans/171, piece 3e).
   const mine = await accountsSaid();
@@ -405,7 +412,7 @@ export async function setVideos(formData: FormData) {
   } catch (error) {
     notice = problemSaid(error, mine.language);
   }
-  back(notice, "social");
+  backToAccounts(notice);
 }
 
 /** "Save" in the part "My intro video" (plans/136-host-intro-video.md). Everything is decided in saveIntroVideo. */
@@ -446,7 +453,7 @@ export async function removeIntro() {
 }
 
 export async function removeSocial(formData: FormData) {
-  const user = await requireActiveUser();
+  const user = await requireActiveUser("/account");
   let notice: string;
   const mine = await accountsSaid();
   // Her profile photo goes with the account it came from (plans/29). Then she lands at her photo, open, where
@@ -464,12 +471,12 @@ export async function removeSocial(formData: FormData) {
   // Her photo is changed on her Account page alone (the founder, 1 January 2027), so that is where she lands.
   // (`gone=1` only tells the page to say what changed; it carries no right.)
   if (photoGone) redirect(photoAddress("/account", notice).replace("#", "&gone=1#"));
-  back(notice, "social");
+  backToAccounts(notice);
 }
 
 /** "Use as my heading": which account counts, and that it is hers, is decided in chooseHeading. */
 export async function pickHeading(formData: FormData) {
-  const user = await requireActiveUser();
+  const user = await requireActiveUser("/account");
   let notice: string;
   const mine = await accountsSaid();
   try {
@@ -478,7 +485,7 @@ export async function pickHeading(formData: FormData) {
   } catch (error) {
     notice = problemSaid(error, mine.language);
   }
-  back(notice, "social");
+  backToAccounts(notice);
 }
 
 /**
@@ -525,7 +532,7 @@ export async function connectInstagram(sent?: unknown) {
   const user = await requireActiveUser();
   if (notOwnStartForm(sent, user.id)) return staleStartForm();
   const settings = instagramSettings();
-  if (!settings) return notConnected(user.id, await notSwitchedOn("instagram"));
+  if (!settings) return notConnected(await notSwitchedOn("instagram"));
   const login = startInstagramLogin({ userId: user.id, now: new Date(), settings });
   // Pressed on `/start`: the sign-in comes back there (plans/181; the same for YouTube and TikTok below).
   noteStartBack(await cookies(), "instagram", sent, login.maxAgeSeconds);
@@ -592,7 +599,7 @@ export async function connectYouTube(sent?: unknown) {
   // (A form of her own page, drawn for another account: nothing starts, and that page is not hers to come back to.)
   if (notOwnStartForm(sent, user.id)) return sent instanceof FormData && sent.get("from") === "page" ? redirect("/") : staleStartForm();
   const settings = youtubeSettings();
-  if (!settings) return notConnected(user.id, await notSwitchedOn("youtube"));
+  if (!settings) return notConnected(await notSwitchedOn("youtube"));
   const login = startYouTubeLogin({ userId: user.id, now: new Date(), settings });
   noteStartBack(await cookies(), "youtube", sent, login.maxAgeSeconds);
   (await cookies()).set(YOUTUBE_COOKIE, login.note, {
@@ -614,7 +621,7 @@ export async function connectTikTok(sent?: unknown) {
   const user = await requireActiveUser();
   if (notOwnStartForm(sent, user.id)) return staleStartForm();
   const settings = tiktokSettings();
-  if (!settings) return notConnected(user.id, await notSwitchedOn("tiktok"));
+  if (!settings) return notConnected(await notSwitchedOn("tiktok"));
   const login = startTikTokLogin({ userId: user.id, now: new Date(), settings });
   noteStartBack(await cookies(), "tiktok", sent, login.maxAgeSeconds);
   (await cookies()).set(TIKTOK_COOKIE, login.note, {

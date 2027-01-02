@@ -23,12 +23,12 @@ export const ACCOUNTS_WORDS = {
    * The one line of the phone apps' screen, where there is no button: connecting is done on the website. (It was a
    * whole paragraph with four more lines under it; the founder, 16 December 2026: "this is way too much text".)
    */
-  introApp: 'You connect an account on {app}\'s website, under "Hosting".',
+  introApp: 'You connect an account on {app}\'s website, under "My account".',
   confirmed: "Confirmed. It is shown on your page.",
   /** A YouTube channel with no public video (plans/136-host-intro-video.md, rule 12). It still counts for her page being live. */
   confirmedNotShown: "Confirmed. Shown on your page once the channel has a public video.",
   /** What an older phone app shows on its card for adding an account, which no longer adds one. */
-  onWebsiteOnly: 'An account is connected on {app}\'s website, under "Hosting", by signing in at the network. Nothing is typed here any more.',
+  onWebsiteOnly: 'An account is connected on {app}\'s website, under "My account", by signing in at the network. Nothing is typed here any more.',
   /** An account from the days of the code that a person at Connect confirmed by reading it: shown, and it does not count (plans/62, decision 25). */
   confirmedByHand: "Confirmed. It is shown on your page. It does not count toward your page going live: for that, connect an Instagram, TikTok or YouTube account by signing in.",
   /** What the phone app asks before it takes an account away: "Unlink Instagram?". */
@@ -72,9 +72,9 @@ export const ACCOUNTS_WORDS = {
   saidNo: "You did not connect {network}. Nothing was changed.",
   nowConfirmed: "{network} @{name} is confirmed.",
   /** The same when her new videos are shown from this moment (the founder's decision of 8 December 2026: on from then, with a line telling her). */
-  nowConfirmedWithVideos: "{network} @{name} is confirmed. Your new {network} videos will now appear on your {app} page by themselves, and hosts you book see your newest videos. You can switch that off in Hosting, under the account.",
+  nowConfirmedWithVideos: "{network} @{name} is confirmed. Your new {network} videos will now appear on your {app} page by themselves, and hosts you book see your newest videos. You can switch that off in My account, under the account.",
   /** The same for someone whose videos are no posts (no host profile, or posts are off for the network): the newest ones are shown to the hosts they book from this moment (plans/205-one-videos-slide.md), and they are told in the same message. */
-  nowConfirmedBooked: "{network} @{name} is confirmed. Hosts you book now see your newest {network} videos. You can switch that off in Hosting, under the account.",
+  nowConfirmedBooked: "{network} @{name} is confirmed. Hosts you book now see your newest {network} videos. You can switch that off in My account, under the account.",
   /** Meta handed over a longer list of accounts than is read. */
   tooManyShared: "You shared more Instagram accounts than we can look through. Nothing was changed. Please try again and share only one.",
   /** TikTok's screen has two switches; one was switched off. */

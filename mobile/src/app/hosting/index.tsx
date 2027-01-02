@@ -44,7 +44,6 @@ export default function HostingScreen() {
   const notKnown = useWords("app").notKnown;
   // The row "My host profile" (piece 3d), and the rows of her accounts and her photo (piece 3e).
   const profileSaid = useWords("host-profile");
-  const accountsSaid = useWords("accounts");
   const [page, setPage] = useState<AppHosting | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [said, setSaid] = useState<string | null>(null);
@@ -260,12 +259,9 @@ export default function HostingScreen() {
                 <Button label={profile.hide} kind="plain" busy={busy === "hidden"} onPress={() => void step("hidden", { hidden: !profile.hidden })} />
               )}
             </Row>
-            {page.accounts ? (
-              <Row name={page.accounts.title} value={page.accounts.list.map((one) => one.name).join(", ")}>
-                {page.accounts.list.length > 0 ? page.accounts.list.map((one) => <Words key={one.id}>{one.name}</Words>) : <Words soft>{accountsSaid.noneYet}</Words>}
-                <Button label={page.accounts.list.length > 0 ? accountsSaid.myAccounts : accountsSaid.howToConnect} kind="plain" onPress={() => router.push("/hosting/accounts")} />
-              </Row>
-            ) : null}
+            {/* Her social media accounts are no row here any more: they are on the Account screen, as everyone's
+                (the founder, 1 January 2027; plans/206). Her intro video keeps its row, as on the website. */}
+            {page.accounts?.introVideo ? <Row name={page.accounts.introVideo.title} onPress={() => router.push({ pathname: "/hosting/accounts", params: { part: "intro" } })} /> : null}
           </Rows>
           {/* Her money. The payout account, for every host: also when every step is done (to change the bank details at Stripe). Her earnings: what is ready, what is not yet, and "Collect earnings". */}
           <Rows>

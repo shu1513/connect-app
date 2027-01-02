@@ -205,6 +205,7 @@ describe('"Add my intro video" on her own page (the founder, 28 December 2026)',
     // "Save" goes where her accounts screen sends it.
     expect(part).toContain('ask<AppHostingDone>("/api/app/hosting/intro/save", { body: { link } })');
     expect(read("../../../mobile/src/app/hosting/accounts.tsx")).toContain('"/api/app/hosting/intro/save", { link }');
-    expect(part).toContain('if (!part) return <TextLink label={label} onPress={() => router.push("/hosting/accounts")} />;');
+    // (That screen showing only "My intro video": her accounts themselves are reached from the Account screen since plans/206.)
+    expect(part).toContain('if (!part) return <TextLink label={label} onPress={() => router.push({ pathname: "/hosting/accounts", params: { part: "intro" } })} />;');
   });
 });

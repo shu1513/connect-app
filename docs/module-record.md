@@ -28649,3 +28649,24 @@ both, and it is on by default. Plan: `plans/205-one-videos-slide.md`. Lawyer: se
   while it was on are gone from the Hosting page, the Account page, the apps' answers and their two screens; the
   two sentences are removed from the words. All four check scripts (which now fail if a line comes back), the unit
   tests, the type checks and lint were run again and pass.
+
+## "My social media accounts" on My account, for everyone (plan 206, 1 January 2027)
+
+The founder: the accounts belong on My account, "because customers can also link their social medias"; the
+Hosting page keeps nothing in their place ("C", of three pictures); and under the "Connect my ..." buttons only
+Instagram's paragraph stays, in his wording. Plan: `plans/206-accounts-in-my-account.md`. Lawyer: section 159.
+
+- **One part for everyone** (`src/components/accounts-part.tsx`, new; drawn by `src/app/account/page.tsx` as the
+  section `id="social"`): the buttons, the linked accounts with "Unlink", the one switch, and for a host "Use as
+  my heading" and what is not ordinary on her page. The row is removed from `src/app/host/page.tsx`, and "social"
+  from `HOST_PARTS`; the accounts list, its switch and the "Connect" buttons are removed from
+  `src/components/photo-part.tsx`.
+- **Where a step lands** (`src/lib/profiles/accounts-address.ts`, new): `/account?...&at=social#social`, with the
+  sentence said in the part. The host's actions (`connect...`, `removeSocial`, `pickHeading`, `setVideos`) and
+  the three return routes use it for everyone; the Account page's own `removeConnected` and `setVideosForHosts`
+  are removed. `/host?at=social` is sent on.
+- **Texts** (`src/lib/profiles/accounts-terms.ts`): only `instagramKind` is left, in the founder's wording.
+- **Phone apps**: `mobile/src/app/accounts.tsx` (new) for someone who does not host; the Account screen's button
+  for everyone; no accounts row on the Hosting screen, and a row "My intro video" in its place, which opens the
+  accounts screen showing only that part; no accounts list on the photo screen. The server's answers are
+  unchanged but for one thing: the Account answer no longer leads to the photo screen of a locked photo.

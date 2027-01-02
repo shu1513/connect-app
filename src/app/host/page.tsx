@@ -31,13 +31,12 @@ import { words } from "@/words/areas";
 import { AboutPop } from "@/components/about-pop";
 import { Marked } from "@/components/marked";
 import { countryWayOf, earlierAccountsOf, lastSwitchOf, moveCountries, projectNoteFor, settleMove, type CountryWay } from "@/lib/profiles/move";
-import { headingChoice } from "@/lib/profiles/heading";
 import { hostPageAddress } from "@/lib/profiles/host-page";
 import { hostProfileSaidIn } from "@/lib/profiles/host-profile-said";
-import { ABOUT_MAX, countsForLive, isShownToOthers, pageVisibilityOf, sellerKindOf } from "@/lib/profiles/profiles";
+import { ABOUT_MAX, countsForLive, pageVisibilityOf, sellerKindOf } from "@/lib/profiles/profiles";
 import { acceptedHostAgreementBefore, holdsHostAgreement, hostBoxAgreements, shownValue } from "@/legal/accept";
 import { agreementsToAccept } from "@/legal/versions";
-import { isNetwork, NETWORKS } from "@/lib/profiles/social";
+import { NETWORKS } from "@/lib/profiles/social";
 import { instagramSignInOn } from "@/lib/profiles/instagram";
 import { tiktokSignInOn } from "@/lib/profiles/tiktok";
 import { youtubeSignInOn } from "@/lib/profiles/youtube";
@@ -47,14 +46,10 @@ import { sentenceParts } from "@/lib/home/sentence-parts";
 import { moveNoteSaid } from "@/lib/projects/lines";
 import { runningProjectOf, startProblem } from "@/lib/projects/projects";
 import { startProblemSaid } from "@/lib/projects/said";
-import { projectsOnFor, sixCountriesOpen, switches } from "@/lib/safety/switches";
-import { failingSources } from "@/lib/posts/jobs";
-import { networksWithPosts } from "@/lib/posts/sources";
-import { slidesOf } from "@/lib/posts/views";
-import { VideosSlide } from "@/components/videos-slide";
-import { hasVideosSlide, postsApply, videosSlideOn } from "@/lib/profiles/videos-slide";
+import { projectsOnFor, sixCountriesOpen } from "@/lib/safety/switches";
 import { introVideoForHosting, introVideoOpen } from "@/lib/intro/intro";
 import { accountsSaid } from "@/lib/profiles/accounts-said";
+import { accountsAddress } from "@/lib/profiles/accounts-address";
 import { identityState } from "@/lib/safety/identity";
 import { requireUser } from "@/lib/session";
 import { CallsPauseBox } from "@/components/calls-pause-box";
@@ -65,18 +60,13 @@ import {
   changeCountry,
   continueMove,
   openEarlierAccount,
-  connectInstagram,
-  connectTikTok,
   connectYouTube,
   removeIntro,
   saveIntro,
-  removeSocial,
-  pickHeading,
   saveCancelRule,
   saveProfile,
   saveVerifiedOnly,
   setVisibility,
-  setVideos,
   startPayoutSetup,
 } from "./actions";
 import { AcceptSetup } from "@/components/accept-setup";
@@ -97,7 +87,6 @@ import { CountryChangeFields } from "./country-change-fields";
 import { LanguagePicker } from "./language-picker";
 import { MembershipPart } from "./membership";
 import { membershipRowStep } from "@/lib/membership/row-address";
-import { UnlinkButton } from "./unlink-button";
 import { ownPhotoState } from "@/lib/profiles/photo";
 
 // The page's name is the top bar's word (plans/171, piece 3c: a sentence stands once).
@@ -140,6 +129,8 @@ export default async function HostPage(props: PageProps<"/host">) {
   // The part a step was just done in is drawn open, with what the step has to say at its top, where she is looking
   // (plans/183-hosting-rows-open-in-place.md; `saidIn`, further down). Everything else is said at the top of the page.
   const at = hostPartAt(query);
+  // A link from before her accounts moved to her Account page ("/host?at=social#social") still leads to them.
+  if (query.at === "social") redirect(accountsAddress(readNotice("/host", query) ?? ""));
   // The Host Agreement in effect, as the forms below show and send it (plans/46, part 1).
   const hostAgreements = agreementsToAccept("hosting", new Date());
   const sellerKind = profile ? sellerKindOf(profile) : null;
@@ -190,7 +181,6 @@ export default async function HostPage(props: PageProps<"/host">) {
     </>
   );
   const ownAccounts = await db.select().from(schema.socialAccounts).where(eq(schema.socialAccounts.userId, user.id)).orderBy(schema.socialAccounts.network);
-  const socials = profile ? ownAccounts : [];
   const field = "mt-1 w-full rounded border border-neutral-400 bg-transparent px-3 py-2";
   const smallButton = "rounded border border-neutral-500 px-3 py-1.5 text-sm";
   const now = new Date();
@@ -251,16 +241,10 @@ export default async function HostPage(props: PageProps<"/host">) {
   const proven = ownAccounts.some(countsForLive);
   // With two or more such accounts she can pick which one is her heading (plans/62-stand-in-hosts.md, "Heading choice").
   // (A YouTube channel whose name is not shown cannot be the heading: plans/136-host-intro-video.md, rule 12.)
-  const heading = headingChoice(socials.filter(isShownToOthers));
   // Her new videos as posts (plans/103-new-videos-as-posts.md): the networks the founder switched on, her slides, and a source that could not be read for days.
-  const postsOn = (await switches()).postsNetworks;
-  const videoSlides = postsOn.length > 0 ? await slidesOf(user.id) : new Map<string, { on: boolean }>();
-  const videosFailing = postsOn.length > 0 ? await failingSources(now, user.id) : [];
   // For the question before "Unlink": a photo taken from an account goes with it (plans/29), and a network as its own name.
   const ownPhoto = (await ownPhotoState(user.id)).photo;
   // The networks she has posts from, whatever her slide and the founder's switch say: unlinking takes them with it.
-  const hasPosts = await networksWithPosts(user.id);
-  const networkName = (network: string) => (isNetwork(network) ? NETWORKS[network].label : network);
   // An account is connected by signing in at its network (plans/106-sign-in-only.md): a button for each network whose sign-in is set up.
   const tiktokOn = tiktokSignInOn();
   const instagramOn = instagramSignInOn();
@@ -268,7 +252,6 @@ export default async function HostPage(props: PageProps<"/host">) {
   // Her accounts, her intro video and the slide of her videos, in the reader's language (plans/171, piece 3e).
   const accountsMine = await accountsSaid(language);
   // Only a confirmed account is listed. (No other kind is made any more; one left from the days of a code in the bio is not shown.)
-  const connected = socials.filter((social) => social.confirmedAt);
   // Her introduction video (plans/136-host-intro-video.md): her YouTube channel, and the video while it is that channel's.
   const intro = profile ? await introVideoForHosting(user.id) : null;
   const introOpen = introVideoOpen();
@@ -295,12 +278,11 @@ export default async function HostPage(props: PageProps<"/host">) {
   const acceptNeeds = profile && startOpen && !setUpOpen && acceptStep?.done === false ? await acceptNeedsOf(user.id) : null;
   const projectsOn = await projectsOnFor(user.id);
   // The parts that are drawn for her. A sentence for a part that is not drawn is said at the top of the page.
-  const drawn: Record<HostPart, boolean> = { profile: Boolean(profile), social: Boolean(profile), intro: Boolean(profile && intro && introShown), paid: true, membership: true, project: projectsOn, cancelling: true, "who-can-ask": true };
+  const drawn: Record<HostPart, boolean> = { profile: Boolean(profile), intro: Boolean(profile && intro && introShown), paid: true, membership: true, project: projectsOn, cancelling: true, "who-can-ask": true };
   const open = (part: HostPart): boolean => at === part;
   const saidIn = (part: HostPart): string | null => (at === part ? sentence : null);
   const notice = at && drawn[at] ? null : sentence;
   // The grey words on the row of her accounts: the networks she has connected, as a list in her language.
-  const networksSaid = new Intl.ListFormat(language, { style: "narrow", type: "unit" }).format([...new Set(connected.map((social) => (isNetwork(social.network) ? NETWORKS[social.network].label : social.network)))]);
 
   return (
     <SitePage className="mx-auto w-full max-w-2xl px-4 py-10">
@@ -571,105 +553,9 @@ export default async function HostPage(props: PageProps<"/host">) {
       </FoldPart>
       )}
 
-      {profile && (
-        <FoldPart id="social" title={accountsMine.accounts.title} value={networksSaid} open={open("social")} said={saidIn("social")}>
-          {/* An account is connected by signing in at its network, and in no other way (plans/106-sign-in-only.md). */}
-          {!youtubeOn && !tiktokOn && !instagramOn && (
-            <p className="mt-3 text-sm" data-connect-none>
-              {accountsMine.accounts.none}
-            </p>
-          )}
-          {instagramOn && (
-            <form action={connectInstagram} className="mt-3">
-              <button type="submit" className="rounded bg-blue-600 px-4 py-2 text-sm font-medium text-white" data-connect-instagram>
-                {accountsMine.connect(NETWORKS.instagram.label)}
-              </button>
-              <p className="mt-1 text-sm opacity-70">{accountsMine.terms.instagram}</p>
-              <p className="mt-1 text-sm opacity-70" data-instagram-kind>
-                {accountsMine.terms.instagramKind}
-              </p>
-            </form>
-          )}
-          {tiktokOn && (
-            <form action={connectTikTok} className="mt-3">
-              <button type="submit" className="rounded bg-blue-600 px-4 py-2 text-sm font-medium text-white" data-connect-tiktok>
-                {accountsMine.connect(NETWORKS.tiktok.label)}
-              </button>
-              <p className="mt-1 text-sm opacity-70">{accountsMine.terms.tiktok}</p>
-            </form>
-          )}
-          {youtubeOn && (
-            <form action={connectYouTube} className="mt-3">
-              <button type="submit" className="rounded bg-blue-600 px-4 py-2 text-sm font-medium text-white" data-connect-youtube>
-                {accountsMine.connect(NETWORKS.youtube.label)}
-              </button>
-              <p className="mt-1 text-sm opacity-70">{accountsMine.youtubeTerms}</p>
-            </form>
-          )}
-          {connected.length > 0 && (
-            <ul className="mt-3 space-y-3">
-              {connected.map((social) => (
-                <li key={social.id} className="rounded border border-neutral-400 p-3 text-sm" data-account={social.network}>
-                  <p className="font-medium">
-                    {isNetwork(social.network) ? NETWORKS[social.network].label : social.network}: @{social.nameKey}
-                  </p>
-                  {/* An ordinary connected account says nothing more: only what is not ordinary is said. */}
-                  <p className={!isShownToOthers(social) || !countsForLive(social) ? "mt-1 text-green-700" : "hidden"} data-account-shown={isShownToOthers(social) ? "yes" : "no"}>
-                    {!isShownToOthers(social) ? accountsMine.accounts.confirmedNotShown : countsForLive(social) ? null : accountsMine.accounts.confirmedByHand}
-                  </p>
-                  {/* One slide, "Show my YouTube videos" (the founder, 1 January 2027; plans/205-one-videos-slide.md): her new
-                      videos as posts on her page (plans/103, while the founder has switched this network on) and her newest
-                      videos for the hosts SHE books as a customer (plans/166, rule 4). One press moves both. */}
-                  {hasVideosSlide(social, true, postsOn) && (
-                    <div className="mt-2 flex items-center gap-3" data-videos-slide={videosSlideOn(social, true, postsOn, videoSlides.get(social.network)?.on ?? false) ? "on" : "off"}>
-                      <VideosSlide id={social.id} channel={social.providerAccountId ?? ""} on={videosSlideOn(social, true, postsOn, videoSlides.get(social.network)?.on ?? false)} label={accountsMine.slide(networkName(social.network))} change={setVideos} />
-                      <p className="min-w-0">
-                        <span className="font-medium">{accountsMine.slide(networkName(social.network))}</span>
-                        {/* Nothing stands under it (the founder, 1 January 2027: "Remove both"): the slide itself says on or off. */}
-                        {postsApply(social.network, true, postsOn) && videosFailing.some((failing) => failing.network === social.network) && (
-                          <span className="mt-1 block" data-videos-failing>
-                            {accountsMine.failing(networkName(social.network))}
-                          </span>
-                        )}
-                      </p>
-                    </div>
-                  )}
-                  {heading?.current === social.id && (
-                    <p className="mt-1 opacity-70" data-heading-now>
-                      {accountsMine.accounts.isHeading}
-                    </p>
-                  )}
-                  <div className="mt-2 flex gap-4">
-                    {heading?.others.includes(social.id) && (
-                      <form action={pickHeading}>
-                        <input type="hidden" name="id" value={social.id} />
-                        <button type="submit" className={smallButton} data-use-as-heading>
-                          {accountsMine.accounts.asHeading}
-                        </button>
-                      </form>
-                    )}
-                    <form action={removeSocial}>
-                      <input type="hidden" name="id" value={social.id} />
-                      {/* Asked first, in a little box at the word (the founder, 30 December 2026): what goes, "Not now" first. */}
-                      <UnlinkButton
-                        label={accountsMine.unlink}
-                        says={accountsMine.unlinkSays(`${networkName(social.network)} @${social.nameKey}`)}
-                        sure={{
-                          title: accountsMine.unlinkAsk(networkName(social.network)),
-                          lines: accountsMine.unlinkLines(networkName(social.network), { photo: ownPhoto?.network === social.network, posts: hasPosts.has(social.network) }),
-                          yes: accountsMine.unlink,
-                          no: accountsMine.notNow,
-                        }}
-                      />
-                    </form>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
-        </FoldPart>
-      )}
-
+      {/* (Her social media accounts are no row here any more: they stand on her Account page, as everyone's do. The
+          founder, 1 January 2027, shown this page with a line that led there and with nothing: "C", nothing.
+          plans/206-accounts-in-my-account.md.) */}
       {profile && intro && introShown && (
         <FoldPart id="intro" title={accountsMine.intro.title} open={open("intro")} said={saidIn("intro")}>
           {!intro.channel ? (

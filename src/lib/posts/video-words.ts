@@ -44,7 +44,7 @@ export const VIDEO_WORDS = {
   // After the slide was moved: what became of it (`slideSaid` in ./words.ts chooses).
   slideNowOn: "Done. Your new {network} videos will appear on your {app} page.",
   slideNowOff: "Done. Your {network} videos are no longer shown on {app}.",
-  slideSignIn: 'Before we show the videos of @{name}, we need to see once more that the channel is yours. Press "{button}" on {app}\'s website, under "Hosting", and sign in once. Your videos are shown from then on.',
+  slideSignIn: 'Before we show the videos of @{name}, we need to see once more that the channel is yours. Press "{button}" on {app}\'s website, under "My account", and sign in once. Your videos are shown from then on.',
   /** The same while the sign-in is not set up: there is no such button to send her to. */
   slideSignInClosed: "Before we show the videos of @{name}, we need to see once more that the channel is yours, by a sign-in at {network}. That is not possible at the moment. Please try again later, or write to us.",
   slideGone: "This made no change. Look at the account below to see where it stands.",

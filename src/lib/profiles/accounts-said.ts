@@ -49,8 +49,6 @@ export async function accountsSaid(language?: Language) {
     ],
     /** The other answer: the apps' standing "Not now" (the area "app": a sentence stands once). */
     notNow: words(reader, "app").notNow,
-    /** The long text under "Connect my YouTube", which names the app. */
-    youtubeTerms: say(terms.youtube, { app: APP_NAME }, reader),
     /** The slide "Show my YouTube videos" beside a connected account, and the lines that can stand under it. */
     slide: (network: string) => say(videos.slide, { network }, reader),
     failing: (network: string) => say(videos.failing, { network }, reader),

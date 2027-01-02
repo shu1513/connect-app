@@ -10177,3 +10177,44 @@ wording is the builder's):
    it approved the sign-in. Does it matter to Google or to YouTube's terms that this use now starts by itself?
 4. **One switch for two uses.** A host cannot have her posts without her videos for the hosts she books, or the
    other way round. Is that a problem where a person must be able to object to one use alone?
+
+## 159. "My social media accounts" moved to My account, and the texts under the "Connect" buttons are gone but one (new, 1 January 2027; plan 206; the founder's decisions; built, website and phone apps)
+
+**What changed** (`plans/206-accounts-in-my-account.md`):
+
+- A person's linked accounts, the buttons that link one, "Unlink" and the switch "Show my YouTube videos" are now
+  in one part of the Account page, for a host and for everyone else. The Hosting page has nothing about accounts
+  any more. Nothing about what is read, stored or shown changed.
+- **The texts under the three buttons.** Until now each button had a paragraph under it. Under "Connect my
+  YouTube": "You sign in at Google and allow Creator Blvd to see your YouTube account, and your channel is
+  confirmed at once. Google's screen says we can 'view your YouTube account'; we read which channel is yours, its
+  number and its @name, and nothing else. We cannot post, change or delete anything, and we never see your
+  password." Under TikTok: "You sign in at TikTok, and your account is confirmed at once. We never see your
+  TikTok password." Under Instagram: a paragraph about Meta's screens ending "we read the account's number and
+  name and nothing else. We never see your password.", and a second one about Creator accounts.
+- **The founder's decision** (1 January 2027: "do you see how long and unnecessary these descriptions are?", then
+  "I think that we can do only Instagram's"): only the Creator paragraph stays, reworded by him: "Instagram
+  requires a Creator or Business account. You can switch for free in about a minute: in Instagram's settings,
+  choose 'Account type and tools', then 'Switch to professional account', then 'Creator'. You keep your
+  followers, posts and name." Nothing stands under TikTok or YouTube.
+- He was told before deciding: Google's API Services User Data Policy asks for a privacy policy and says that
+  notices in the product "should" be considered and shown in context "where possible"; it does not require one
+  beside the button. The AI legal read of 23 December 2026 (section 57 of that read) had said of the YouTube
+  sentence: "The sentence beside the button is right and should stay." The removed YouTube text was also not
+  whole: it said we read "nothing else", while a linked channel's public videos are read from YouTube's public
+  feed and shown (sections 113 and 158).
+- **Who sees a connected account.** Someone who does not host was told, where the "Connect" buttons stood (inside
+  the photo's choices): "Hosts you ask for a call see your photo and your connected accounts beside your name,
+  and so do hosts you follow." The buttons moved; the sentence stays with the photo and names the accounts only
+  once one is connected. Nothing beside the buttons says it before connecting. The Privacy Policy says it
+  (section 4.1).
+
+**Questions for the lawyer:**
+
+1. **No sentence beside "Connect my YouTube".** Is the Privacy Policy (sections 2.3 and 4.1) enough for Google's
+   user-data policy and its review of the sign-in, with Google's own consent screen in between, or should one
+   short sentence come back beside the button?
+2. **No sentence beside the buttons for a customer** about hosts seeing the connected account's name, before they
+   connect. Enough in the Privacy Policy alone?
+3. **Meta and TikTok.** Do their platform terms ask for anything beside the button that the removed paragraphs
+   gave?

@@ -123,7 +123,7 @@ describe("a host's social media accounts, as the website and the app both say th
 
   it("the phone apps are not sent to a button they do not have, and an account a person confirmed says that it does not count", () => {
     // One line in the apps (the founder, 16 December 2026: "this is way too much text").
-    expect(ACCOUNT_WORDS.introApp).toBe(`You connect an account on ${APP_NAME}'s website, under "Hosting".`);
+    expect(ACCOUNT_WORDS.introApp).toBe(`You connect an account on ${APP_NAME}'s website, under "My account".`);
     expect(readFileSync("src/lib/app-door/hosting.ts", "utf8")).toContain("elsewhere: [],");
     expect(ACCOUNT_WORDS.confirmedByHand).toContain("does not count toward your page going live");
     expect(ACCOUNT_WORDS.confirmedByHand).not.toContain("code");
@@ -137,14 +137,16 @@ describe("a host's social media accounts, as the website and the app both say th
   });
 
   it("tell a host with a personal Instagram account how to switch, under the button", () => {
-    expect(ACCOUNT_WORDS.instagramKind).toContain("Instagram lets only Creator and Business accounts sign in to other services.");
-    expect(ACCOUNT_WORDS.instagramKind).toContain("You keep your followers, your posts and your name.");
-    expect(readFileSync("src/app/host/page.tsx", "utf8")).toContain("{accountsMine.terms.instagramKind}");
+    expect(ACCOUNT_WORDS.instagramKind).toContain("Instagram requires a Creator or Business account.");
+    expect(ACCOUNT_WORDS.instagramKind).toContain("You keep your followers, posts and name.");
+    // On her Account page since plans/206, in "My social media accounts".
+    expect(readFileSync("src/components/accounts-part.tsx", "utf8")).toContain("{mine.terms.instagramKind}");
   });
 
   it("the website's section has the three buttons and no form for a name", () => {
-    const page = readFileSync("src/app/host/page.tsx", "utf8");
-    for (const piece of ["action={connectInstagram}", "action={connectTikTok}", "action={connectYouTube}", "{accountsMine.accounts.none}"]) expect(page).toContain(piece);
+    // The section is on the Account page since plans/206 (src/components/accounts-part.tsx).
+    const page = readFileSync("src/components/accounts-part.tsx", "utf8");
+    for (const piece of ["action: connectInstagram", "action: connectTikTok", "action: connectYouTube", "<form key={one.network} action={one.action}", "{mine.accounts.none}"]) expect(page).toContain(piece);
     for (const piece of ["addSocial", "socialReady", 'name="name"', "codeExpiresAt"]) expect(page).not.toContain(piece);
   });
 

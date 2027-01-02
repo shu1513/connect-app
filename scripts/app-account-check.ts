@@ -439,8 +439,8 @@ async function main() {
     // Who sees her connected accounts is still said with the photo locked (plans/132): hosts are shown them all the same.
     await profilesLib.confirmSocialByLogin({ userId: hana.id, network: "youtube", accountId: channel, username: `acctyt${RUN}`.toLowerCase().replace(/[^0-9a-z]/g, ""), now });
     const lockedWithAccount = (await read(hana)).photo.own;
-    check("and the Account screen then leads to the photo's screen, where the account can be disconnected", (await read(hana)).photo.open === "My connected accounts");
-    check("beside a locked photo her connected account is still listed, with \"Unlink\"", lockedWithAccount?.accounts?.length === 1 && lockedWithAccount.accounts[0].disconnect === "Unlink" && lockedWithAccount.accounts[0].ask === "Unlink YouTube?", JSON.stringify(lockedWithAccount?.accounts));
+    check("and the Account screen still leads to no photo screen: an account is unlinked on \"My social media accounts\", a screen of its own (plans/206)", (await read(hana)).photo.open === null);
+    check("beside a locked photo her connected account is still in the answer, with \"Unlink\", for that screen", lockedWithAccount?.accounts?.length === 1 && lockedWithAccount.accounts[0].disconnect === "Unlink" && lockedWithAccount.accounts[0].ask === "Unlink YouTube?", JSON.stringify(lockedWithAccount?.accounts));
     check("a locked photo: no sentence above it, with or without an account connected", locked.own?.intro === "" && lockedWithAccount?.intro === "", JSON.stringify({ before: locked.own?.intro, after: lockedWithAccount?.intro }));
     await db.delete(schema.socialAccounts).where(eq(schema.socialAccounts.userId, hana.id));
     await db.delete(schema.bioChecks).where(eq(schema.bioChecks.userId, hana.id));

@@ -22,6 +22,8 @@ import { timeZones } from "@/lib/time-zones";
 import { followEmailsOf } from "@/lib/follows/emails";
 import { followEmailsOn } from "@/lib/follows/rules";
 import { saidAtPhoto } from "@/lib/profiles/photo-address";
+import { saidAtAccounts } from "@/lib/profiles/accounts-address";
+import { AccountsPart } from "@/components/accounts-part";
 import type { AccountWebWords } from "@/lib/account/account-web-words";
 import { ACCOUNT_LIMITS, ACCOUNT_WORDS, type AccountWords } from "@/lib/account/account-words";
 import { TopPhoto } from "@/components/top-photo";
@@ -101,7 +103,9 @@ export default async function AccountPage(props: PageProps<"/account">) {
   // What a step on the photo has to say stands in the photo part, where the page opens; everything else at the top.
   // (The photo part's own sentences are moved with the Hosting page, which shows the same part.)
   const photoSaid = saidAtPhoto(query) ? sentence : null;
-  const signed = photoSaid || sentence === null ? null : again(sentence);
+  // So does a step in "My social media accounts" (plans/206-accounts-in-my-account.md): said in that part.
+  const accountsSaidHere = saidAtAccounts(query) ? sentence : null;
+  const signed = photoSaid || accountsSaidHere || sentence === null ? null : again(sentence);
   const namedBy = typeof notice === "string" ? notice : "";
   // How this account signs in: with a password, with Google, with Facebook (plans/107-continue-with-facebook.md).
   const ways = await signInWaysOf(user.id);
@@ -129,7 +133,7 @@ export default async function AccountPage(props: PageProps<"/account">) {
   );
   // Their photo (plans/35, plans/129): one part for everyone, at the top of this page and nowhere else (the founder,
   // 1 January 2027; a host's Hosting page shows her photo as a link to here). Someone with no host profile also
-  // connects an account in it.
+  // connects an account in "My social media accounts", further down, as a host does.
   const [hostProfile] = await db.select({ userId: schema.hostProfiles.userId, displayName: schema.hostProfiles.displayName }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, user.id));
   // "My calendar" (plans/145-calls-in-your-own-calendar, parts 3 to 5): Google Calendar, Outlook or Apple's. What shows
   // when is `yourCalendarOf`'s to say.
@@ -174,6 +178,9 @@ export default async function AccountPage(props: PageProps<"/account">) {
           </button>
         </form>
       </section>
+
+      {/* "My social media accounts": for everyone, here and nowhere else (the founder, 1 January 2027). */}
+      <AccountsPart userId={user.id} host={Boolean(hostProfile)} said={accountsSaidHere} language={language} now={new Date()} />
 
       {/* The language's own name, and the way to the page "Language", which leads back here. */}
       {languageRow && (

@@ -82,6 +82,8 @@ export default function AccountPlace() {
   const frame = useWords("frame");
   // "Test my connection" is the Hosting screen's word (the area "hosting"): a sentence stands once.
   const testConnection = useWords("hosting").testConnection;
+  // "My social media accounts": the name the website's part has, and the screens it opens.
+  const accountsTitle = useWords("accounts").title;
   const [account, setAccount] = useState<AppAccount | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [said, setSaid] = useState<string | null>(null);
@@ -448,6 +450,9 @@ export default function AccountPlace() {
       <Button label={app.contacts} kind="plain" onPress={() => router.push("/contacts")} />
       <Button label={app.memberships} kind="plain" onPress={() => router.push("/memberships")} />
       <Button label={app.cards} kind="plain" onPress={() => router.push("/cards")} />
+      {/* "My social media accounts", for everyone, here and not under Hosting (the founder, 1 January 2027; plans/206):
+          a host's screen has what is about her page too ("Use as my heading"), so she is led to hers. */}
+      <Button label={accountsTitle} kind="plain" onPress={() => router.push(me?.host ? "/hosting/accounts" : "/accounts")} />
       {/* Hosting, for everyone: a host's profile and rules, and where someone who is not a host applies (plans/45-phone-apps/14-becoming-a-host.md). */}
       <Button label={app.hosting} kind="plain" onPress={() => router.push("/hosting")} />
       {/* A host's own membership and her members, for someone with a host profile: there whatever is switched on for the apps, so that she can always see whom she takes payments from, and stop (plans/45-phone-apps/13b-a-hosts-memberships.md). */}

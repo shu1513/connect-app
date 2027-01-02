@@ -22,10 +22,10 @@ describe("her accounts, in English as before (the area \"accounts\")", () => {
   it("the list and its buttons, to the letter", () => {
     expect(ACCOUNT_WORDS.title).toBe("My social media accounts");
     expect(ACCOUNT_WORDS.none).toBe("Connecting an account is not possible at the moment. Please try again later, or write to us.");
-    expect(ACCOUNT_WORDS.introApp).toBe(`You connect an account on ${APP_NAME}'s website, under "Hosting".`);
+    expect(ACCOUNT_WORDS.introApp).toBe(`You connect an account on ${APP_NAME}'s website, under "My account".`);
     expect(ACCOUNT_WORDS.confirmed).toBe("Confirmed. It is shown on your page.");
     expect(ACCOUNT_WORDS.confirmedNotShown).toBe("Confirmed. Shown on your page once the channel has a public video.");
-    expect(ACCOUNT_WORDS.onWebsiteOnly).toBe(`An account is connected on ${APP_NAME}'s website, under "Hosting", by signing in at the network. Nothing is typed here any more.`);
+    expect(ACCOUNT_WORDS.onWebsiteOnly).toBe(`An account is connected on ${APP_NAME}'s website, under "My account", by signing in at the network. Nothing is typed here any more.`);
     expect(ACCOUNT_WORDS.confirmedByHand).toBe("Confirmed. It is shown on your page. It does not count toward your page going live: for that, connect an Instagram, TikTok or YouTube account by signing in.");
     expect(ACCOUNT_WORDS.remove).toBe("Unlink");
     expect(ACCOUNT_WORDS.disconnectAsk("TikTok")).toBe("Unlink TikTok?");
@@ -70,11 +70,11 @@ describe("her accounts, in English as before (the area \"accounts\")", () => {
   it("\"confirmed\" with the line about her videos is the two halves a screen used to put together", () => {
     const whole = say(ACCOUNTS_WORDS.nowConfirmedWithVideos, { network: "YouTube", name: "anna", app: APP_NAME }, "en");
     expect(whole).toBe(`${say(ACCOUNTS_WORDS.nowConfirmed, { network: "YouTube", name: "anna" }, "en")}${POST_WORDS.onFromNow("YouTube")}`);
-    expect(whole).toBe(`YouTube @anna is confirmed. Your new YouTube videos will now appear on your ${APP_NAME} page by themselves, and hosts you book see your newest videos. You can switch that off in Hosting, under the account.`);
+    expect(whole).toBe(`YouTube @anna is confirmed. Your new YouTube videos will now appear on your ${APP_NAME} page by themselves, and hosts you book see your newest videos. You can switch that off in My account, under the account.`);
   });
 
   it("someone whose videos are no posts is told that the hosts they book see them (plans/205: on by default)", () => {
-    expect(say(ACCOUNTS_WORDS.nowConfirmedBooked, { network: "YouTube", name: "sam" }, "en")).toBe("YouTube @sam is confirmed. Hosts you book now see your newest YouTube videos. You can switch that off in Hosting, under the account.");
+    expect(say(ACCOUNTS_WORDS.nowConfirmedBooked, { network: "YouTube", name: "sam" }, "en")).toBe("YouTube @sam is confirmed. Hosts you book now see your newest YouTube videos. You can switch that off in My account, under the account.");
   });
 
   it("a translation may put the network and the name in another order", () => {
@@ -94,22 +94,13 @@ describe("her accounts, in English as before (the area \"accounts\")", () => {
   });
 });
 
-describe("the texts before connecting an account (the area \"accounts-terms\"), to the letter", () => {
-  it("say what they said", () => {
-    expect(ACCOUNT_WORDS.connectYouTubeWords).toBe(
-      `You sign in at Google and allow ${APP_NAME} to see your YouTube account, and your channel is confirmed at once. Google's screen says we can "view your YouTube account"; we read which channel is yours, its number and its @name, and nothing else. We cannot post, change or delete anything, and we never see your password.`,
-    );
-    expect(ACCOUNT_WORDS.connectYouTubeWords).toBe(say(ACCOUNTS_TERMS.youtube, { app: APP_NAME }, "en"));
-    expect(ACCOUNTS_TERMS.tiktok).toBe("You sign in at TikTok, and your account is confirmed at once. We never see your TikTok password.");
-    expect(ACCOUNTS_TERMS.instagram).toBe(
-      "You sign in at Meta and share the account with us. On Meta's first screen you can choose \"Continue with Instagram\" and use your Instagram name and password: you need no Facebook account and no Facebook Page. Meta will then ask you to pick a business portfolio and the account to share; share only the one for your page. Meta's screen says we can \"access profile and posts\"; we read the account's number and name and nothing else. We never see your password.",
-    );
+describe("the one text under a button for connecting an account (the area \"accounts-terms\"), to the letter", () => {
+  it("says what the founder wrote for Instagram, and nothing stands under TikTok and YouTube (plans/206)", () => {
     expect(ACCOUNTS_TERMS.instagramKind).toBe(
-      "Instagram lets only Creator and Business accounts sign in to other services. If yours is a personal account, you can switch it for free in about a minute: in the Instagram app, open your settings, then \"Account type and tools\", then \"Switch to professional account\", and choose \"Creator\". You keep your followers, your posts and your name.",
+      "Instagram requires a Creator or Business account. You can switch for free in about a minute: in Instagram's settings, choose \"Account type and tools\", then \"Switch to professional account\", then \"Creator\". You keep your followers, posts and name.",
     );
-    expect(ACCOUNT_WORDS.connectTikTokWords).toBe(ACCOUNTS_TERMS.tiktok);
-    expect(ACCOUNT_WORDS.connectInstagramWords).toBe(ACCOUNTS_TERMS.instagram);
     expect(ACCOUNT_WORDS.instagramKind).toBe(ACCOUNTS_TERMS.instagramKind);
+    expect(Object.keys(ACCOUNTS_TERMS)).toEqual(["instagramKind"]);
   });
 });
 
@@ -167,7 +158,7 @@ describe("her intro video (the area \"intro\")", () => {
     expect(INTRO_WORDS.frameTitle("Anna")).toBe("Anna's intro video");
     expect(INTRO_WORDS.ownCannotPlay).toBe("Your intro video cannot be played. Choose another one on your Hosting page.");
     expect(INTRO_WORDS.toHosting).toBe("Hosting");
-    expect(INTRO_WORDS.ownCannotPlayApp).toBe('Your intro video cannot be played. Choose another one under "Hosting", "My accounts".');
+    expect(INTRO_WORDS.ownCannotPlayApp).toBe('Your intro video cannot be played. Choose another one under "Hosting", "My intro video".');
     expect(INTRO_WORDS.needsSignInApp).toBe(`On ${APP_NAME}'s website, under "Hosting", press "Connect my YouTube" once more. Then save your video here.`);
     expect(INTRO_WORDS.connectFirstApp).toBe(`Connect your YouTube channel first, on ${APP_NAME}'s website, under "Hosting".`);
   });
@@ -210,7 +201,7 @@ describe("her videos as posts (the area \"videos\")", () => {
     expect(slideWords("on", "YouTube", "anna")).toBe(`Done. Your new YouTube videos will appear on your ${APP_NAME} page.`);
     expect(slideWords("off", "YouTube", "anna")).toBe(`Done. Your YouTube videos are no longer shown on ${APP_NAME}.`);
     expect(slideWords("sign_in", "YouTube", "anna")).toBe(
-      `Before we show the videos of @anna, we need to see once more that the channel is yours. Press "Connect my YouTube" on ${APP_NAME}'s website, under "Hosting", and sign in once. Your videos are shown from then on.`,
+      `Before we show the videos of @anna, we need to see once more that the channel is yours. Press "Connect my YouTube" on ${APP_NAME}'s website, under "My account", and sign in once. Your videos are shown from then on.`,
     );
     expect(slideWords("sign_in", "YouTube", "anna", false)).toBe(
       "Before we show the videos of @anna, we need to see once more that the channel is yours, by a sign-in at YouTube. That is not possible at the moment. Please try again later, or write to us.",
