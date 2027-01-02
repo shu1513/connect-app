@@ -10288,3 +10288,81 @@ wording is the builder's):
    agreements' sections on the automatic pause say "as a customer". Same question as 3.
 6. **The founder plans to rename "host" to "creator" on the screens later** (said 1 January 2027, not built). The
    same questions will come up for that word.
+
+## 161. Hosts are paid automatically every week (a plan, 1 January 2027; plan 209; nothing is built)
+
+The founder wants hosts paid by themselves once a week, as Uber, Lyft, DoorDash and Instacart do. The plan
+(`plans/209-paid-automatically-every-week.md`): every Tuesday at 4:00 AM in the host's own time zone, the app
+sends what is ready to her payout account, without a press and with no fee (the founder, 1 January 2027: "like
+the others: the weekly payment is free, and the 25 cents stay on the 'Collect earnings' button"). "Collect
+earnings" stays for a host who wants her money sooner, with its payout fee. Two limits: less than $1.00 (or
+Stripe's own smallest payment in her country, where that is higher) is not sent until it is 28 days old; the
+Tuesday after that sends it, so it waits five weeks at most; and a host with money in two places (after a move to another country) is paid one place a week. The send after 90 days of silence and its two reminder emails
+(sections 32 and 32a) would go; the send after 75 days in a host's own Stripe account stays. This changes what
+sections 32, 32a, 135 and 136 describe.
+
+**Questions for the lawyer:**
+
+1. **A payment without a press.** Is the Host Agreement enough permission to send a host's money every week by
+   ourselves, also for a host who never comes back and for a small amount? Must a host be able to switch it
+   off? (No fee is taken for it, so the first version's question about a fee without a press is gone.)
+2. **Hosts who joined under the old text.** Must a host accept the new text before the first weekly payment?
+   The fee does not rise for anyone (the weekly payment is free), so is the 30 days' notice for a changed fee
+   (sections 6.7 and 19.2) still in play at all? What holds for earnings that already wait?
+3. **The host's own refund ends sooner.** A host can give a refund of her own free will until her share of that
+   call is sent; after that only Creator Blvd can (Host Agreement 8.2). The weekly payment brings that moment
+   by itself, about a week after the call. The founder wants hosts to stay the ones who give refunds, so the
+   plan asks for a way for a host to refund after she was paid (decision 8; plan 210 and section 162: for
+   hosts in the United States and Hungary only); 8.2 would then change. Until that exists: does she need to be told more than the agreement says, and does the
+   customer?
+4. **When have we paid?** Is our duty met when the money is sent to her Stripe payout account, also when it
+   never reaches her bank? Is one message enough when a weekly payment cannot be sent, and the message that
+   exists when a bank sends a payout back?
+5. **Times we repeat from Stripe.** The screens would say "typically in 1 to 4 business days" and "Your very
+   first payment typically takes 7 to 14 days". Both are Stripe's words for what Stripe and her bank do. Are we
+   promising something we do not control?
+6. **Unclaimed money (section 32).** With a weekly payment, money waits when it cannot be sent, when it is
+   under $1.00 (until the first Tuesday after it is 28 days old: five weeks at most), when it is under Stripe's own smallest payment (then for as long as it stays
+   under it), and a second place waits a week. Can the two reminders go? What duties stay for the money that still waits, and is keeping the date she last used
+   her account still justified (Privacy Policy 2.2 and 3)?
+7. **The weekly send waits while she owes us money.** May we hold back a payment that would otherwise go out by
+   itself against a debt (already asked for the 90-day send in section 32a)?
+
+## 162. A host gives a refund after she was paid, out of earnings not yet sent (a plan, 1 January 2027; plan 210; nothing is built)
+
+Today a host can refund a call of her own free will only until her share of it was sent to her; after that
+only Creator Blvd can (Host Agreement 8.2, Payment Terms 9.4 to 9.6). The founder wants hosts to stay the
+ones who give refunds. The plan: a host whose payment was made through Creator Blvd's account (the United
+States, Hungary) can refund a call she was already paid for, when earnings of hers that are ready and not
+yet sent cover what her share of that call loses. That amount is set aside at her press and taken out of
+her next payment. Hosts paid from their own Stripe account (every other country) do not get this.
+
+1. **Her press as the authority.** Host Agreement 9.4 already lets uncollected earnings be used against
+   money owed, and 9.4a speaks of one running account, but both belong to the take-back with its written
+   notice and 14 days. Here there is no notice and no wait: she asks for it herself and confirms two
+   amounts ("$40.00 will come from your earnings. Your current earnings will have $55.00 left."). Is that confirmation enough, in the United
+   States and in Hungary, and must 9.2 to 9.4a say that this is not a take-back?
+2. **8.2 changes** ("After you have collected it, only Connect can refund the customer"), and the same
+   statement in Payment Terms 9.4 to 9.6. Hosts who accepted the older text: is this a change in their
+   favour that needs no 30 days' notice (6.7, 19.2)?
+3. **The amount.** The whole loss of her share, also when the earlier payment to her carried the payout fee,
+   so a little more than was sent to her for that call. A take-back is capped at what was sent. Must 6.4,
+   6.5 and 8.2 say so in words?
+4. **When the bank returns the refund** (8.5: the guest is still owed it). Her earnings stay used while the
+   guest is still to be paid. When, if ever, do they go back to her?
+5. **A bank dispute on a later call whose earnings covered the refund.** Before her next payment has taken
+   the amount, she simply has less ready than is set aside, and her next payments make it up, with no
+   notice. After it was taken, what she owes for the lost call follows the take-back with its notice and
+   14 days. Is the first of the two covered by her own confirmation?
+6. **Two kinds of host.** A host in Australia cannot do what a host in the United States can (section 21
+   for payments made in her own name). Anything to say to her, or to a guest, about that difference?
+7. **The 30 days.** She can give this refund until 30 days after the call ended (the founder, 1 January
+   2027); after that the app offers no refund of her own free will. Anything to say to guests about that?
+8. **Other questions the plan raises:** earnings made under an earlier version of the agreement, a host
+   who closes her account or moves country with an amount set aside, insolvency, tax reporting of an amount
+   that was earned and then given back, and the payment-services rules in Hungary and the United States.
+
+Added to section 161 the same day (plan 209, decision 9): a call with a refund request is ready once the
+host has answered, and no longer "2 days after the call ends" (Host Agreement 7.2). Does the shorter wait
+need anything said to guests, who can ask only once and only within 24 hours of the call's start?
+
