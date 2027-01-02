@@ -162,8 +162,8 @@ is $80 and of the second $40 (what is hers after our fee and the payment process
   cents is still paid, with no reminder needed (CodeRabbit: without this, taking out the 90-day send
   would leave such an amount with us for good). Read from the shares' own dates; nothing new is stored.
   Only an amount under Stripe's own smallest payment stays, as today: Stripe will not send it.
-  **The two numbers, for every country** (the founder asked, 2 January 2027; the builder's proposal, his
-  yes or no is open): the 28 days are the same everywhere. The small amount is **the lowest price a call
+  **The two numbers, for every country** (the founder asked, 2 January 2027, and left it to the builder: "do
+  what you think is the best"; settled): the 28 days are the same everywhere. The small amount is **the lowest price a call
   can have in her currency**, the number the app already keeps for each currency (`minPricePer15Cents`):
   $1.00, A$1.00, €1.00, £1.00, 25 Kč, 10 kr, 5 zł and so on, each worth about one US dollar. No new list
   of numbers, and no screen names it. Where Stripe's own smallest payment is higher, that one holds.
