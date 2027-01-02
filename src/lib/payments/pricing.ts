@@ -392,6 +392,36 @@ export function collectionAmounts(
   });
 }
 
+/** A small amount waits for a weekly payment no longer than this, counted from the day its oldest part became ready (plans/209). */
+export const WEEKLY_SMALL_WAITS_DAYS = 28;
+
+/**
+ * What the weekly payment sends for each share of one place (plans/209-paid-automatically-every-week.md,
+ * decision 2): every share whole, with no payout fee. Null when there is nothing, or too little to send by
+ * itself: less than the lowest price a call can have in that money ($1.00, A$1.00, 25 Kč: the number the app keeps
+ * for each money, and about one US dollar everywhere). Each payment costs Connect about 25 cents at Stripe. Such an
+ * amount joins the next payment. But never for ever: once its oldest part has been ready for 28 days it is sent
+ * anyway, so a host who stops with 50 cents is still paid.
+ *
+ * `readyAt` is the day a share became ready (its own date in the books); `now` the moment of the payment.
+ */
+export function weeklyAmounts(
+  shares: Array<{ id: string; shareCents: number; readyAt: Date | null }>,
+  options: { currency?: PriceCurrency; now: Date },
+): Array<{ id: string; amountCents: number; payoutFeeCents: number }> | null {
+  let total = 0;
+  let oldest: number | null = null;
+  for (const share of shares) {
+    assertWholeNonNegative("shareCents", share.shareCents);
+    total += share.shareCents;
+    if (share.readyAt && (oldest === null || share.readyAt.getTime() < oldest)) oldest = share.readyAt.getTime();
+  }
+  if (total <= 0) return null;
+  const small = total < priceLimitsOf(options.currency).minPricePer15Cents;
+  if (small && (oldest === null || options.now.getTime() - oldest < WEEKLY_SMALL_WAITS_DAYS * 24 * 3_600_000)) return null;
+  return shares.map((share) => ({ id: share.id, amountCents: share.shareCents, payoutFeeCents: 0 }));
+}
+
 /**
  * The smallest amount a card can be charged in the money of a payment (plans/189): 50 US cents, 30 pence, 175
  * forints. Every step that lets a small amount go, or refuses to ask a card for it, reads it by the money of that

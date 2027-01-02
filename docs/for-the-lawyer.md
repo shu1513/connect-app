@@ -10289,7 +10289,7 @@ wording is the builder's):
 6. **The founder plans to rename "host" to "creator" on the screens later** (said 1 January 2027, not built). The
    same questions will come up for that word.
 
-## 161. Hosts are paid automatically every week (a plan, 1 January 2027; plan 209; built so far: part A, the sentences about the bank, and part A2, a call with a refund request)
+## 161. Hosts are paid automatically every week (a plan, 1 January 2027; plan 209; built so far: part A, the sentences about the bank; part A2, a call with a refund request; part B, the weekly payment itself, which is not switched on)
 
 The founder wants hosts paid by themselves once a week, as Uber, Lyft, DoorDash and Instacart do. The plan
 (`plans/209-paid-automatically-every-week.md`): every Tuesday at 4:00 AM in the host's own time zone, the app
@@ -10375,6 +10375,33 @@ in the host's own name that was already written keeps its date, a day later at m
   am paid": "The money for a call is ready 24 hours after it ends, or later if the guest has not paid yet or
   until you have answered a refund request." On /creators: "... later if the follower has not paid yet or his
   bank disputes the payment, or until you have answered a refund request."
+
+**Built on 2 January 2027 (part B): the weekly payment itself. It is not switched on, and no host is paid
+by it.** The app has no start day for it, and while it has none the helper's look every ten minutes does
+nothing. No screen and no agreement mentions a Tuesday yet; both come with part C, which waits for plan 210.
+What is now in the code, so that the lawyer reads what will run:
+
+- Every host with an open account, paused or not, whose Tuesday 4:00 AM (her account's time zone; New York
+  time when she has none) has come, is sent what her own press would send at that moment, with no payout fee.
+- Less than the lowest price a call can have in her money ($1.00 in US dollars) is not sent by itself. It
+  waits for the next payment, and once its oldest part has been ready for 28 days it is sent anyway.
+- One weekly payment for one Tuesday. A Tuesday on which nothing of hers could be sent stays empty, also when
+  a hold ends on Wednesday. A payment that could not go because her payout account was not ready, or because
+  a bank's message about a dispute waited, is tried again once a day until her next Tuesday.
+- Nothing of what Creator Blvd holds for her is sent this way while she owes Creator Blvd money that is not
+  yet taken, called off or settled. Her own press is not stopped by that, as today.
+- Nothing is written to her when a weekly payment goes. When it cannot go because her payout account is not
+  ready she gets one message, with its email, and no second one until a payment has gone through: "We could
+  not send your weekly payment of $94.50: your payout account at Stripe is not ready. Nothing was taken.
+  Please check your payout details under Earnings. We try again once a day." Its subject, which the plan did
+  not give, is the builder's: "We could not send your weekly payment".
+- A press on "Collect earnings" now also says which of her places it showed (a host who moved can have money
+  in two). If another place would be paid than the one she read, nothing is collected and she reads the new
+  amounts first. This part is in use at once, also before the weekly payment is switched on. It holds for a
+  press that names its place: a page or a phone app from before this change names none, and its press is
+  taken as it was before (in US dollars, what is ready in the first place that can be paid).
+- **For the lawyer:** nothing new beyond the questions of this section. The one email above is new, and is
+  about her own money; no email goes out while the weekly payment is not switched on.
 
 ## 162. A host gives a refund after she was paid, out of earnings not yet sent (a plan, 1 January 2027; plan 210; nothing is built)
 

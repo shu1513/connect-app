@@ -1,6 +1,6 @@
 # Plan 209: hosts are paid automatically every week
 
-1 January 2027. **Built so far: parts A and A2** (the bank-time lines; a call with a refund request is ready once she has answered; see "What was built" at the end). This was the plan for the founder's yes. It changes plan 59 (earnings wait until
+1 January 2027. **Built so far: parts A, A2 and B** (the bank-time lines; a call with a refund request is ready once she has answered; the weekly payment itself, not switched on; see "What was built" at the end). This was the plan for the founder's yes. It changes plan 59 (earnings wait until
 the host collects) and plan 79 (a silent host is sent her earnings after 90 days), and keeps the button of
 plans 185 and 186.
 
@@ -582,3 +582,123 @@ share not yet sent whose call has a request, only ever to an earlier moment. The
   with no request, one already sent and one charged after the 2 days were untouched. `refunds-check` and
   `member-calls-check` with Stripe's test area, changed where they expected 2 days.
 
+**Part B: the weekly payment, built and not switched on (2 January 2027).** `WEEKLY_START_DAY`
+(`src/lib/payments/weekly-moment.ts`) is empty, and while it is, the helper's look does nothing.
+
+- `weekly-moment.ts` (no database): her latest Tuesday 4:00 AM, the Tuesday's calendar date, the start day,
+  and when a week is over. Tested just before, at and after 4:00 AM in Los Angeles, New York, London, Tokyo
+  and Auckland, over both changes of the clocks, with no or a wrong time zone, after a changed zone, after
+  missed Tuesdays, and before the start day.
+- `uncollected.ts`: `collectWeekly` (the look), `claimWeeklyTry`, and a weekly try's own run. `mayCollect`,
+  the try's id as the collection's id, and the recovery of a try that stopped are the ones every send of the
+  helper uses. `collect.ts`: a collection marked `weekly` takes no payout fee, lets a small amount wait
+  (`weeklyAmounts` in `pricing.ts`: under the lowest call price of her money; once its oldest part has
+  been ready for 28 days, the next Tuesday sends it, so 28 days and up to a week more), and leaves
+  what Creator Blvd holds alone while she owes money (`owesConnect`). For a host paid from her own Stripe
+  account nothing had to be left out by hand: with no share carrying a fee, the step that takes the fee out
+  of her account has nothing to take.
+- `worker/closer.ts`: the look every ten minutes, in a loop of its own.
+- The message of decision 5 has words of its own (`weeklyCouldNotSendWords`), is keyed by her last collection
+  that went through, and covers a host paid from her own Stripe account. **Its subject is the builder's**
+  ("We could not send your weekly payment"); the plan gave only the text. The founder is told.
+- **Two columns, not one** (`uncollected_tries`, migration 0181). `week_of`, as planned. And `week_ended`,
+  which the plan did not foresee and Astra's three points needed: "empty" (at the first look of that week
+  nothing could be collected for her Tuesday, so the week is over and a hold that ends on Wednesday starts
+  nothing) and "refused" (Stripe refused the whole collection, so it is not that week's payment). The plan
+  said the refusal "empties that try's `week_of`"; the date is kept and the try is marked "refused" instead,
+  with the same effect on the unique index, so that part C can still read from the try that a refused
+  collection was a weekly one. The mark is set at the next look at her, under her lock, not in each of the
+  five places where a share can be refused.
+- **Which refusals are tried again the next day, and which end the week** (the plan named three; the code
+  needed all of them sorted): tried again: payout account not ready, a dispute message waiting, an earlier
+  collection without its answer or still being finished, a payment or refund still being written down,
+  Stripe has not made the money available, her earnings kept changing under the look. Everything else
+  (nothing ready, too little, below the bank's smallest payment, a deleted or closed account) ends the week.
+- **A week is written down as empty only when a share of hers had its date by that Tuesday.** A host whose
+  first call became ready on Wednesday gets no row at all: nothing can change for that Tuesday later. And an
+  empty week is a note, not a try: it does not make the next send wait a day.
+- **She changed her time zone westwards after a send** (paid in Tokyo, then Los Angeles, where it is still
+  Monday): a weekly payment for that Tuesday *or a later one* stops a new one, so she is not paid for "last
+  week" on top.
+- **A press says which place it showed.** `seenOf` (now in `collect-place.ts`, which needs no database) adds
+  a short mark of the place to the figures a press carries back; the mark is made from the place's name and
+  is never the account's number. The Hosting page, the box on Home and the apps' door send it; the phone
+  apps needed no change, because they send back what they were given. If the place the collection would take
+  is another one, the press is refused with the sentence that exists ("What is ready has changed since this
+  page was opened. Please look at the new amounts and press again."), in US dollars too. A page or an app
+  from before names no place and is taken as before.
+- **Astra's read of the code (2 January 2027): seven points on the code, five on the check scripts.** Taken:
+  an open "Collect $54.75?" on Home is asked anew when the place under it changes (the page reads itself
+  again every few seconds, and would otherwise have swapped the place under an open question); a weekly try
+  that finds nothing because her own press took every share a moment before, and that press has no answer
+  from Stripe yet, does not end the week; the day between two tries counts weekly tries only (a host whose
+  old share in an own account is stuck gets a 75-day try every day, and those would have kept her weekly
+  payment away); a place that holds too little for a weekly payment is left out when her other place holds
+  enough (a few cents in the account a host left would have stood in front of the $100.00 we hold for her);
+  the Earnings page passes over a place that Stripe's balance says cannot be paid now, as a press does (the
+  page showed it, the press took her other place, and with the place in the press that would have been
+  refused each time; between two moneys this loop existed before); a weekly try that cannot be run because
+  Stripe does not answer is run again for an hour, not for a day, and then waits for the next day's look.
+  The scripts: the stop "after the collection was accepted" is now played with the helper's own last
+  question; the changed time zone is looked at again after more than a day; the older sends beside the
+  weekly payment are really due when they are asked; every message to her is counted; `own-currency-check`
+  expects the place in what the app's button carries.
+- **Astra's second look, at those fixes: three more points, all taken.** A press of hers that Stripe refuses
+  in the instant between the weekly try finding nothing and the try being ended no longer ends the week
+  (any other collection of hers accepted around the try keeps the week open, answered or not); the Earnings
+  page now takes the same look at her own account's balance as a press for payments priced in US dollars
+  too; and an account she left whose balance Stripe does not give is passed over by the page as a press
+  passes it over. The instant in the first point cannot be played by a script; the other checks were run
+  again and passed.
+- **One point of Astra's not taken, and why.** If the helper is down over her Tuesday 4:00 AM, its first
+  look afterwards judges "could something be collected for that Tuesday" by the holds of that look, not of
+  Tuesday 4:00 AM: a share whose refund request she answered on Tuesday evening is then paid on Wednesday.
+  Judging by Tuesday's holds would need a history of every hold (requests, disputes, debts, Stripe's days).
+  The look comes every ten minutes and is not set to the minute of 4:00 AM, so on an ordinary Tuesday the
+  two moments differ by up to ten minutes (a hold that ends at 4:05 is seen as ended by a look at 4:10),
+  and by more only after an outage; what is paid is her own money that is ready; and she is paid some days
+  earlier than the rule says, never twice. (CodeRabbit: the ten minutes belong here too.)
+- **CodeRabbit's review of this part (2 January 2027, pull request 839): nine points, all taken.** The one
+  that mattered: the Earnings page left out a place whose amount is under the bank's smallest payment by
+  the plain amount, while a press asks Stripe for the balance of that account first (money missing there
+  after a take-back is filled first, and then nothing goes to the bank at all). In that rare state the page
+  showed another place than a press took, and since a press now names its place, every press was refused.
+  The page no longer judges that by itself; it asks Stripe as a press does (`placeToCollect` in
+  `collect.ts`). The others: the "could not send" message names the amount in the money of an own Stripe
+  account (A$15.00, not $10.00); the weekly check script starts on a Tuesday with no change of the clocks
+  in the ten weeks after it; `own-currency-check` compares the whole mark of a press and presses with it;
+  and five sentences in this plan, the lawyer's file and the module record say exactly what is so (a page
+  or app from before names no place; 28 days and up to a week more; the ten minutes between two looks;
+  which part of `own-currency-check` was run). Run again afterwards, all passed: unit tests,
+  `weekly-payment-check` (63), `own-currency-check` (312), `host-way-call-check` (272),
+  `app-earnings-check` (74), `home-collect-check` (20), `payments-check` (172).
+- **Not played by a script:** the place with too little beside a place with enough (it needs a host with two
+  places and a payout account that is not ready). Read in the code by the builder and by Astra.
+- **Not built in this part, on purpose:** the start day, every screen line, "your weekly payment" beside a
+  collection, the agreements, taking out plan 79 (all part C).
+- **Where the plan's checks were made:** a host paid from her own Stripe account and a host who moved are
+  played in `scripts/host-way-call-check.ts`, which has such accounts, not in the new script (its hosts are
+  in the United States).
+- **Checked:** unit tests (the weekly moment; `weeklyAmounts` in every money; the message). On a private
+  database with Stripe's test area, `scripts/weekly-payment-check.ts --payouts`, all checks passed: not
+  switched on; a Tuesday send, whole and with no fee, nothing written to her; no second send that week; a
+  call ready on Wednesday; a press on Saturday and a smaller Tuesday; a question left open over 4:00 AM; an
+  empty Tuesday with a hold that ends on Wednesday; 99 cents, $1.00, and 50 cents that waits 28 days (the
+  plan's "25 and 26 cents" were from before the weekly payment was free); payout account not ready and ready
+  on Thursday (one message, one payment, and told again only after a payment went through); a try not run
+  before the next Tuesday; a dispute message waiting; a collection Stripe refused whole; a host who owes
+  money; two helpers and a press at once; a stop after the try was written and after the collection was
+  accepted; a deleted account is not held up; a time zone changed after the send; New York and Los Angeles
+  at their own 4:00 AM; a paused host; a closed account; every share once, to the cent.
+  `scripts/host-way-call-check.ts` (Australia and Japan, 270 checks, all passed) now also plays: a press that
+  showed her other place is refused and the press of the page as drawn collects; a moved host with money in
+  her own Stripe account and money we hold: the first Tuesday pays her bank from her own account, whole, with
+  no fee taken out of that account, the older sends start nothing an hour later, nothing more goes that week,
+  and the next Tuesday sends what we hold to her Hungarian account, whole. Run again and passed:
+  `payments-check --payouts`, `earnings-reminder-check`, `app-earnings-check --payouts`,
+  `home-collect-check --payouts`, `tip-check --payouts`, `app-delete-check --payouts`, `own-currency-check`.
+  After Astra's points were fixed, the weekly script (now 63 checks), `host-way-call-check` (272 checks),
+  `own-currency-check`, `app-earnings-check` and `home-collect-check` were run once more: all passed.
+  (`own-currency-check` was run without its part that reads the running website, `--app=`. That part has
+  four lines about the agreement versions of December which fail on main already, see part A; they are
+  not this change and were not run here.)

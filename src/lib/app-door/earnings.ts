@@ -84,7 +84,7 @@ export async function earningsFor(person: { id: string; timeZone: string | null 
   const collection = await lastCollectionOf(userId);
   // The charge and what is sent count every share that is ready in the place a press takes (plan 83, part 3, piece
   // 3b). A host who never changed her country has one place: one collection sends them all, to the account linked to her.
-  const { would, shares: taken, payoutsReady, abroad, ownAccount, onePlace, accountId: placeAccount } = await previewOfCollection(userId, ready, { payoutsReady: linkedReady, abroad: linkedAbroad, ownAccount: linkedOwnAccount }, language);
+  const { would, shares: taken, payoutsReady, abroad, ownAccount, onePlace, accountId: placeAccount, place } = await previewOfCollection(userId, ready, { payoutsReady: linkedReady, abroad: linkedAbroad, ownAccount: linkedOwnAccount }, language);
   // How long until the money is in her bank (plans/209, part A): until the first payment to a payout account is 14
   // days old, the sentence names the 7 to 14 days of a very first payment. With the rules: the account linked to
   // her. Under the box: the account of the place a press takes.
@@ -155,7 +155,8 @@ export async function earningsFor(person: { id: string; timeZone: string | null 
           ? {
               // Made for this reading, as the website makes one when it draws its button: the same number sent twice is one collection.
               id: randomUUID(),
-              seen: seenOf(would),
+              // (With the place these figures are of, plans/209, part B. The app sends it back as it got it.)
+              seen: seenOf(would, place),
               // (A host who changed her country and has earnings ready in two places reads one more sentence: which place this collection takes.)
               words:
                 // (Her payments in her own money, plans/182, decision 9: the exact charge and what her bank is paid, each written once.)

@@ -1082,8 +1082,15 @@ async function main() {
           pageMia.onePlace === onePlaceWords(hostCountryName(country)) && pageMia.ownAccount && pageMia.payoutsReady && pageMia.would?.own != null && pageMia.shares.every((share) => share.place === accountId) && [a1, a2].every((id) => pageMia.shares.some((share) => share.payment.id === id)),
           { sentence: pageMia.onePlace, own: pageMia.ownAccount, ready: pageMia.payoutsReady, shares: pageMia.shares.map((share) => share.place) },
         );
+        // A press says which place it showed (plans/209, part B). One that carries these very figures and the mark of
+        // her other place is refused, and nothing is accepted: she reads the new figures first. The press of the page
+        // as it is drawn, with its own place, is the one that collects.
+        const { seenOf } = await import("../src/lib/payments/collect");
+        const otherPlace = randomUUID();
+        const answerOther = await refused(collectEarnings({ collectionId: otherPlace, hostId: host.id, startedBy: host.id, now: t1, seen: seenOf(pageMia.would!, "connect") }));
+        check(`${country}, moved to Budapest: a press that showed her other place is refused, and nothing is accepted`, /has changed since this page was opened/.test(answerOther ?? "") && (await collectionRow(otherPlace)) === undefined && pageMia.place === accountId, { answerOther, place: pageMia.place });
         const press1 = randomUUID();
-        const answer1 = await refused(collectEarnings({ collectionId: press1, hostId: host.id, startedBy: host.id, now: t1 }));
+        const answer1 = await refused(collectEarnings({ collectionId: press1, hostId: host.id, startedBy: host.id, now: t1, seen: seenOf(pageMia.would!, pageMia.place) }));
         const items1 = await itemsOf(press1);
         const rows1 = await Promise.all(items1.map(reload));
         const made1 = await collectionRow(press1);
@@ -1200,6 +1207,63 @@ async function main() {
           whySilent === "silent" && readySilent.some((share) => share.payment.id === a5) && (await reload(a5)).chargedAt! < (await reload(c3)).chargedAt! && silentTries.length === 1 && silentTries[0].outcome === "collected" && (await itemsOf(silentTries[0].id)).join() === c3 && sentSilent.status === "sent" && sentSilent.account === uk.id && (await reload(a5)).transferStatus !== "sent" && (await collectionRow(silentTries[0].id))?.startedAs === "helper",
           { whySilent, ready: readySilent.map((share) => share.place), tries: silentTries.map((one) => [one.outcome, one.reason]), ...sentSilent, a5: (await reload(a5)).transferStatus },
         );
+
+        // ---- The weekly payment (plans/209, part B) for this same host. She lives in Budapest, has money in her own
+        // Stripe account here (the call whose money was kept back above) and, with one more call, money Connect holds
+        // for her. One send a week: the place with the oldest money this Tuesday, the other one the next Tuesday.
+        // Each goes whole: no payout fee is taken, in her own account or from what Connect sends.
+        const { collectWeekly } = await import("../src/lib/payments/uncollected");
+        const { latestWeeklyMoment } = await import("../src/lib/payments/weekly-moment");
+        const zone = { AU: "Australia/Sydney", JP: "Asia/Tokyo", NZ: "Pacific/Auckland" }[country] ?? "Europe/Budapest";
+        const STARTED = "2020-01-07";
+        await db.update(schema.user).set({ timeZone: zone }).where(eq(schema.user.id, host.id));
+        const c4 = await connectCall();
+        // (Dated after the money in her own account, so that her own account is the place with the oldest money.)
+        await db.update(schema.payments).set({ chargedAt: t5, transferDueAt: t5 }).where(eq(schema.payments.id, c4));
+        const tuesday1 = latestWeeklyMoment(zone, new Date(t5.getTime() + 8 * DAY), STARTED)!;
+        const ownReady = (await readyAt(tuesday1.at)).filter((share) => share.place === accountId);
+        let ownWhole = 0;
+        for (const share of ownReady) ownWhole += (await reload(share.payment.id)).hostNetAmount ?? 0;
+        // (The tries of the parts above have been checked: taken away, so that what stops the older sends below is
+        // the weekly try alone, not a try of their own from before.)
+        await db.delete(schema.uncollectedTries).where(eq(schema.uncollectedTries.hostId, host.id));
+        const messagesOf = async () => (await db.select({ id: schema.messages.id }).from(schema.messages).where(eq(schema.messages.userId, host.id))).length;
+        const messagesBefore = await messagesOf();
+        const triesBefore = (await triesOf()).map((one) => one.id);
+        check(`${country}, weekly payment: before her Tuesday 4:00 AM (${zone}) she has money ready in both places`, ownReady.some((share) => share.payment.id === a5) && (await readyAt(tuesday1.at)).some((share) => share.payment.id === c4), { ready: ownReady.length });
+        await collectWeekly(tuesday1.at, { hostIds: [host.id] }, STARTED);
+        const week1 = (await triesOf()).filter((one) => !triesBefore.includes(one.id));
+        const made5 = week1[0] ? await collectionRow(week1[0].id) : undefined;
+        const paid5 = week1[0] ? await payoutsOf(week1[0].id) : [];
+        const items5 = week1[0] ? await itemsOf(week1[0].id) : [];
+        const rows5 = await Promise.all(items5.map(reload));
+        check(
+          `${country}, weekly payment: at her Tuesday 4:00 AM what is in her own account here is paid to its bank, in one payment, whole: no payout fee is taken out of her account`,
+          week1.length === 1 && week1[0].outcome === "collected" && week1[0].weekOf === tuesday1.weekOf && week1[0].toldAt !== null && items5.length === ownReady.length && ownReady.every((share) => items5.includes(share.payment.id)) && rows5.every((row) => row.transferStatus === "sent" && (row.payoutFeeCents ?? 0) === 0) && (made5?.ownFeeAmount ?? 0) === 0 && paid5.length === 1 && made5?.stripePayoutId === paid5[0].id && paid5[0].currency === test.currency && paid5[0].amount === made5?.ownAmount && (made5?.ownAmount ?? 0) + (made5?.ownKeptAmount ?? 0) === ownWhole && made5?.startedBy === null,
+          { tries: week1.map((one) => [one.outcome, one.reason, one.weekOf]), items: rows5.map((row) => [row.transferStatus, row.payoutFeeCents]), fee: made5?.ownFeeAmount, payouts: paid5.map((one) => one.amount), own: made5?.ownAmount, kept: made5?.ownKeptAmount, ownWhole },
+        );
+        check(`${country}, weekly payment: what Connect holds for her is not touched that Tuesday`, (await sentTo(c4)).status !== "sent" && (await reload(c4)).stripeTransferId === null);
+        // The older sends beside it. She has been silent for 90 days and Connect holds money for her, so the send to a
+        // silent host would be due: an hour later it starts nothing, because the weekly try counts as the app's last
+        // try for her. And nothing more goes that week by the weekly payment.
+        const { whySend: whyNow } = await import("../src/lib/payments/uncollected");
+        check(`${country}, weekly payment: an hour later the send to a silent host would be due for her`, (await whyNow(db, host.id, new Date(tuesday1.at.getTime() + 60 * MIN))) === "silent");
+        await collectUncollected(new Date(tuesday1.at.getTime() + 60 * MIN), { hostIds: [host.id] });
+        await collectWeekly(new Date(tuesday1.at.getTime() + 60 * MIN), { hostIds: [host.id] }, STARTED);
+        await collectWeekly(new Date(tuesday1.at.getTime() + 3 * DAY), { hostIds: [host.id] }, STARTED);
+        check(`${country}, weekly payment: nothing more is started that day or that week: one send a week`, (await triesOf()).length === triesBefore.length + 1 && (await sentTo(c4)).status !== "sent");
+        const tuesday2 = latestWeeklyMoment(zone, new Date(tuesday1.at.getTime() + 7 * DAY + 60 * MIN), STARTED)!;
+        await collectWeekly(tuesday2.at, { hostIds: [host.id] }, STARTED);
+        const week2 = (await triesOf()).filter((one) => !triesBefore.includes(one.id) && one.id !== week1[0]?.id);
+        const sent6 = await sentTo(c4);
+        check(
+          `${country}, weekly payment: the next Tuesday sends what Connect holds for her to her account in Hungary, whole, with no 25 cents taken`,
+          tuesday2.weekOf !== tuesday1.weekOf && week2.length === 1 && week2[0].outcome === "collected" && week2[0].weekOf === tuesday2.weekOf && (await itemsOf(week2[0].id)).join() === c4 && sent6.status === "sent" && sent6.account === uk.id && sent6.amount === currentSplit(await reload(c4)).hostShareCents && ((await reload(c4)).payoutFeeCents ?? 0) === 0 && (await payoutsOf(week2[0].id)).length === 0,
+          { tries: week2.map((one) => [one.outcome, one.reason, one.weekOf]), ...sent6, share: currentSplit(await reload(c4)).hostShareCents, fee: (await reload(c4)).payoutFeeCents },
+        );
+        // (The round that tells a host of a send the app started is run, and every message of hers is counted.)
+        await followUpUncollected(new Date(tuesday2.at.getTime() + 5 * MIN), { hostIds: [host.id] });
+        check(`${country}, weekly payment: she is written nothing about either payment`, (await messagesOf()) === messagesBefore, { before: messagesBefore, after: await messagesOf() });
       } finally {
         // Back where she was, for the clean-up; and the lines about her moves, which only this part wrote.
         await db.update(schema.hostProfiles).set({ country }).where(eq(schema.hostProfiles.userId, host.id));

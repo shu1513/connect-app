@@ -28801,3 +28801,28 @@ case and the host gets paid on Tuesday?" Sam's call with Hana ends on Sunday at 
   in a test of the app was changed).
 - **Checked**: see the plan, "What was built".
 
+## Plan 209, part B: the weekly payment, built and not switched on (2 January 2027)
+
+The founder's plan 209: every host is paid what is ready every Tuesday at 4:00 AM on her own clock, for free;
+"Collect earnings" stays, with its fee, for a host who wants her money sooner. Hana in Los Angeles has $120.00
+ready on Tuesday at 4:00 AM: $120.00 goes to her payout account and she pressed nothing.
+
+- **Built**: `src/lib/payments/weekly-moment.ts` (her Tuesday, with no database); the weekly send in
+  `src/lib/payments/uncollected.ts` (`collectWeekly`, `claimWeeklyTry`); a collection marked `weekly` in
+  `src/lib/payments/collect.ts` (no payout fee, a small amount waits, nothing of what we hold while she owes
+  us); `weeklyAmounts` in `pricing.ts`; the look every ten minutes in `worker/closer.ts`; the one message when
+  her payout account is not ready; two columns on `uncollected_tries` (migration 0181);
+  `scripts/weekly-payment-check.ts`. And a press on "Collect earnings" now says which of her places it
+  showed (`seenOf` in `collect-place.ts`), so a question left open over Tuesday 4:00 AM cannot pay another
+  account than the one she read. (A page or a phone app from before names no place: its press is taken as
+  before.)
+- **Not switched on**: `WEEKLY_START_DAY` is empty. Nothing is sent, and no screen says "Tuesday", until part
+  C, which waits for plan 210 (the founder's order).
+- **Mine**: the second column (`week_ended`: "empty", "refused"), in place of emptying `week_of`; which
+  refusals are tried again the next day; the subject of the message; playing hosts paid from their own Stripe
+  account in `host-way-call-check.ts`. All in the plan, "What was built".
+- **Phone apps**: nothing to change: no screen changes until part C, and the apps send a press's mark back as
+  they were given it.
+- **Languages**: English only. The one new sentence is in the area "payout-email-terms", which no language
+  has translated.
+- **Checked**: see the plan, "What was built".

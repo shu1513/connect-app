@@ -2358,14 +2358,33 @@ export const uncollectedTries = pgTable(
     endedAt: timestamp("ended_at", { withTimezone: true }),
     /** When the host was told what was sent. Only a try that made a collection is told. */
     toldAt: timestamp("told_at", { withTimezone: true }),
+    /**
+     * For a try of the weekly payment (plans/209-paid-automatically-every-week.md): the calendar date of the Tuesday it
+     * belongs to, in her time zone at that moment ("2027-01-12"). A date, not a moment, so a changed time zone cannot
+     * make a second week out of the same Tuesday. Empty for every other kind of try.
+     */
+    weekOf: date("week_of"),
+    /**
+     * How a weekly try's week ended, when it ended in one of two ways that the look every ten minutes must know.
+     * "empty": nothing of hers could be collected for that Tuesday (nothing ready, everything held, a small
+     * amount, she owes money), so the week is over, and a hold that ends on Wednesday starts no Wednesday payment.
+     * "refused": its collection was accepted and Stripe then refused all of it, so it is not that week's payment,
+     * and the week's payment can still be made.
+     */
+    weekEnded: text("week_ended", { enum: ["empty", "refused"] }),
   },
   (t) => [
     index("uncollected_tries_host_idx").on(t.hostId, t.claimedAt),
+    // One weekly payment for one Tuesday, whatever else goes wrong.
+    uniqueIndex("uncollected_tries_week_idx").on(t.hostId, t.weekOf).where(sql`${t.outcome} = 'collected' and ${t.weekOf} is not null and ${t.weekEnded} is null`),
+    // Her tries of one week, for the look every ten minutes.
+    index("uncollected_tries_host_week_idx").on(t.hostId, t.weekOf).where(sql`${t.weekOf} is not null`),
     // One try of a host at a time.
     uniqueIndex("uncollected_tries_open_idx").on(t.hostId).where(sql`${t.outcome} is null`),
     // The ones the helper still has to tell the host about.
     index("uncollected_tries_untold_idx").on(t.claimedAt).where(sql`${t.outcome} = 'collected' and ${t.toldAt} is null`),
     check("uncollected_tries_outcome", sql`${t.outcome} is null or ${t.outcome} in ('collected', 'nothing')`),
+    check("uncollected_tries_week_ended", sql`${t.weekEnded} is null or (${t.weekOf} is not null and ((${t.weekEnded} = 'empty' and ${t.outcome} = 'nothing') or (${t.weekEnded} = 'refused' and ${t.outcome} = 'collected')))`),
   ],
 );
 

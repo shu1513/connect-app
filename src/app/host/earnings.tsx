@@ -63,7 +63,7 @@ export async function Earnings({ hostId, currency, earnings, ...linked }: { host
   const collection = await lastCollectionOf(hostId);
   // A press takes the ready earnings of one place (plan 83, part 3, piece 3b). For a host who never changed her
   // country that is all of them, and everything below is about the account linked to her, as it always was.
-  const { would, shares: taken, payoutsReady, abroad, ownAccount, onePlace, accountId } = await previewOfCollection(hostId, ready, { payoutsReady: linked.payoutsReady, abroad: linked.abroad, ownAccount: linked.ownAccount ?? false }, language);
+  const { would, shares: taken, payoutsReady, abroad, ownAccount, onePlace, accountId, place } = await previewOfCollection(hostId, ready, { payoutsReady: linked.payoutsReady, abroad: linked.abroad, ownAccount: linked.ownAccount ?? false }, language);
   const from = readyFrom(said, ready);
   // A press would be refused for this reason, so the button is not offered while it lasts (minutes).
   const waitForStripe = would !== null && payoutsReady && (await disputeMessageWaiting());
@@ -88,7 +88,7 @@ export async function Earnings({ hostId, currency, earnings, ...linked }: { host
       {would && !payoutsReady && <p className="mt-1 opacity-80">{terms.payoutNotReady}</p>}
       {waitForStripe && <p className="mt-1 opacity-80">{words(language, "earnings-refusals").disputeWaiting}</p>}
       {would && payoutsReady && !waitForStripe && (
-        <CollectForm hostId={hostId} would={would} taken={taken} abroad={abroad} onePlace={onePlace} said={said} language={language} />
+        <CollectForm hostId={hostId} would={would} place={place} taken={taken} abroad={abroad} onePlace={onePlace} said={said} language={language} />
       )}
 
       {waiting.length > 0 && (

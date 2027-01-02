@@ -64,7 +64,8 @@ export async function waitingEarningsList(now: Date): Promise<WaitingLine[]> {
     const country = countryOf.get(person.id) ?? null;
     const sums = byHost.get(person.id)!;
     // (The newest first: the lists above are sorted that way.)
-    const lastTry = tries.find((tried) => tried.hostId === person.id) ?? null;
+    // (A week written down as empty is a note of the weekly payment, plans/209, not a try that failed.)
+    const lastTry = tries.find((tried) => tried.hostId === person.id && tried.weekEnded !== "empty") ?? null;
     const mail = emails.find((row) => row.key?.startsWith(`could-not-send:${person.id}:`)) ?? null;
     lines.push({
       hostId: person.id,
