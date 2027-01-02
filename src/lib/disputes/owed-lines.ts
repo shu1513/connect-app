@@ -87,21 +87,29 @@ export function owedLines(told: OwedTold) {
     writeToStill: (supportEmail: string): string => say(T.writeToStill, { supportEmail }, language),
 
     /** One entry of the list: the amount and where it stands. The link stands after it. */
-    listEntry(debt: Pick<HostDebt, "status" | "amountCents" | "byHandCents" | "overpaidCents" | "takenAt" | "dueAt" | "refundId" | "noticeProblemToldAt" | "leftoverToldAt">, money: Money): OwedPart[] {
-      // For one that is over: all that was owed (what the app took and what a person at the app took by hand), never the row's own remainder, which can be nothing.
-      const amount = money(debt.status === "taken" ? debt.amountCents + debt.byHandCents : debt.amountCents);
+    listEntry(debt: Pick<HostDebt, "status" | "amountCents" | "byHandCents" | "overpaidCents" | "takenAt" | "dueAt" | "refundId" | "noticeProblemToldAt" | "leftoverToldAt"> & Partial<Pick<HostDebt, "toEarnCents" | "earnedCents">>, money: Money): OwedPart[] {
+      // The part that comes out of her next payments (plans/210, part D) and has not been paid by them yet.
+      const toCome = Math.max(0, (debt.toEarnCents ?? 0) - (debt.earnedCents ?? 0));
+      // For one that is over: all that was paid of it (what the app took, what a person at the app took by hand, what her next payments paid), never the row's own remainder, which can be nothing.
+      const paid = debt.amountCents + debt.byHandCents + (debt.earnedCents ?? 0);
+      const amount = money(debt.status === "taken" ? paid : debt.amountCents);
       switch (debt.status) {
         case "taken": {
           // A day only for what the app itself took: a part a person at the app took by hand has its own day at Stripe.
           const day = debt.amountCents > 0 && debt.takenAt ? debt.takenAt : null;
           return inARow([
-            !day ? one((words) => words.list.taken, { amount }) : debt.byHandCents > 0 ? one((words) => words.list.takenLastOn, { amount, last: money(debt.amountCents) }, day) : one((words) => words.list.takenOn, { amount }, day),
+            // (Nothing has been paid yet where the share went whole to a refund she gave: then this line is left out.)
+            ...(paid === 0 && toCome > 0
+              ? []
+              : [!day ? one((words) => words.list.taken, { amount }) : debt.byHandCents > 0 ? one((words) => words.list.takenLastOn, { amount, last: money(debt.amountCents) }, day) : one((words) => words.list.takenOn, { amount }, day)]),
+            ...(toCome > 0 && !debt.leftoverToldAt ? [one((words) => words.list.taking, { amount: money(toCome) })] : []),
             ...(debt.leftoverToldAt ? [one((words) => words.list.notOwedAfterAll, app)] : []),
             ...(debt.overpaidCents > 0 ? [one((words) => words.list.anotherOnTop, { ...app, amount: money(debt.overpaidCents) })] : []),
           ]);
         }
         case "taking":
-          return one((words) => words.list.taking, { amount });
+          // (With the part that comes out of her next payments once Stripe has answered: plans/210, part D.)
+          return one((words) => words.list.taking, { amount: money(debt.amountCents + toCome) });
         case "settled":
           return one((words) => words.list.settled, { ...app, amount });
         case "waiting":
@@ -136,9 +144,11 @@ export function owedLines(told: OwedTold) {
     whyRefundedElsewhere: (): string => withTypedElsewhere(pair((words) => words.whyRefunded), "reason"),
 
     /** Her share before and after the refund, and what she owes, with one sentence for each state: what is owed now, what was paid, what was written before it fell away. */
-    refundSum(debt: Pick<HostDebt, "status" | "amountCents" | "byHandCents">, refund: { shareBeforeCents: number | null; shareAfterCents: number | null; hostOwesCents: number }, fellAway: boolean, money: Money): OwedPart[] {
-      const amount = money(fellAway || debt.status === "taken" ? debt.amountCents + debt.byHandCents : debt.amountCents);
-      const cutShort = debt.amountCents + debt.byHandCents < refund.hostOwesCents;
+    refundSum(debt: Pick<HostDebt, "status" | "amountCents" | "byHandCents"> & Partial<Pick<HostDebt, "toEarnCents">>, refund: { shareBeforeCents: number | null; shareAfterCents: number | null; hostOwesCents: number }, fellAway: boolean, money: Money): OwedPart[] {
+      // (All that was owed: with the part that comes out of her next payments, plans/210, part D.)
+      const all = debt.amountCents + debt.byHandCents + (debt.toEarnCents ?? 0);
+      const amount = money(fellAway || debt.status === "taken" ? all : debt.amountCents + (debt.toEarnCents ?? 0));
+      const cutShort = all < refund.hostOwesCents;
       return inARow([
         one((words) => words.shares, { before: money(refund.shareBeforeCents ?? 0), after: money(refund.shareAfterCents ?? 0) }),
         one(
@@ -158,7 +168,9 @@ export function owedLines(told: OwedTold) {
     overpaid: (amount: string): string => say(W.overpaid, { ...app, amount }, language),
 
     /** Where it stands. Nothing for one that is over and whose refund fell away: the box above it says all there is. */
-    standing(debt: Pick<HostDebt, "status" | "amountCents" | "byHandCents" | "dueAt" | "takenAt" | "noticeProblemToldAt" | "repaidCents" | "costBookedCents">, fellAway: boolean, money: Money): OwedPart[] {
+    standing(debt: Pick<HostDebt, "status" | "amountCents" | "byHandCents" | "dueAt" | "takenAt" | "noticeProblemToldAt" | "repaidCents" | "costBookedCents"> & Partial<Pick<HostDebt, "toEarnCents" | "earnedCents">>, fellAway: boolean, money: Money): OwedPart[] {
+      // The part that comes out of her next payments (plans/210, part D) and has not been paid by them yet.
+      const toCome = Math.max(0, (debt.toEarnCents ?? 0) - (debt.earnedCents ?? 0));
       switch (debt.status) {
         case "waiting":
           return term((terms) => terms.stands.waiting, app);
@@ -173,6 +185,8 @@ export function owedLines(told: OwedTold) {
           return one((words) => words.stands.taking);
         case "taken":
           if (fellAway) return [];
+          // (Not "paid in full" while her next payments still have a part of it to pay.)
+          if (toCome > 0) return one((words) => words.list.taking, { amount: money(toCome) });
           // A day only for what the app itself took: what a person at the app took by hand has its own day at Stripe.
           if (debt.takenAt && debt.amountCents > 0) return debt.byHandCents > 0 ? one((words) => words.stands.takenLastOn, { last: money(debt.amountCents) }, debt.takenAt) : one((words) => words.stands.takenOn, {}, debt.takenAt);
           return one((words) => words.stands.paidInFull);
@@ -202,9 +216,10 @@ export function owedLines(told: OwedTold) {
      * One take-back after a lost dispute: what was first owed, what a person at the app has already taken of it by
      * hand, and where it stands. One line, one language.
      */
-    disputeEntry(debt: Pick<HostDebt, "status" | "amountCents" | "byHandCents" | "dueAt" | "takenAt" | "repaidCents" | "costBookedCents" | "leftoverToldAt">, money: Money): OwedPart[] {
-      // What was first owed. Where a reversal made by hand has paid part of it, what is left is said after it.
-      const amount = money(debt.amountCents + debt.byHandCents);
+    disputeEntry(debt: Pick<HostDebt, "status" | "amountCents" | "byHandCents" | "dueAt" | "takenAt" | "repaidCents" | "costBookedCents" | "leftoverToldAt"> & Partial<Pick<HostDebt, "toEarnCents" | "earnedCents">>, money: Money): OwedPart[] {
+      // What was first owed (with the part that comes out of her next payments: plans/210, part D). Where a reversal made by hand has paid part of it, what is left is said after it.
+      const amount = money(debt.amountCents + debt.byHandCents + (debt.toEarnCents ?? 0));
+      const toCome = Math.max(0, (debt.toEarnCents ?? 0) - (debt.earnedCents ?? 0));
       const open = ["told", "objected", "answered"].includes(debt.status);
       const first = debt.byHandCents > 0 ? pair((words) => (open ? words.first.byHandStillOwed : words.first.byHand)) : null;
       const firstValues = { ...app, amount, byHand: money(debt.byHandCents), left: money(debt.amountCents) };
@@ -225,8 +240,10 @@ export function owedLines(told: OwedTold) {
           frame = pair((words) => words.entry.taking);
           break;
         case "taken":
+          // (Not "taken back" while her next payments still have a part of it to pay.)
+          if (toCome > 0 && !debt.leftoverToldAt) frame = pair((words) => words.entry.taking);
           // A day only for what the app itself took: what a person at the app took by hand has its own day at Stripe.
-          if (debt.takenAt && debt.amountCents > 0) {
+          else if (debt.takenAt && debt.amountCents > 0) {
             frame = pair((words) => (debt.byHandCents > 0 ? words.entry.takenLastOn : words.entry.takenOn));
             values = { last: money(debt.amountCents) };
             moment = debt.takenAt;

@@ -401,6 +401,15 @@ export const WEEKLY_SMALL_WAITS_DAYS = 28;
  * the smallest id first, so that a page and the press after it name the same shares whatever order they come in.
  * With $40.00 set aside and shares of $25.00 and $70.00: $25.00 and $15.00. The answer is in the order of `shares`.
  */
+/**
+ * What a host had the benefit of for one share that is marked as sent: what Stripe transferred for it, and the part
+ * of it that went to a refund she gave out of her earnings, or to money she owed back (plans/210, part D: "the part
+ * a share carried counts as sent to her"). Not the payout fee. Nothing while the share is not sent.
+ */
+export function benefitCents(share: { transferStatus: string; transferCents: number | null; refundCarriedCents: number }): number {
+  return share.transferStatus === "sent" ? (share.transferCents ?? 0) + share.refundCarriedCents : 0;
+}
+
 export function carriedBy(shares: ReadonlyArray<{ id: string; shareCents: number }>, setAsideCents: number): number[] {
   assertWholeNonNegative("setAsideCents", setAsideCents);
   const carried = new Array<number>(shares.length).fill(0);

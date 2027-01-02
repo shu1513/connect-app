@@ -600,3 +600,114 @@ pass) and `member-calls-check` (journey 16, 381 others pass).
   the scripts that own those, `member-calls-check`, `tip-check`, `contribution-check`, were run again with
   the rule in place, and the rule itself is played with card calls).
 
+### Piece 2b (2 January 2027): the part a share carried counts as sent to her. On no screen yet.
+
+Amy's $40.00 share went whole to Sam's refund, so Stripe transferred nothing for Amy's call. Now Amy's bank
+wins a dispute, or Creator Blvd refunds Amy. Before this piece the app found "nothing sent" and asked
+nothing back. Now Hana owes the $40.00 back, with the same notice and the same 14 days as every take-back,
+and her next payments pay it.
+
+**Built (part D, "the part a share carried counts as sent to her").**
+
+- *What she was sent for a call* is, everywhere the books ask it, what was transferred plus what the share
+  carried for a refund she gave (`benefitCents` in `payments/pricing.ts`): a lost bank dispute and a refund
+  by Creator Blvd after collection (`disputes/takeback.ts`: `sharesWithoutRow`, `writeDebt`,
+  `writeRefundDebt`, `reworkRefundsLeft`, a refund that fails late), the founders' refund form
+  (`payments/founder-refund.ts`) and the founders' projects page.
+- *How it is got back.* The take-back is written for all of it, with its notice and its 14 days. On its
+  day the app takes from the call's own transfer what that transfer has room for, as today. What it has no
+  room for, up to what the share carried, comes out of her next payments instead. That part is kept back
+  only once the take-back is done at Stripe: it is then set aside under the take-back's own number, and her
+  collections take it first, exactly as they take a refund she gave (piece 1). Example: Amy's $70.00 share
+  carried $40.00, so $29.75 was transferred (25 cents payout fee). She owes $69.75. On the day, $29.75 is
+  taken out of Amy's transfer at Stripe and $40.00 is kept back; her next press sends $54.75 of a $95.00
+  call. Nothing is taken from Sam's transfer: the plan says the way "out of her next payments" must be
+  able to carry all of it, so it is the only second way.
+- *If Stripe refuses the $29.75* (her Stripe balance is empty), the take-back is back at its notice for
+  the whole $69.75 and nothing is kept back from her earnings; it is tried again the next day, as today.
+  So while a take-back is open (she can still object, the founders can still call it off or settle it),
+  nothing of it is ever kept back.
+- *When nothing was transferred at all* (the share went whole to the refund), nothing is asked of Stripe:
+  on the day the take-back is marked done at Stripe and all of it is kept back from her next payments.
+  The same last checks are made as before a taking at Stripe (its day has come, its notice is still
+  confirmed as delivered, the dispute is still lost or the refund still stands).
+- *What her payments paid* is written on the take-back and into the books once, by the helper's pass
+  (`earned_cents`; a books line "host_takeback" with no Stripe number).
+- *When it turns out she did not owe it* (the bank decides for Hana after all, the refund to Amy fails
+  late): nothing more is kept back, and what her payments had paid is treated as every amount taken that
+  was not owed: it goes on the founders' list "Owed by hand" for her. A payment that was on its way in
+  that moment and goes through afterwards is added to that list when it arrives. The part of the share it
+  had used is free again for a later take-back. When an earlier refund of the same call fails late and a
+  later refund's take-back becomes smaller, what is still to come for it is lowered with it.
+- *A collection that sends nothing needs no payout account.* When everything that is ready goes to what is
+  set aside, the helper's send (the weekly payment, the send to a deleted or silent host) goes through also
+  for a host whose Stripe account is not ready: no transfer is asked of Stripe.
+- *Database:* migration 0183. `host_debts` gets `to_earn_cents` and `earned_cents`, and its transfer
+  number may be empty; `earnings_set_asides` gets `debt_id`.
+- *Pages that exist today* (her list of what she owes back and the page of one take-back, website and
+  phone apps): the amounts are right for such a take-back (all that was owed; not "Paid in full" while a
+  part is still to come). No sentence was added; where a part is still to come the existing sentence
+  "$40.00 is being taken back now." is shown. See the questions below.
+
+**Questions for the founder (words; nothing here is on a screen a host can reach before the last piece).**
+
+1. The take-back's notice email says how much "was sent" to her for the call. For a share that carried a
+   refund, that figure now includes the $40.00 that went to Sam's refund and never reached her bank. Does
+   the notice need its own sentence for that?
+2. When a part comes out of her next payments, the notice still says Creator Blvd "will ask Stripe to take
+   $69.75 back from your Stripe balance". Should it say that part of it comes out of her next payments?
+3. On the day, a part that is kept back from her next payments gets no email of its own (an email is never
+   added without asking). Her list shows "$40.00 is being taken back now.", and once her payments have
+   paid it, "$40.00 was taken back from your Stripe balance." (the only sentences there are; the second
+   is not exact, since it came out of her payments). Which sentences should stand there?
+4. On her earnings pages a payment that was kept back for a take-back will need a sentence, as "$40.00
+   went to a refund you gave." is for a refund. That belongs to the last piece.
+
+**Astra read the code twice (2 January 2027). First read: seven points, all taken, most of them by one
+simpler rule.** The
+first version kept the part back from her earnings on the take-back's day, before Stripe had answered.
+Astra showed what that allowed: an objection after Stripe's refusal did not stop her payments from paying
+it; a payment on its way when the take-back ended was lost from the count; the new set-aside was written
+without holding her collection row, so a collection judged in the same moment could miss it. Now nothing
+is kept back before the take-back is done at Stripe, it is written under her own row and her collection
+row, and a payment that arrives after the cause fell away goes on "Owed by hand". Also taken: a take-back
+whose cause fell away no longer uses up the carried part of the share; the cent in a later refund's
+take-back; the figure "sent" for a dispute in another currency; and the amounts on her list and on the
+dispute's page (a take-back that went whole to her next payments was shown as nothing).
+
+*Second read, seven smaller points about the rework, all taken.* The part that comes out of her next
+payments is now moved off the amount in the very step that starts the taking at Stripe (not a step before
+it, where a crash could have left it moved on an open take-back). A refund that fails late holds the
+take-back's row before it lets anything go. What her payments paid is written down before a later
+refund's take-back is worked out again, and a payment that goes through when less (or nothing) is owed
+any more goes on "Owed by hand" for her, however late it is confirmed. A rest of nothing lets the
+set-aside go. An objection that had arrived by email in time and is entered after the day stops the
+keeping back and puts what her payments paid on "Owed by hand", as it does for a taking at Stripe. A
+take-back that is being taken shows the whole amount. No third read was run.
+
+**Checked (2 January 2027), on a private database with Stripe's test area.** Unit tests (366 files, 5277
+tests), types and lint clean. `scripts/refund-from-earnings-check.ts --payouts`: 108 checks pass (part 12
+is this piece: Amy's $70.00 share that carried $40.00, she owes $69.75; nothing is kept back during the 14
+days; a refusal by Stripe puts the take-back back whole; on the day $29.75 is taken at Stripe and $40.00
+comes out of her next press; it is written down once; an objection that had arrived in time puts both
+parts on "Owed by hand"; a share that went whole to the refund, where nothing is asked of Stripe, her
+weekly payment takes $25.00 and sends nothing, and the refund to Amy then fails late: nothing more is
+kept back and her $25.00 is on "Owed by hand"). The older scripts of what this touches pass whole:
+`owed-check` (158), `dispute-takeback-check` (124), `payments-check --payouts` (172),
+`weekly-payment-check --payouts` (63), `disputes-check` (72), `refunds-check` (117).
+
+**Not built in this piece, and why.**
+
+- *Taking the carried part from the transfer of the call she refunded (Sam's).* It does not always have
+  room (the plan says so), and her next payments can carry all of it. One way is simpler than two.
+- *A host who never earns again.* What is kept back then stays open, and Creator Blvd carries it, as the
+  plan accepts for every set-aside. It does not keep a deleted account open. The founders' page of what
+  hosts owe shows the take-back; no new list was made for it.
+- *Calling off the rest after the take-back's day.* The founders can call a take-back off, or record that
+  it was settled outside the app, only until it is taken at Stripe, as today. Once a part is being kept
+  back from her next payments there is no button to stop it. Before launch: say if one is wanted.
+- *A weekly payment in the same second.* Between the moment a take-back is done at Stripe and the moment
+  its rest is kept back (the same pass of the helper, a moment later) a weekly payment could still send
+  everything. Nothing is lost: the rest is then taken from the payment after it.
+- *The screens and the agreements*: the last piece.
+

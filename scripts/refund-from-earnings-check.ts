@@ -566,6 +566,105 @@ async function main() {
       check("failed because of a bank dispute: marked, nothing owed by hand while the bank decides, her earnings stay used", (await refundsOf(a2))[0].failedLateAt !== null && (await owedFor(id2)).length === 0 && (await stillSetAside(h2)) === 4000);
     }
 
+    console.log("\n12. Creator Blvd refunds a call whose earnings went to her refund: she owes it back, and her next payments pay what its own transfer cannot");
+    {
+      const { refundFailedAtStripe, backToTold, holdDebt } = await import("../src/lib/disputes/takeback");
+      const { DOCUMENTS } = await import("../src/legal/versions");
+      // A published Host Agreement, made up for this run and known to this process only (as scripts/owed-check.ts):
+      // a refund's take-back is only told, and ever taken, under a published version accepted before the charge.
+      const today = new Date().toISOString().slice(0, 10);
+      const published = { version: `check-${RUN}`, effectiveFrom: today, addedOn: today, draft: false, summary: "" };
+      DOCUMENTS["host-agreement"].versions.push(published);
+      const accept = (hostId: string) => db.insert(schema.agreementAcceptances).values({ userId: hostId, document: "host-agreement", version: published.version, occasion: "host_application", acceptedAt: new Date(Date.now() - DAY) });
+      const [admin] = await db.select({ id: schema.admins.userId }).from(schema.admins).limit(1);
+      if (!admin) throw new Error("This check needs an admin (`npm run seed`).");
+      const debtOf = async (refundId: string) => (await db.select().from(schema.hostDebts).where(eq(schema.hostDebts.refundId, refundId)))[0];
+      const passOn = (at: Date, refundId: string) => takeBackPass(at, { disputeIds: [], refundIds: [refundId] });
+      /** In the place of the sending service: the take-back's notice is marked as sent and as reported delivered. */
+      const noticeArrives = async (refundId: string) => {
+        const debt = await debtOf(refundId);
+        if (debt?.noticeEmailId) await db.update(schema.emailOutbox).set({ status: "sent", sentAt: debt.toldAt, deliveredAt: debt.toldAt }).where(eq(schema.emailOutbox.id, debt.noticeEmailId));
+        await passOn(new Date(0), refundId);
+      };
+      const ledgerOf = async (c: Made, kind: string) => (await db.select().from(schema.ledgerEntries).where(and(eq(schema.ledgerEntries.paymentId, c.payment.id), eq(schema.ledgerEntries.kind, kind)))).reduce((sum, line) => sum + line.amountCents, 0);
+      const takings = (c: Made) => db.select().from(schema.moneyOperations).where(and(eq(schema.moneyOperations.paymentId, c.payment.id), eq(schema.moneyOperations.kind, "take_back")));
+      /** Creator Blvd refunds all of this call, after her share of it counts as sent. Gives back the refund's number. */
+      const byConnect = async (c: Made) => {
+        const requestId = randomUUID();
+        await refundPayment({ paymentId: c.payment.id, amountCents: (await reload(c)).chargedCents!, decidedBy: admin.id, decidedAs: "admin", reason: "A check of plan 210.", requestId, afterCollection: true });
+        return requestId;
+      };
+      const LATER = new Date(Date.now() + 16 * DAY);
+
+      // ---- Amy's $70.00 share carried $40.00 of Sam's refund: $29.75 was transferred, 25 cents was the payout fee.
+      const h = await freshHost();
+      await accept(h);
+      const sam = await paidCall(h);
+      const amy = await callWorth(h, 7000);
+      const charged = (await reload(sam)).chargedCents!;
+      check("Hana refunds Sam out of Amy's call, and her press sends $29.75 of Amy's $70.00", (await refund(sam, h, charged, await ask(sam, h, charged))) === null && (await press(h, T)) === null && (await reload(amy)).transferCents === 2975 && (await carried(amy)) === 4000);
+      const rid = await byConnect(amy);
+      check("Creator Blvd refunds Amy: done at Stripe, after collection", (await refundsOf(amy))[0]?.status === "done" && (await refundsOf(amy))[0]?.afterCollection === true);
+      await passOn(new Date(), rid);
+      let debt = await debtOf(rid);
+      check("she owes $69.75 back: the $29.75 that was transferred and the $40.00 that went to Sam's refund (not the payout fee)", debt?.status === "told" && debt.amountCents === 6975 && debt.toEarnCents === 0, [debt?.status, debt?.amountCents]);
+      await noticeArrives(rid);
+      // A new call becomes ready while her notice runs.
+      const bea = await callWorth(h, 9500);
+      await passOn(new Date(), rid);
+      check("during the 14 days nothing is taken and nothing is kept back", (await debtOf(rid))?.status === "told" && (await stillSetAside(h)) === 0 && (await takings(amy)).length === 0);
+      // Stripe refuses a taking that had been split (played on the row itself): the part is owed whole again.
+      await db.update(schema.hostDebts).set({ status: "taking", amountCents: 2975, toEarnCents: 4000 }).where(eq(schema.hostDebts.id, debt!.id));
+      await db.transaction((tx) => backToTold(tx, debt!.id, "A check of plan 210."));
+      debt = await debtOf(rid);
+      check("when Stripe refuses the taking, the take-back is back at its notice for the whole $69.75, and nothing is kept back", debt?.status === "told" && debt.amountCents === 6975 && debt.toEarnCents === 0 && (await stillSetAside(h)) === 0, [debt?.status, debt?.amountCents, debt?.toEarnCents]);
+      await passOn(LATER, rid);
+      debt = await debtOf(rid);
+      const [taking] = await takings(amy);
+      check("on its day $29.75 is taken out of Amy's own transfer at Stripe", debt?.status === "taken" && debt.amountCents === 2975 && taking?.status === "succeeded" && (await ledgerOf(amy, "host_takeback")) === 2975, [debt?.status, debt?.amountCents, taking?.status]);
+      check("and the other $40.00 is kept back from her next payments, under the take-back's own number", debt?.toEarnCents === 4000 && debt.earnedCents === 0 && (await stillSetAside(h)) === 4000, [debt?.toEarnCents, await stillSetAside(h)]);
+      check("her next press sends $54.75 of Bea's $95.00: the $40.00 is taken first", (await press(h, T)) === null && (await reload(bea)).transferCents === 5475 && (await carried(bea)) === 4000 && (await stillSetAside(h)) === 0);
+      await passOn(LATER, rid);
+      debt = await debtOf(rid);
+      check("that payment is written down as paid back, once: $69.75 in all", debt?.earnedCents === 4000 && (await ledgerOf(amy, "host_takeback")) === 6975, [debt?.earnedCents, await ledgerOf(amy, "host_takeback")]);
+      await passOn(LATER, rid);
+      check("a second look adds nothing", (await debtOf(rid))?.earnedCents === 4000 && (await ledgerOf(amy, "host_takeback")) === 6975 && (await takings(amy)).length === 1);
+      // Her objection had come by email a day before all that, and is entered only now.
+      const held = await holdDebt({ debtId: debt!.id, adminId: admin.id, note: "A check of plan 210.", arrivedAt: new Date(Date.now() - DAY) });
+      const lines = await db.select().from(schema.owedByHand).where(and(eq(schema.owedByHand.debtId, debt!.id), eq(schema.owedByHand.reason, "objection_in_time")));
+      check("an objection that had arrived in time: both parts are on \"Owed by hand\" for her, the $29.75 taken at Stripe and the $40.00 her payment paid", held === "in_time" && lines.length === 2 && lines.reduce((sum, line) => sum + line.amountCents, 0) === 6975, [held, lines.map((line) => line.amountCents)]);
+
+      // ---- Amy's $40.00 share went WHOLE to Sam's refund: nothing was transferred for it.
+      const h2 = await freshHost();
+      await accept(h2);
+      const sam2 = await paidCall(h2);
+      const amy2 = await callWorth(h2, 4000);
+      const charged2 = (await reload(sam2)).chargedCents!;
+      check("a second host: Hana refunds Sam, and her weekly payment takes Amy's whole $40.00 for it", (await refund(sam2, h2, charged2, await ask(sam2, h2, charged2))) === null);
+      await look(tuesdayAfter(T), h2);
+      check("nothing was transferred for Amy's call", (await reload(amy2)).transferStatus === "sent" && (await reload(amy2)).transferCents === 0 && (await carried(amy2)) === 4000 && (await reload(amy2)).stripeTransferId === null);
+      const rid2 = await byConnect(amy2);
+      await passOn(new Date(), rid2);
+      let debt2 = await debtOf(rid2);
+      check("she owes the $40.00 back all the same, with a notice: the part a share carried counts as sent to her", debt2?.status === "told" && debt2.amountCents === 4000 && debt2.stripeTransferId === null, [debt2?.status, debt2?.amountCents]);
+      await noticeArrives(rid2);
+      await passOn(LATER, rid2);
+      debt2 = await debtOf(rid2);
+      check("on its day nothing is asked of Stripe: all $40.00 is kept back from her next payments", debt2?.status === "taken" && debt2.amountCents === 0 && debt2.toEarnCents === 4000 && (await takings(amy2)).length === 0 && (await stillSetAside(h2)) === 4000, [debt2?.status, debt2?.amountCents, debt2?.toEarnCents]);
+      // She earns $25.00: her next weekly payment takes all of it and sends nothing.
+      const small = await callWorth(h2, 2500);
+      await look(tuesdayAfter(plus(tuesdayAfter(T), DAY)), h2);
+      await passOn(LATER, rid2);
+      debt2 = await debtOf(rid2);
+      check("with $25.00 ready her weekly payment takes $25.00 and sends nothing: $15.00 is still to come", (await reload(small)).transferStatus === "sent" && (await reload(small)).transferCents === 0 && (await carried(small)) === 2500 && debt2?.earnedCents === 2500 && (await stillSetAside(h2)) === 1500, [(await reload(small)).transferStatus, debt2?.earnedCents, await stillSetAside(h2)]);
+      // Creator Blvd's refund to Amy fails days later: she owed nothing after all.
+      const line2 = (await refundsOf(amy2)).find((one) => one.id === rid2)!;
+      await refundFailedAtStripe(rid2, "expired_or_canceled_card", new Date(), line2.stripeRefundId!);
+      debt2 = await debtOf(rid2);
+      const back = await db.select().from(schema.owedByHand).where(and(eq(schema.owedByHand.debtId, debt2!.id), eq(schema.owedByHand.reason, "fell_away")));
+      check("the refund to Amy fails days later: nothing more is kept back, and the $25.00 she paid goes on the list \"Owed by hand\" for her", (await stillSetAside(h2)) === 0 && debt2?.toEarnCents === 2500 && debt2.leftoverToldAt !== null && back.length === 1 && back[0].amountCents === 2500 && back[0].personId === h2, [await stillSetAside(h2), debt2?.toEarnCents, back.map((one) => one.amountCents)]);
+    }
+
     // Every share of every host here: what was sent, the payout fee and what went to a refund are the share.
     const everything = await db.select().from(schema.payments).innerJoin(schema.calls, eq(schema.calls.id, schema.payments.callId)).where(inArray(schema.calls.hostId, hostIds));
     let wrong = 0;

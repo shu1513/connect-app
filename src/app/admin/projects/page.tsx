@@ -512,7 +512,8 @@ function ContributionRow({ row, master }: { row: FounderRow; master: boolean }) 
   const overLine = payment.currency === "usd" ? "$1,000" : "1,000";
   // What her share would lose if everything that can still be refunded were, and never more than was sent to her
   // (the payout fee came off it): the most she can come to owe for it.
-  const wasSent = share?.transferCents ?? 0;
+  // (With what the share carried for a refund she gave out of her earnings: plans/210, part D.)
+  const wasSent = (share?.transferCents ?? 0) + (share?.refundCarriedCents ?? 0);
   const owesAtMost =
     share && share.chargedCents !== null && share.originalHostShareCents !== null
       ? money(Math.min(wasSent, Math.max(0, currentSplit(share).hostShareCents - splitAfterRefunds({ chargeCents: share.chargedCents, refundedCents: Math.min(share.chargedCents, share.refundedCents + row.refundableCents), originalHostShareCents: share.originalHostShareCents }).hostShareCents)))

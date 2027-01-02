@@ -9,7 +9,7 @@ import type { Payment } from "@/db/schema";
 import { formatMoney } from "./access";
 import { currentSplit } from "./actions";
 import { refundOwes } from "@/lib/disputes/takeback-rules";
-import { splitAfterRefunds } from "./pricing";
+import { benefitCents, splitAfterRefunds } from "./pricing";
 import { APP_NAME } from "@/lib/home/app-name";
 import { ENGLISH, type Language } from "@/lib/home/languages";
 import { REFUND_WORDS, type RefundWords } from "@/lib/home/refund-words";
@@ -47,7 +47,7 @@ export function refundReason(ground: RefundGround, sentence: string): string {
  * `share`: for a member's call in a month charged in the host's name, the month's own payment (plans/78, piece 5d).
  * What is left to give back is still the call's; the share that shrinks, and what was sent, are the month's.
  */
-type Shrinks = Pick<Payment, "chargedCents" | "refundedCents" | "originalHostShareCents" | "transferStatus" | "transferCents">;
+type Shrinks = Pick<Payment, "chargedCents" | "refundedCents" | "originalHostShareCents" | "transferStatus" | "transferCents" | "refundCarriedCents">;
 export function refundEstimate(
   payment: Shrinks,
   amountCents?: number,
@@ -56,7 +56,8 @@ export function refundEstimate(
   share: Shrinks | null = null,
 ): { leftCents: number; hostOwesCents: number; sentCents: number } {
   const of = share ?? payment;
-  const sentCents = of.transferStatus === "sent" ? (of.transferCents ?? 0) : 0;
+  // (With what the share carried for a refund she gave out of her earnings: that part counts as sent to her. plans/210, part D.)
+  const sentCents = benefitCents(of);
   if (payment.chargedCents === null || payment.originalHostShareCents === null || of.chargedCents === null || of.originalHostShareCents === null) return { leftCents: 0, hostOwesCents: 0, sentCents };
   const leftCents = Math.max(0, payment.chargedCents - payment.refundedCents);
   const amount = Math.max(0, Math.min(leftCents, amountCents ?? leftCents));
@@ -205,13 +206,13 @@ export type RefundOutcome = {
 export async function refundOutcome(refundId: string): Promise<RefundOutcome | null> {
   const [refund] = await db.select().from(schema.refunds).where(eq(schema.refunds.id, refundId));
   if (!refund) return null;
-  const [seen] = await db.select({ kind: schema.payments.kind, monthId: schema.payments.monthId, transferStatus: schema.payments.transferStatus, transferCents: schema.payments.transferCents, currency: schema.payments.currency }).from(schema.payments).where(eq(schema.payments.id, refund.paymentId));
+  const [seen] = await db.select({ kind: schema.payments.kind, monthId: schema.payments.monthId, transferStatus: schema.payments.transferStatus, transferCents: schema.payments.transferCents, refundCarriedCents: schema.payments.refundCarriedCents, currency: schema.payments.currency }).from(schema.payments).where(eq(schema.payments.id, refund.paymentId));
   // (A member's call in a month charged in the host's name: what was sent is the month's own payment's.)
   const [monthShare] =
     seen?.kind === "member_call" && seen.monthId
-      ? await db.select({ transferStatus: schema.payments.transferStatus, transferCents: schema.payments.transferCents }).from(schema.payments).where(and(eq(schema.payments.monthId, seen.monthId), eq(schema.payments.kind, "member_month")))
+      ? await db.select({ transferStatus: schema.payments.transferStatus, transferCents: schema.payments.transferCents, refundCarriedCents: schema.payments.refundCarriedCents }).from(schema.payments).where(and(eq(schema.payments.monthId, seen.monthId), eq(schema.payments.kind, "member_month")))
       : [];
-  const payment = seen ? { kind: seen.kind, transferStatus: (monthShare ?? seen).transferStatus, transferCents: (monthShare ?? seen).transferCents } : undefined;
+  const payment = seen ? { kind: seen.kind, transferStatus: (monthShare ?? seen).transferStatus, transferCents: (monthShare ?? seen).transferCents, refundCarriedCents: (monthShare ?? seen).refundCarriedCents } : undefined;
   // A member's time that went to the card has its own line of what the month owes back, under this give-back's name.
   const [toCard] = payment?.kind === "member_call" ? await db.select({ id: schema.membershipRefunds.id, status: schema.membershipRefunds.status }).from(schema.membershipRefunds).where(eq(schema.membershipRefunds.sourceKey, `giveback:${refund.id}`)) : [];
   const [debt] = await db.select({ status: schema.hostDebts.status, amountCents: schema.hostDebts.amountCents }).from(schema.hostDebts).where(eq(schema.hostDebts.refundId, refund.id));
@@ -226,7 +227,7 @@ export async function refundOutcome(refundId: string): Promise<RefundOutcome | n
     failedAfterAll: refund.status === "done" && refund.undoPendingAt !== null,
     afterCollection: refund.afterCollection,
     hostOwesCents: refund.hostOwesCents,
-    sentCents: payment?.transferStatus === "sent" ? (payment.transferCents ?? 0) : 0,
+    sentCents: payment ? benefitCents(payment) : 0,
     takeBack: debt && debt.status !== "nothing" ? debt : refund.debtLookedAt ? "nothing" : "not_yet",
     memberTime: payment?.kind === "member_call" ? (toCard ? "card" : "free") : null,
     memberPaidBack: toCard?.status === "done",

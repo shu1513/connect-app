@@ -200,16 +200,19 @@ export const canSettle = (debt: { status: string }): boolean => RESERVED.include
  * with nothing left on it: all of it is in `byHandCents`.) What a reversal by hand took ON TOP of a take-back that
  * had ended (`overpaidCents`) is not part of it: that is owed back to her in any case, and told on its own.
  */
-export const paidBackCents = (debt: { status: string; amountCents: number; repaidCents: number | null; byHandCents: number }): number =>
-  (debt.status === "taken" ? debt.amountCents : 0) + (debt.repaidCents ?? 0) + debt.byHandCents;
+export const paidBackCents = (debt: { status: string; amountCents: number; repaidCents: number | null; byHandCents: number; earnedCents?: number }): number =>
+  // (`earnedCents`: what her next payments have paid of it, plans/210, part D.)
+  (debt.status === "taken" ? debt.amountCents : 0) + (debt.repaidCents ?? 0) + debt.byHandCents + (debt.earnedCents ?? 0);
 
 /**
  * What one take-back counts against what the bank took in its dispute (all shares of a dispute together never owe
  * more than that): what it still reserves, and what was really paid for it, whichever way. A waived amount, and the
  * part of a settlement that was let go, count for nothing: that is room for another share again.
  */
-export const againstBank = (row: { status: string; amountCents: number; repaidCents: number | null; byHandCents: number }): number =>
-  ([...OPEN, "taking", "taken"].includes(row.status) ? row.amountCents : 0) + (row.status === "settled" ? (row.repaidCents ?? 0) : 0) + row.byHandCents;
+export const againstBank = (row: { status: string; amountCents: number; repaidCents: number | null; byHandCents: number; toEarnCents?: number }): number =>
+  // (`toEarnCents`: the part that comes out of her next payments, paid or still to come. Once the take-back has
+  // ended another way, it is only what was really paid. plans/210, part D.)
+  ([...OPEN, "taking", "taken"].includes(row.status) ? row.amountCents : 0) + (row.status === "settled" ? (row.repaidCents ?? 0) : 0) + row.byHandCents + (row.toEarnCents ?? 0);
 
 /**
  * Of what a host paid for a take-back whose cause has fallen away: what is still to give back to her. What the

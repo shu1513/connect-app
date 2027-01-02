@@ -175,7 +175,16 @@ describe("what a host is told about her own card refund, in her language (plans/
 });
 
 describe("the estimate before the button is pressed", () => {
-  const payment = { chargedCents: 10000, refundedCents: 0, originalHostShareCents: 8000, transferStatus: "sent", transferCents: 7975 };
+  const payment = { chargedCents: 10000, refundedCents: 0, originalHostShareCents: 8000, transferStatus: "sent", transferCents: 7975, refundCarriedCents: 0 };
+
+  it("counts what the share carried for a refund she gave out of her earnings as sent to her", () => {
+    // $79.75 of her $80.00 share: $39.75 was transferred, $40.00 went to a refund she gave, 25 cents was the payout fee.
+    const carried = { ...payment, transferCents: 3975, refundCarriedCents: 4000 };
+    expect(refundEstimate(carried).sentCents).toBe(7975);
+    expect(refundEstimate(carried).hostOwesCents).toBe(7975);
+    // A share that went whole to such a refund: nothing was transferred, and all of it counts.
+    expect(refundEstimate({ ...payment, transferCents: 0, refundCarriedCents: 8000 }).hostOwesCents).toBe(8000);
+  });
 
   it("is what her share would lose, and never more than was really sent", () => {
     expect(refundEstimate(payment, 5000)).toEqual({ leftCents: 10000, hostOwesCents: 4000, sentCents: 7975 });

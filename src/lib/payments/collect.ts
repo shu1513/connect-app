@@ -516,9 +516,9 @@ export async function acceptCollection(input: CollectionInput): Promise<{ existi
     // left when she moved, and it asked Stripe about that one. (Asked once more below, of the place really taken.)
     const chosen = input.place ?? null;
     const elsewhere = chosen !== null && chosen.destination !== null && chosen.destination !== host?.stripeAccountId;
-    if (elsewhere ? !chosen.ready : !host?.stripeAccountId || !host.payoutsReady) {
-      throw new MoneyError(COLLECT_REFUSALS.payout);
-    }
+    // (Judged below, once it is known whether anything is sent at all: a collection whose every share goes whole
+    // to a refund she gave after she was paid sends nothing, and needs no account. plans/210, part D.)
+    const noAccount = elsewhere ? !chosen.ready : !host?.stripeAccountId || !host.payoutsReady;
 
     if (await disputeMessageWaiting(tx)) throw new MoneyError(DISPUTE_MESSAGE_WAITING);
     // A refund she gave out of her earnings whose answer from Stripe is not known yet (plans/210, rule 4): no
@@ -564,6 +564,10 @@ export async function acceptCollection(input: CollectionInput): Promise<{ existi
     }
     const mine = places.find((place) => place.key === key)?.shares ?? [];
     const amounts = amountsOf(mine, key);
+    // Nothing leaves Connect: every share goes whole to what is set aside. Only a send the app starts itself does
+    // that (the weekly payment, the send to a deleted or silent host); it is finished in the books at once.
+    const sendsNothing = amounts !== null && amounts.every((one) => one.amountCents === 0 && one.payoutFeeCents === 0);
+    if (noAccount && !sendsNothing) throw new MoneyError(COLLECT_REFUSALS.payout);
     if (!amounts) {
       // (Only the US-dollar charge is the same 25 cents every time: for another money the sentence names no amount.)
       // (Everything that is ready goes to a refund she gave after she was paid, plans/210: nothing of it is hers to
@@ -592,8 +596,9 @@ export async function acceptCollection(input: CollectionInput): Promise<{ existi
     const ownAccountId = key === null || key === AT_CONNECT ? null : accountOfPlaceKey(key);
     const account = ownAccountId === null ? await connectWayAccountOf(tx, input.hostId) : { accountId: ownAccountId, linked: ownAccountId === here.accountId };
     if (chosen && (account?.accountId ?? null) !== chosen.destination) throw new LookAgain();
-    if (!account || !(account.linked ? host?.payoutsReady : chosen?.ready)) throw new MoneyError(COLLECT_REFUSALS.payout);
-    const destination = account.accountId;
+    if (!sendsNothing && (!account || !(account.linked ? host?.payoutsReady : chosen?.ready))) throw new MoneyError(COLLECT_REFUSALS.payout);
+    // (Empty only where nothing is sent: then no transfer is ever asked of Stripe.)
+    const destination = account?.accountId ?? "";
 
     // The helper's send because money has waited 75 days in her own Stripe account: such a share must be among those
     // that are sent now. One that is stuck (held back for a refund request, say) does not start a collection of her
@@ -757,7 +762,10 @@ async function lookForPlace(input: CollectionInput, now: Date): Promise<{ place:
 async function lookAtPlace(input: CollectionInput, place: PlaceOf<Earning>, here: HostPlace, closed: boolean, now: Date, setAsideCents: number): Promise<{ destination: string | null; ready: boolean; refusal: string | null; payable: boolean }> {
   const country = place.shares[0].payment.sellerCountry;
   const account = await accountOfPlace(db, input.hostId, place.key, country);
-  const more = amountsFor(input, place.shares, closed, now, setAsideCents) !== null;
+  const amounts = amountsFor(input, place.shares, closed, now, setAsideCents);
+  const more = amounts !== null;
+  // (Every share goes whole to what is set aside: nothing is sent, so no account has to be ready. plans/210, part D.)
+  const sendsNothing = amounts !== null && amounts.every((one) => one.amountCents === 0 && one.payoutFeeCents === 0);
   const waited = !input.onlyWithWaited || place.shares.some((share) => share.payment.sellerCountry !== null && waitedLongEnough(share.payment.chargedAt, now));
   // An account she left when she moved (never the case for a host who has not moved): one that Stripe cannot be
   // asked about (closed since, say) is not ready. Then the place is passed over, and it does not stand in the way
@@ -769,7 +777,7 @@ async function lookAtPlace(input: CollectionInput, place: PlaceOf<Earning>, here
     console.error(`[payments] could not ask Stripe about an earlier payout account of host ${input.hostId}; that place is passed over`, error instanceof Error ? `${error.name}: ${error.message.slice(0, 300)}` : "something that is not an error");
     return false;
   });
-  if (left && !ready) return { destination: account.accountId, ready: false, refusal: null, payable: false };
+  if (left && !ready && !sendsNothing) return { destination: account.accountId, ready: false, refusal: null, payable: false };
   let refusal: string | null = null;
   const inOwnAccount = place.key === AT_CONNECT ? [] : place.shares.filter((share) => share.own !== null);
   if (inOwnAccount.length > 0) {
@@ -788,7 +796,7 @@ async function lookAtPlace(input: CollectionInput, place: PlaceOf<Earning>, here
     if (balance === null) return { destination: accountOfPlaceKey(place.key), ready: false, refusal: null, payable: false };
     refusal = balance.no === "not_available" ? COLLECT_REFUSALS.notAvailable : balance.no === "below_minimum" ? COLLECT_REFUSALS.belowBankMinimum : balance.no === "not_settled" ? COLLECT_REFUSALS.notSettled : null;
   }
-  return { destination: account?.accountId ?? null, ready, refusal, payable: more && ready && refusal === null && waited };
+  return { destination: account?.accountId ?? null, ready, refusal, payable: more && (ready || sendsNothing) && refusal === null && waited };
 }
 
 /**
