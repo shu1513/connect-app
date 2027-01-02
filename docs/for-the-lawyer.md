@@ -10306,9 +10306,12 @@ sections 32, 32a, 135 and 136 describe.
 2. **Hosts who joined under the old text.** Must a host accept the new text before the first weekly payment?
    The Host Agreement asks 30 days' notice for a changed fee (sections 6.7 and 19.2): a host who used to collect
    once a month now pays the fee up to four times a month. What holds for earnings that already wait?
-3. **The host's own refund ends sooner.** A host can give a refund herself until her share of that call is sent;
-   after that only Creator Blvd can. The weekly payment brings that moment by itself, within a week. Does she
-   need to be told more than the agreement says, and does the customer?
+3. **The host's own refund ends sooner.** A host can give a refund of her own free will until her share of that
+   call is sent; after that only Creator Blvd can (Host Agreement 8.2). The weekly payment brings that moment
+   by itself, about a week after the call. The founder wants hosts to stay the ones who give refunds, so the
+   plan asks for a way for a host to refund after she was paid, as a plan of its own (decision 8); 8.2 would
+   then change. Until that exists: does she need to be told more than the agreement says, and does the
+   customer?
 4. **When have we paid?** Is our duty met when the money is sent to her Stripe payout account, also when it
    never reaches her bank? Is one message enough when a weekly payment cannot be sent, and the message that
    exists when a bank sends a payout back?

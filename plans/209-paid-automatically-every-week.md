@@ -76,38 +76,53 @@ Monday morning a few hours after the Sunday call ... hosts must be the ones to d
 
 **What holds today, and the weekly payment does not touch it** (`rules.ts`, Host Agreement 7.2):
 
-- Sam has a call with Hana on Sunday at 10 PM. He can ask for a refund until Monday 10 PM, 24 hours after
-  the call started.
-- If he does not ask, the money is ready 24 hours after the call ended: Monday night. The earliest weekly
-  payment that can hold it is Tuesday 4:00 AM. It is never paid on Monday morning.
-- If he asks, the money of that call waits at least 2 days after the call **and until Hana has answered**.
-  No payment, by her press or by itself, takes it before she has decided. There is no day on which it goes
-  out unanswered.
+- Sam has a call with Hana on Sunday at 10 PM. He can ask for a refund once, until Monday 10 PM: 24 hours
+  after the call started.
+- If he does not ask, Hana's money for the call is ready 24 hours after it ended: Monday night. The
+  earliest weekly payment that can hold it is Tuesday 4:00 AM. It is never paid on Monday morning.
+- If he asks, Hana has 24 hours to answer: charge in full, charge less, or charge nothing. If she does not
+  answer in that time, Sam's card is charged as usual (Host Agreement 8.2). But her money for that call
+  **stays held until she has answered**, and at least 2 days after the call. No payment, by her press or by
+  itself, takes it while the request is open.
+- The app never says no to a request by itself. Two others can answer one in her place, both as today:
+  the app gives a full refund by itself when Sam's reason is the connection and "Call connection" clearly
+  shows that Hana's connection was bad (your plan 77); and you can answer or close a request from the
+  admin page.
 
-So every refund a guest asks for is decided by the host while the money is still with us. That is so today
-and stays so.
+So a refund a guest asks for is decided while the money is still with us, and by the host, apart from those
+two cases. That is so today and stays so.
 
-**The one gap.** A host can also give a refund on her own idea, without a request or after the 24 hours
-(Sam writes to her a week later, and she wants to be kind). She can do that only until the money of that
-call has been sent to her. After that the app says: "The host has already been paid for this call. A
-refund now has to go through support." That is not new: it is so today for every host who presses
-"Collect earnings". But with a weekly payment it becomes the normal state of every call that is about a
-week old.
+**The one gap.** A host can also give a refund of her own free will, without a request or after the 24
+hours (Sam writes to her two weeks later, and she wants to be kind). She can do that only until the money
+of that call has been sent to her. After that the website no longer offers her the refund, and the phone
+apps say: "The host has already been paid for this call. A refund now has to go through support." That is
+not new: it is so today for every host who presses "Collect earnings". But with a weekly payment it becomes
+the normal state of every call that is about a week old.
 
 **Why it was left like that** (plan 50, 26 November 2026): a host who has her money in her bank and then
 "refunds" a friend would be refunding with our money. Taking her share back from Stripe first could not be
 made safe.
 
 **What decision 8 means.** The way plan 50 named for later: she gives the refund out of earnings of hers
-that have not been sent yet, so nothing has to come back from Stripe and we never pay for it. Hana was paid
-for Sam's $40 call last Tuesday; this week she has $95 waiting; she refunds Sam, and her next payment is
-$40 smaller. If she has less waiting than the refund, she cannot yet, and the screen says so. This needs a
-plan of its own and Astra's check before anything is promised: the first try at a host's refund after
-payment was stopped by that check.
+that have not been sent yet, so that we never pay for it. Hana's share of Sam's call, $40, was paid to her
+last Tuesday; this week she has $95 waiting; she refunds Sam, and her next payment is smaller by what her
+share of that call loses. If she has less waiting than that, she cannot yet, and the screen says so.
+
+Two things are not solved, and the founder should know them before saying yes:
+
+- This is simple only for a host paid through our account (the United States and Hungary), whose waiting
+  money is with us. Every other host's money is in her own Stripe account from the moment the guest pays,
+  so "a smaller next payment" gives nothing back to us by itself. Today a refund after payment makes such a
+  host owe us, and the amount is taken back from her Stripe account in a step of its own.
+- The first try at a host's refund after payment (plan 50) was stopped by Astra's check.
+
+So this needs a plan of its own and Astra's check before anything is promised. If that check shows it
+cannot be made safe, the founder is asked again whether the weekly payment waits for it.
 
 ## What a host sees (website and phone apps)
 
-Hana lives in Los Angeles. She has a call on Friday ($80) and one on Sunday at 10 PM ($40).
+Hana lives in Los Angeles. She has a call on Friday and one on Sunday at 10 PM. Her share of the first
+is $80 and of the second $40 (what is hers after our fee and the payment processing fee).
 
 - Under "Earnings" on her Hosting page one line stands beside the button, also when nothing is ready:
   **"Paid automatically every Tuesday at 4:00 AM."** The same line is in the "Ready to collect" box on her
@@ -189,6 +204,9 @@ submission".
   it does not send money we hold for her while she owes Creator Blvd money that is not yet taken, called
   off or settled (plan 79's check, kept: we do not send money by ourselves to someone who owes us); and it
   starts nothing while an earlier collection of hers has no answer from Stripe yet.
+- **A Tuesday with nothing to send stays empty.** If nothing of hers could be collected at her Tuesday
+  4:00 AM (nothing ready, everything held, 25 cents or less, she owes money), that week is over: a hold
+  that ends on Wednesday does not start a Wednesday payment.
 - **One send a week.** A host with money in two places (after a move, or US dollars beside her own money)
   gets the place with the oldest money this Tuesday and the other one the next Tuesday, the order
   `collect-place.ts` already uses. Or she presses.
@@ -235,6 +253,11 @@ Three parts, each its own pull request, so that no screen promises a Tuesday bef
   question open over 4:00 AM could confirm one place and be paid from the other. The press carries the
   place; if it is no longer the one the collection would take, she reads the new figures first
   (`collect.ts`, the `seen` a press already carries).
+- Three points for the day this part is built (Astra's second look): "could be collected at her Tuesday
+  4:00 AM" must count the holds of that moment, not only a share's ready date; a weekly try that was
+  written and not run before her next Tuesday is ended without sending (today's recovery would run it at
+  any age); and a collection that was accepted and then refused whole by Stripe counts as "could not go",
+  not as that week's payment.
 - A real check script, `scripts/weekly-payment-check.ts`.
 
 **Part C: switched on, and said everywhere.**
@@ -286,7 +309,8 @@ New versions, made from those of 31 December 2026, in part C:
   days without a sign of life"), 7.2 and 7.7 (we send what is ready once a week, on Tuesday at 4:00 AM in
   the time zone of your account; you can collect sooner; what happens when it cannot be sent), 21.8b (the
   payout fee of a host paid in her own money: today it names only the 75-day send as automatic, and
-  section 21 goes before the general rules), and the short version. The other sections that name the 90
+  section 21 goes before the general rules), 8.2 if decision 8 is built ("After you have collected it,
+  only Connect can refund the customer"), and the short version. The other sections that name the 90
   days or "until you collect" are brought into line.
 - **Terms of Service 9.3a** and **Privacy Policy 2.2, 3 and the part on earnings not collected** name the
   90-day send and its reminders: corrected.
@@ -387,3 +411,20 @@ taken, in this form:
 11. Two descriptions of today's code were not exact (what stops a helper's send and not a press; a changed
     sentence shows in English in the other languages until translated).
 12. The examples: a call ending Monday 5:00 AM waits almost eight days; a year can have 53 Tuesdays.
+
+## Astra's second look (GPT-6.3 Astra, 1 January 2027, after the refund section was added)
+
+"The weekly payment rule is broadly sound": no way to send a share twice or to take two weekly fees for one
+Tuesday. Nine points, fewer than the first time, and five of them about the new refund section. All taken:
+
+1. The host does not always decide a request: the automatic connection refund and the founder's own answer
+   are now named. The app never refuses a request by itself.
+2. Both 24 hours are named: the guest's to ask, the host's to answer; and that her money stays held after
+   her 24 hours too.
+3. Decision 8 has a real obstacle for a host paid from her own Stripe account: said plainly, and nothing
+   is promised.
+4. The examples mixed up the guest's price and the host's share: they now say "her share".
+5. The lawyer's question and Host Agreement 8.2 described the rule decision 8 would replace: both named.
+6. to 8. Three points for the day part B is built (holds at the Tuesday moment, an old try, a collection
+   Stripe refused whole): written into part B, and "A Tuesday with nothing to send stays empty" into the rule.
+9. What a host reads after she was paid: the website removes the refund form, the apps say the sentence.
