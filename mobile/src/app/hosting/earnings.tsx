@@ -137,7 +137,7 @@ export default function HostEarningsScreen() {
               ) : null}
             </>
           ) : null}
-          {/* Only when the payout account is the reason she cannot collect. */}
+          {/* For every host (since 1 January 2027): sentences send her to "Earnings" for her payout account too. */}
           {page.toPayouts ? <Button label={page.toPayouts} kind="plain" onPress={() => router.push("/hosting/payouts")} /> : null}
           {box ? (
             <>

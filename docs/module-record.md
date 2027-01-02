@@ -28750,8 +28750,8 @@ out", Lyft an "Earnings" tab, Airbnb an "Earnings" dashboard with "Payout method
   account is not ready, so the sentences hold on both sides.
 - **Astra's read** (GPT-6.3 Astra), all taken: sentences and emails now send a host to "Earnings" for her payout
   account, and the apps' screen of that name showed the way there only while the account was the reason she
-  could not collect. It now always shows the row "My payout account" at its end (`toPayouts`, the same field, now
-  sent to every host). The box without its heading keeps a name for a screen reader (`role="group"` with
+  could not collect. It now shows the button "My payout account" under the box for every host (`toPayouts`, the
+  same field; still not sent while paid calls are switched off, or to someone with no host profile). The box without its heading keeps a name for a screen reader (`role="group"` with
   `aria-label`). The picture of her earnings on `/creators` still showed "My earnings": retaken (it now shows the
   green amount too; 750 x 356).
 - **Checked**: unit tests of both sides (5252 and 769), both type checks, lint, the phone app's bundle, and on a

@@ -133,7 +133,7 @@ export async function earningsFor(person: { id: string; timeZone: string | null 
     none: null,
     // Always there (1 January 2027): sentences and emails send her to "Earnings" for her payout account too, as the
     // website's row of that name holds both.
-    toPayouts: hosting.payouts,
+    toPayouts: profile ? hosting.payouts : null,
     box: {
       // Folded behind one button in the apps (the founder, 21 December 2026: less to read). For a host in the United
       // States the line about Stripe's own schedule stands with them, no longer under the box.

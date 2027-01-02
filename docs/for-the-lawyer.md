@@ -29,8 +29,10 @@ lists every sentence. No law was researched again for it, and no licensed lawyer
 **A name changed (1 January 2027).** The row of the Hosting page that this file calls "Getting paid" is
 named "Earnings" from that day (the founder's choice: the word Uber, Lyft and Airbnb use), and the box inside
 it that this file calls "My earnings" has no heading of its own any more. In the phone apps the two screens
-are "My payout account" and "Earnings". Sentences that send a host there now say 'under "Earnings"'. No
-sentence a host agrees to changed, and no document. Older sections keep the names they were written with.
+are "My payout account" and "Earnings". Sentences that send a host there now say 'under "Earnings"'. Three
+of them are read by a person who goes on to delete her account (the three about earnings not collected yet, on
+"Delete my account"): only the place they name changed, not what they say about her money. No document
+changed. Older sections keep the names they were written with.
 
 **Where the app stands.** Connect is not live. A customer books a private, paid, one-to-one video
 call with a host. Hosts can be based in 33 countries (the United States, the United Kingdom and

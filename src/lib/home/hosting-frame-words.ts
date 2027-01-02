@@ -149,7 +149,7 @@ export const HOSTING_FRAME_WORDS = {
     choosePhoto: "Choose a photo",
     /** The row that leads to her payout account, and that screen's heading ("Getting paid: my payout account" until 1 January 2027). */
     payouts: "My payout account",
-    /** Her earnings: the apps' row and screen, and the name emails and sentences send her to. On the website it is the row's own name (`jump.paid`): the box inside has no heading. */
+    /** Her earnings: the apps' row and screen, and the name emails and sentences send her to. On the website it is the row's own name (`jump.paid`): the box inside has no heading. A translation gives both keys the same word. */
     earnings: "Earnings",
   },
 } as const;

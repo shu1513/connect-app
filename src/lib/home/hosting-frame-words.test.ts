@@ -18,6 +18,9 @@ describe('the frame of "Hosting" (plans/171, piece 3c)', () => {
     expect([W.requests, W.hours, W.testConnection]).toEqual(["Requests for calls", "Available hours (and call lengths)", "Test my connection"]);
     // No row of links to the page's parts any more (the founder, 25 December 2026): its one word still in use is the website's row "Earnings" ("Getting paid" until 1 January 2027).
     expect(W.jump).toEqual({ paid: "Earnings" });
+    // One place, two keys (the website's row and the apps' screen): emails and sentences quote `app.earnings` and
+    // send her to the website's row too, so a translation must give both the same word.
+    expect(W.app.earnings).toBe(W.jump.paid);
     expect(Object.keys(W)).not.toContain("jumpLead");
     // The website draws the marked words as a link after the sentence; the apps say the sentence alone.
     expect(read(W.paused)).toBe("Your account is paused, so nobody can ask you for a call at the moment, whatever is set up below. Why, and what to do");
