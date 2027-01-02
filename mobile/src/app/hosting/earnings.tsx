@@ -13,7 +13,7 @@ import { BackLink, Button, Card, Loading, Notice, Page, Problem, TextLink, Title
 import { Sentence } from "@/ui/sentence";
 
 /**
- * "My earnings" (plans/45-phone-apps/16-a-hosts-earnings.md): what a host has earned and not
+ * "Earnings" (plans/45-phone-apps/16-a-hosts-earnings.md): what a host has earned and not
  * collected yet, the button to collect it, and what her last collection really did, as the
  * website's Hosting page shows it.
  *

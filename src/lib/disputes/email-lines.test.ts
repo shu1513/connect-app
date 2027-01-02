@@ -163,8 +163,8 @@ describe("what a host and a customer are written about a bank dispute, for an En
         `${APP_NAME} had sent your bank its record of this payment, which shows the charge was right. Because of that, starting new bookings and payments stays switched off for your account. If you think that is wrong, write to us at support@connect.example and a person will look at it.`,
     });
     // The two places a host is sent to are named as her screens name them.
-    expect(english.ended("host", person, "won").text).toContain('"My earnings" on the Hosting page shows when the money for this payment can be collected.');
-    expect([HOSTING_FRAME_WORDS.app.earnings, FRAME_WORDS.hosting]).toEqual(["My earnings", "Hosting"]);
+    expect(english.ended("host", person, "won").text).toContain('"Earnings" on the Hosting page shows when the money for this payment can be collected.');
+    expect([HOSTING_FRAME_WORDS.app.earnings, FRAME_WORDS.hosting]).toEqual(["Earnings", "Hosting"]);
   });
 });
 
@@ -471,7 +471,7 @@ describe("what a host and a customer are written about a bank dispute, for a Ger
     expect(waits[0]).toContain(`vom ${callDe}`);
     expect(waits[2]).toBe(`You choose what ${APP_NAME} does: fight the dispute, or give the money back. Choose by ${whenFor(BERLIN, UNTIL)} on the dispute's page. If you do not choose by then, ${APP_NAME} fights it: it sends the bank its record of this payment.`);
     // The names of her two places are English inside a sentence that waits, German inside the German one.
-    expect(disputeEmails({ ...german, terms: DISPUTE_EMAIL_TERMS }).ended("host", hers, "won").text).toContain('"My earnings" on the Hosting page shows when the money for this payment can be collected.');
+    expect(disputeEmails({ ...german, terms: DISPUTE_EMAIL_TERMS }).ended("host", hers, "won").text).toContain('"Earnings" on the Hosting page shows when the money for this payment can be collected.');
     expect(xx.ended("host", hers, "won").text).toContain("Auf der Seite Gastgeben zeigt „Meine Einnahmen“");
   });
 
@@ -500,7 +500,7 @@ describe("what a host and a customer are written about a bank dispute, for a Ger
       "‹The bank's reason: ‹the cardholder says they did not make this payment›.›",
     ]);
     // (A place's name inside a sentence that waits is the English one, inside that sentence's marks.)
-    expect(marked.ended("host", person, "won").text).toContain("‹\"My earnings\" on the Hosting page shows when the money for this payment can be collected.›");
+    expect(marked.ended("host", person, "won").text).toContain("‹\"Earnings\" on the Hosting page shows when the money for this payment can be collected.›");
     /** What is left of a text once everything between marks is taken out, the innermost first. */
     const outside = (text: string) => {
       let left = text;
@@ -570,7 +570,7 @@ describe("where the sentences of these messages stand", () => {
     const lines = source("src/lib/disputes/email-lines.ts");
     const said = source("src/lib/disputes/email-said.ts");
     for (const read of ['words(language, "dispute")', 'words(language, "dispute-web").what', 'words(language, "dispute-terms").means.network', 'words(language, "dispute-terms").means.networkOtherMoney', 'words(language, "hosting").app.earnings', 'words(language, "frame").hosting']) expect(said, read).toContain(read);
-    for (const sentence of ["a tip from", "the cardholder", "Fighting one costs", '"My earnings" on', "the payment for your call"]) expect(lines, sentence).not.toContain(sentence);
+    for (const sentence of ["a tip from", "the cardholder", "Fighting one costs", '"Earnings" on', "the payment for your call"]) expect(lines, sentence).not.toContain(sentence);
     expect(DISPUTE_EMAIL_ENGLISH.network).toBe(`This is a dispute about the card network's own rules. Fighting one costs {app} 500 dollars each time, so {app} does not fight one of this size by itself.`);
     expect(Object.keys(DISPUTE_EMAIL.what)).toEqual(["call", "callAdded", "month", "tip", "tipOn", "contribution", "contributionTo"]);
   });

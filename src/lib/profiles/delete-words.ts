@@ -17,7 +17,7 @@
  * an area of its own, in a file of its own (./delete-web-terms.ts), which the door never reads.
  *
  * Not here, because a sentence stands once: "Password" and "Your account is deleted. …" (the area
- * "sign-in"), "My earnings" (the area "hosting"), "your host" (the area "membership").
+ * "sign-in"), "Earnings" (the area "hosting"), "your host" (the area "membership").
  *
  * The two emails of a deleted account are written here too, in the language of the person who receives them
  * (plans/171-the-app-in-your-language/05-emails-and-notices.md, piece 5j): their sentences are `DELETING_EMAILS`,
@@ -109,14 +109,14 @@ export const DELETE_ACCOUNT_TERMS = {
   // happens to what she leaves (part 19b): the helper sends it by itself, whole; or, while her payout account is not
   // ready, nothing can be sent. `{ready}`, `{waiting}`: the two amounts.
   earningsReady:
-    'Earnings you have not collected: {ready} ready and {waiting} not ready yet. Collect what is ready first, under "My earnings". What you leave is sent to your payout account at Stripe by itself once it is ready, less the usual payout fee of 25 cents for each send. 25 cents or less is sent whole.',
+    'Earnings you have not collected: {ready} ready and {waiting} not ready yet. Collect what is ready first, under "Earnings". What you leave is sent to your payout account at Stripe by itself once it is ready, less the usual payout fee of 25 cents for each send. 25 cents or less is sent whole.',
   /**
    * `earningsReady` for a host with earnings in another money than US dollars (plans/182, part 12): there the
    * payout fee is not 25 cents, so it is named without a figure.
    */
   earningsReadyOther:
-    'Earnings you have not collected: {ready} ready and {waiting} not ready yet. Collect what is ready first, under "My earnings". What you leave is sent to your payout account at Stripe by itself once it is ready, less the usual payout fee for each send. An amount no larger than the fee is sent whole.',
-  earningsNotReady: 'Earnings you have not collected: {ready} ready and {waiting} not ready yet. Your payout account at Stripe is not ready, so nothing can be sent to you. Finish it first, under "Getting paid".',
+    'Earnings you have not collected: {ready} ready and {waiting} not ready yet. Collect what is ready first, under "Earnings". What you leave is sent to your payout account at Stripe by itself once it is ready, less the usual payout fee for each send. An amount no larger than the fee is sent whole.',
+  earningsNotReady: 'Earnings you have not collected: {ready} ready and {waiting} not ready yet. Your payout account at Stripe is not ready, so nothing can be sent to you. Finish it first, under "Earnings".',
 
   // ---- "Cancel within 14 days": the membership's own words come first (the areas "member-terms" and
   // "fourteen-days-terms"); one of `fourteenOpen`, `fourteenFinishing` and `fourteenStopped` follows them.
@@ -191,7 +191,7 @@ export type DeleteSet = {
   /** "Password" and "Your account is deleted. We have sent you an email that says so." (the area "sign-in"). */
   password: string;
   done: string;
-  /** "My earnings" (the area "hosting"). */
+  /** "Earnings" (the area "hosting"). */
   myEarnings: string;
   /** "your host" (the area "membership"). */
   yourHost: string;

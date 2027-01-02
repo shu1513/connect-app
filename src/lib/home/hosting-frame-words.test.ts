@@ -16,8 +16,8 @@ const read = (said: string) => partsOf(said).map((part) => (typeof part === "str
 describe('the frame of "Hosting" (plans/171, piece 3c)', () => {
   it("the head of the website's page, to the letter", () => {
     expect([W.requests, W.hours, W.testConnection]).toEqual(["Requests for calls", "Available hours (and call lengths)", "Test my connection"]);
-    // No row of links to the page's parts any more (the founder, 25 December 2026): its one word still in use is the heading "Getting paid".
-    expect(W.jump).toEqual({ paid: "Getting paid" });
+    // No row of links to the page's parts any more (the founder, 25 December 2026): its one word still in use is the website's row "Earnings" ("Getting paid" until 1 January 2027).
+    expect(W.jump).toEqual({ paid: "Earnings" });
     expect(Object.keys(W)).not.toContain("jumpLead");
     // The website draws the marked words as a link after the sentence; the apps say the sentence alone.
     expect(read(W.paused)).toBe("Your account is paused, so nobody can ask you for a call at the moment, whatever is set up below. Why, and what to do");
@@ -151,14 +151,13 @@ describe('the frame of "Hosting" (plans/171, piece 3c)', () => {
   });
 
   it("where a profile stands, and the rows of the apps' screen, to the letter: each from the one area it stands in", () => {
-    // The card "My host profile" is the area "host-profile", the card of her accounts the area "accounts", and the
-    // button "Getting paid" under "Getting started" is the jump link's word.
+    // The card "My host profile" is the area "host-profile", the card of her accounts the area "accounts". The
+    // apps' two money rows have their own names since 1 January 2027: "My payout account" and "Earnings".
     const P = HOST_PROFILE_WORDS;
     const A = ACCOUNTS_WORDS;
     expect(say(P.reason, { reason: "The handle {x} was misleading." }, "en")).toBe("The reason: The handle {x} was misleading.");
     expect(say(P.summary, { name: "Maya", app: APP_NAME, handle: "maya", country: "United States" }, "en")).toBe(`Maya · My ${APP_NAME} address: /@maya · United States`);
-    expect({ startPayouts: W.jump.paid, profileTitle: P.title, changeProfile: P.change, noAccounts: A.noneYet, accounts: A.myAccounts, howToConnect: A.howToConnect, ...W.app }).toMatchObject({
-      startPayouts: "Getting paid",
+    expect({ profileTitle: P.title, changeProfile: P.change, noAccounts: A.noneYet, accounts: A.myAccounts, howToConnect: A.howToConnect, ...W.app }).toMatchObject({
       hours: "Available hours",
       profileTitle: "My host profile",
       changeProfile: "Change my profile",
@@ -170,8 +169,8 @@ describe('the frame of "Hosting" (plans/171, piece 3c)', () => {
       aboutPhoto: "About my photo",
       changePhoto: "Change or remove my photo",
       choosePhoto: "Choose a photo",
-      payouts: "Getting paid: my payout account",
-      earnings: "My earnings",
+      payouts: "My payout account",
+      earnings: "Earnings",
     });
   });
 

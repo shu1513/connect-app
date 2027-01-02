@@ -110,13 +110,13 @@ describe("the two areas", () => {
     expect(PAYOUT_EMAIL_IN_ENGLISH.box.nothingSent).toBe("Nothing was sent, and no payout fee was taken.");
     expect(PAYOUT_EMAIL_IN_ENGLISH.names).toEqual({
       collect: { said: "Collect earnings", english: "Collect earnings" },
-      earnings: { said: "My earnings", english: "My earnings" },
-      gettingPaid: { said: "Getting paid", english: "Getting paid" },
+      earnings: { said: "Earnings", english: "Earnings" },
+      gettingPaid: { said: "Earnings", english: "Earnings" },
       updateEarlier: { said: "Update its bank details at Stripe", english: "Update its bank details at Stripe" },
     });
     // No second copy of any of them stands in the two areas.
     const own = [...sentencesOf(PAYOUT_EMAIL), ...sentencesOf(PAYOUT_EMAIL_TERMS)].map((one) => one.english);
-    for (const elsewhere of ["Nothing is confirmed as sent yet.", "Nothing was sent, and no payout fee was taken.", "Collect earnings", "My earnings", "Getting paid", "Update its bank details at Stripe"]) {
+    for (const elsewhere of ["Nothing is confirmed as sent yet.", "Nothing was sent, and no payout fee was taken.", "Collect earnings", "Earnings", "Earnings", "Update its bank details at Stripe"]) {
       for (const sentence of own) expect(sentence, elsewhere).not.toContain(elsewhere);
     }
   });
@@ -142,7 +142,7 @@ describe("an English receiver's email is to the letter what it was", () => {
         "Not sent in this collection: $12.38.",
         "Still being checked: $12.38, with a payout fee of $0.25. We have no clear answer from Stripe for it yet. If it went through, it is in your Stripe payout account.",
         "If you have not used your account by then, we try again in about 30 days.",
-        '"My earnings" on your Hosting page shows what is yours to collect now.',
+        '"Earnings" on your Hosting page shows what is yours to collect now.',
         "",
         "Stripe pays what it received to your bank account. If your bank account is not in US dollars, Stripe turns the dollars into your own money when it pays your bank, at its exchange rate of that moment.",
         "",
@@ -179,7 +179,7 @@ describe("an English receiver's email is to the letter what it was", () => {
         "Not sent in this collection: US$1.00.",
         "Still being checked: US$18.72, with a payout fee of US$0.25. We have no clear answer from Stripe for it yet. If it went through, it is on its way to your bank.",
         "We try again by ourselves, about once a day.",
-        '"My earnings" on your Hosting page shows what is yours to collect now.',
+        '"Earnings" on your Hosting page shows what is yours to collect now.',
         "",
         'You can collect your earnings yourself with "Collect earnings" on your Hosting page.',
       ].join("\n"),
@@ -204,7 +204,7 @@ describe("an English receiver's email is to the letter what it was", () => {
       subject: "A payment to your bank came back",
       text:
         "We had Stripe pay A$84.55 of your earnings to your bank. Your bank sent the payment back, so the money is in your Stripe account again. Nothing is lost.\n\n" +
-        'This mostly happens when the bank details at Stripe are wrong or the bank account is closed. Please check them: on your host page, under "Getting paid", open Stripe\'s form and look at your bank account.\n\n' +
+        'This mostly happens when the bank details at Stripe are wrong or the bank account is closed. Please check them: on your host page, under "Earnings", open Stripe\'s form and look at your bank account.\n\n' +
         'You do not need to press "Collect earnings" again. We try the payment again by ourselves, about once a day, until it goes through.',
     });
     expect(emailOnlyText(cameBackWords({ amount: "A$84.55", deleted: true, supportEmail: "help@example.com" }).text)).toBe(
@@ -218,7 +218,7 @@ describe("an English receiver's email is to the letter what it was", () => {
   it("a payment from her payout account that her bank sent back: the account she had before she moved, and a host who cannot sign in", () => {
     expect(payoutCameBackWords({ amount: "£31.20", failureCode: "account_closed", earlier: true, supportEmail: "support@connect.example" }).text).toBe(
       "Stripe paid £31.20 from the payout account you had before you moved to your bank, and your bank sent the payment back. The reason Stripe gives: the bank account is closed. Nothing is lost: Stripe put the money back into that Stripe payout account.\n\n" +
-        'Stripe cannot pay your bank until your bank details there are right. Please check them: on your host page, under "Getting paid", press "Update its bank details at Stripe" below your earlier payout account and look at the bank account there. Once they are right, Stripe pays the money to your bank on one of its next payout days. You do not need to press "Collect earnings" again. If you cannot open the form, write to us at support@connect.example.',
+        'Stripe cannot pay your bank until your bank details there are right. Please check them: on your host page, under "Earnings", press "Update its bank details at Stripe" below your earlier payout account and look at the bank account there. Once they are right, Stripe pays the money to your bank on one of its next payout days. You do not need to press "Collect earnings" again. If you cannot open the form, write to us at support@connect.example.',
     );
     expect(payoutCameBackWords({ amount: "$39.75", failureCode: "could_not_process", cannotSignIn: true, supportEmail: "support@connect.example" }).text).toBe(
       "Stripe paid $39.75 from your payout account to your bank, and your bank sent the payment back. Nothing is lost: Stripe put the money back into your Stripe payout account.\n\n" +

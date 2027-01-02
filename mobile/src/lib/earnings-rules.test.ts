@@ -27,13 +27,13 @@ const DISPUTES = { title: "Bank disputes", entries: [{ id: "du_1TomsDispute", ab
 const HELD = { words: ["Call on ", { time: "2026-11-29T18:00:00.000Z" }, ", $12.38: ", "the customer's bank is disputing this charge"], callId: "call-1", dispute: { id: "du_1TomsDispute", read: "Read about this dispute" } };
 /** Money she owes back, as the list under her last collection. */
 const OWED = { title: "Money I owe back, or that was taken back", entries: [{ id: "0b7e1d0e-6f6f-4b0e-9d2c-3a1f5c7e9a12", words: ["$12.38 is being taken back now."], read: "Read about this" }] };
-const earnings = (over: Partial<AppEarnings> = {}): AppEarnings => ({ title: "My earnings", lastKnown: null, none: null, toPayouts: null, box: box(), statement: "Your yearly statement is on the website.", ...over });
+const earnings = (over: Partial<AppEarnings> = {}): AppEarnings => ({ title: "Earnings", lastKnown: null, none: null, toPayouts: null, box: box(), statement: "Your yearly statement is on the website.", ...over });
 
 describe("a host's earnings in the app", () => {
   it("a whole answer is taken: with the box, and with the sentence for no box", () => {
     expect(isEarnings(earnings())).toBe(true);
     expect(isEarnings(earnings({ box: box({ rules: [], why: ["You can collect again from ", { time: "2026-12-01T10:00:00.000Z" }, "."], collect: null, waiting: null, last: null, owed: OWED }) }))).toBe(true);
-    expect(isEarnings(earnings({ box: null, none: "To host paid calls, set up a payout account.", toPayouts: "Getting paid: my payout account", statement: null }))).toBe(true);
+    expect(isEarnings(earnings({ box: null, none: "To host paid calls, set up a payout account.", toPayouts: "My payout account", statement: null }))).toBe(true);
     expect(isEarnings(earnings({ lastKnown: "We could not check your payout account with Stripe just now." }))).toBe(true);
   });
 

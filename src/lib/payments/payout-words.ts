@@ -1,5 +1,5 @@
 /**
- * Where a host's payout account stands, in words: the sentences of the website's "Getting paid"
+ * Where a host's payout account stands, in words: the sentences of the website's "Earnings"
  * section and of its return page from Stripe that the phone app says too
  * (plans/45-phone-apps/14b-outside-pages.md).
  *
@@ -20,8 +20,8 @@ import { say } from "@/lib/home/say";
 const PAID = GETTING_PAID_WORDS;
 
 export const PAYOUT_WORDS = {
-  // The jump link's word (the area "hosting"): a sentence stands once.
-  title: HOSTING_FRAME_WORDS.jump.paid,
+  // The Hosting screen's own row (the area "hosting"): a sentence stands once.
+  title: HOSTING_FRAME_WORDS.app.payouts,
   off: PAID.off,
   ready: PAID.ready,
   readyOnReturn: PAID.readyOnReturn,

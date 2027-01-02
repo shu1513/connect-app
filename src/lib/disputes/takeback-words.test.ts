@@ -87,7 +87,7 @@ describe("what a host is told when a share is owed back", () => {
   it("names no day while the day is not known: it counts from the email really going out", () => {
     const told = owedWords({ ...facts, dueOn: null }).text;
     expect(told).toContain(`From 14 days after this message reached you by email, ${APP_NAME} will ask Stripe to take $12.38 back from your Stripe balance. Until then nothing is taken.`);
-    expect(told).toContain('"My earnings" on your Hosting page shows the day.');
+    expect(told).toContain('"Earnings" on your Hosting page shows the day.');
     expect(owedWordsForFounder({ ...forFounder, dueOn: null }).text).toContain("from 14 days after that notice arrived by email it asks Stripe");
   });
 
@@ -826,11 +826,11 @@ describe("what a host is told, written for a host who reads German (made-up tran
     expect(said.noticeAgainWords(facts, null).text.startsWith("Wir senden dies noch einmal.\n\nVerloren (")).toBe(true);
     // A sentence that waits, with a day and two names of her screens inside it: all English, the day too.
     const noDay = said.owedWords({ ...facts, dueOn: null }).text;
-    expect(noDay).toContain(`From 14 days after this message reached you by email, ${APP_NAME} will ask Stripe to take $12.38 back from your Stripe balance. Until then nothing is taken. "My earnings" on your Hosting page shows the day.`);
-    // A translated sentence whose inside waits (the heading "My earnings" has no translation yet): English for both, the day too.
+    expect(noDay).toContain(`From 14 days after this message reached you by email, ${APP_NAME} will ask Stripe to take $12.38 back from your Stripe balance. Until then nothing is taken. "Earnings" on your Hosting page shows the day.`);
+    // A translated sentence whose inside waits (the heading "Earnings" has no translation yet): English for both, the day too.
     const waitsInside = hostTakebackWords({ ...german, earnings: HOSTING_FRAME_WORDS.app.earnings }).owedWords(facts).text;
-    expect(waitsInside).toContain(`From ${whenFor(host, DUE)}, ${APP_NAME} will ask Stripe to take $12.38 back from your Stripe balance. Until then nothing is taken. "My earnings" on your Hosting page shows the day.`);
-    expect(waitsInside).toContain('press "I think this is wrong" on this dispute\'s page in the app (it is linked from this message and from "My earnings")');
+    expect(waitsInside).toContain(`From ${whenFor(host, DUE)}, ${APP_NAME} will ask Stripe to take $12.38 back from your Stripe balance. Until then nothing is taken. "Earnings" on your Hosting page shows the day.`);
+    expect(waitsInside).toContain('press "I think this is wrong" on this dispute\'s page in the app (it is linked from this message and from "Earnings")');
     // The other sentences of the same message stay hers.
     expect(waitsInside).toContain("Die Gebühren der Bank tragen Sie nicht.");
     // A payment's name that waits, inside a translated sentence: English for both, and the call's day in English.
@@ -867,7 +867,7 @@ describe("what a host is told, written for a host who reads German (made-up tran
     expect(taken.text).toBe(
       `‹Stripe has taken $12.38 back from your Stripe balance, for ‹the payment for your call with Ben on ${whenFor(host, MONDAY)}›: the dispute Ben's bank had opened over it was lost, and you had already collected your share.›\n\n‹Nothing more is owed for this take-back. If you think this is wrong, write to us at support@connect.example.›`,
     );
-    expect(marked.owedWords({ ...facts, dueOn: null }).text).toContain('Until then nothing is taken. "‹My earnings›" on your ‹Hosting› page shows the day.›');
+    expect(marked.owedWords({ ...facts, dueOn: null }).text).toContain('Until then nothing is taken. "‹Earnings›" on your ‹Hosting› page shows the day.›');
   });
 });
 
@@ -897,7 +897,7 @@ describe("the two areas of these messages", () => {
     expect(OWED_WORDS.shares).toBe("Your share of that payment was {before} before this refund and is {after} after it.");
     expect(OWED_WORDS.whyRefunded).toBe("Why {app} decided this refund: {reason}");
     expect(OWED_TERMS.stands.waiting).toBe("{app} does not take this amount by itself. A person at {app} will write to you about how it is settled. Until then nothing is taken.");
-    expect([OWED_TERMS.objectButton, HOSTING_FRAME_WORDS.app.earnings, FRAME_WORDS.hosting]).toEqual(["I think this is wrong", "My earnings", "Hosting"]);
+    expect([OWED_TERMS.objectButton, HOSTING_FRAME_WORDS.app.earnings, FRAME_WORDS.hosting]).toEqual(["I think this is wrong", "Earnings", "Hosting"]);
   });
 
   it("are the server's alone: the phone apps do not carry them, and no file of the apps' door reads them", () => {

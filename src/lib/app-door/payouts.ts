@@ -33,8 +33,8 @@ export async function payoutsFor(person: { id: string; paused: boolean }, langua
   const userId = person.id;
   const mine = countrySaidIn(language);
   const said = mine.paid;
-  // The heading is the Hosting page's jump link (the area "hosting"): a sentence stands once.
-  const title = wordsOf(language, "hosting").jump.paid;
+  // The heading is the Hosting screen's own row (the area "hosting"): a sentence stands once.
+  const title = wordsOf(language, "hosting").app.payouts;
   // A paused account may look, and is offered nothing to press: the step itself would be refused.
   const paused = person.paused ? said.paused : null;
   const none = { lastKnown: null, paused, button: null } as const;

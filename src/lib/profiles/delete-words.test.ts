@@ -43,17 +43,17 @@ describe("the sentences about deleting an account, as the website and the app bo
 
   it("a host's earnings: the two totals, then what happens to what she leaves, or that nothing can be sent yet", () => {
     expect(DELETE_WORDS.earnings("$29.36", "$31.16", true)).toBe(
-      'Earnings you have not collected: $29.36 ready and $31.16 not ready yet. Collect what is ready first, under "My earnings". What you leave is sent to your payout account at Stripe by itself once it is ready, less the usual payout fee of 25 cents for each send. 25 cents or less is sent whole.',
+      'Earnings you have not collected: $29.36 ready and $31.16 not ready yet. Collect what is ready first, under "Earnings". What you leave is sent to your payout account at Stripe by itself once it is ready, less the usual payout fee of 25 cents for each send. 25 cents or less is sent whole.',
     );
     expect(DELETE_WORDS.earnings("$29.36", "$31.16", false)).toBe(
-      'Earnings you have not collected: $29.36 ready and $31.16 not ready yet. Your payout account at Stripe is not ready, so nothing can be sent to you. Finish it first, under "Getting paid".',
+      'Earnings you have not collected: $29.36 ready and $31.16 not ready yet. Your payout account at Stripe is not ready, so nothing can be sent to you. Finish it first, under "Earnings".',
     );
   });
 
   it("a host with earnings in another money than US dollars: the same sentence, with the payout fee named without a figure (plans/182, part 12)", () => {
     // The charge is 25 cents in US dollars only, so no figure for it stands here.
     expect(DELETE_WORDS.earnings("$300.00 + A$120.00", "A$31.16", true, true)).toBe(
-      'Earnings you have not collected: $300.00 + A$120.00 ready and A$31.16 not ready yet. Collect what is ready first, under "My earnings". What you leave is sent to your payout account at Stripe by itself once it is ready, less the usual payout fee for each send. An amount no larger than the fee is sent whole.',
+      'Earnings you have not collected: $300.00 + A$120.00 ready and A$31.16 not ready yet. Collect what is ready first, under "Earnings". What you leave is sent to your payout account at Stripe by itself once it is ready, less the usual payout fee for each send. An amount no larger than the fee is sent whole.',
     );
     expect(DELETE_ACCOUNT_TERMS.earningsReadyOther).toBe(DELETE_ACCOUNT_TERMS.earningsReady.replace(" of 25 cents for each send. 25 cents or less is sent whole.", " for each send. An amount no larger than the fee is sent whole."));
     expect(DELETE_ACCOUNT_TERMS.earningsReadyOther).not.toMatch(/\d/);
@@ -170,7 +170,7 @@ describe("deleting an account: the sentences as areas, to the letter", () => {
     expect([said.title, said.link, said.toMembership, said.codeLabel, said.back, said.logIn]).toEqual(["Delete my account", "Delete my account", "Open the membership's page", "A code from my authenticator app", "Back to my account", "Sign in to delete my account"]);
     expect(said.cannotLogIn("support@connect.example")).toBe("If you cannot sign in, write to support@connect.example from the account's email address.");
     // What stands in another area already is read from there: a sentence stands once.
-    expect([said.passwordLabel, said.toEarnings, said.done]).toEqual(["Password", "My earnings", "Your account is deleted. We have sent you an email that says so."]);
+    expect([said.passwordLabel, said.toEarnings, said.done]).toEqual(["Password", "Earnings", "Your account is deleted. We have sent you an email that says so."]);
     expect(sentencesOf(DELETE_ACCOUNT_WORDS).map((one) => one.english)).not.toEqual(expect.arrayContaining(["Password"]));
   });
 

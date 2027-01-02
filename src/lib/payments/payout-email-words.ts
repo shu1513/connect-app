@@ -17,8 +17,8 @@
  * Not here, because each stands in another area already (a sentence stands once):
  * - "Nothing is confirmed as sent yet." and "Nothing was sent, and no payout fee was taken.": her
  *   earnings box says the same of her last collection (the area "earnings-terms", ./earnings-box-words.ts);
- * - the names put into a blank: the button "Collect earnings" ("earnings-terms"), the parts "My earnings" and
- *   "Getting paid" of her Hosting page ("hosting"), the button "Update its bank details at Stripe" ("payouts");
+ * - the names put into a blank: the button "Collect earnings" ("earnings-terms"), the row "Earnings" of her
+ *   Hosting page, in two blanks (`{earnings}`, `{gettingPaid}`: "hosting"), the button "Update its bank details at Stripe" ("payouts");
  * - "Hi Sam," and the last lines of an email: the area "email-frame" (src/lib/email-frame-words.ts).
  *
  * What goes into a blank: an amount as it is written everywhere ("$79.75", "A$84.93", "US$0.25"); `{app}`, the
@@ -39,7 +39,7 @@ export const PAYOUT_EMAIL = {
   triedSubject: "We tried to send you your earnings",
   /** The first line for a host who deleted her account: she can no longer sign in, and is sent to no page. */
   deletedOpening: "You deleted your {app} account. This is about earnings you had not collected.",
-  /** `{earnings}`: the part "My earnings" of her Hosting page, as that page names it. */
+  /** `{earnings}`: the part "Earnings" of her Hosting page, as that page names it. */
   lookAtEarnings: '"{earnings}" on your Hosting page shows what is yours to collect now.',
 
   // A silent host's earnings could not be sent, because her payout account is not ready. One of the two reasons is said.
@@ -127,7 +127,7 @@ export const PAYOUT_EMAIL_TERMS = {
 
   // A payment from a host's OWN Stripe account to her bank came back (plans/78, piece 3c). `{amount}`: in her own money.
   ownCameBack: "We had Stripe pay {amount} of your earnings to your bank. Your bank sent the payment back, so the money is in your Stripe account again. Nothing is lost.",
-  /** `{gettingPaid}`: the part "Getting paid" of her Hosting page, as that page names it. */
+  /** `{gettingPaid}`: the part "Earnings" of her Hosting page, as that page names it. */
   ownCheckDetails: 'This mostly happens when the bank details at Stripe are wrong or the bank account is closed. Please check them: on your host page, under "{gettingPaid}", open Stripe\'s form and look at your bank account.',
   /** `{button}`: the button "Collect earnings". */
   ownNoPress: 'You do not need to press "{button}" again. We try the payment again by ourselves, about once a day, until it goes through.',
@@ -143,7 +143,7 @@ export const PAYOUT_EMAIL_TERMS = {
   cameBackEarlier: "Stripe paid {amount} from the payout account you had before you moved to your bank, and your bank sent the payment back. Nothing is lost: Stripe put the money back into that Stripe payout account.",
   cameBackEarlierWhy:
     "Stripe paid {amount} from the payout account you had before you moved to your bank, and your bank sent the payment back. The reason Stripe gives: {reason}. Nothing is lost: Stripe put the money back into that Stripe payout account.",
-  /** What she does about it. `{gettingPaid}`: the part "Getting paid" of her Hosting page; `{button}`: "Collect earnings". */
+  /** What she does about it. `{gettingPaid}`: the part "Earnings" of her Hosting page; `{button}`: "Collect earnings". */
   checkDetails:
     'Stripe cannot pay your bank until your bank details there are right. Please check them: on your host page, under "{gettingPaid}", open Stripe\'s form and look at your bank account. Once they are right, Stripe pays the money to your bank on one of its next payout days. You do not need to press "{button}" again. If you cannot open the form, write to us at {supportEmail}.',
   /** The same for the payout account she had before she moved. `{update}`: the button under that account, "Update its bank details at Stripe". */

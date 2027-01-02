@@ -35,9 +35,9 @@ export type PayoutEmailSaid = {
   names: {
     /** The button "Collect earnings" of her earnings box. */
     collect: Inside;
-    /** The part "My earnings" of her Hosting page. */
+    /** The part "Earnings" of her Hosting page. */
     earnings: Inside;
-    /** The part "Getting paid" of her Hosting page. */
+    /** The part "Earnings" of her Hosting page. */
     gettingPaid: Inside;
     /** The button "Update its bank details at Stripe" under the payout account she had before she moved. */
     updateEarlier: Inside;

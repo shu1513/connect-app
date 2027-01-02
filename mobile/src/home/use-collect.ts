@@ -8,7 +8,7 @@ import { homeCollectOf, isEarnings, saidAfterPress } from "@/lib/earnings-rules"
 import { useWatch } from "@/lib/here";
 
 /**
- * "Collect earnings" on a host's home screen (plans/186-collect-on-home.md): the answer of "My earnings", asked
+ * "Collect earnings" on a host's home screen (plans/186-collect-on-home.md): the answer of "Earnings", asked
  * when the home screen comes into view for the signed-in host, again when the app comes back to the front on it,
  * and when she pulls the page down (`read`). It is its own question, as her numbers are: the page does not wait
  * for it.

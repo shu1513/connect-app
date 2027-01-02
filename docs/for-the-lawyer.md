@@ -26,6 +26,12 @@ licensed lawyer either.** The points that review raised are in section 118.
 drafts, and five documents got a new draft (2026-12-31) with the wording that was still missing. Section 150
 lists every sentence. No law was researched again for it, and no licensed lawyer has read it.
 
+**A name changed (1 January 2027).** The row of the Hosting page that this file calls "Getting paid" is
+named "Earnings" from that day (the founder's choice: the word Uber, Lyft and Airbnb use), and the box inside
+it that this file calls "My earnings" has no heading of its own any more. In the phone apps the two screens
+are "My payout account" and "Earnings". Sentences that send a host there now say 'under "Earnings"'. No
+sentence a host agrees to changed, and no document. Older sections keep the names they were written with.
+
 **Where the app stands.** Connect is not live. A customer books a private, paid, one-to-one video
 call with a host. Hosts can be based in 33 countries (the United States, the United Kingdom and
 most of the European Union among them); customers can be anywhere. There is no registered

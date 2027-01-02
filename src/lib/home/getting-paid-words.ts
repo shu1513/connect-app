@@ -1,10 +1,10 @@
 /**
- * "Getting paid": where a host's payout account at Stripe stands (the area "payouts",
+ * Her payout account, in the row "Earnings": where it stands at Stripe (the area "payouts",
  * plans/171-the-app-in-your-language/03-a-hosts-way.md, piece 3h): the part of that name on the website's Hosting
  * page, the notice after coming back from Stripe's form, the apps' payouts screen, and the page Stripe sends
  * someone back to who set payouts up from an app.
  *
- * Not here, because each stands in another area already (a sentence stands once): the heading "Getting paid" (the
+ * Not here, because each stands in another area already (a sentence stands once): the heading "Earnings" (the
  * jump link of the area "hosting"); "Thank you" and "Return to the {app} app" on the page after Stripe's form
  * (the area "id-check", whose page after the identity check says the same). What she is charged and in which
  * money she is paid is the area "fee-terms", which only the server says; what payout setup is refused with is
@@ -43,7 +43,7 @@ export const GETTING_PAID_WORDS = {
 
   // What the rules are folded under (the founder, 21 December 2026: less to read).
   feesFold: "Fees and how I am paid",
-  /** The link under "Getting paid" on the website. */
+  /** The link under "Earnings" on the website. */
   statement: "My yearly statement",
 
   // Said by the phone apps only.

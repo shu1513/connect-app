@@ -21,11 +21,13 @@ export const HOSTING_FRAME_WORDS = {
   hours: "Available hours (and call lengths)",
   testConnection: "Test my connection",
   /**
-   * The heading of the part "Getting paid", on the website and in the apps. (Its name is from the row of links
-   * "On this page:" that jumped to the page's parts and is gone: the founder, 25 December 2026. This one word stayed.)
+   * The name of the row "Earnings" on the website's Hosting page: her payout account and her earnings. It was
+   * "Getting paid" until 1 January 2027, when the founder chose the word Uber, Lyft and Airbnb use. (It is kept
+   * under `jump` from the row of links "On this page:" that jumped to the page's parts and is gone: the founder,
+   * 25 December 2026.) The apps have two screens for the two things: `app.payouts` and `app.earnings`.
    */
   jump: {
-    paid: "Getting paid",
+    paid: "Earnings",
   },
   /**
    * Said to a paused account. The website draws the marked words as a link; the phone apps say the sentence
@@ -133,9 +135,8 @@ export const HOSTING_FRAME_WORDS = {
   boxSaved: "Thank you. That is saved.",
 
   /**
-   * What only the phone apps' Hosting screen says: the rows that lead to its other screens. (The button under
-   * "Getting started" for the payouts step is the jump link's word above, "Getting paid": a sentence stands once.
-   * The card "My host profile" is the area "host-profile", the card of her accounts the area "accounts".)
+   * What only the phone apps' Hosting screen says: the rows that lead to its other screens. (The card "My host
+   * profile" is the area "host-profile", the card of her accounts the area "accounts".)
    */
   app: {
     /** The button under "Getting started" for the calendar step, and the row further down. */
@@ -146,8 +147,10 @@ export const HOSTING_FRAME_WORDS = {
     aboutPhoto: "About my photo",
     changePhoto: "Change or remove my photo",
     choosePhoto: "Choose a photo",
-    payouts: "Getting paid: my payout account",
-    earnings: "My earnings",
+    /** The row that leads to her payout account, and that screen's heading ("Getting paid: my payout account" until 1 January 2027). */
+    payouts: "My payout account",
+    /** Her earnings: the apps' row and screen, and the name emails and sentences send her to. On the website it is the row's own name (`jump.paid`): the box inside has no heading. */
+    earnings: "Earnings",
   },
 } as const;
 
