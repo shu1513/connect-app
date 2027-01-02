@@ -10082,3 +10082,46 @@ checked against the code, all taken).
    stops counting for the host's ID choice from the moment they delete their account, not only from the erasing
    29 days later, so no number of a leaving person is newly kept.
 
+## 157. One display name for every person, and the name they signed up with is kept (new, 1 January 2027; plan 204; the founder's decisions)
+
+**What changed.** Until now a person could have two names: the name on their account (typed at sign-up, or given
+by Google or Facebook), which hosts saw when that person booked a call, and a host's "display name" on her page.
+The founder: "There shouldn't be any stage names. There should just be one name", and then: step 2 of becoming a
+host keeps its field "Display name" for every host; "that display name is the one that will be used in the app.
+However, in our database, we keep the 'real name' that the user originally entered during sign up or via
+Google/Facebook."
+
+**What the Service does now.**
+
+1. Every person has one display name. It is what the app shows for them everywhere: on a host's page, in search,
+   in emails, in messages, and to a host when the person books a call. It starts as the name given at sign-up. A
+   host sees it in step 2 and can change it there; afterwards anyone changes it on "My account".
+2. The first time a person changes their display name, the name they signed up with is kept beside it in our
+   database. It is never shown to another person and never sent to the phone apps. Staff see it on the person's
+   admin page ("Signed up as …") and can search by it.
+3. The name they signed up with is what is given to records outside the app (the founder's decision): the
+   customer's name at Stripe, a host's payout account at Stripe when it is opened, the customer's name in the proof
+   sent to a bank in a dispute, and the name on a host's yearly statement.
+4. When an account is deleted, the name they signed up with is removed at the same moment as the account's name:
+   when nothing is open any more (an open bank dispute or case keeps both until then, as before).
+
+**Points for the lawyer.**
+
+1. **The Privacy Policy does not say this yet.** It should say that we keep the name a person gave at sign-up (or
+   that Google or Facebook gave us) after they change their display name, for what purposes (support, fraud and
+   bank disputes, records at the payment company), and for how long. No wording was added to any document in this
+   change; the next round that brings the agreements up to this file starts at this section.
+2. **The name they signed up with is not a checked identity.** It is whatever was typed, or what Google or Facebook
+   passed on. Is it right to give it to a bank as "customer name" in a dispute, and to print it on a yearly
+   statement? The alternative is the display name in those places too. A verified name exists only at Stripe (the
+   identity check and the payout account), and the Service does not read it.
+3. **A person cannot correct the name they signed up with.** They can change their display name as often as they
+   like; the kept name stays as it was. A person who asks to have it corrected (a right under the GDPR and similar
+   laws) has to write to support; staff have no button for it yet. To be built before launch if the lawyer says
+   it is needed.
+4. **The Community Rules say "Your name, your face and your accounts must be yours"** (rule 3, no pretending to be
+   someone else). A display name may be a creator's working name. Should the rule say so, so that a host with a
+   working name is not breaking it?
+5. **A customer who signs up with Google or Facebook is shown to hosts by the name that account carries** until
+   they change it on "My account". Nothing asks them to look at it first (a host is shown hers in step 2).
+

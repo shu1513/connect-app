@@ -13,6 +13,7 @@ import { formatMoney } from "@/lib/payments/access";
 import { basedInLine, COLUMNS, columnTitle, meaningValues, movesInYear, paidRowSaid, readYear, sourcesShown, statementsFor, statementYears } from "@/lib/payments/statement";
 import { STATEMENT_WORDS } from "@/lib/payments/statement-words";
 import { requireUser } from "@/lib/session";
+import { signupNameById } from "@/lib/account/display-name";
 import { words } from "@/words/areas";
 
 /** The name on the browser's tab, in the reader's language (plans/171, part 3, piece 3j). */
@@ -72,7 +73,8 @@ export default async function StatementPage(props: PageProps<"/host/statement">)
       <h1 className="mt-4 text-2xl font-semibold" data-statement-year={year}>
         {say(said.heading, { year }, language)}
       </h1>
-      <p className="mt-1 text-sm">{user.name}</p>
+      {/* The name she signed up with, not her display name (plans/204-one-display-name.md): a paper for outside the app. */}
+      <p className="mt-1 text-sm">{await signupNameById(user.id, user.name)}</p>
       {based ? (
         <p className="mt-1 text-sm" data-statement-based>
           {based}

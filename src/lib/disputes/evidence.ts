@@ -12,6 +12,7 @@ import { isAnswered } from "@/lib/refunds/requests";
 import type { Owner } from "./record";
 import type { ProofFacts, Visit } from "./proof";
 import type { Stage } from "./status";
+import { signupNameOf } from "@/lib/account/display-name";
 
 type Reader = Pick<typeof db, "select">;
 
@@ -72,10 +73,11 @@ async function earlierPaymentsOf(reader: Reader, customerId: string, before: Dat
 
 /** Everything the app has on record about a disputed payment, read now. Null when the record is not there. */
 export async function gatherFacts(reader: Reader, dispute: { stage: string; reason: string; amountCents: number; hostId: string; customerId: string }, owner: Owner): Promise<ProofFacts | null> {
-  const [customer] = await reader.select({ name: schema.user.name, email: schema.user.email, since: schema.user.createdAt, deletedAt: schema.user.deletedByOwnerAt, removedAt: schema.user.wipeFinishedAt }).from(schema.user).where(eq(schema.user.id, dispute.customerId));
+  const [customer] = await reader.select({ name: schema.user.name, signupName: schema.user.signupName, email: schema.user.email, since: schema.user.createdAt, deletedAt: schema.user.deletedByOwnerAt, removedAt: schema.user.wipeFinishedAt }).from(schema.user).where(eq(schema.user.id, dispute.customerId));
   const [host] = await reader.select({ name: schema.user.name, removedAt: schema.user.wipeFinishedAt }).from(schema.user).where(eq(schema.user.id, dispute.hostId));
   const [profile] = await reader.select({ displayName: schema.hostProfiles.displayName }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, dispute.hostId));
   if (!customer || !host) return null;
+  // The bank is told the name the customer signed up with, not their display name (plans/204-one-display-name.md).
   // A person who deleted their account and whose details are removed (plans/45-phone-apps/19c): what stands in a
   // removed name's place is never sent as a name. Each of the two is judged by themselves. A customer's name and
   // address go together, last of all. A host's shown name is kept while a dispute of hers was open at the removal,
@@ -84,7 +86,7 @@ export async function gatherFacts(reader: Reader, dispute: { stage: string; reas
   const common = {
     stage: dispute.stage as Stage,
     bankReason: dispute.reason,
-    customer: customer.removedAt ? { deletedOn: customer.deletedAt ?? customer.removedAt } : { name: customer.name, email: customer.email, since: customer.since },
+    customer: customer.removedAt ? { deletedOn: customer.deletedAt ?? customer.removedAt } : { name: signupNameOf(customer), email: customer.email, since: customer.since },
     hostName,
     disputedCents: dispute.amountCents,
   };

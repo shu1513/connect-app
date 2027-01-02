@@ -37,6 +37,15 @@ export const user = pgTable("user", {
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   // The fields below are ours, not the login library's. They are written only by
   // our own server code, never taken from what a browser sends.
+  /**
+   * The name the person signed up with (typed on the form, or given by Google or Facebook), kept from the moment
+   * they first change `name` above, which is their display name: the one name the app shows
+   * (plans/204-one-display-name.md). Empty while the two are still the same: read it through `signupNameOf`, and
+   * change `name` only through `setDisplayNameIn` (src/lib/account/display-name.ts), which fills this. Never shown
+   * to other people and never sent to the phone apps: it is for staff and for records outside the app (Stripe, a
+   * bank's dispute, the yearly statement).
+   */
+  signupName: text("signup_name"),
   /** The person's time zone, for example "America/New_York". */
   timeZone: text("time_zone"),
   /**

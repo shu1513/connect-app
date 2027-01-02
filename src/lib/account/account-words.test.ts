@@ -12,7 +12,7 @@ const saidAfterUnlinkSource = source("src/lib/calendar/connections.ts");
 
 describe("the account page, as the website and the app both say it", () => {
   it("the sentences the website's account page has always shown, to the letter", () => {
-    expect([ACCOUNT_WORDS.title, ACCOUNT_WORDS.detailsTitle, ACCOUNT_WORDS.name, ACCOUNT_WORDS.zone, ACCOUNT_WORDS.save]).toEqual(["My account", "My details", "Name", "Time zone", "Save"]);
+    expect([ACCOUNT_WORDS.title, ACCOUNT_WORDS.detailsTitle, ACCOUNT_WORDS.name, ACCOUNT_WORDS.zone, ACCOUNT_WORDS.save]).toEqual(["My account", "My details", "Display name", "Time zone", "Save"]);
     expect(emailWords("hana@example.test", "support@connect.example")).toBe("Email: hana@example.test. To change your email address, write to support@connect.example.");
     expect([ACCOUNT_WORDS.saved, ACCOUNT_WORDS.nameWrong, ACCOUNT_WORDS.zoneWrong]).toEqual(["Your details were saved.", "Your name must be 2 to 50 characters long.", "Please choose your time zone from the list."]);
     expect(ACCOUNT_WORDS.ratingsTitle).toBe("My ratings");

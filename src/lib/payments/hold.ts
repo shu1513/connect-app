@@ -19,6 +19,7 @@ import { earlierAccountsOf, paymentTermsAt, placeOf } from "./place";
 import { asPriceCurrency, bookedTotalCents, type PriceCurrency } from "./pricing";
 import { APPROVE_NOTE, cardShown, holdExpiry, onlyApprovalMissing, payWindow } from "./rules";
 import { stripe } from "./stripe";
+import { signupNameById } from "@/lib/account/display-name";
 
 /**
  * The way a new card payment of this call is made and its fee terms: those of the country on the
@@ -102,8 +103,10 @@ export async function createPaymentForCall(
 export async function stripeCustomerFor(user: { id: string; name: string; email: string }): Promise<string> {
   const [existing] = await db.select().from(schema.stripeCustomers).where(eq(schema.stripeCustomers.userId, user.id));
   if (existing) return existing.stripeCustomerId;
+  // Stripe is told the name they signed up with, not their display name (plans/204-one-display-name.md): a record
+  // outside the app.
   const customer = await stripe().customers.create(
-    { name: user.name, email: user.email, metadata: { userId: user.id } },
+    { name: await signupNameById(user.id, user.name), email: user.email, metadata: { userId: user.id } },
     { idempotencyKey: `customer:${user.id}` },
   );
   await db.insert(schema.stripeCustomers).values({ userId: user.id, stripeCustomerId: customer.id }).onConflictDoNothing();

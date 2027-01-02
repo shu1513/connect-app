@@ -41,7 +41,7 @@ export async function searchPeople(asked: Extract<Asked, { kind: "people" }>): P
     if (asked.handleOnly) return ilike(schema.hostProfiles.handle, pattern);
     // What was typed arrives in one way of writing accented letters (search-rules.ts); a name may be kept in the
     // other, so the two names are compared in that same way. (Addresses and handles have no such letters.)
-    return or(sql`normalize(${schema.user.name}, NFC) ilike ${pattern}`, ilike(schema.user.email, pattern), ilike(schema.hostProfiles.handle, pattern), sql`normalize(${schema.hostProfiles.displayName}, NFC) ilike ${pattern}`, eq(schema.user.id, word));
+    return or(sql`normalize(${schema.user.name}, NFC) ilike ${pattern}`, sql`normalize(${schema.user.signupName}, NFC) ilike ${pattern}`, ilike(schema.user.email, pattern), ilike(schema.hostProfiles.handle, pattern), sql`normalize(${schema.hostProfiles.displayName}, NFC) ilike ${pattern}`, eq(schema.user.id, word));
   });
   const rows = await db
     .select(line)

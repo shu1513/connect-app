@@ -141,7 +141,8 @@ export default async function AccountPage(props: PageProps<"/account">) {
   const languageRow = language !== ENGLISH || site.openLanguages.length > 0;
   // A Facebook notice only while it is true of this account: the address alone cannot make the page say that Facebook is on, or off.
   const facebookNamed = Object.hasOwn(FACEBOOK_NOTICES, namedBy) && (namedBy === "facebook-off") !== facebook ? facebookSaid[FACEBOOK_NOTICES[namedBy as keyof typeof FACEBOOK_NOTICES]] : null;
-  const named = Object.hasOwn(NOTICES, namedBy) ? said[NOTICES[namedBy as keyof typeof NOTICES]] : facebookNamed;
+  // ("at": a host's display name holds an "@", which her page's rule refuses; said as her host profile says it.)
+  const named = namedBy === "at" ? words(language, "host-profile-refusals").nameNoAt : Object.hasOwn(NOTICES, namedBy) ? said[NOTICES[namedBy as keyof typeof NOTICES]] : facebookNamed;
   const top = facebookProblem ?? signed ?? named;
   const when = (at: Date) => ({ when: () => <LocalTime iso={at.toISOString()} /> });
   const field = "mt-1 w-full rounded border border-neutral-400 bg-transparent px-3 py-2";

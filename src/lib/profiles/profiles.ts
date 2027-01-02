@@ -35,6 +35,7 @@ import type { Language } from "@/lib/home/languages";
 import { nameIn, type NameIn } from "@/lib/home/person-words";
 import { say } from "@/lib/home/say";
 import { Refusal } from "@/lib/home/refusal";
+import { setDisplayNameIn } from "@/lib/account/display-name";
 import { notePriceChangeInStep } from "./price-changes";
 import { newHostCurrencies } from "./price-currency";
 import { HOSTING_REFUSALS } from "./hosting-refusals";
@@ -119,10 +120,12 @@ function cleanText(typed: string): string {
   return typed.replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu, " ").replace(/\s+/g, " ").trim();
 }
 
-/** Her display name and her text, tidied and checked. */
-function checkedWords(input: { displayName: string; about: string }) {
-  const displayName = cleanText(input.displayName);
-  const about = cleanText(input.about);
+/**
+ * A host's display name, tidied and checked: the one rule for it wherever it is typed (step 2, and "Display name" on
+ * her Account page: plans/204-one-display-name.md). Throws a `ProfileError` with the sentence to say.
+ */
+export function checkedHostName(typed: string): string {
+  const displayName = cleanText(typed);
   if (displayName.length < NAME_MIN || displayName.length > NAME_MAX) {
     throw new ProfileError(HOST_PROFILE_REFUSALS.nameLength, { min: NAME_MIN, max: NAME_MAX });
   }
@@ -130,6 +133,13 @@ function checkedWords(input: { displayName: string; about: string }) {
   // typed as "@mayacooks" would read like an account that nobody confirmed (15 December 2026).
   // (Read in its plain form too: a wide "＠" from a phone keyboard, or a small "﹫", looks the same.)
   if (displayName.normalize("NFKC").includes("@")) throw new ProfileError(NAME_NO_AT);
+  return displayName;
+}
+
+/** Her display name and her text, tidied and checked. */
+function checkedWords(input: { displayName: string; about: string }) {
+  const displayName = checkedHostName(input.displayName);
+  const about = cleanText(input.about);
   if (about.length > ABOUT_MAX) throw new ProfileError(HOST_PROFILE_REFUSALS.aboutLength, { max: ABOUT_MAX });
   return { displayName, about };
 }
@@ -324,6 +334,9 @@ export async function createHostProfile(
       if (input.priceCurrency !== undefined && given !== priceCurrency) throw new ProfileError(HOST_PROFILE_REFUSALS.priceCurrencyOfCountry);
       await acceptHostAgreementIn(tx, { userId, shown: agreements, occasion: "host_application", now });
       await tx.insert(schema.hostProfiles).values({ userId, handle, handleKey: handleKey(handle), ...details, country, sellerKind, usConfirmedAt: now });
+      // The display name she gave in step 2 is her one name from here on, as a customer too; the name she signed up
+      // with is kept (plans/204-one-display-name.md).
+      await setDisplayNameIn(tx, userId, details.displayName, now);
       // From now on the date of her last sign of life is kept (plans/79-silent-host-is-sent-her-earnings.md): it starts today.
       await noteHostActive(userId, now, tx);
       await alsoInStep?.(tx);
@@ -353,7 +366,7 @@ export async function createHostProfile(
  */
 export async function updateHostProfile(
   userId: string,
-  input: { displayName: string; about: string; pricePer15Cents: number; /** The money the form showed for her price (plans/182): it is never changed here, and a form that shows another one than her price is in is refused. */ priceCurrency?: string; languages: readonly string[]; /** Business or private, when the form asks it. Left as it is when not given. */ sellerKind?: string },
+  input: { /** Her display name, only from a form that asks it (step 2 for a host who comes back to it). Left out by "My host profile", which has no name field since plans/204: her name then stays as it is, whatever an older form or copy of the app sent. */ displayName?: string; about: string; pricePer15Cents: number; /** The money the form showed for her price (plans/182): it is never changed here, and a form that shows another one than her price is in is refused. */ priceCurrency?: string; languages: readonly string[]; /** Business or private, when the form asks it. Left as it is when not given. */ sellerKind?: string },
   /** More to write in the same database step, after her profile is changed: her call lengths from "My price" (plans/198). */
   alsoInStep?: (tx: Tx) => Promise<void>,
 ): Promise<void> {
@@ -376,7 +389,7 @@ export async function updateHostProfile(
     // read in a money she did not see. Read with her profile's line held, like her price.
     const currency = asPriceCurrency(profile.priceCurrency);
     if (input.priceCurrency !== undefined && input.priceCurrency !== currency) throw new ProfileError(HOST_PROFILE_REFUSALS.priceCurrency);
-    const details = { ...checkedDetails(input, topPriceOf(profile, currency), currency), languages: checkedLanguages(input.languages), ...(input.sellerKind === undefined ? {} : { sellerKind: checkedSellerKind(input.sellerKind) }) };
+    const details = { ...checkedDetails({ ...input, displayName: input.displayName ?? profile.displayName }, topPriceOf(profile, currency), currency), languages: checkedLanguages(input.languages), ...(input.sellerKind === undefined ? {} : { sellerKind: checkedSellerKind(input.sellerKind) }) };
     // (Only her members' months in the money of this price hold it up: plans/182, part 11.)
     const floor = await memberPriceFloor(tx, userId, currency);
     if (floor > 0 && details.pricePer15Cents < floor) {
@@ -384,6 +397,8 @@ export async function updateHostProfile(
     }
     const now = new Date();
     await tx.update(schema.hostProfiles).set({ ...details, updatedAt: now }).where(eq(schema.hostProfiles.userId, userId));
+    // Her one name (plans/204-one-display-name.md): a name typed here is her account's name too, in the same step.
+    if (input.displayName !== undefined) await setDisplayNameIn(tx, userId, details.displayName, now);
     // (Before her price change is noted: the note keeps the call length a customer sees first, which must be the
     // one she saves with this very form. CodeRabbit's read of plans/198.)
     await alsoInStep?.(tx);

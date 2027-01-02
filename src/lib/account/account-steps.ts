@@ -8,21 +8,43 @@
 import "server-only";
 import { eq } from "drizzle-orm";
 import { db, schema } from "@/db";
+import { checkedHostName, NAME_NO_AT, ProfileError } from "@/lib/profiles/profiles";
 import { isTimeZone } from "@/lib/time-zones";
 import { tidiedName } from "./account-words";
+import { setDisplayNameIn } from "./display-name";
 
 /**
- * Saves a person's name and time zone. The name is tidied first (runs of spaces become one, none
- * at either end) and must then be 2 to 50 characters long; the time zone must be one from the
- * list. Says what happened: "saved", or which of the two was wrong ("name" is looked at first).
- * Nothing is saved unless both are right.
+ * Saves a person's display name and time zone. The name is tidied first (runs of spaces become one, none at either
+ * end) and must then be 2 to 50 characters long; the time zone must be one from the list. Says what happened:
+ * "saved", or which of the two was wrong ("name" is looked at first). Nothing is saved unless both are right.
+ *
+ * The display name is the one name the app shows for the person (plans/204-one-display-name.md). A host's profile
+ * carries the same name, so hers is held to the host's rule as well ("at": it holds an "@") and is written to her
+ * profile in the same step. The name they signed up with is kept the first time this one changes.
  */
-export async function saveDetails(userId: string, sent: { name: string; timeZone: string }): Promise<"saved" | "name" | "zone"> {
-  const name = tidiedName(sent.name);
-  if (!name) return "name";
+export async function saveDetails(userId: string, sent: { name: string; timeZone: string }): Promise<"saved" | "name" | "at" | "zone"> {
+  const tidied = tidiedName(sent.name);
+  if (!tidied) return "name";
   if (!isTimeZone(sent.timeZone)) return "zone";
-  await db.update(schema.user).set({ name, timeZone: sent.timeZone, updatedAt: new Date() }).where(eq(schema.user.id, userId));
-  return "saved";
+  return db.transaction(async (tx) => {
+    // The person first, then her profile: the order of locks everywhere.
+    await tx.select({ id: schema.user.id }).from(schema.user).where(eq(schema.user.id, userId)).for("no key update");
+    const [profile] = await tx.select({ userId: schema.hostProfiles.userId }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, userId)).for("update");
+    let name = tidied;
+    if (profile) {
+      try {
+        name = checkedHostName(tidied);
+      } catch (error) {
+        if (error instanceof ProfileError) return error.sentence === NAME_NO_AT ? "at" : "name";
+        throw error;
+      }
+    }
+    const now = new Date();
+    await setDisplayNameIn(tx, userId, name, now);
+    await tx.update(schema.user).set({ timeZone: sent.timeZone, updatedAt: now }).where(eq(schema.user.id, userId));
+    if (profile) await tx.update(schema.hostProfiles).set({ displayName: name, updatedAt: now }).where(eq(schema.hostProfiles.userId, userId));
+    return "saved";
+  });
 }
 
 /** Saves whether a person wants reminders: by email, and on their phones (the phone's reminders read the same choice). */
