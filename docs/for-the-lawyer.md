@@ -10296,8 +10296,8 @@ The founder wants hosts paid by themselves once a week, as Uber, Lyft, DoorDash 
 sends what is ready to her payout account, without a press and with no fee (the founder, 1 January 2027: "like
 the others: the weekly payment is free, and the 25 cents stay on the 'Collect earnings' button"). "Collect
 earnings" stays for a host who wants her money sooner, with its payout fee. Two limits: less than $1.00 (or
-Stripe's own smallest payment in her country, where that is higher) is not sent until it is 28 days old, and
-then it is; and a host with money in two places (after a move to another country) is paid one place a week. The send after 90 days of silence and its two reminder emails
+Stripe's own smallest payment in her country, where that is higher) is not sent until it is 28 days old; the
+Tuesday after that sends it, so it waits five weeks at most; and a host with money in two places (after a move to another country) is paid one place a week. The send after 90 days of silence and its two reminder emails
 (sections 32 and 32a) would go; the send after 75 days in a host's own Stripe account stays. This changes what
 sections 32, 32a, 135 and 136 describe.
 
@@ -10322,7 +10322,7 @@ sections 32, 32a, 135 and 136 describe.
    first payment typically takes 7 to 14 days". Both are Stripe's words for what Stripe and her bank do. Are we
    promising something we do not control?
 6. **Unclaimed money (section 32).** With a weekly payment, money waits when it cannot be sent, when it is
-   under $1.00 (at most 28 days), when it is under Stripe's own smallest payment (then for as long as it stays
+   under $1.00 (until the first Tuesday after it is 28 days old: five weeks at most), when it is under Stripe's own smallest payment (then for as long as it stays
    under it), and a second place waits a week. Can the two reminders go? What duties stay for the money that still waits, and is keeping the date she last used
    her account still justified (Privacy Policy 2.2 and 3)?
 7. **The weekly send waits while she owes us money.** May we hold back a payment that would otherwise go out by

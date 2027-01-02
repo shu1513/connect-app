@@ -529,7 +529,7 @@ automatically every Tuesday at 4:00 AM." everywhere in this plan.
 
 ## CodeRabbit's review (2 January 2027, pull request 836)
 
-Five points on this plan, all real, all taken: an amount under $1.00 is sent after 28 days at the latest;
+Five points on this plan, all real, all taken: an amount under $1.00 is sent on the first Tuesday after it is 28 days old (five weeks at most);
 a payment that starts late takes what is ready when it starts, said outright in decision 1 and in the
 rule; a collection Stripe refuses whole frees its week; dates stored under the 2-day rule are set again;
 and the lawyer's section 161 now names the $1.00 and the one place a week.
