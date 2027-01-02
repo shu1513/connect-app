@@ -139,17 +139,35 @@ export function checkedHostName(typed: string): string {
 /** Her display name and her text, tidied and checked. */
 function checkedWords(input: { displayName: string; about: string }) {
   const displayName = checkedHostName(input.displayName);
+  return { displayName, ...checkedAbout(input) };
+}
+
+/** Her text, tidied and checked. */
+function checkedAbout(input: { about: string }) {
   const about = cleanText(input.about);
   if (about.length > ABOUT_MAX) throw new ProfileError(HOST_PROFILE_REFUSALS.aboutLength, { max: ABOUT_MAX });
-  return { displayName, about };
+  return { about };
 }
 
 /** `topPricePer15Cents` is the highest price this host may set: everyone's, or her own from the founder (plans/48). */
 function checkedDetails(input: { displayName: string; about: string; pricePer15Cents: number }, topPricePer15Cents: number, currency: PriceCurrency) {
   const written = checkedWords(input);
+  return { ...written, ...checkedPrice(input, topPricePer15Cents, currency) };
+}
+
+function checkedPrice(input: { pricePer15Cents: number }, topPricePer15Cents: number, currency: PriceCurrency) {
   const problem = hostPriceProblem(input.pricePer15Cents, topPricePer15Cents, currency);
   if (problem) throw new ProfileError(problem.sentence, problem.values);
-  return { ...written, pricePer15Cents: input.pricePer15Cents };
+  return { pricePer15Cents: input.pricePer15Cents };
+}
+
+/**
+ * The same for a form that asks no name ("My host profile", plans/204): her text and her price. The name she has
+ * is left as it is and is not looked at: one from before a rule (an "@" in it, allowed until 15 December 2026)
+ * must not stop her saving her text or her price on a form that has no field to put it right.
+ */
+function checkedDetailsNoName(input: { about: string; pricePer15Cents: number }, topPricePer15Cents: number, currency: PriceCurrency) {
+  return { ...checkedAbout(input), ...checkedPrice(input, topPricePer15Cents, currency) };
 }
 
 /** The languages a host ticked, as they are saved (languages.ts): one to five, all from the list. Never guessed, never trimmed. */
@@ -389,7 +407,9 @@ export async function updateHostProfile(
     // read in a money she did not see. Read with her profile's line held, like her price.
     const currency = asPriceCurrency(profile.priceCurrency);
     if (input.priceCurrency !== undefined && input.priceCurrency !== currency) throw new ProfileError(HOST_PROFILE_REFUSALS.priceCurrency);
-    const details = { ...checkedDetails({ ...input, displayName: input.displayName ?? profile.displayName }, topPriceOf(profile, currency), currency), languages: checkedLanguages(input.languages), ...(input.sellerKind === undefined ? {} : { sellerKind: checkedSellerKind(input.sellerKind) }) };
+    // (Her name only from a form that asks it: plans/204.)
+    const named = input.displayName === undefined ? null : checkedDetails({ ...input, displayName: input.displayName }, topPriceOf(profile, currency), currency);
+    const details = { ...(named ?? checkedDetailsNoName(input, topPriceOf(profile, currency), currency)), languages: checkedLanguages(input.languages), ...(input.sellerKind === undefined ? {} : { sellerKind: checkedSellerKind(input.sellerKind) }) };
     // (Only her members' months in the money of this price hold it up: plans/182, part 11.)
     const floor = await memberPriceFloor(tx, userId, currency);
     if (floor > 0 && details.pricePer15Cents < floor) {
@@ -398,7 +418,7 @@ export async function updateHostProfile(
     const now = new Date();
     await tx.update(schema.hostProfiles).set({ ...details, updatedAt: now }).where(eq(schema.hostProfiles.userId, userId));
     // Her one name (plans/204-one-display-name.md): a name typed here is her account's name too, in the same step.
-    if (input.displayName !== undefined) await setDisplayNameIn(tx, userId, details.displayName, now);
+    if (named) await setDisplayNameIn(tx, userId, named.displayName, now);
     // (Before her price change is noted: the note keeps the call length a customer sees first, which must be the
     // one she saves with this very form. CodeRabbit's read of plans/198.)
     await alsoInStep?.(tx);

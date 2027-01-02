@@ -108,6 +108,19 @@ points:
 Also said, and true: a person who changed their account's name before this plan has only that name on record; the
 name they first signed up with was never kept.
 
+## CodeRabbit's read (pull request 828)
+
+Three points, all taken:
+
+1. **"My host profile" checked the name she already has.** A host whose name is from before a rule (an "@" in it)
+   could not have saved her text or price on a form that has no name field. A form that asks no name now leaves
+   her name unread.
+2. `scripts/app-hosting-check.ts` did not look whether a save with an older name succeeded: it now reads the answer
+   and her new text, and has a host with an older name.
+3. The lawyer file said the Service does not read a checked name. It does, for a person who passed the identity
+   check (staff see the name on the ID). Corrected, with the question whether records outside the app should use
+   that name where there is one.
+
 ## For the lawyer
 
 `docs/for-the-lawyer.md`, section 157.

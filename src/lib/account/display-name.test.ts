@@ -29,8 +29,10 @@ describe("one display name", () => {
 
   it("step 2 and the Account page write the account's name and the host profile's in the same step", () => {
     const profiles = code("src/lib/profiles/profiles.ts");
-    expect(profiles.match(/await setDisplayNameIn\(tx, userId, details\.displayName, now\);/g)).toHaveLength(2);
-    expect(profiles).toContain("if (input.displayName !== undefined) await setDisplayNameIn(tx, userId, details.displayName, now);");
+    expect(profiles).toContain("await setDisplayNameIn(tx, userId, details.displayName, now);");
+    expect(profiles).toContain("if (named) await setDisplayNameIn(tx, userId, named.displayName, now);");
+    // A form that asks no name never looks at the one she has (an older name with an "@" must not stop her save).
+    expect(profiles).toContain("const details = { ...(named ?? checkedDetailsNoName(input, topPriceOf(profile, currency), currency)),");
     const steps = code("src/lib/account/account-steps.ts");
     expect(steps).toContain("await setDisplayNameIn(tx, userId, name, now);");
     expect(steps).toContain("if (profile) await tx.update(schema.hostProfiles).set({ displayName: name, updatedAt: now })");

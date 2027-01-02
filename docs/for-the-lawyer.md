@@ -10113,8 +10113,10 @@ Google/Facebook."
    change; the next round that brings the agreements up to this file starts at this section.
 2. **The name they signed up with is not a checked identity.** It is whatever was typed, or what Google or Facebook
    passed on. Is it right to give it to a bank as "customer name" in a dispute, and to print it on a yearly
-   statement? The alternative is the display name in those places too. A verified name exists only at Stripe (the
-   identity check and the payout account), and the Service does not read it.
+   statement? The alternative is the display name in those places too. A checked name exists only for a person
+   who passed the identity check: the Service keeps the name on their ID and shows it to staff only (sections on
+   the identity check). The records named above do not use that name; they use the name the person signed up with.
+   Should they use the name on the ID where there is one?
 3. **A person cannot correct the name they signed up with.** They can change their display name as often as they
    like; the kept name stays as it was. A person who asks to have it corrected (a right under the GDPR and similar
    laws) has to write to support; staff have no button for it yet. To be built before launch if the lawyer says
