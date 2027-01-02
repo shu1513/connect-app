@@ -650,6 +650,24 @@ export function refundStoppedWordsForFounder(input: { what: string; customerName
 const disputeDecidesWords = (customerName: string) =>
   `Stripe says this refund failed because ${customerName} disputed the payment at their bank. The dispute now decides who gets the money. Do not pay ${customerName} another way as well: they could get the money twice.`;
 
+/**
+ * For the founders: a refund a host gave out of her earnings, after she was paid for the call (plans/210), first went
+ * through at Stripe and then failed. Unlike every other refund that fails late, the app undoes nothing: the refund
+ * stands in the books, the guest is still owed it, and the host's earnings stay used for it.
+ */
+export function earningsRefundCameBackWordsForFounder(input: { what: string; customerName: string; hostName: string; refunded: string; fromEarnings: string | null; reason: string; byDispute?: boolean }): Told {
+  return {
+    subject: `A refund a host gave from earnings failed after Stripe had confirmed it: ${input.customerName}, ${input.refunded}`,
+    text:
+      `The refund of ${input.refunded} to ${input.customerName} for ${input.what} first went through at Stripe and then failed. What Stripe says: ${input.reason}\n\n` +
+      `The customer did not get the money; it is back in ${APP_NAME}'s Stripe balance. ${input.hostName} gave this refund after being paid for the call` +
+      (input.fromEarnings ? `, and ${input.fromEarnings} of their earnings were used for it` : "") +
+      `. The app has undone nothing: the refund stands in its record, the customer is still owed ${input.refunded}, and the host's earnings stay used for it. The customer had been told by email that the refund was on its way. ` +
+      (input.byDispute ? disputeDecidesWords(input.customerName) : `This one needs you: ask the customer how they want the money and pay it by hand. After a refund has failed, Stripe says to pay the customer another way. It is on the list "Owed by hand".`) +
+      (input.fromEarnings ? `\n\nIf it turns out that the customer is not owed the money after all, ${input.fromEarnings} has to go back to ${input.hostName} by hand: the app does not give it back by itself.` : ""),
+  };
+}
+
 export function refundNeverArrivedWordsForFounder(input: { what: string; customerName: string; refunded: string; reason: string; hostName?: string; fromOwnAccount?: string | null; byDispute?: boolean }): Told {
   return {
     subject: `A refund did not go through: ${input.customerName}, ${input.refunded}`,

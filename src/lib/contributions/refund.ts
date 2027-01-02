@@ -22,12 +22,14 @@ import { db, schema } from "@/db";
 import type { ContributionRefund } from "@/db/schema";
 import { currentSplit, REFUND_SEND_TIMEOUT_MS, REFUND_SEND_WITHIN_MS } from "@/lib/payments/actions";
 import { addLedgerEntry, MoneyError, NotSentError, OutcomeUnknownError, RETRY_AFTER_REFUSAL_MS, runOwnedOperation, type OwnedPlan, type Tx } from "@/lib/payments/operations";
+import type { NotSpentTwice } from "@/lib/payments/not-spent-twice";
 import { splitAfterRefunds } from "@/lib/payments/pricing";
 import { earlierTryAtStripe, failedForGood, isTry, refundOnStripesList } from "@/lib/payments/refund-tries";
 import { stripe } from "@/lib/payments/stripe";
 import { queueRefundEmail } from "./emails";
 import { lockForPayment, lockShare, paymentOwner, type LockedPayment } from "./locks";
 import { CONTRIBUTION_REFUSALS as NO, PAYMENT_NOT_FOUND } from "./contribution-refusals";
+import { REFUND_REFUSALS } from "@/lib/refunds/refusal-words";
 import { ContributionError } from "./rules";
 import { moneyText } from "@/lib/format";
 import { APP_NAME } from "@/lib/home/app-name";
@@ -67,9 +69,12 @@ const frozen = (payment: { dispute: string }) => payment.dispute === "open" || p
  * changed, nothing is refunded (the form explained another outcome than the one the press would have).
  * Returns the line. The helper sends it (sendRefund).
  */
-export async function refundContribution(input: { paymentId: string; amountCents: number; by: "host" | "founder"; deciderId: string; reason: string; requestKey: string; shownSent?: boolean; bySupport?: boolean; now?: Date }): Promise<ContributionRefund> {
+export async function refundContribution(input: { paymentId: string; amountCents: number; by: "host" | "founder"; deciderId: string; reason: string; requestKey: string; shownSent?: boolean; bySupport?: boolean; /** A host's own refund: the guard of plans/210, rule 6 (payments/not-spent-twice.ts). */ notSpentTwice?: NotSpentTwice; now?: Date }): Promise<ContributionRefund> {
   if (!Number.isInteger(input.amountCents) || input.amountCents < 1) throw new ContributionError(NO.giveAmount);
   return db.transaction(async (tx) => {
+    // (Her collection row, for a host's own refund: before the pair, the contribution and its payment, as a
+    // collection takes them.)
+    if (input.notSpentTwice) await input.notSpentTwice.hold(tx);
     const [existing] = await tx.select().from(lines).where(eq(lines.sourceKey, `refund:${input.requestKey}`));
     if (existing) return existing;
     const { contribution, payment } = await lockForPayment(tx, input.paymentId);
@@ -103,6 +108,16 @@ export async function refundContribution(input: { paymentId: string; amountCents
     if (input.amountCents > left) throw left > 0 ? new ContributionError(NO.onlyLeft, { amount: moneyText(left, payment.currency) }) : new ContributionError(NO.allRefunded);
     const [failedBefore] = await tx.select({ id: lines.id }).from(lines).where(and(eq(lines.contributionPaymentId, payment.id), eq(lines.status, "failed"))).limit(1);
     if (failedBefore) throw new ContributionError(NO.noMoreRefunds, { app: APP_NAME });
+    // Before she was paid for it: not when it would spend earnings that are set aside for a refund she gave after
+    // she was paid (plans/210, rule 6). What her share loses is worked out as the refund itself will work it out.
+    if (input.notSpentTwice && !sent && share.chargedCents !== null && share.originalHostShareCents !== null) {
+      const lossCents = Math.max(0, currentSplit(share).hostShareCents - splitAfterRefunds({ chargeCents: share.chargedCents, refundedCents: Math.min(share.chargedCents, share.refundedCents + owed + input.amountCents), originalHostShareCents: share.originalHostShareCents }).hostShareCents);
+      await input.notSpentTwice.check(tx, share, lossCents).catch((error) => {
+        // (This step speaks in its own kind of refusal, and of a contribution, not of a call.)
+        if (!(error instanceof MoneyError)) throw error;
+        throw error.sentence === REFUND_REFUSALS.onItsWay ? new ContributionError(NO.openAgainRefund) : new ContributionError(error.sentence, error.values);
+      });
+    }
     const [line] = await tx
       .insert(lines)
       .values({ contributionPaymentId: payment.id, sourceKey: `refund:${input.requestKey}`, amountCents: input.amountCents, decidedBy: input.by, deciderId: input.deciderId, reason: input.reason.replace(/\s+/g, " ").trim().slice(0, 500) || "Refunded.", afterCollection: sent })

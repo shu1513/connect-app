@@ -22,6 +22,7 @@ import { moneyText } from "@/lib/home/money";
 import { paymentToRefund } from "@/lib/payments/access";
 import { refundPayment } from "@/lib/payments/actions";
 import { refundAnswer, refundOutcome } from "@/lib/payments/founder-refund";
+import { notSpentTwiceFor } from "@/lib/payments/not-spent-twice";
 import { MoneyError, OutcomeUnknownError } from "@/lib/payments/operations";
 import { words } from "@/words/areas";
 import { refusalSaid } from "@/words/said";
@@ -59,6 +60,13 @@ type Input = {
   reason: string;
   /** Made when the form was shown. Sending the same form twice cannot give back twice. */
   requestId: string;
+  /**
+   * Set only by the step that carries out her answer to a guest's refund request (call-page/answer-after.ts), which
+   * has checked that request: her answer is never refused because earnings are set aside (plans/210, rule 6).
+   */
+  answersRequest?: boolean;
+  /** For the check scripts only: the moment "ready" is judged at for that rule. */
+  now?: Date;
   /** The language of whoever pressed: `words` is said in it. English without. */
   language?: Language;
 };
@@ -87,11 +95,14 @@ export async function giveMoneyBack(input: Input & { onlyAsk?: boolean }): Promi
   // What the admin record says about it: the amount the form named, until the refund's own line says otherwise.
   // (US dollars to the letter as before; another money as it is written everywhere, "A$12.50".)
   const named = currency === "usd" ? `$${dollars.toFixed(2)}` : moneyText(amountCents, currency);
+  // A refund she gives of her own free will: money set aside for a refund she gave after she was paid cannot be
+  // spent twice (plans/210, rule 6; not-spent-twice.ts).
+  const notSpentTwice = decidedAs === "host" && !input.answersRequest ? await notSpentTwiceFor(input.userId, input.now) : undefined;
 
   if (member) {
     // Paid from a membership: the time goes back into the membership, or its money to the member's card. Nothing is refunded at Stripe by this step.
     try {
-      const to = await giveTimeBack({ paymentId, amountCents, decidedBy: input.userId, decidedAs, reason, requestId });
+      const to = await giveTimeBack({ paymentId, amountCents, decidedBy: input.userId, decidedAs, reason, requestId, notSpentTwice });
       return { is: "said", words: to === "free" ? said.timeBackFree : said.timeBackCard, decidedAs, recorded: named };
     } catch (error) {
       // The money function's own refusal: in the reader's language where it knows its sentence, as it is where it does not.
@@ -105,7 +116,7 @@ export async function giveMoneyBack(input: Input & { onlyAsk?: boolean }): Promi
   let refused: string | null = null;
   let unclear = false;
   try {
-    await refundPayment({ paymentId, amountCents, decidedBy: input.userId, decidedAs, reason, requestId });
+    await refundPayment({ paymentId, amountCents, decidedBy: input.userId, decidedAs, reason, requestId, notSpentTwice });
   } catch (error) {
     if (error instanceof MoneyError) refused = refusalSaid(error, language);
     else {

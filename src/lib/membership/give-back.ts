@@ -29,6 +29,7 @@ import { supportRefundRefusal } from "@/lib/admin/levels";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { currentSplit } from "@/lib/payments/actions";
+import type { NotSpentTwice } from "@/lib/payments/not-spent-twice";
 import { addLedgerEntry, lockPayment, MoneyError, WithBankError } from "@/lib/payments/operations";
 import { splitAfterRefunds } from "@/lib/payments/pricing";
 import { COLLECTED_WORDS } from "@/lib/payments/rules";
@@ -56,16 +57,24 @@ export async function giveTimeBack(input: {
   shownCollected?: boolean;
   /** Set when a support person decides it: this step then keeps their limit (src/lib/admin/levels.ts). */
   bySupport?: boolean;
+  /** A host's own giving back, before she was paid: the guard of plans/210, rule 6 (payments/not-spent-twice.ts). */
+  notSpentTwice?: NotSpentTwice;
   now?: Date;
 }): Promise<"free" | "card"> {
   if (!IS_ID.test(input.requestId)) throw new MoneyError("This refund request is not valid. Reload the page and try again.");
   const asked = input.now ?? new Date();
-  const [seen] = await db.select({ callId: schema.payments.callId }).from(schema.payments).where(eq(schema.payments.id, input.paymentId));
+  const [seen] = await db.select({ callId: schema.payments.callId, memberId: schema.calls.customerId }).from(schema.payments).innerJoin(schema.calls, eq(schema.calls.id, schema.payments.callId)).where(eq(schema.payments.id, input.paymentId));
   if (!seen?.callId) throw new MoneyError("Payment not found.");
   const callId = seen.callId;
+  const people = [...new Set([input.decidedBy, seen.memberId].filter((id): id is string => Boolean(id)))];
 
   return db.transaction(async (tx) => {
-    // The one order of locks: the membership and the month, the call, the payment, then refund records.
+    // The one order of locks: (her collection row, for a host's own giving back,) the membership and the month, the
+    // call, the payment, then refund records.
+    if (input.notSpentTwice) await input.notSpentTwice.hold(tx);
+    // (Whoever decides it is written on the refund's line, and the member is told: both hold that person's row. So
+    // the two rows come first here too, as everywhere. Closing an account holds its row and then the memberships.)
+    await tx.select({ id: schema.user.id }).from(schema.user).where(inArray(schema.user.id, people)).orderBy(schema.user.id).for("share");
     await lockMonthsOfCall(tx, callId);
     await tx.select({ id: schema.calls.id }).from(schema.calls).where(eq(schema.calls.id, callId)).for("update");
     const payment = await lockPayment(tx, input.paymentId);
@@ -117,6 +126,9 @@ export async function giveTimeBack(input: {
     const refundedCents = payment.refundedCents + input.amountCents;
     // (A call of a month charged in the host's name carries no fee and no share: there is nothing of it to shrink.)
     const after = own ? { feeCents: 0, hostShareCents: 0 } : splitAfterRefunds({ chargeCents: payment.chargedCents, refundedCents, originalHostShareCents: payment.originalHostShareCents });
+    // Before she was paid for it: not when it would spend earnings that are set aside for a refund she gave after
+    // she was paid (plans/210, rule 6). (A call of a month charged in her name has no share of its own.)
+    if (input.notSpentTwice && !collected && !own) await input.notSpentTwice.check(tx, payment, Math.max(0, before.hostShareCents - after.hostShareCents));
     // After she collected a month charged in her name, the share that shrinks is the month's own payment's.
     const sentOwn = own && collected ? own : null;
     const ownRefundedCents = sentOwn ? Math.min(sentOwn.chargedCents!, sentOwn.refundedCents + input.amountCents) : 0;

@@ -1,5 +1,6 @@
 "use server";
 
+import { notSpentTwiceFor } from "@/lib/payments/not-spent-twice";
 import { and, eq, inArray, isNotNull, or } from "drizzle-orm";
 import { redirect } from "next/navigation";
 import { db, schema } from "@/db";
@@ -107,7 +108,7 @@ export async function refundTipAsHostAction(formData: FormData) {
     const request = idOf(formData.get("request"));
     if (!request) throw new ContributionError(CONTRIBUTION_REFUSALS.openAgainRefund);
     const amountCents = readSum(String(formData.get("amount") ?? ""));
-    const refund = await refundContribution({ paymentId: tip.paymentId, amountCents, by: "host", deciderId: user.id, reason: String(formData.get("reason") ?? "").replace(/\s+/g, " ").trim().slice(0, 300), requestKey: request });
+    const refund = await refundContribution({ paymentId: tip.paymentId, amountCents, by: "host", deciderId: user.id, reason: String(formData.get("reason") ?? "").replace(/\s+/g, " ").trim().slice(0, 300), requestKey: request, notSpentTwice: await notSpentTwiceFor(user.id) });
     // The amount that is really owed: a form sent a second time gets the refund its first sending made.
     notice = say(words(language, "tip-page").refundOnWay, { amount: formatMoney(refund.amountCents, tip.currency) }, language);
   } catch (error) {

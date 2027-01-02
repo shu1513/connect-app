@@ -28846,3 +28846,20 @@ sends $55.00, and a press on "Collect earnings" sends $54.75, after its 25-cent 
   {have}."), the founder's, not translated.
 - **Checked**: see the plan, "What was built".
 
+## Plan 210, piece 2a: money set aside cannot be spent twice; a refund that fails days later (2 January 2027)
+
+Hana refunded Sam out of Amy's call ($40.00 set aside). Refunding Amy too, before she was paid for Amy's
+call, is refused: "You need $40.00 in earnings that are ready. You have $0.00." And when Sam's bank sends
+his refund back a week later, the refund stands, Hana's $40.00 stays used, and Sam is on "Owed by hand".
+
+- **Built**: `src/lib/payments/not-spent-twice.ts`, wired into a host's own refund of a card call
+  (`payments/actions.ts`, `refunds/give-back.ts`), member time (`membership/give-back.ts`), thank-yous and
+  contributions (`contributions/refund.ts` and its two pages' actions); her answer to a refund request is
+  exempt (`call-page/answer-after.ts`). The late failure in `disputes/takeback.ts` (`undoFailedRefund`),
+  `cameBackCents` in `payments/set-aside.ts`, the founders' email in `disputes/takeback-words.ts`, the proof
+  for a bank in `disputes/evidence.ts`.
+- **On no screen**: as piece 1. No new table and no migration.
+- **Phone apps**: nothing to change in this piece.
+- **Languages**: English only; no new sentence for hosts or guests (the refusal reuses the founder's).
+- **Checked**: see the plan, "What was built".
+

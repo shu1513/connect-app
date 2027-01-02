@@ -135,7 +135,9 @@ export async function gatherResults(userId: string, callId: string, now: Date, o
   const addedMinutes = extensions.filter((e) => e.status === "accepted" && e.kind !== MEMBER_PART).reduce((sum, e) => sum + e.minutes, 0);
   const receipts: ResultsReceipt[] = payments.map((p) => ({
     payment: p,
-    refunds: refunds.filter((r) => r.paymentId === p.id),
+    // (A refund the host gave out of her earnings that Stripe confirmed and then reported as failed stands in the
+    // books as done, plans/210. The two people read what happened to the money: it did not go through.)
+    refunds: refunds.filter((r) => r.paymentId === p.id).map((r) => (r.status === "done" && r.fromEarnings && r.failedLateAt !== null ? { ...r, status: "failed" } : r)),
     toCard: toCard.filter((line) => line.paymentId === p.id),
     monthFrozen: Boolean(p.monthId && frozenMonths.has(p.monthId)),
     awaitsAnswer: needsAnAnswer(request) && !request.beingDecided,

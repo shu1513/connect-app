@@ -10,12 +10,13 @@
 import { supportRefundRefusal } from "@/lib/admin/levels";
 import { randomUUID } from "node:crypto";
 import { and, eq, sql } from "drizzle-orm";
-import { schema } from "@/db";
+import { db, schema } from "@/db";
 import { queueRefundEmail } from "@/lib/refunds/emails";
 import type { Payment } from "@/db/schema";
 import { keepTypedCardForCall } from "@/lib/membership/cards";
 import type Stripe from "stripe";
-import { addLedgerEntry, MoneyError, NotSentError, RECONCILE_AFTER_MS, runMoneyOperation, WithBankError, type OperationPlan, type Tx } from "./operations";
+import { addLedgerEntry, completeMoneyOperation, MoneyError, NotSentError, RECONCILE_AFTER_MS, runMoneyOperation, startMoneyOperation, WithBankError, type OperationPlan, type Tx } from "./operations";
+import type { NotSpentTwice } from "./not-spent-twice";
 import { cardPayment } from "./own";
 import { settleHostSideAfterRefund } from "./host-side";
 import { feeTermsOnCard, hostWayFeeCents } from "./pay-way";
@@ -445,6 +446,12 @@ export type RefundInput = {
    * own line is written: it refuses (MoneyError) or sets the amount aside.
    */
   fromEarnings?: { setAside: (payment: Payment, tx: Tx) => Promise<void> };
+  /**
+   * A refund the host gives of her own free will on a payment she was not paid for yet: the guard of plans/210,
+   * rule 6 (not-spent-twice.ts). Her collection row is then held before the payment, and the refund is refused
+   * when it would spend earnings that are set aside. Not passed for her answer to a guest's refund request.
+   */
+  notSpentTwice?: NotSpentTwice;
 };
 
 /** Records a refund that Stripe has confirmed, and shrinks the host's share and our fee to match. */
@@ -521,7 +528,18 @@ export async function refundPayment(input: RefundInput): Promise<void> {
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(refundId)) {
     throw new MoneyError("This refund request is not valid. Reload the page and try again.");
   }
-  await runMoneyOperation(refundPlan(input, refundId));
+  const plan = refundPlan(input, refundId);
+  if (input.notSpentTwice) {
+    // A host's own refund (plans/210, rule 6): her collection row is held before the payment is.
+    const guard = input.notSpentTwice;
+    const started = await db.transaction(async (tx) => {
+      await guard.hold(tx);
+      return startMoneyOperation(tx, plan);
+    });
+    if (started !== "already_done") await completeMoneyOperation(started, plan);
+  } else {
+    await runMoneyOperation(plan);
+  }
   // A payment made in the host's name: the fee is given back to the cent and the host's own money written anew,
   // at once where that works. The helper does it otherwise (host-side.ts): the refund itself is already made.
   await settleHostSideAfterRefund(input.paymentId).catch((error) => console.error(`[payments] the host's side of payment ${input.paymentId} could not be set right after a refund yet; the helper tries again`, error));
@@ -601,6 +619,12 @@ export function refundPlan(input: RefundInput, refundId: string): OperationPlan<
       // (The same number in the payment's own money: 100.00 of it. plans/182, part 10.)
       const supportNo = input.bySupport ? supportRefundRefusal({ role: "support", collected, alreadyRefundedCents: payment.refundedCents + pending.total, amountCents: input.amountCents, currency: payment.currency }) : null;
       if (supportNo) throw new MoneyError(supportNo);
+      // A host's own refund of a payment she was not paid for yet (plans/210, rule 6): not when it would spend
+      // earnings that are set aside for a refund she gave after she was paid.
+      if (input.notSpentTwice && !collected && payment.originalHostShareCents !== null) {
+        const lossCents = Math.max(0, currentSplit(payment).hostShareCents - splitAfterRefunds({ chargeCents: payment.chargedCents, refundedCents: payment.refundedCents + input.amountCents, originalHostShareCents: payment.originalHostShareCents }).hostShareCents);
+        await input.notSpentTwice.check(tx, payment, lossCents);
+      }
       await tx.insert(schema.refunds).values({
         id: refundId,
         paymentId: payment.id,
