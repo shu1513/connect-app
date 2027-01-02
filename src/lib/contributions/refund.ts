@@ -112,7 +112,7 @@ export async function refundContribution(input: { paymentId: string; amountCents
     // she was paid (plans/210, rule 6). What her share loses is worked out as the refund itself will work it out.
     if (input.notSpentTwice && !sent && share.chargedCents !== null && share.originalHostShareCents !== null) {
       const lossCents = Math.max(0, currentSplit(share).hostShareCents - splitAfterRefunds({ chargeCents: share.chargedCents, refundedCents: Math.min(share.chargedCents, share.refundedCents + owed + input.amountCents), originalHostShareCents: share.originalHostShareCents }).hostShareCents);
-      await input.notSpentTwice.check(tx, share, lossCents).catch((error) => {
+      await input.notSpentTwice.check(tx, share, lossCents, owed > 0).catch((error) => {
         // (This step speaks in its own kind of refusal, and of a contribution, not of a call.)
         if (!(error instanceof MoneyError)) throw error;
         throw error.sentence === REFUND_REFUSALS.onItsWay ? new ContributionError(NO.openAgainRefund) : new ContributionError(error.sentence, error.values);

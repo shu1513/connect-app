@@ -572,6 +572,12 @@ when an ordinary refund of it fails late* is the next piece, as planned (nothing
 screen exists); and *a cent between what was set aside and what is written as her loss, when an earlier
 refund of the same payment fails in the seconds her own refund is on its way* moves no money.
 
+**CodeRabbit's review (2 January 2027, pull request 841): five small points, all taken.** Nothing is read
+of her earnings when nothing is set aside; a call that is held for another reason than a refund on its way
+(a call reported with "Someone else took my call") follows the "not ready" rule and is not answered with
+"look again in a minute"; in giving member time back, the people's rows are held before her collection row;
+the check script proves one email for each founder; and the lawyer's note names the bank-dispute exception.
+
 **Checked (2 January 2027), on a private database with Stripe's test area.** Unit tests (366 files, 5276
 tests), types and lint clean. `scripts/refund-from-earnings-check.ts --payouts`: 91 checks pass (parts 10
 and 11 are this piece: Hana refused for Amy's refund, also for a small part, also while an earlier refund

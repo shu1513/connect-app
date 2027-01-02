@@ -623,7 +623,7 @@ export function refundPlan(input: RefundInput, refundId: string): OperationPlan<
       // earnings that are set aside for a refund she gave after she was paid.
       if (input.notSpentTwice && !collected && payment.originalHostShareCents !== null) {
         const lossCents = Math.max(0, currentSplit(payment).hostShareCents - splitAfterRefunds({ chargeCents: payment.chargedCents, refundedCents: payment.refundedCents + input.amountCents, originalHostShareCents: payment.originalHostShareCents }).hostShareCents);
-        await input.notSpentTwice.check(tx, payment, lossCents);
+        await input.notSpentTwice.check(tx, payment, lossCents, pending.total > 0);
       }
       await tx.insert(schema.refunds).values({
         id: refundId,

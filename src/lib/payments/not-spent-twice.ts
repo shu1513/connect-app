@@ -29,8 +29,11 @@ import { openSetAsides, setAsideIn } from "./set-aside";
 export type NotSpentTwice = {
   /** First of all in the step: her person's row (shared) and her collection row. */
   hold: (tx: Tx) => Promise<void>;
-  /** With the payment locked, before anything is written: throws the refusal when the refund would spend what is set aside. */
-  check: (tx: Tx, share: { id: string; currency: string }, lossCents: number) => Promise<void>;
+  /**
+   * With the payment locked, before anything is written: throws the refusal when the refund would spend what is set
+   * aside. `refundUnderWay`: whether an earlier refund of this very payment is still on its way.
+   */
+  check: (tx: Tx, share: { id: string; currency: string }, lossCents: number, refundUnderWay?: boolean) => Promise<void>;
 };
 
 /** The guard for a refund this host gives of her own free will. Makes her collection row on first use. */
@@ -41,22 +44,23 @@ export async function notSpentTwiceFor(hostId: string, at?: Date): Promise<NotSp
       await tx.select({ id: schema.user.id }).from(schema.user).where(eq(schema.user.id, hostId)).for("share");
       await tx.select({ userId: schema.hostSettings.userId }).from(schema.hostSettings).where(eq(schema.hostSettings.userId, hostId)).for("update");
     },
-    check: async (tx, share, lossCents) => {
+    check: async (tx, share, lossCents, refundUnderWay = false) => {
       if (lossCents <= 0) return;
+      // (Nothing is set aside for almost every host: nothing more is read. Under her row nothing new is set aside.)
+      if (setAsideIn(await openSetAsides(tx, hostId), AT_CONNECT, share.currency) === 0) return;
       const now = at ?? new Date();
       const look = async () => ({
         setAside: setAsideIn(await openSetAsides(tx, hostId), AT_CONNECT, share.currency),
         here: (await unsentEarnings(now, hostId, { reader: tx })).filter((one) => one.place === AT_CONNECT && one.payment.currency === share.currency),
       });
       const first = await look();
-      // (Nothing is set aside for almost every host: nothing more is read. Under her row nothing new is set aside.)
-      if (first.setAside === 0) return;
       const own = first.here.find((one) => one.payment.id === share.id);
       if (!own) return;
       // Money is moving on this payment, or on another of the same contributor, just now (an earlier refund that is
       // on its way): what it is worth cannot be told, so a first refund of $1.00 would let a second one take the
-      // rest unseen. She looks again in a minute.
-      if (own.heldBack === "refund" || own.heldBack === "being_sent") throw new MoneyError(REFUND_REFUSALS.onItsWay);
+      // rest unseen. She looks again in a minute. (Held as "refund" for another reason, a call reported with
+      // "Someone else took my call" whose money is not settled: that is not money on its way, and it is not ready.)
+      if (own.heldBack === "being_sent" || (own.heldBack === "refund" && refundUnderWay)) throw new MoneyError(REFUND_REFUSALS.onItsWay);
       // Not counted as ready at this moment (held by a refund request, not due yet, in her own Stripe account):
       // giving it back takes nothing away from what backs the set-aside.
       if (own.heldBack !== null) return;

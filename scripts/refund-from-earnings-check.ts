@@ -529,7 +529,8 @@ async function main() {
       const { FAILED_BY_DISPUTE } = await import("../src/lib/payments/refund-tries");
       const { cameBackCents } = await import("../src/lib/payments/set-aside");
       const owedFor = (refundId: string) => db.select().from(schema.owedByHand).where(eq(schema.owedByHand.refundId, refundId));
-      const toldFounders = async (refundId: string) => (await db.select({ id: schema.emailOutbox.id }).from(schema.emailOutbox).where(sql`${schema.emailOutbox.dedupeKey} like ${`refund-failed-late:${refundId}:founder:%`}`)).length;
+      const founderMails = (refundId: string) => db.select({ to: schema.emailOutbox.to, key: schema.emailOutbox.dedupeKey }).from(schema.emailOutbox).where(sql`${schema.emailOutbox.dedupeKey} like ${`refund-failed-late:${refundId}:founder:%`}`);
+      const admins = await db.select({ id: schema.user.id, email: schema.user.email }).from(schema.admins).innerJoin(schema.user, eq(schema.user.id, schema.admins.userId));
       const h = await freshHost();
       const a = await paidCall(h);
       const b = await callWorth(h, 9500);
@@ -539,14 +540,15 @@ async function main() {
       const atStripe = (await refundsOf(a))[0].stripeRefundId!;
       // Stripe's message, played: the refund that had gone through has failed (the card no longer exists).
       await refundFailedAtStripe(requestId, "expired_or_canceled_card", new Date(), atStripe);
+      const afterFirst = await founderMails(requestId);
       await refundFailedAtStripe(requestId, "expired_or_canceled_card", new Date(), atStripe);
       const [line] = await refundsOf(a);
       const pa = await reload(a);
       check("the refund stands in the books: still done, marked as failed late, the payment still counts as refunded", line.status === "done" && line.failedLateAt !== null && line.failure === "expired_or_canceled_card" && pa.refundedCents === charged && pa.transferStatus === "sent", [line.status, line.failedLateAt, pa.refundedCents]);
       const owed = await owedFor(requestId);
       check("Sam is on the list \"Owed by hand\" for his $" + (charged / 100).toFixed(2) + ", once, although the message came twice", owed.length === 1 && owed[0].reason === "refund_failed" && owed[0].amountCents === charged && owed[0].personId === a.call.customerId && owed[0].closedAt === null, owed.map((one) => [one.reason, one.amountCents]));
-      const founders = await toldFounders(requestId);
-      check("the founders are told, each once, although the message came twice", founders >= 1, founders);
+      const mails = await founderMails(requestId);
+      check("each founder is told once, and the second message adds no email", admins.length > 0 && afterFirst.length === admins.length && mails.length === admins.length && admins.every((one) => mails.filter((mail) => mail.to === one.email && mail.key === `refund-failed-late:${requestId}:founder:${one.id}`).length === 1), mails);
       check("her $40.00 stays used: still set aside, and no take-back is written", (await stillSetAside(h)) === 4000 && (await db.select().from(schema.hostDebts).where(eq(schema.hostDebts.paymentId, a.payment.id))).length === 0);
       check("what stands in the app and not at Stripe is known: the whole refund", (await cameBackCents(db, a.payment.id)) === charged);
       const again = await ask(a, h, 100).then(() => null, said);

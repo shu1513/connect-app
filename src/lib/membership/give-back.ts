@@ -69,12 +69,13 @@ export async function giveTimeBack(input: {
   const people = [...new Set([input.decidedBy, seen.memberId].filter((id): id is string => Boolean(id)))];
 
   return db.transaction(async (tx) => {
-    // The one order of locks: (her collection row, for a host's own giving back,) the membership and the month, the
-    // call, the payment, then refund records.
-    if (input.notSpentTwice) await input.notSpentTwice.hold(tx);
+    // The one order of locks: the people's rows, (her collection row, for a host's own giving back,) the membership
+    // and the month, the call, the payment, then refund records.
     // (Whoever decides it is written on the refund's line, and the member is told: both hold that person's row. So
-    // the two rows come first here too, as everywhere. Closing an account holds its row and then the memberships.)
+    // the two rows come first here too, as everywhere, the smaller id first. Closing an account holds its row and
+    // then the memberships.)
     await tx.select({ id: schema.user.id }).from(schema.user).where(inArray(schema.user.id, people)).orderBy(schema.user.id).for("share");
+    if (input.notSpentTwice) await input.notSpentTwice.hold(tx);
     await lockMonthsOfCall(tx, callId);
     await tx.select({ id: schema.calls.id }).from(schema.calls).where(eq(schema.calls.id, callId)).for("update");
     const payment = await lockPayment(tx, input.paymentId);
