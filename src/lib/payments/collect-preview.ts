@@ -89,18 +89,26 @@ export async function previewOfCollection(hostId: string, ready: Earning[], link
     // account after a take-back is filled first out of these earnings (own-account-collect.ts), so it is taken
     // off here as the press takes it off, and said. (When Stripe cannot be asked, the sentence is as before.)
     const own = preview.would?.own;
-    if (own?.exact && ownAccount && account && payoutsReady) {
-      const seen = await lookAtOwnAccount({ hostId, account: account.accountId, currency: own.paid.currency, country: account.country, own: own.paid.amount + own.fee.amount, charge: own.fee.amount }).catch((error) => {
+    const inOwnAccount = ownAccount ? choice.shares.filter((share) => share.own !== null) : [];
+    if (account && payoutsReady && inOwnAccount.length > 0) {
+      // The look a press takes (lookAtPlace in collect.ts), with the same figures, whatever money the payments
+      // were priced in.
+      const total = inOwnAccount.reduce((sum, share) => sum + share.own!.amount, 0);
+      const paid = wouldCollect(inOwnAccount)?.own?.paid.amount ?? total;
+      const seen = await lookAtOwnAccount({ hostId, account: account.accountId, currency: inOwnAccount[0].own!.currency, country: account.country, own: total, charge: total - paid }).catch((error) => {
         console.error("[payments] could not look at a host's own Stripe account for the earnings page", error instanceof Error ? `${error.name}: ${error.message.slice(0, 300)}` : "something that is not an error");
         return null;
       });
-      const kept = Math.min(seen?.missing ?? 0, own.paid.amount);
-      if (kept > 0) preview.would = { ...preview.would!, own: { ...own, paid: { amount: own.paid.amount - kept, currency: own.paid.currency }, kept: { amount: kept, currency: own.paid.currency } } };
+      if (own?.exact) {
+        const kept = Math.min(seen?.missing ?? 0, own.paid.amount);
+        if (kept > 0) preview.would = { ...preview.would!, own: { ...own, paid: { amount: own.paid.amount - kept, currency: own.paid.currency }, kept: { amount: kept, currency: own.paid.currency } } };
+      }
       // A place Stripe's balance says cannot be paid now (not available yet, or less than the bank's smallest
-      // payment once what is missing is filled) is passed over by a press for her next place. The page does the
-      // same, so that it shows the place a press would take: a press carries its place (plans/209, part B), and
-      // one that showed another place than it takes is refused.
-      if (seen?.no && choice.places > 1) {
+      // payment once what is missing is filled) is passed over by a press for her next place. So is an account
+      // she left whose balance Stripe does not give. The page does the same, so that it shows the place a press
+      // would take: a press carries its place (plans/209, part B), and one that showed another place than it
+      // takes is refused.
+      if ((seen ? seen.no : !account.linked) && choice.places > 1) {
         shown ??= preview;
         notReady.push(choice.key);
         continue;

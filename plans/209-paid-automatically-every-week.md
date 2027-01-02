@@ -642,6 +642,13 @@ share not yet sent whose call has a request, only ever to an earlier moment. The
   question; the changed time zone is looked at again after more than a day; the older sends beside the
   weekly payment are really due when they are asked; every message to her is counted; `own-currency-check`
   expects the place in what the app's button carries.
+- **Astra's second look, at those fixes: three more points, all taken.** A press of hers that Stripe refuses
+  in the instant between the weekly try finding nothing and the try being ended no longer ends the week
+  (any other collection of hers accepted around the try keeps the week open, answered or not); the Earnings
+  page now takes the same look at her own account's balance as a press for payments priced in US dollars
+  too; and an account she left whose balance Stripe does not give is passed over by the page as a press
+  passes it over. The instant in the first point cannot be played by a script; the other checks were run
+  again and passed.
 - **One point of Astra's not taken, and why.** If the helper is down over her Tuesday 4:00 AM, its first
   look afterwards judges "could something be collected for that Tuesday" by the holds of that look, not of
   Tuesday 4:00 AM: a share whose refund request she answered on Tuesday evening is then paid on Wednesday.

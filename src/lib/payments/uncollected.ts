@@ -642,9 +642,15 @@ async function runWeeklyTry(tried: Pick<UncollectedTry, "id" | "hostId" | "claim
         await tellWeeklyCouldNotSend(tried.id, tried.hostId, now).catch((failed) => console.error(`[weekly payment] telling host ${tried.hostId} that her weekly payment could not be sent failed: ${errorSummary(failed)}`));
       }
       // Tried again tomorrow, or the week is over (a refusal that no day of waiting changes: nothing is ready, or too
-      // little). Not over while a collection of hers has no answer yet: her own press may have taken every share a
-      // moment ago, and if Stripe refuses it they are ready again.
-      const again = isRefusalOf(error, AGAIN_TOMORROW) || (await unansweredStops(db, tried.hostId));
+      // little). Not over while a collection of hers has no answer yet, or when another collection of hers was
+      // accepted around this try (from an hour before it was written): her own press may have taken every share a
+      // moment ago, and if Stripe refuses it, now or a moment before this line, they are ready again.
+      const [beside] = await db
+        .select({ id: schema.collections.id })
+        .from(schema.collections)
+        .where(and(eq(schema.collections.hostId, tried.hostId), ne(schema.collections.id, tried.id), gte(schema.collections.acceptedAt, new Date(tried.claimedAt.getTime() - WEEKLY_GIVE_UP_AFTER_MS))))
+        .limit(1);
+      const again = isRefusalOf(error, AGAIN_TOMORROW) || beside !== undefined || (await unansweredStops(db, tried.hostId));
       await endWithNothing(tried.id, error.message, !again);
       return;
     }
