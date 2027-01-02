@@ -42,22 +42,23 @@ own clock; nobody uses UTC. The weekly payment is free there and only money soon
 
 Each needs a yes or a no. My recommendation is "yes" to each.
 
-**Where they stand (1 January 2027, late).** Yes from the founder: 1 (Tuesday at 4:00 AM), 3 (every host,
-every country), 4 (nothing written when a payment goes out), 7 (the sentences), 8 and 9: "the rest I go
-with your recommendation of 'Yes'". **Open:** 2, the fee. The founder: "i thought that we decided The
-weekly payment has no payout fee (Uber, lyft, doordash, and instcart don't have that payout fee right?)".
-That was not decided; this plan proposed the fee because he had said of the 25 cents "we shouldn't lose
-that money". Put to him again with what it costs. Also open: 5 and 6, which he asked to have explained
-again.
+**Where they stand (1 January 2027, late): all nine have the founder's answer.** Yes to 1, 3, 4, 7, 8
+and 9 ("the rest I go with your recommendation of 'Yes'"), and to 5 and 6 after they were explained again
+("Yes on the other 2 points"). **2 is changed by him:** "I want it like the others: the weekly payment is
+free, and the 25 cents stay on the 'Collect earnings' button." He has also asked whether Tuesday at 4:00 AM
+is the best time; see "The day and the hour, asked again" at the end.
 
 1. **Every Tuesday at 4:00 AM in the host's own time zone**, what is ready at that moment is sent. Money
    from a call is ready 24 hours after the call, so this pays the calls that ended before Monday 4:00 AM:
    Uber's week, with our 24 hours included.
-2. **The weekly payment takes the usual payout fee** (25 cents for a host in the United States), like a
-   press on "Collect earnings". The four companies pay weekly for free, but they keep a large part of every
-   fare, and Stripe charges us for every payment to a bank. You said of the 25 cents: "we shouldn't lose
-   that money". What it means for a host: one who collects once a month pays $3 a year today; paid every
-   week she pays about $13 a year.
+2. **The weekly payment is free. The payout fee (25 cents for a host in the United States) stays on a
+   press on "Collect earnings"**, for a host who wants her money sooner. This is how Uber, Lyft, DoorDash
+   and Instacart do it: weekly for free, sooner for a fee. What it costs us: Stripe charges us 0.25% plus
+   25 cents for every payout to a bank, so a host who is paid every week costs us about $13 a year in the
+   fixed part that her fee used to cover. (The first version of this plan kept the fee on the weekly
+   payment, because the founder had said of the 25 cents "we shouldn't lose that money"; he chose
+   otherwise on 1 January 2027.) **No limit on presses a day** (he asked): each press carries its fee, and
+   a press cannot take money before it is ready.
 3. **On for every host, with no switch**, and **"Collect earnings" stays** for a host who wants her money
    sooner. In every country: "I think all countries should have the same auto weekly pay" (the founder,
    1 January 2027, asked whether countries where a host cannot refund after she was paid should wait).
@@ -71,7 +72,7 @@ again.
 6. **The send after 90 days of silence and its two reminder emails go.** The weekly payment reaches a silent
    host too, so they would only repeat the message of decision 5. The send after 75 days in a host's own
    Stripe account stays: it guards a time limit of Stripe's.
-7. **The sentences below**, and the new ending of your fee sentence.
+7. **The sentences below.** Your fee sentence stays as it is.
 8. **A host can still give a refund after she was paid for a call**, by herself. This does not exist today
    (see "Refunds stay with the host", just below). It is `plans/210-a-hosts-refund-after-she-was-paid.md`:
    safe for hosts in the United States and Hungary, for 30 days after the call, not offered elsewhere. The
@@ -144,14 +145,16 @@ is $80 and of the second $40 (what is hers after our fee and the payment process
   **"Paid automatically every Tuesday at 4:00 AM."** The same line is in the "Ready to collect" box on her
   Home page (that box is only there while she has money to collect) and in the phone apps. Every time on
   her screens is in her own time zone already, so no zone is named.
-- On Tuesday at 4:00 AM Los Angeles time, $119.75 goes to her Stripe payout account: $120.00 less the
-  25-cent payout fee. She pressed nothing.
+- On Tuesday at 4:00 AM Los Angeles time, $120.00 goes to her Stripe payout account, with no fee. She
+  pressed nothing.
 - Her last payment under "Earnings" reads as today, with one line added:
   **"Creator Blvd started this one by itself: your weekly payment."** ("started", not "sent": a payment
   that was started can still be refused by Stripe, and the lines that say so today stay.)
-- If she presses "Collect earnings" on Saturday, $79.75 goes out then, and Tuesday sends the $40 call
-  ($39.75).
-- With 25 cents or less ready on Tuesday, nothing is sent. It joins the next payment.
+- If she presses "Collect earnings" on Saturday, $79.75 goes out then ($80.00 less the 25-cent payout
+  fee of a press), and Tuesday sends the $40 call, all $40.00.
+- With less than $1.00 ready on Tuesday, nothing is sent. It joins the next payment. (Proposed by the
+  builder: each payment costs us about 25 cents at Stripe. Where Stripe's own smallest payment to a bank
+  in her country is higher, `smallestPayoutOf`, that one holds.)
 - A call that ends on Monday at 5:00 AM is ready on Tuesday at 5:00 AM, an hour late for that Tuesday. It
   is paid the Tuesday after, or sooner if she presses.
 
@@ -191,9 +194,8 @@ submission".
   time, and you can collect sooner whenever money is ready. Stripe then pays your bank, typically in 1 to 4
   business days; your very first payment typically takes 7 to 14 days."
 - **The fee sentence** (yours, 1 January): "In addition, a 25¢ payout fee is taken each time you collect,
-  to cover Stripe's transfer to your bank." A weekly payment is not a press. Proposed: "In addition, a 25¢
-  payout fee is taken from each payment to you, to cover Stripe's transfer to your bank." The two sister
-  sentences for other currencies ("0.25% plus A$0.25") get the same ending. Yours to choose.
+  to cover Stripe's transfer to your bank." It stays word for word: with a free weekly payment, "each time
+  you collect" is exactly the press. The same for its two sister sentences for other currencies.
 - **Sentences that would become untrue** and are reworded in the same change: the lines behind "Fees and
   how I am paid" that say money is kept "until you collect" (`earnings-box-words.ts`), and the screen and
   email after a host changes her country, which say her earlier money is sent "when you press" (`country-words.ts`).
@@ -213,7 +215,7 @@ submission".
     of what has gathered;
   - no send for a Tuesday before the day this rule starts.
 - **What.** The collection her own press would make at that moment (`collectEarnings`): the same shares,
-  the same payout fee, every hold of today. What counts as "ready" is her press's rule: 24 hours after a
+  every hold of today, and **no payout fee** (decision 2). What counts as "ready" is her press's rule: 24 hours after a
   call, and with a refund request not before she has answered (decision 9). Once started, it takes what is ready then (a share that became ready at
   4:05 AM goes with it; nobody is harmed by that).
 - **Two things the weekly send does not do that her press does** (both are the helper's rules of today):
@@ -221,7 +223,7 @@ submission".
   off or settled (plan 79's check, kept: we do not send money by ourselves to someone who owes us); and it
   starts nothing while an earlier collection of hers has no answer from Stripe yet.
 - **A Tuesday with nothing to send stays empty.** If nothing of hers could be collected at her Tuesday
-  4:00 AM (nothing ready, everything held, 25 cents or less, she owes money), that week is over: a hold
+  4:00 AM (nothing ready, everything held, less than $1.00, she owes money), that week is over: a hold
   that ends on Wednesday does not start a Wednesday payment.
 - **One send a week.** A host with money in two places (after a move, or US dollars beside her own money)
   gets the place with the oldest money this Tuesday and the other one the next Tuesday, the order
@@ -259,6 +261,10 @@ Three parts, each its own pull request, so that no screen promises a Tuesday bef
   collection: one weekly payment for one Tuesday, whatever else goes wrong.
 - `worker/closer.ts`: a weekly pass every ten minutes, in its own loop, so it never waits behind the daily
   round.
+- No payout fee on a weekly collection (decision 2): `collect.ts` writes its shares with a payout fee of
+  zero for this reason alone; for a host paid from her own Stripe account the step that takes the fee out
+  of that account is left out (`own-account-collect.ts`). A press, the 75-day send and the send to a
+  deleted account keep the fee they have today.
 - Telling: a weekly try that made its collection is marked as told at once and writes nothing
   (decision 4). It must be marked: an account's deletion waits for every try that is not yet told
   (`wiping.ts`). The "could not send" message of decision 5 gets words of its own (the ones that exist say
@@ -346,8 +352,8 @@ Monday at 6 PM. Today her money for that call is ready on Tuesday at 10:30 PM, s
 
 New versions, made from those of 31 December 2026, in part C:
 
-- **Host Agreement:** 6.4 (the payout fee is taken from the weekly payment too, and no longer "after 90
-  days without a sign of life"), 7.2 and 7.7 (we send what is ready once a week, on Tuesday at 4:00 AM in
+- **Host Agreement:** 6.4 (the payout fee is taken when you collect with the button, not from the weekly
+  payment; the words "after 90 days without a sign of life" go), 7.2 and 7.7 (we send what is ready once a week, on Tuesday at 4:00 AM in
   the time zone of your account; you can collect sooner; what happens when it cannot be sent), 21.8b (the
   payout fee of a host paid in her own money: today it names only the 75-day send as automatic, and
   section 21 goes before the general rules), 8.2 if decision 8 is built ("After you have collected it,
@@ -369,6 +375,8 @@ The lawyer's points are in `docs/for-the-lawyer.md`, section 161 (and 162 for pl
 
 - **A free weekly payment, and a switch to turn it off**: decisions 2 and 3.
 - **An instant payment to a debit card** (what Uber's $1.75 buys): not asked for.
+- **A limit on presses of "Collect earnings" a day** (the founder asked, 1 January 2027): not needed while
+  each press carries its fee. He took the 24 hours between collections away himself (plan 185).
 - **A message each week**: decision 4.
 - **The real day her bank is paid**: the app does not read a US host's bank payouts today, so the line says
   Stripe's "typically" and never a date.

@@ -10293,19 +10293,20 @@ wording is the builder's):
 
 The founder wants hosts paid by themselves once a week, as Uber, Lyft, DoorDash and Instacart do. The plan
 (`plans/209-paid-automatically-every-week.md`): every Tuesday at 4:00 AM in the host's own time zone, the app
-sends what is ready to her payout account and takes the usual payout fee, without a press. "Collect earnings"
-stays for a host who wants her money sooner. The send after 90 days of silence and its two reminder emails
+sends what is ready to her payout account, without a press and with no fee (the founder, 1 January 2027: "like
+the others: the weekly payment is free, and the 25 cents stay on the 'Collect earnings' button"). "Collect
+earnings" stays for a host who wants her money sooner, with its payout fee. The send after 90 days of silence and its two reminder emails
 (sections 32 and 32a) would go; the send after 75 days in a host's own Stripe account stays. This changes what
 sections 32, 32a, 135 and 136 describe.
 
 **Questions for the lawyer:**
 
-1. **A payment and a fee without a press.** Is the Host Agreement enough permission to send a host's money and
-   take the payout fee every week by ourselves, also for a host who never comes back, for a small amount, and
-   where the fee grows with the amount (section 21.8b)? Must a host be able to switch it off?
+1. **A payment without a press.** Is the Host Agreement enough permission to send a host's money every week by
+   ourselves, also for a host who never comes back and for a small amount? Must a host be able to switch it
+   off? (No fee is taken for it, so the first version's question about a fee without a press is gone.)
 2. **Hosts who joined under the old text.** Must a host accept the new text before the first weekly payment?
-   The Host Agreement asks 30 days' notice for a changed fee (sections 6.7 and 19.2): a host who used to collect
-   once a month now pays the fee up to four times a month. What holds for earnings that already wait?
+   The fee does not rise for anyone (the weekly payment is free), so is the 30 days' notice for a changed fee
+   (sections 6.7 and 19.2) still in play at all? What holds for earnings that already wait?
 3. **The host's own refund ends sooner.** A host can give a refund of her own free will until her share of that
    call is sent; after that only Creator Blvd can (Host Agreement 8.2). The weekly payment brings that moment
    by itself, about a week after the call. The founder wants hosts to stay the ones who give refunds, so the

@@ -38,7 +38,7 @@ has $95.00 ready now. She refunds Sam in full.
 
 - $40.00 of her $95.00 is set aside first, in our books. Only then is Stripe asked.
 - Sam gets his $42.38 back from Creator Blvd's balance at Stripe.
-- Her next payment is $55.00, less the payout fee. The $40.00 never left us, so nothing has to come back
+- Her next weekly payment is $55.00. The $40.00 never left us, so nothing has to come back
   from her bank or from Stripe.
 - With $39.99 ready, nothing happens: no request goes to Stripe.
 
@@ -87,8 +87,8 @@ proportion, and Stripe keeps the card fee of the first payment (about $1.53 on $
    known, and is let go only when Stripe has clearly said no.
 5. **Her next payments take it first**, whether she presses "Collect earnings" or the weekly payment runs.
    A payment can take a part: with $40.00 set aside and $25.00 ready, all $25.00 goes there, nothing is
-   sent, no payout fee is taken, and $15.00 waits for the payment after. With $95.00 ready, $54.75 is sent
-   ($55.00 less the payout fee). The refund itself costs no payout fee.
+   sent, no payout fee is taken, and $15.00 waits for the payment after. With $95.00 ready, the weekly payment
+   sends $55.00 (a press on "Collect earnings" sends $54.75: it carries the 25-cent fee). The refund itself costs no payout fee.
 6. **Money set aside cannot be spent twice.** A refund she gives of her own free will on a call she was
    not paid for yet is refused when it would leave her less ready than is set aside, or, when she is short
    already, when it would make her shorter. (Hana refunds Sam out of Amy's call, then refunds Amy too: the
