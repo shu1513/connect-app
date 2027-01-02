@@ -237,6 +237,12 @@ async function main() {
       check("what was taken is written down, share by share, and nothing is set aside any more", takes.reduce((sum, one) => sum + one.cents, 0) === 4000 && book.total === 4000 && (await stillSetAside(h)) === 0, [takes.length, book.total]);
       const second = await press(h, T);
       check("a second press finds nothing", second !== null && isRefusal(second, COLLECT_REFUSALS.nothing), second?.message);
+      // The same confirmation once more, while a bank's dispute message waits to be handled: it is done, not refused.
+      const eventId = `evt_refundcheck_again_${RUN}`;
+      await db.insert(schema.stripeEvents).values({ id: eventId, type: "charge.dispute.created", payload: "{}" });
+      const sameAgain = await refund(a, h, charged, q, { requestId });
+      await db.delete(schema.stripeEvents).where(eq(schema.stripeEvents.id, eventId));
+      check("the same confirmation sent again later is answered as done, and refunds nothing more", sameAgain === null && (await refundsOf(a)).length === 1 && (await stripeRefunds(a)).length === 1, sameAgain?.message);
     }
 
     console.log("\n2. With $39.99 nothing happens; with exactly $40.00 it does, and the weekly payment takes it");

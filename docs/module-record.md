@@ -28830,7 +28830,8 @@ ready on Tuesday at 4:00 AM: $120.00 goes to her payout account and she pressed 
 ## Plan 210, piece 1: a refund after she was paid — the books, the step, the collections (2 January 2027)
 
 The founder's plan 210: Hana (United States) was paid for Sam's call and now wants to refund it. She has
-$95.00 ready and not yet sent; $40.00 of it is set aside at her press and her next payment is $55.00.
+$95.00 ready and not yet sent; $40.00 of it is set aside at her press and $55.00 is left: her weekly payment
+sends $55.00, and a press on "Collect earnings" sends $54.75, after its 25-cent payout fee.
 
 - **Built**: two tables (`earnings_set_asides`, `set_aside_takes`, migration 0182) and three fields
   (`refunds.from_earnings`, `refund_carried_cents` on `payments` and `collection_items`);

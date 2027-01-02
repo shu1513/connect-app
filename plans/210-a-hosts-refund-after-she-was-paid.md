@@ -470,6 +470,11 @@ confirmation that names another host's payment is refused before any lock is tak
 other's payments at the same moment could each have waited for the other). Not taken: see the third point
 below.
 
+**CodeRabbit's review (2 January 2027, pull request 840): two small points, both taken.** The same
+confirmation sent again after it went through is answered "done" before anything is asked that only a new
+refund must pass; and the module record says "$55.00 is left" rather than "her next payment is $55.00" (a
+press sends $54.75).
+
 **Three of Astra's points not taken in this piece, and why.**
 
 - *A collection that sends nothing still asks for a payout account that is ready.* Hana has $40.00 ready,

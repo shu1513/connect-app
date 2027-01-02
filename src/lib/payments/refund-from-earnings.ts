@@ -15,7 +15,7 @@
  * (A refund before she was paid takes the payment alone.) So a press on "Collect earnings", the weekly payment and this step never
  * judge the same earnings at once.
  */
-import { and, eq, ne } from "drizzle-orm";
+import { and, eq, like, ne } from "drizzle-orm";
 import { db, schema } from "@/db";
 import type { Payment } from "@/db/schema";
 import { REFUND_REFUSALS } from "@/lib/refunds/refusal-words";
@@ -189,6 +189,15 @@ export async function refundFromEarnings(input: RefundFromEarningsInput): Promis
     // change of country holds it while it waits for her collection row), then her collection row.
     await tx.select({ id: schema.user.id }).from(schema.user).where(eq(schema.user.id, input.hostId)).for("share");
     await tx.select({ userId: schema.hostSettings.userId }).from(schema.hostSettings).where(eq(schema.hostSettings.userId, input.hostId)).for("update");
+    // The same confirmation sent again after it went through (its answer was lost on the way): it is done, and is
+    // said so, before anything is asked that only a new refund must pass. (CodeRabbit: otherwise a bank's dispute
+    // message that came in between would have answered a finished refund with a refusal.)
+    const [finished] = await tx
+      .select({ id: schema.moneyOperations.id })
+      .from(schema.moneyOperations)
+      .where(and(eq(schema.moneyOperations.paymentId, input.paymentId), like(schema.moneyOperations.label, `refund:${refundId}:%`), eq(schema.moneyOperations.status, "succeeded")))
+      .limit(1);
+    if (finished) return "already_done" as const;
     // The moment is read here, with her row held, not when the press arrived.
     now = input.now ?? new Date();
     // As a collection: nothing while a bank's dispute message waits to be handled, and nothing while a collection
