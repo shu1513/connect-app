@@ -103,7 +103,7 @@ describe("where a photo step comes back to", () => {
     // The sentence is signed for `/start`, so that page shows it.
     expect(readNotice("/start", Object.fromEntries(told.searchParams))).toBe("That picture cannot be used.");
     // The Account page opens at its photo part, as before.
-    expect(photoAddress("/account", "")).toBe("/account#photo");
+    expect(photoAddress("/account", "")).toBe("/account?at=photo#photo");
     vi.unstubAllEnvs();
   });
 });
