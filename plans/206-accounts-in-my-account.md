@@ -94,6 +94,11 @@ Taken:
   Hosting page:" with a link to `/host`. It now says "on your Account page:" and links to `/account#social`.
   (An existing email, corrected; none added.)
 
+After the second read (commit 4b9a8e9e2), taken: the box before unlinking never opens on nothing (where only
+the account goes, it names the account, as the apps do), and a host is told "People can no longer find you by
+your YouTube handle." only while that account is shown on her page. Not taken: a signed-out person with an old
+link `/host?at=social`, and a host whose country move finishes in that same request, lose the way to the part.
+
 Not taken:
 
 - **A paused person who does not host cannot switch the videos off in the phone app** (the server sends a paused

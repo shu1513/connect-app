@@ -505,7 +505,7 @@ function accountsOf(socials: SocialAccount[], videoSlides: Map<string, AppVideos
         remove: mine.unlink,
         ask: mine.unlinkAsk(label(social)),
         // As the website's box: her photo and her posts are named only where unlinking really takes them.
-        askLines: mine.unlinkLines(label(social), { found: true, photo: photoFrom === social.network, posts: hasPosts.has(social.network) }),
+        askLines: mine.unlinkLines(label(social), { found: isShownToOthers(social), photo: photoFrom === social.network, posts: hasPosts.has(social.network) }),
         // One whole sentence for a screen reader, with the account as the row names it.
         removeSays: mine.unlinkSays(`${label(social)}: @${social.nameKey}`),
         heading: heading?.current === social.id ? said.isHeading : null,

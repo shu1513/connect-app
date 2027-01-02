@@ -113,6 +113,9 @@ export async function AccountsPart({ userId, host, said, language, now }: { user
       {connected.length > 0 && (
         <ul className="mt-3 space-y-3">
           {connected.map((social) => {
+            // Under "Unlink YouTube?": what goes. She is found by a handle only while it is shown on her page; and where
+            // nothing goes but the account, the account itself is named, so that the box never opens on nothing.
+            const goes = mine.unlinkLines(networkName(social.network), { found: host && isShownToOthers(social), photo: ownPhoto?.network === social.network, posts: hasPosts.has(social.network) });
             const slideOn = videosSlideOn(social, host, postsOn, videoSlides.get(social.network)?.on ?? false);
             return (
               <li key={social.id} className="rounded border border-neutral-400 p-3 text-sm" data-account={social.network}>
@@ -162,7 +165,7 @@ export async function AccountsPart({ userId, host, said, language, now }: { user
                       says={mine.unlinkSays(`${networkName(social.network)} @${social.nameKey}`)}
                       sure={{
                         title: mine.unlinkAsk(networkName(social.network)),
-                        lines: mine.unlinkLines(networkName(social.network), { found: host, photo: ownPhoto?.network === social.network, posts: hasPosts.has(social.network) }),
+                        lines: goes.length > 0 ? goes : [`${networkName(social.network)} @${social.nameKey}`],
                         yes: mine.unlink,
                         no: mine.notNow,
                       }}
