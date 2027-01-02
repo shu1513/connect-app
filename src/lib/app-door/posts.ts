@@ -192,7 +192,7 @@ export function postsFor(host: { name: string; photoId: string | null }, videos:
 /**
  * `mine`: the sentences of her videos in the asker's language (plans/171, piece 3e; src/lib/profiles/accounts-said.ts).
  */
-export async function videoSlidesFor(personId: string, now: Date, mine: Pick<AccountsSaid, "slide" | "slideOn" | "failing">): Promise<Map<string, AppVideosSlide>> {
+export async function videoSlidesFor(personId: string, now: Date, mine: Pick<AccountsSaid, "slide" | "failing">): Promise<Map<string, AppVideosSlide>> {
   const on = (await siteSwitches()).postsNetworks;
   const out = new Map<string, AppVideosSlide>();
   if (on.length === 0) return out;
@@ -204,8 +204,8 @@ export async function videoSlidesFor(personId: string, now: Date, mine: Pick<Acc
     out.set(network, {
       label: mine.slide(name),
       on: isOn,
-      // While it is off the slide itself says so (the founder, 21 December 2026: less to read).
-      words: isOn ? mine.slideOn(name) : "",
+      // No sentence under it, on or off (the founder, 1 January 2027; an older app's answer still has the place for one).
+      words: "",
       failing: failing.some((one) => one.network === network) ? mine.failing(name) : null,
     });
   }

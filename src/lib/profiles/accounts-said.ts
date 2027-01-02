@@ -53,8 +53,6 @@ export async function accountsSaid(language?: Language) {
     youtubeTerms: say(terms.youtube, { app: APP_NAME }, reader),
     /** The slide "Show my YouTube videos" beside a connected account, and the lines that can stand under it. */
     slide: (network: string) => say(videos.slide, { network }, reader),
-    slideOnBooked: (network: string) => say(videos.slideOnBooked, { network }, reader),
-    slideOn: (network: string) => say(videos.slideOn, { network, app: APP_NAME }, reader),
     failing: (network: string) => say(videos.failing, { network }, reader),
     /** After the slide was moved: what became of it. */
     slideMoved: (outcome: string, network: string, nameKey: string, canSignIn: boolean) => slideSaid(outcome, network, nameKey, canSignIn, videos, accounts, reader),

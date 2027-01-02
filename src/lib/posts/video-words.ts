@@ -39,8 +39,6 @@ export const VIDEO_WORDS = {
    * person's newest videos to the hosts they book.
    */
   slide: "Show my {network} videos",
-  slideOnBooked: "Hosts you book see your newest {network} videos.",
-  slideOn: "On. Your new {network} videos appear on your {app} page by themselves, and play in {network}'s own player. Switch this off and they are removed from {app} at once.",
   failing: "We have not been able to read your {network} channel for a few days, so no new videos are added. If you closed or moved the channel, remove it here and add your channel again.",
 
   // After the slide was moved: what became of it (`slideSaid` in ./words.ts chooses).

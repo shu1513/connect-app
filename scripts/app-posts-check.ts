@@ -654,7 +654,7 @@ async function main() {
     const slideOf = async (id: string) => (await hosting(anna))?.accounts?.list.find((one) => one.id === id)?.hostVideos ?? null;
     const isOn = async () => (await db.select({ isOn: sources.isOn }).from(sources).where(eq(sources.id, source.id)))[0]?.isOn;
     const slide = await slideOf(youtube.id);
-    check("her confirmed YouTube account has the slide, on, with its sentence", slide?.on === true && slide.label === POST_WORDS.slide("YouTube") && JSON.stringify(slide.words) === JSON.stringify([POST_WORDS.slideOn("YouTube")]) && slide.failing === null && (await hosting(anna))?.accounts?.list.every((one) => one.videos === null) === true, JSON.stringify(slide));
+    check("her confirmed YouTube account has the slide, on, with no sentence under it", slide?.on === true && slide.label === POST_WORDS.slide("YouTube") && !("words" in slide) && slide.failing === null && (await hosting(anna))?.accounts?.list.every((one) => one.videos === null) === true, JSON.stringify(slide));
     check("an account of a network the founder has not switched on has no slide", (await slideOf(instagram.id)) === null);
     check("the app's own reader takes the Hosting answer with the slide", isHosting(await hosting(anna)) && slide !== null);
     await db.update(sources).set({ failingSince: new Date(Date.now() - 10 * DAY) }).where(eq(sources.id, source.id));
@@ -687,7 +687,7 @@ async function main() {
     const off = await asApp(`/api/app/hosting/accounts/${youtube.id}/videos-off`, { who: anna, body: {} });
     check("switching it off stops her videos, removes them from Connect and says so", off.status === 200 && (off.json as AppHostingDone).said === slideWords("off", "YouTube", youtube.nameKey) && (await isOn()) === false && (await db.select({ id: posts.id }).from(posts).where(eq(posts.userId, anna.id))).length === 0, `${off.status} ${off.text.slice(0, 120)}`);
     const offSlide = await slideOf(youtube.id);
-    check("the slide then stands off, and her page and the feed have no videos", offSlide?.on === false && offSlide.words?.length === 0 && (await page(sam))?.videos === null && ((await home(sam))?.feed ?? null) === null);
+    check("the slide then stands off, and her page and the feed have no videos", offSlide?.on === false && !("words" in offSlide) && (await page(sam))?.videos === null && ((await home(sam))?.feed ?? null) === null);
 
     // ---- What no answer may hold
     const others = answered.filter((one) => one.who !== anna.id);

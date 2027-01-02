@@ -10098,9 +10098,10 @@ them. and it is by default on."
   on. What a host sees, who sees it, and what is stored are as in section 113: three public videos at most, only
   a host he has booked or had a call with, nothing of the videos written to the database. What is stored is that
   it is on, for which channel, and since when.
-- A person who does not host is shown no sentence about it after linking. He finds the switch on, under the
-  account he just linked, with one grey line: "Hosts you book see your newest YouTube videos." A host is told in
-  the sentence after linking.
+- A person who does not host is shown no sentence about it after linking. He finds the switch "Show my YouTube
+  videos" on, under the account he just linked, and nothing under it. (A first build had a grey line there,
+  "Hosts you book see your newest YouTube videos."; the founder had it removed the same day, knowing that only
+  the Privacy Policy then says who sees the videos.) A host is told in the sentence after linking.
 - Accounts linked before this change are not switched on. (Nobody real has linked one.)
 
 **What was changed in the Privacy Policy** (the draft of 31 December 2026, never online, corrected in place; the
@@ -10125,8 +10126,9 @@ wording is the builder's):
    ground that holds in the UK and the EU for showing three public videos of a channel the person linked
    themself, to the hosts they book, with a switch to stop it and the right to object? Or must it be off until
    the person switches it on for people there?
-2. **Telling a person who does not host.** Is the grey line under the switch, on the screen he is on right after
-   linking, with the Privacy Policy, enough notice? Or must a sentence say it before or at the moment of linking?
+2. **Telling a person who does not host.** Nothing on his screen says that the hosts he books see the videos;
+   the switch is named "Show my YouTube videos", and the Privacy Policy says to whom. Is that enough notice? Or
+   must a sentence say it before or at the moment of linking, or under the switch?
 3. **Google and YouTube.** The answer to section 113 said Google expects the use to match what it was told when
    it approved the sign-in. Does it matter to Google or to YouTube's terms that this use now starts by itself?
 4. **One switch for two uses.** A host cannot have her posts without her videos for the hosts she books, or the

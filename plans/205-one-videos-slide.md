@@ -26,14 +26,17 @@ words:
 
 - **The switch stands "on" while either of the two is on.** So "off" always means that nothing is shown. (Two
   states can differ only for an account linked before this plan, or while the founder has posts switched off.)
-- **Short grey lines under the switch while it is on**, one for each thing that is shown: the line plan 103
-  already had for her page, and a new one, "Hosts you book see your newest YouTube videos." Without it nobody
-  could tell that one switch does two things.
+- **Nothing stands under the switch** (the founder, the same day, looking at the first picture: "do we really
+  need this?", then "Remove both"). The first build had two grey lines under it while it was on: the long one
+  plan 103 had ("On. Your new YouTube videos appear on your Creator Blvd page by themselves ..."), and a new one,
+  "Hosts you book see your newest YouTube videos." Both are gone, on the website and in the phone apps. The line
+  about a channel that could not be read for days stays: it is a notice, not an explanation.
 - **The sentence after linking** now names both: "... will now appear on your Creator Blvd page by themselves,
-  and hosts you book see your newest videos. You can switch that off below, under the account." Where a host's
-  videos are no posts (the founder has posts switched off): "Hosts you book now see your newest YouTube videos.
-  You can switch that off below." A customer is shown no sentence after linking (as before); he finds the switch
-  on, with its grey line, under the account.
+  and hosts you book see your newest videos. You can switch that off in Hosting, under the account." Where a
+  host's videos are no posts (the founder has posts switched off): "Hosts you book now see your newest YouTube
+  videos. You can switch that off in Hosting, under the account." A customer is shown no sentence after linking
+  (as before); he finds the switch on, under the account. Nothing on his screen says that the hosts he books see
+  the videos: only the Privacy Policy does (the founder was told this before he chose; lawyer file section 157).
 - **A channel linked in place of another one** is shown from that moment, like a new one. The same channel linked
   again keeps the person's own choice, on or off.
 - **A paused person can switch off, and can switch on only the videos for the hosts they book**; posts cannot be

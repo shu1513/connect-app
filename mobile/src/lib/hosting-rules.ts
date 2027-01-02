@@ -36,9 +36,9 @@ const isCount = (value: unknown): value is number => typeof value === "number" &
 /** The line under a price field, by country: the sentence and the numbers of the fee. Absent from a server older than 29 December 2026. */
 const isFeeLinesOrAbsent = (value: unknown): boolean => value === undefined || (isThing(value) && Object.values(value).every((one) => isThing(one) && isText(one.text) && isCount(one.percentBps) && isCount(one.fixedCents) && isCount(one.hostingBps) && isText(one.currency)));
 
-/** The one slide "Show my YouTube videos" (plans/205-one-videos-slide.md; plans/166, part 2): a server from before it sends none, and one from before the one slide sends no lines under it. */
+/** The one slide "Show my YouTube videos" (plans/205-one-videos-slide.md; plans/166, part 2): a server from before it sends none. */
 const isHostVideosOrAbsent = (value: unknown): boolean =>
-  value === undefined || value === null || (isThing(value) && isText(value.label) && value.label !== "" && typeof value.on === "boolean" && isText(value.channel) && (value.words === undefined || isTexts(value.words)) && (value.failing === undefined || value.failing === null || isText(value.failing)));
+  value === undefined || value === null || (isThing(value) && isText(value.label) && value.label !== "" && typeof value.on === "boolean" && isText(value.channel) && (value.failing === undefined || value.failing === null || isText(value.failing)));
 
 /**
  * A host's social media accounts, as the answer carries them. (`hint` is missing from a server from before

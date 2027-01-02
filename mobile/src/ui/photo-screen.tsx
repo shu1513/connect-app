@@ -337,11 +337,6 @@ export function PhotoScreen({ from, pick, to, onBack, saidFirst = null }: { /** 
                 />
               </View>
             ) : null}
-            {(one.hostVideos?.words ?? []).map((line) => (
-              <Words key={line} soft>
-                {line}
-              </Words>
-            ))}
           </View>
         ))}
       </Card>

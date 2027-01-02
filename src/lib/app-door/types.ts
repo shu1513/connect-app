@@ -2169,7 +2169,7 @@ export type AppVideosSlide = { label: string; on: boolean; words: string; failin
  * lines under it while it is on, one for each of the two that is on; `failing`: that her channel could not be read
  * for days. A server from before the one slide sends neither.
  */
-export type AppHostVideosSlide = { label: string; on: boolean; channel: string; words?: string[]; failing?: string | null };
+export type AppHostVideosSlide = { label: string; on: boolean; channel: string; failing?: string | null };
 
 /**
  * A customer's newest videos, for the host he books (plans/166, part 2): three at most, the newest first. For each,

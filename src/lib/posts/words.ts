@@ -58,8 +58,6 @@ export const POST_WORDS = {
 
   /** The host's slide, under a confirmed account on her Hosting page. */
   slide: (networkName: string) => say(VIDEO_WORDS.slide, { network: networkName }, "en"),
-  slideOnBooked: (networkName: string) => say(VIDEO_WORDS.slideOnBooked, { network: networkName }, "en"),
-  slideOn: (networkName: string) => say(VIDEO_WORDS.slideOn, { network: networkName, app: APP_NAME }, "en"),
   /**
    * Added to "Account confirmed" (the founder's decision of 8 December 2026: on from that moment, with a line telling her).
    * A screen says the two as one sentence now (`nowConfirmedWithVideos` of the area "accounts"); only a check script

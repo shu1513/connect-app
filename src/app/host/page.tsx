@@ -52,7 +52,6 @@ import { failingSources } from "@/lib/posts/jobs";
 import { networksWithPosts } from "@/lib/posts/sources";
 import { slidesOf } from "@/lib/posts/views";
 import { VideosSlide } from "@/components/videos-slide";
-import { saidYes } from "@/lib/customer-videos/shown";
 import { hasVideosSlide, postsApply, videosSlideOn } from "@/lib/profiles/videos-slide";
 import { introVideoForHosting, introVideoOpen } from "@/lib/intro/intro";
 import { accountsSaid } from "@/lib/profiles/accounts-said";
@@ -629,17 +628,7 @@ export default async function HostPage(props: PageProps<"/host">) {
                       <VideosSlide id={social.id} channel={social.providerAccountId ?? ""} on={videosSlideOn(social, true, postsOn, videoSlides.get(social.network)?.on ?? false)} label={accountsMine.slide(networkName(social.network))} change={setVideos} />
                       <p className="min-w-0">
                         <span className="font-medium">{accountsMine.slide(networkName(social.network))}</span>
-                        {/* While it is off the slide itself says so. On: a line for each of the two that is on. */}
-                        {postsApply(social.network, true, postsOn) && videoSlides.get(social.network)?.on && (
-                          <span className="block opacity-70" data-videos-on="page">
-                            {accountsMine.slideOn(networkName(social.network))}
-                          </span>
-                        )}
-                        {saidYes(social) && (
-                          <span className="block opacity-70" data-videos-on="hosts">
-                            {accountsMine.slideOnBooked(networkName(social.network))}
-                          </span>
-                        )}
+                        {/* Nothing stands under it (the founder, 1 January 2027: "Remove both"): the slide itself says on or off. */}
                         {postsApply(social.network, true, postsOn) && videosFailing.some((failing) => failing.network === social.network) && (
                           <span className="mt-1 block" data-videos-failing>
                             {accountsMine.failing(networkName(social.network))}

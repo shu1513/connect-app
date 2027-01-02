@@ -95,14 +95,7 @@ export async function PhotoPart({ userId, said, host, justRemoved = false }: { u
           {canShowVideos(social) && (
             <span className="flex w-full items-center gap-3" data-videos-slide={saidYes(social) ? "on" : "off"}>
               <VideosSlide id={social.id} channel={social.providerAccountId ?? ""} on={saidYes(social)} label={mine.slide(NETWORKS.youtube.label)} change={setVideosForHosts} />
-              <span className="min-w-0">
-                <span className="block">{mine.slide(NETWORKS.youtube.label)}</span>
-                {saidYes(social) && (
-                  <span className="block opacity-70" data-videos-on="hosts">
-                    {mine.slideOnBooked(NETWORKS.youtube.label)}
-                  </span>
-                )}
-              </span>
+              <span className="min-w-0">{mine.slide(NETWORKS.youtube.label)}</span>
             </span>
           )}
         </li>

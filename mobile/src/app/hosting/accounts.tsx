@@ -194,11 +194,6 @@ export default function HostAccountsScreen() {
                   trackColor={{ false: colors.edge, true: colors.good }}
                 />
               </View>
-              {(one.hostVideos.words ?? []).map((line) => (
-                <Words key={line} soft>
-                  {line}
-                </Words>
-              ))}
               {one.hostVideos.failing ? <Notice>{one.hostVideos.failing}</Notice> : null}
             </View>
           ) : null}

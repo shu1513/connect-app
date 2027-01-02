@@ -28632,7 +28632,7 @@ both, and it is on by default. Plan: `plans/205-one-videos-slide.md`. Lawyer: se
   gets its yes for "the hosts I book" in the same write that confirms it. The same channel again keeps the
   person's choice.
 - **Phone apps**: the Hosting answer sends one slide (under the key the second slide had, so an older app still
-  shows one switch) with its grey lines; the old key is sent empty. The two screens draw one switch.
+  shows one switch); the old key is sent empty. The two screens draw one switch.
 - **Privacy Policy** draft of 31 December 2026 corrected in place (never online), with its summary and a test.
 - **Checked on a private test database, with a real running copy of the website**: `scripts/customer-videos-check.ts`
   (with a new part 6a: one press moves both, either one on shows "on", a paused host, the founder's switch off),
@@ -28645,3 +28645,7 @@ both, and it is on by default. Plan: `plans/205-one-videos-slide.md`. Lawyer: se
   hosts she books; an earlier "off" holds when a customer starts hosting; an older app's "off" switches off both;
   "in Hosting, under the account". All four check scripts, the unit tests, the type check and lint were run again
   after these fixes and pass (three unit tests time out when everything runs at once on this Mac, and pass alone).
+- **Nothing under the switch** (the founder, the same day: "Remove both"): the two grey lines that stood under it
+  while it was on are gone from the Hosting page, the Account page, the apps' answers and their two screens; the
+  two sentences are removed from the words. All four check scripts (which now fail if a line comes back), the unit
+  tests, the type checks and lint were run again and pass.

@@ -464,7 +464,7 @@ async function accountsPart(userId: string, socials: SocialAccount[], now: Date,
  * is on). `posts`: a host's slide for her new videos as posts on that network (`videoSlidesFor`), or null for someone
  * who does not host and for a network the founder has not switched on.
  */
-function videosSlideOf(social: SocialAccount, posts: AppVideosSlide | null, mine: Pick<AccountsSaid, "slide" | "slideOnBooked">): AppHostVideosSlide | null {
+function videosSlideOf(social: SocialAccount, posts: AppVideosSlide | null, mine: Pick<AccountsSaid, "slide">): AppHostVideosSlide | null {
   if (!posts && !canShowVideos(social)) return null;
   const name = isNetwork(social.network) ? NETWORKS[social.network].label : social.network;
   const booked = saidYes(social);
@@ -472,8 +472,7 @@ function videosSlideOf(social: SocialAccount, posts: AppVideosSlide | null, mine
     label: mine.slide(name),
     on: Boolean(posts?.on) || booked,
     channel: social.providerAccountId ?? "",
-    // While it is off the slide itself says so. On: a line for each of the two that is on.
-    words: [posts?.on ? posts.words : "", booked ? mine.slideOnBooked(name) : ""].filter((line) => line !== ""),
+    // No line stands under it (the founder, 1 January 2027): the slide itself says on or off.
     failing: posts?.failing ?? null,
   };
 }
