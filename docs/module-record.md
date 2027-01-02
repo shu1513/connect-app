@@ -28676,6 +28676,9 @@ Instagram's paragraph stays, in his wording. Plan: `plans/206-accounts-in-my-acc
   said even where the part would not be drawn; two host-only sentences are kept from someone who does not host;
   `/host?at=social` leads on for everyone; the email about an account taken off a host's profile names the
   Account page. Not taken: a paused non-host in the phone app (as before), an installed older app.
+- **"Connect" only for what is not linked** (the founder, of three pictures: "B, hide linked ones"): a host's
+  button for a network goes once she has linked it by signing in (`proven` in `accounts-part.tsx`); it stays
+  beside an account confirmed by hand or one with no number yet.
 - **Checked**, on a private database (`influencer_app_accounts206_check`) with a server of my own: the check
   scripts named in the pull request, the unit tests, both type checks, lint, and the phone app's tests. Real
   pictures of a host's and a customer's Account page and of the Hosting page were shown to the founder. Not

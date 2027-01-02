@@ -34,8 +34,9 @@ const primaryButton = "rounded bg-blue-600 px-4 py-2 text-sm font-medium text-wh
  * (plans/205-one-videos-slide.md). A host has two things more, which are about her page: what is not ordinary
  * about an account there, and "Use as my heading".
  *
- * Who may connect what is as it was. A host: every network whose sign-in is set up. Anyone else: a network that
- * can give a photo, and that they have not connected yet (plans/129-customers-connect-accounts.md, rule 7: their
+ * Who may connect what. A host: every network whose sign-in is set up and that she has not linked by signing in
+ * yet (the founder, 1 January 2027: "B, hide linked ones"). Anyone else, as before: a network that can give a
+ * photo, and that they have not connected yet (plans/129-customers-connect-accounts.md, rule 7: their
  * account is used for their photo and its name). With nothing to connect and nothing connected, someone who
  * does not host has no such part at all.
  *
@@ -50,7 +51,7 @@ export async function AccountsPart({ userId, host, said, language, now }: { user
   // locked, is offered no account to connect (as before the move: their account is for their photo and its name).
   const photoState = await ownPhotoState(userId);
   // A network that can give a photo right now: Connect's own key for Instagram and for YouTube, TikTok's sign-in.
-  const buttons = (
+  const offered = (
     host
       ? [
           { network: "instagram" as const, on: instagramSignInOn(), action: connectInstagram },
@@ -63,6 +64,11 @@ export async function AccountsPart({ userId, host, said, language, now }: { user
           { network: "youtube" as const, on: youtubePhotoOn() && !has("youtube"), action: connectYouTube },
         ]
   ).filter((one) => one.on && (host || !photoState.locked));
+  // A button stands only for a network that is not linked yet (the founder, 1 January 2027, of three pictures:
+  // "B, hide linked ones"), so the part gets shorter as she links. It stays where she still has to sign in: beside
+  // an account our people confirmed by hand, or one with no number of its own yet (the screen tells her to press it).
+  const proven = (network: string) => connected.some((social) => social.network === network && countsForLive(social) && Boolean(social.providerAccountId));
+  const buttons = host ? offered.filter((one) => !proven(one.network)) : offered;
   // (A sentence a step left is still said: the last account was just unlinked, or a sign-in could not start.)
   if (!host && buttons.length === 0 && connected.length === 0 && !said) return null;
 
@@ -91,7 +97,8 @@ export async function AccountsPart({ userId, host, said, language, now }: { user
           {said}
         </p>
       ) : null}
-      {host && buttons.length === 0 && (
+      {/* Said only while no sign-in is set up at all: not to a host who has linked every network. */}
+      {host && offered.length === 0 && (
         <p className="mt-3 text-sm" data-connect-none>
           {mine.accounts.none}
         </p>

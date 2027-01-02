@@ -159,6 +159,11 @@ describe("a host's photo, as the website and the app both say it", () => {
     expect(part).toContain('{ network: "youtube" as const, on: youtubePhotoOn() && !has("youtube"), action: connectYouTube },');
     // None of them while their photo is removed and locked, as before the move.
     expect(part).toContain(").filter((one) => one.on && (host || !photoState.locked));");
+    // A host has a button only for a network she has not linked by signing in yet (the founder, 1 January 2027: "B, hide linked ones").
+    expect(part).toContain("const proven = (network: string) => connected.some((social) => social.network === network && countsForLive(social) && Boolean(social.providerAccountId));");
+    expect(part).toContain("const buttons = host ? offered.filter((one) => !proven(one.network)) : offered;");
+    // "Connecting an account is not possible at the moment." is said only while no sign-in is set up: not to a host who has linked them all.
+    expect(part).toContain("{host && offered.length === 0 && (");
     // With nothing to connect and nothing connected they have no such part at all, unless a step left a sentence to say there.
     expect(part).toContain("if (!host && buttons.length === 0 && connected.length === 0 && !said) return null;");
     // The Account page draws it for everyone, and the Hosting page has none.

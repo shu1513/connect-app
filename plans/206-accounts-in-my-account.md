@@ -49,7 +49,20 @@ Three messages, the same day:
    by a linked account's name (`src/lib/profiles/search.ts`). Someone who does not host is not shown it. In the
    apps it stands on a host's accounts screen.
 
+8. **A "Connect" button stands only for a network that is not linked yet.** Asked whether the part should be a
+   folding row, the builder advised against it and showed three real pictures: A (as built), B ("Connect" only
+   for what is not linked), C (a folding row). The founder: "B, hide linked ones". A host who has linked all
+   three sees no button and no Instagram text, only her accounts. (Someone who does not host already had this.)
+
 ## The builder's choices (not the founder's words)
+
+- **Where the button stays beside a linked account:** an account our people confirmed by hand (it "does not count
+  toward your page going live" until she signs in), and an account with no number of its own yet (the screen
+  tells her to press "Connect my YouTube" once more). Both need the sign-in, so its button stays.
+- **Replacing an account with another on the same network** is now "Unlink", then "Connect". Before, she pressed
+  "Connect" again. One gap, told to the founder: an approved host's ONLY account cannot be unlinked ("Your page
+  needs one confirmed Instagram, TikTok or YouTube account. Connect another one first, or write to us."), so to
+  replace it with another account on the same network she first links a second network, or writes to us.
 
 - **"My socials", not "My linked socials".** The part also shows the "Connect" buttons to someone who has linked
   nothing, where "linked" reads wrong. He was told so and shown a picture; "by", not "with", and a capital "L".
@@ -111,8 +124,9 @@ Not taken:
 
 - **The other languages.** The changed sentences are English only; the 24 translations keep the older wording
   until the founder says "translate" (plan 171).
-- **Linked accounts first, and "Connect" only for networks not yet linked** (offered to the founder earlier the
-  same day): not answered, so not built. A host still sees all three buttons above her linked accounts.
+- **Linked accounts first** (offered to the founder earlier the same day): not answered, so not built. The
+  buttons still stand above the linked accounts. (Its other half, "Connect" only for networks not yet linked, is
+  point 8.)
 - **A shorter sentence after linking**: not asked for.
 - **The words of the removed Hosting row in the apps** ("None yet.", "My accounts", "How to connect an account")
   stay in the word files, unused, with their translations.
