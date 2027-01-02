@@ -25,6 +25,7 @@ import { stripe, stripeErrorMessage } from "./stripe";
 import { moneyText } from "@/lib/format";
 import { APP_NAME } from "@/lib/home/app-name";
 import { REFUND_REFUSALS } from "@/lib/refunds/refusal-words";
+import { letSetAsideGo } from "./set-aside";
 
 export type FrozenTotals = { hostSeconds: number; customerSeconds: number; togetherSeconds: number };
 /**
@@ -437,6 +438,13 @@ export type RefundInput = {
    * request again (a double click, a retry after a lost answer) cannot refund twice.
    */
   requestId?: string;
+  /**
+   * The host's own refund after she was paid for the call, out of her earnings not yet sent
+   * (plans/210-a-hosts-refund-after-she-was-paid.md). Only refund-from-earnings.ts sets it, and it holds her
+   * collection row while this refund is written down. `setAside` runs with the payment held, after the refund's
+   * own line is written: it refuses (MoneyError) or sets the amount aside.
+   */
+  fromEarnings?: { setAside: (payment: Payment, tx: Tx) => Promise<void> };
 };
 
 /** Records a refund that Stripe has confirmed, and shrinks the host's share and our fee to match. */
@@ -490,10 +498,15 @@ export async function applyRefundDone(payment: Payment, refundId: string, stripe
 }
 
 export async function markRefundFailed(refundId: string, tx: Tx, failure: string | null = null): Promise<void> {
-  await tx
+  const failed = await tx
     .update(schema.refunds)
     .set({ status: "failed", finishedAt: new Date(), ...(failure ? { failure: failure.slice(0, 500) } : {}) })
-    .where(and(eq(schema.refunds.id, refundId), eq(schema.refunds.status, "in_progress")));
+    .where(and(eq(schema.refunds.id, refundId), eq(schema.refunds.status, "in_progress")))
+    .returning({ fromEarnings: schema.refunds.fromEarnings });
+  // A refund the host gave out of her earnings (plans/210, rule 4): Stripe has clearly said no, so what was set
+  // aside for it is let go, in the step that records the no. No collection of hers was made meanwhile, so
+  // nothing was taken for it.
+  if (failed.some((one) => one.fromEarnings)) await letSetAsideGo(tx, refundId);
 }
 
 /**
@@ -557,7 +570,12 @@ export function refundPlan(input: RefundInput, refundId: string): OperationPlan<
       // (A payment made in the host's name whose share has left for the host's bank is refunded as every collected
       // payment is: by Connect alone, and the host's part is taken back later, with a notice, in the host's own
       // money. plans/78, part 3a; disputes/takeback.ts.)
-      if (collected) {
+      // The host's own refund after she was paid, out of her earnings (plans/210): judged below, by `setAside`.
+      // (A confirmation of such a refund for a payment that was not sent: nothing of it is as her screen showed.
+      // Without this, the checks of `setAside` would be passed by, and it would be an ordinary refund.)
+      if (input.fromEarnings && !collected) throw new MoneyError(REFUND_REFUSALS.noLongerSo);
+      const fromEarnings = collected && input.decidedAs === "host" && input.fromEarnings ? input.fromEarnings : null;
+      if (collected && !fromEarnings) {
         if (!(input.afterCollection && input.decidedAs === "admin")) throw new MoneyError(COLLECTED_WORDS.card);
         if (!input.reason?.trim()) throw new MoneyError(`Say why ${APP_NAME} refunds this in the host's place: the host is told the reason.`);
       }
@@ -569,6 +587,12 @@ export function refundPlan(input: RefundInput, refundId: string): OperationPlan<
         .from(schema.refunds)
         .where(and(eq(schema.refunds.paymentId, payment.id), eq(schema.refunds.status, "in_progress")));
       const available = payment.chargedCents - payment.refundedCents - pending.total;
+      // One such refund of a payment at a time: what her share loses is worked out from what was refunded so far.
+      if (fromEarnings && pending.total > 0) throw new MoneyError(REFUND_REFUSALS.onItsWay);
+      // And no other refund of the payment, by anyone, while one of hers is on its way: what was set aside for it
+      // was worked out from what was refunded then, and a refund confirmed before it would make it a cent more.
+      const [hers] = await tx.select({ id: schema.refunds.id }).from(schema.refunds).where(and(eq(schema.refunds.paymentId, payment.id), eq(schema.refunds.status, "in_progress"), eq(schema.refunds.fromEarnings, true))).limit(1);
+      if (hers) throw new MoneyError(REFUND_REFUSALS.onItsWay);
       if (!Number.isInteger(input.amountCents) || input.amountCents < 1) throw new MoneyError("Enter an amount to refund.");
       if (input.amountCents > available) throw new MoneyError(REFUND_REFUSALS.moreThanLeftRefund);
       const [seen] = await tx.select({ id: schema.refunds.id }).from(schema.refunds).where(eq(schema.refunds.id, refundId));
@@ -585,8 +609,11 @@ export function refundPlan(input: RefundInput, refundId: string): OperationPlan<
         decidedAs: input.decidedAs,
         reason: input.reason,
         afterCollection: collected,
+        fromEarnings: fromEarnings !== null,
       });
       if (!payment.stripePaymentIntentId) throw new MoneyError("This payment has nothing to refund from.");
+      // Set aside first, then Stripe (plans/210, rule 4): in this same step, or nothing is written at all.
+      if (fromEarnings) await fromEarnings.setAside(payment, tx);
       // The database's time for this step: the very moment the action's own line will carry as "written down at".
       const [{ writtenAt }] = await tx.select({ writtenAt: sql<string>`(extract(epoch from now()) * 1000)::bigint` }).from(schema.payments).where(eq(schema.payments.id, payment.id));
       return { refundId, amountCents: input.amountCents, sendByMs: Number(writtenAt) + REFUND_SEND_WITHIN_MS, intentId: payment.stripePaymentIntentId, ...(payment.sellerCountry && !collected ? { fromHostsAccount: true as const } : {}) };
@@ -628,6 +655,12 @@ export function refundPlan(input: RefundInput, refundId: string): OperationPlan<
 export type TransferParams = {
   amountCents: number;
   payoutFeeCents: number;
+  /**
+   * The part of this share that goes to a refund the host gave after she had been paid for another call
+   * (plans/210-a-hosts-refund-after-she-was-paid.md): kept by Connect, as the payout fee is. Not there for a
+   * transfer written down before that plan, or for a share that carries nothing.
+   */
+  refundCarriedCents?: number;
   destination: string;
   /**
    * Only for a payment made in the host's name (plans/78, piece 2d): the share is already in the host's own Stripe
@@ -652,6 +685,9 @@ export async function applyTransferSent(payment: Payment, params: TransferParams
       transferStatus: "sent",
       transferCents: params.amountCents,
       payoutFeeCents: params.payoutFeeCents,
+      // What this share carried of a refund she gave after she was paid: written here, where the share is marked
+      // as sent, and nowhere else. It counts as sent to her.
+      refundCarriedCents: params.refundCarriedCents ?? 0,
       stripeTransferId,
       transferredAt: new Date(),
       updatedAt: new Date(),
@@ -659,6 +695,7 @@ export async function applyTransferSent(payment: Payment, params: TransferParams
     .where(eq(schema.payments.id, payment.id));
   await addLedgerEntry(tx, { paymentId: payment.id, kind: "host_transfer", amountCents: -params.amountCents, stripeRef });
   await addLedgerEntry(tx, { paymentId: payment.id, kind: "payout_fee", amountCents: params.payoutFeeCents, stripeRef });
+  await addLedgerEntry(tx, { paymentId: payment.id, kind: "refund_carried", amountCents: params.refundCarriedCents ?? 0, stripeRef });
 }
 
 /** Asks Stripe to send a host's share. Nothing is asked when there is nothing to send. */

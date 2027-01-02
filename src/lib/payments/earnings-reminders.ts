@@ -18,6 +18,8 @@ import { errorSummary, queueEmail } from "@/lib/email";
 import { reminderFooter, unsubscribeHeaders, unsubscribeTokenFor } from "@/lib/notifications/unsubscribe";
 import { formatMoney } from "./access";
 import { hostsWithDatedShares, unsentEarnings, wouldCollect } from "./collect";
+import { AT_CONNECT } from "./collect-place";
+import { openSetAsides, setAsideIn } from "./set-aside";
 import { earningsReminderExpiresAt, earningsReminderKey, FIRST_REMINDER_AFTER_DAYS, reminderDue, SEND_AFTER_DAYS } from "./earnings-reminder-rules";
 import { payoutEmailSaid } from "./payout-email-said";
 import { earningsReminderWords } from "./uncollected-words";
@@ -63,10 +65,14 @@ export async function writeEarningsReminders(now: Date, only?: { hostIds: string
       // by her country (plan 83, part 3, piece 3b): a host in one of the six countries has her money in her own
       // Stripe account and gets no reminder, unless she moved there and left earnings at Connect.
       const ready = (await unsentEarnings(now, found.id)).filter((earning) => earning.heldBack === null && earning.payment.sellerCountry === null);
-      if (!wouldCollect(ready)) continue;
+      // (Less what is set aside for a refund she gave after she was paid, plans/210: she is not told of money she
+      // cannot collect.)
+      const setAside = ready.length === 0 ? 0 : setAsideIn(await openSetAsides(db, found.id), AT_CONNECT, ready[0].payment.currency);
+      if (!wouldCollect(ready, setAside)) continue;
+      const readyCents = ready.reduce((sum, earning) => sum + earning.shareCents, 0);
       const person = { ...found, unsubscribeToken: found.unsubscribeToken ?? (await unsubscribeTokenFor(found.id)) };
       const language = await languages.of(found);
-      const words = earningsReminderWords({ name: person.name, amount: formatMoney(ready.reduce((sum, earning) => sum + earning.shareCents, 0)), link: `${appUrl()}/host` }, payoutEmailSaid(language));
+      const words = earningsReminderWords({ name: person.name, amount: formatMoney(readyCents - Math.min(setAside, readyCents)), link: `${appUrl()}/host` }, payoutEmailSaid(language));
       const told = await queueEmail(db, {
         to: person.email,
         subject: words.subject,

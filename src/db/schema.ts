@@ -2114,6 +2114,12 @@ export const payments = pgTable(
     transferCents: integer("transfer_cents"),
     /** The 25-cent payout fee, if this share was the one that carried it. */
     payoutFeeCents: integer("payout_fee_cents"),
+    /**
+     * The part of this share that went to a refund the host gave after she had been paid for another call
+     * (plans/210-a-hosts-refund-after-she-was-paid.md): kept by Connect when the share was sent, as the payout fee
+     * is. It counts as sent to her. Written in the step that marks the share as sent, and only then.
+     */
+    refundCarriedCents: integer("refund_carried_cents").notNull().default(0),
     stripeTransferId: text("stripe_transfer_id"),
     transferredAt: timestamp("transferred_at", { withTimezone: true }),
 
@@ -2197,6 +2203,13 @@ export const refunds = pgTable(
     undoPendingAt: timestamp("undo_pending_at", { withTimezone: true }),
     /** This refund, given before the host collected, failed after all: the part of her share it had kept from being sent, which she and the founder were told is owed to her. */
     underpaidCents: integer("underpaid_cents").notNull().default(0),
+    /**
+     * Given by the host herself after she had been paid for this call, out of her earnings that were not sent yet
+     * (plans/210-a-hosts-refund-after-she-was-paid.md). Always with `afterCollection`. What her share lost is set
+     * aside in `earnings_set_asides` and taken by her next payments: it is not a take-back (no row in `host_debts`,
+     * no notice, no 14 days, no reversal at Stripe).
+     */
+    fromEarnings: boolean("from_earnings").notNull().default(false),
     /**
      * Set on the line a contribution's or tip's SHARE gets when the founder's refund of it, given after the host had
      * collected, is confirmed (plans/50-part-1-gifts-owed-back.md): the contribution's own refund line it stands for.
@@ -2438,8 +2451,69 @@ export const collectionItems = pgTable(
     amountCents: integer("amount_cents").notNull(),
     /** The payout fee taken from this share: all of it for one share of the collection, 0 for the others. */
     payoutFeeCents: integer("payout_fee_cents").notNull(),
+    /** The part of this share that goes to a refund the host gave after she had been paid (plans/210): see `set_aside_takes`. */
+    refundCarriedCents: integer("refund_carried_cents").notNull().default(0),
   },
   (t) => [primaryKey({ columns: [t.collectionId, t.paymentId] }), index("collection_items_payment_idx").on(t.paymentId)],
+);
+
+/**
+ * Earnings of a host that are set aside for a refund she gave after she had been paid for that call
+ * (plans/210-a-hosts-refund-after-she-was-paid.md). One row at most for a refund, with the refund's own id, written
+ * in the step that writes the refund down, before Stripe is asked, with her collection row locked.
+ *
+ * Where it stands (status):
+ *   set_aside   the amount is kept back from what she can collect, and her next payments take it first
+ *   let_go      Stripe clearly said no to the refund: nothing is kept back any more
+ * How much of it has been taken is not written here: it is the sum of its lines in `set_aside_takes` whose
+ * transfer went through, so a transfer Stripe refuses takes nothing.
+ */
+export const earningsSetAsides = pgTable(
+  "earnings_set_asides",
+  {
+    id: uuid("id")
+      .primaryKey()
+      .references(() => refunds.id),
+    hostId: text("host_id")
+      .notNull()
+      .references(() => user.id),
+    /** The place of her earnings it is taken from (collect-place.ts): what Connect holds for her. */
+    place: text("place").notNull(),
+    currency: text("currency").notNull(),
+    /** What her share of the refunded call lost: the whole of it, also when that share carried the payout fee. */
+    amountCents: integer("amount_cents").notNull(),
+    status: text("status", { enum: ["set_aside", "let_go"] }).notNull().default("set_aside"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    letGoAt: timestamp("let_go_at", { withTimezone: true }),
+  },
+  (t) => [index("earnings_set_asides_host_idx").on(t.hostId, t.status), check("earnings_set_asides_amount", sql`${t.amountCents} > 0`)],
+);
+
+/**
+ * What one share of one collection carries of a set-aside. Written when the collection is accepted; it counts as
+ * taken once that share's transfer has gone through (or, for a share that went whole to the refund, at once), and
+ * as on its way while the transfer has no answer. A transfer Stripe refused took nothing.
+ */
+export const setAsideTakes = pgTable(
+  "set_aside_takes",
+  {
+    setAsideId: uuid("set_aside_id")
+      .notNull()
+      .references(() => earningsSetAsides.id),
+    /** The share's transfer: the same action as its line in `collection_items`. */
+    operationId: uuid("operation_id")
+      .notNull()
+      .references(() => moneyOperations.id),
+    collectionId: uuid("collection_id")
+      .notNull()
+      .references(() => collections.id),
+    paymentId: uuid("payment_id")
+      .notNull()
+      .references(() => payments.id),
+    cents: integer("cents").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.setAsideId, t.operationId] }), index("set_aside_takes_operation_idx").on(t.operationId), index("set_aside_takes_collection_idx").on(t.collectionId), check("set_aside_takes_cents", sql`${t.cents} > 0`)],
 );
 
 /**
@@ -2796,7 +2870,7 @@ export const ledgerEntries = pgTable(
     paymentId: uuid("payment_id").references(() => payments.id),
     monthId: uuid("month_id").references((): AnyPgColumn => membershipMonths.id),
     contributionPaymentId: uuid("contribution_payment_id").references((): AnyPgColumn => contributionPayments.id),
-    /** customer_charge, customer_refund, platform_fee, host_share, host_transfer, payout_fee, hold_released, connect_cost. */
+    /** customer_charge, customer_refund, platform_fee, host_share, host_transfer, payout_fee, refund_carried, hold_released, connect_cost. */
     kind: text("kind").notNull(),
     /** Positive adds, negative takes away. */
     amountCents: integer("amount_cents").notNull(),
@@ -4645,6 +4719,7 @@ export type HostDebt = typeof hostDebts.$inferSelect;
 export type OwedByHand = typeof owedByHand.$inferSelect;
 export type Collection = typeof collections.$inferSelect;
 export type UncollectedTry = typeof uncollectedTries.$inferSelect;
+export type EarningsSetAside = typeof earningsSetAsides.$inferSelect;
 export type PayoutReturn = typeof payoutReturns.$inferSelect;
 export type Call = typeof calls.$inferSelect;
 export type Follow = typeof follows.$inferSelect;

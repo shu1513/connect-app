@@ -23,6 +23,7 @@ import { placeAccountReady } from "./hosts";
 import { lookAtOwnAccount } from "./own-account-collect";
 import { ownMoneyText } from "./own-money";
 import { accountOfPlace } from "./place";
+import { openSetAsides, setAsideIn } from "./set-aside";
 
 export type CollectPreview = {
   /** The ready shares a press would take: those of one place. */
@@ -59,13 +60,16 @@ export function getsExactly(would: NonNullable<CollectPreview["would"]>): string
 }
 
 export async function previewOfCollection(hostId: string, ready: Earning[], linked: { payoutsReady: boolean; abroad: boolean; ownAccount: boolean }, language: Language = ENGLISH): Promise<CollectPreview> {
-  const first = placeToCollect(ready);
+  // What is set aside for a refund she gave after she was paid (plans/210): a press takes it first, so the page
+  // counts it off too, and never names an amount she will not get.
+  const open = await openSetAsides(db, hostId);
+  const first = placeToCollect(ready, [], open);
   if (!first) return { shares: ready, would: wouldCollect(ready), ...linked, onePlace: null, accountId: null, place: null };
   // As a press does: a place whose account is not ready is passed over for the next one. When none is ready, it is
   // the first one, so that she reads why that one cannot be collected.
   const notReady: string[] = [];
   let shown: CollectPreview | null = null;
-  for (let choice: typeof first | null = first; choice && !notReady.includes(choice.key); choice = placeToCollect(ready, notReady)) {
+  for (let choice: typeof first | null = first; choice && !notReady.includes(choice.key); choice = placeToCollect(ready, notReady, open)) {
     // (No other place can be paid: what was looked at first is shown, with its account that is not ready.)
     if (shown && !choice.canBePaid) break;
     const ownAccount = choice.key !== AT_CONNECT;
@@ -77,7 +81,7 @@ export async function previewOfCollection(hostId: string, ready: Earning[], link
     });
     const preview: CollectPreview = {
       shares: choice.shares,
-      would: wouldCollect(choice.shares),
+      would: wouldCollect(choice.shares, choice.shares.length === 0 ? 0 : setAsideIn(open, choice.key, choice.shares[0].payment.currency)),
       payoutsReady,
       ownAccount,
       abroad: account ? account.country !== HOME_COUNTRY : linked.abroad,

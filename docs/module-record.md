@@ -28826,3 +28826,23 @@ ready on Tuesday at 4:00 AM: $120.00 goes to her payout account and she pressed 
 - **Languages**: English only. The one new sentence is in the area "payout-email-terms", which no language
   has translated.
 - **Checked**: see the plan, "What was built".
+
+## Plan 210, piece 1: a refund after she was paid — the books, the step, the collections (2 January 2027)
+
+The founder's plan 210: Hana (United States) was paid for Sam's call and now wants to refund it. She has
+$95.00 ready and not yet sent; $40.00 of it is set aside at her press and $55.00 is left: her weekly payment
+sends $55.00, and a press on "Collect earnings" sends $54.75, after its 25-cent payout fee.
+
+- **Built**: two tables (`earnings_set_asides`, `set_aside_takes`, migration 0182) and three fields
+  (`refunds.from_earnings`, `refund_carried_cents` on `payments` and `collection_items`);
+  `src/lib/payments/set-aside.ts`; `src/lib/payments/refund-from-earnings.ts` (`fromEarningsQuestion`,
+  `refundFromEarnings`); `carriedBy` in `pricing.ts`; a collection takes what is set aside first
+  (`collect.ts`), and the weekly payment, the preview and two emails count it off;
+  `scripts/refund-from-earnings-check.ts`.
+- **On no screen**: nothing calls `refundFromEarnings` yet, on the website or in the phone apps. The later
+  pieces (disputes, a late failure, rule 6, the screens, the agreements) come first.
+- **Phone apps**: nothing to change in this piece.
+- **Languages**: English only; one new sentence ("You need {need} in earnings that are ready. You have
+  {have}."), the founder's, not translated.
+- **Checked**: see the plan, "What was built".
+

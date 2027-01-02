@@ -355,3 +355,149 @@ under the 30 days.
 Two points, both taken: no collection while Stripe's answer to such a refund is not known (rule 4), and
 the new Host Agreement 8.2 speaks of a call paid by card only.
 
+## The tries at Stripe (2 January 2027), before any code
+
+All in Stripe's test area, with a throwaway script that is not in the repository. None failed. The founder
+was told the results before the first line of code.
+
+- **Hana (a United States test host), and the same with a Hungarian test account.** Sam paid $42.38; her
+  $40.00 share was sent. Two newer payments with shares of $25.00 and $70.00. The refund of $42.38 with no
+  take-back from her account was accepted at once. Her old transfer afterwards: $40.00, nothing taken
+  back. Then only $54.75 was sent for the newer shares ($95.00 less $40.00 less the $0.25 payout fee). Our
+  own balance lost our fee on Sam's call, and Stripe kept its card fee of Sam's payment ($1.53). Nothing
+  more.
+- **The same while our own balance was too low.** Stripe did not refuse: the refund was accepted and our
+  available balance went below zero. (Stripe's pages say a real refund can stay "pending" until there is
+  money; the test area did not do that.)
+- **A refund that is late.** With Stripe's test cards: "pending" and two minutes later "succeeded"; and
+  "succeeded" and two minutes later "failed", with the money back in our balance. The same notice does
+  arrive twice.
+- **Tom (Australia, and Belgium for the euro).** A refund that takes his part back out of his own account
+  was accepted in all five cases (account empty; one cent short; exactly enough; enough only as
+  "pending"; enough at the look and then paid to his bank), and his account went below zero. So the answer
+  for these countries stays no, as the plan says.
+- **Not done:** the question to Stripe in writing (why its page says such a refund is refused). That is a
+  message from the founder's Stripe account.
+
+## What was built
+
+The founder, 2 January 2027: "you can break parts into smaller parts if you need to". Plan 210 is built in
+pieces, each its own pull request.
+
+### Piece 1 (2 January 2027): the books, the refund's step, and collections that know about it. On no screen yet.
+
+Nothing a host or a guest can see or do has changed: no screen and no phone app calls the new step, so
+no amount can be set aside until the later pieces are merged.
+
+- **The books** (migration `0182_set_aside_for_refund.sql`). `earnings_set_asides`: one row for a refund
+  (its id is the refund's), with the host, the place and money of her earnings, the amount, and whether
+  it is set aside or let go. `set_aside_takes`: one line for each share of a collection that carried a
+  part of it. A line counts by what became of its share: on its way while the share's money action is
+  started, taken when it succeeded, nothing when Stripe refused the transfer. So "what was taken is what
+  really was" needs no second writing. `refunds.from_earnings` marks the refund.
+  `payments.refund_carried_cents` and `collection_items.refund_carried_cents` say what a share carried,
+  beside the payout fee; the ledger has a new kind of line, `refund_carried`.
+- **The refund** (`src/lib/payments/refund-from-earnings.ts`; `refundPlan` in `actions.ts`).
+  `fromEarningsQuestion` works out the two amounts of the question ("$40.00 will come from your earnings.
+  Your current earnings will have $55.00 left."); `refundFromEarnings` is the confirmation and carries the
+  two amounts she saw. One step, in a collection's order of locks (her person's row, her collection row,
+  then the payment): the payment is hers, paid through our account, charged, sent, not disputed, with no
+  other refund of it on its way, no more than 30 days after the call's end; what her share loses; what is
+  ready, judged as a collection judges it, less what is set aside; the row and the refund's money action
+  written. Only then is Stripe asked. If either amount has changed, she is asked again. A no from Stripe
+  lets the set-aside go in the step that records the no.
+- **Collections** (`collect.ts`, `pricing.ts` `carriedBy`). A collection takes what is set aside first,
+  carried by its shares, the share with the smallest id first; the payout fee and what is sent are counted
+  on what is left. A share that went whole to a refund is finished in the books at once. No collection of
+  hers is accepted while the answer to such a refund is not known (rule 4). The sends the app starts by
+  itself (the weekly payment, a deleted account, a silent host) may make a collection that sends nothing
+  and only pays the set-aside down; her own press never does (see the choices below).
+  `collect-preview.ts`, the weekly payment's look and its "could not send" message, and the reminder that
+  earnings wait all count what is set aside off.
+- **The take-back** (`disputes/takeback.ts`): these refunds are left out of `refundsWithoutRow` and
+  `writeRefundDebt`, and stay in `reductionsOn`. A refund that was still on its way and that Stripe then
+  refuses lets its set-aside go.
+- **The sentence** "You need {need} in earnings that are ready. You have {have}." is in
+  `refunds/refusal-words.ts`, with the founder's words.
+
+**Choices that are the builder's, for the founder to know:**
+
+1. **The 30 days count from the call's real end**: the end it was booked to have (with time added during
+   it), or the moment one of the two ended it for both, when that came first. Not from the moment the
+   call's room was cleared away, which can be hours later.
+2. **Her own press on "Collect earnings" never makes a collection that sends nothing.** When all that is
+   ready is set aside, her box shows nothing to collect. The weekly payment (or the send to a deleted
+   account) then takes it.
+3. **Sentences the server answers with when the screen is passed by** are ones that exist: "A refund for
+   this call is on its way…", "This is no longer as the screen showed it…", and, for a collection while
+   a refund's answer is not known, "Your last collection is still being finished. Please try again later."
+   No new sentence was written.
+4. **While a bank's dispute message waits to be handled, or a collection of hers has a transfer without
+   its answer, she cannot give such a refund** (minutes; she reads the sentences a collection reads then).
+   Otherwise a share could be counted as ready in the instant it is sent.
+
+**Checked.** `scripts/refund-from-earnings-check.ts`, in Stripe's test area on a private database: $95
+ready and $40 used; exactly $40 and $39.99; two part refunds with their cent of rounding; two presses at
+once and the same request twice; a press and the weekly payment at once; a no from Stripe and a step that
+stopped before Stripe; who cannot (an Australian host whose request reaches the server, 30 days, another
+host's call, a call not yet paid for, a disputed payment, a waiting dispute message, a collection without
+its answer); a transfer Stripe refuses takes nothing; and a last add-up of every cent. Unit tests,
+`payments-check`, `weekly-payment-check`, `dispute-takeback-check`, `owed-check`, `refunds-check`,
+`earnings-reminder-check` and `host-way-call-check` were run again.
+
+**Astra read the code three times.** First read: 13 points, all taken (among them: a refused transfer could free
+its set-aside after a second collection had read it as paid; a share counted as ready in the instant it
+was sent; a refund on its way that fails kept its set-aside; the 30 days counted from the room's
+clean-up; a fee-only share charged 25 cents when nothing was sent). Second read: the 13 were closed but
+for one, and 8 new points. Taken:
+
+- The earnings that pay for a refund are now locked and judged by the very step a collection uses
+  (`lockReadyShares` in `collect.ts`, taken out of `acceptCollection` for both): a refund of one of those
+  earnings that finishes at that moment, or the $1,000 rule's count, either is seen or waits.
+- The confirmation must carry the id its screen made, so a press sent twice is one refund.
+- A weekly collection whose only success was a share that sent nothing (it went whole to the refund) while
+  Stripe refused its transfer is not that week's payment: the week is tried again.
+- A share that went whole to a refund does not lend its age to a small rest: 50 cents that became ready
+  yesterday still wait.
+- A silent host's send is tried for the refund's sake only when everything ready goes to it.
+- The weekly look reads her earnings with the step's own connection.
+- And one the builder found on the way: her page was drawn before she gave the refund, and she presses
+  "Collect" on it. In US dollars a press takes what is ready without comparing figures; now, when
+  something of it goes to a refund, the figures must be the ones she read, or she reads the new ones first.
+
+Third read, of those fixes: the collection's own step is what it was, lock for lock; two points. Taken: a
+confirmation that names another host's payment is refused before any lock is taken (two hosts naming each
+other's payments at the same moment could each have waited for the other). Not taken: see the third point
+below.
+
+**CodeRabbit's review (2 January 2027, pull request 840): two small points, both taken.** The same
+confirmation sent again after it went through is answered "done" before anything is asked that only a new
+refund must pass; and the module record says "$55.00 is left" rather than "her next payment is $55.00" (a
+press sends $54.75).
+
+**Three of Astra's points not taken in this piece, and why.**
+
+- *A collection that sends nothing still asks for a payout account that is ready.* Hana has $40.00 ready,
+  $40.00 set aside and a payout account Stripe has paused: the weekly payment does not take the $40.00
+  until the account works again. Nothing is lost: the amount stays set aside and her share stays hers and
+  reserved. It matters for a deleted account, which belongs to the piece that handles deletion.
+- *A page or an email can read her earnings and what is set aside a moment apart* (a collection accepted
+  exactly between the two reads). The page is a look and the press judges again; the two emails (the
+  reminder, "could not send") already had this moment before this plan, for a collection accepted just
+  after they read her earnings. Not worth a second kind of database step.
+- *A phone app from before plan 182 sends no figures with its press*, so the new "figures must be the ones
+  she read" cannot hold for it: on a screen drawn before she gave the refund it reads "$69.75" and sends
+  $29.75. Refusing a press without figures would lock such an app out of collecting for as long as
+  anything is set aside. What is sent is what is hers; the screen is right again when it is opened again;
+  and both apps get the new screens in this plan's last piece.
+
+**Not in this piece, and why** (all in the pieces that follow, before any screen shows the refund):
+
+- "The part a share carried counts as sent to her" in a lost dispute or a refund by Creator Blvd, and how
+  that part is got back (settled with Astra on 2 January 2027: never from the refunded call's transfer;
+  one take-back with its notice and 14 days, paid out of her next payments).
+- A refund that fails days later (today's `undoFailedRefund` would still undo it).
+- Rule 6 for a refund of a payment not yet sent.
+- Her account's deletion, the earnings pages and the statement.
+- The screens on the website and both phone apps, and the new agreements.
+

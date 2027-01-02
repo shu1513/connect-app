@@ -49,6 +49,7 @@ import { inTime } from "@/lib/payments/disputes";
 import { addLedgerEntry, failOwnedOperation, finishOperation, lockPayment, MoneyError, NotSentError, OutcomeUnknownError, runMoneyOperation, type OperationPlan, type Tx } from "@/lib/payments/operations";
 import { shortInOwnAccountCents, splitAfterRefunds } from "@/lib/payments/pricing";
 import { FAILED_BY_DISPUTE } from "@/lib/payments/refund-tries";
+import { letSetAsideGo } from "@/lib/payments/set-aside";
 import { stripe } from "@/lib/payments/stripe";
 import { receiverLanguages } from "@/lib/receiver-language";
 import { SUPPORT_EMAIL } from "@/lib/terms";
@@ -723,7 +724,10 @@ async function refundsWithoutRow(only?: Only): Promise<string[]> {
   const rows = await db
     .select({ id: schema.refunds.id })
     .from(schema.refunds)
-    .where(and(eq(schema.refunds.afterCollection, true), eq(schema.refunds.status, "done"), isNull(schema.refunds.debtLookedAt), only ? inArray(schema.refunds.id, only.refundIds ?? []) : undefined))
+    // (Not a refund the host gave herself out of her earnings, plans/210: it is paid for by what was set aside, so
+    // there is no take-back to write for it, ever. Left out here, or everything that waits for this list to be
+    // empty, such as the wipe of a deleted account, would wait for ever.)
+    .where(and(eq(schema.refunds.afterCollection, true), eq(schema.refunds.fromEarnings, false), eq(schema.refunds.status, "done"), isNull(schema.refunds.debtLookedAt), only ? inArray(schema.refunds.id, only.refundIds ?? []) : undefined))
     // In the order they were confirmed (their places), as the sums count them: where room is short, the earlier
     // refund's take-back gets it first.
     .orderBy(sql`${schema.refunds.afterCollectionNo} asc nulls last`, asc(schema.refunds.finishedAt), asc(schema.refunds.id));
@@ -763,7 +767,9 @@ async function writeRefundDebt(refundId: string, now: Date): Promise<void> {
   await db.transaction(async (tx) => {
     const share = await lockPayment(tx, shareId);
     const [refund] = await tx.select().from(schema.refunds).where(eq(schema.refunds.id, refundId)).for("update");
-    if (!refund || refund.status !== "done" || !refund.afterCollection || refund.debtLookedAt !== null) return;
+    // (Never for a refund the host gave out of her earnings: she asked for it herself, and it is paid for by what
+    // was set aside. No row in `host_debts`, no notice, no 14 days, no reversal at Stripe. plans/210, part B.)
+    if (!refund || refund.status !== "done" || !refund.afterCollection || refund.fromEarnings || refund.debtLookedAt !== null) return;
     const looked = () => tx.update(schema.refunds).set({ debtLookedAt: now }).where(eq(schema.refunds.id, refund.id));
     const others = await tx.select().from(debts).where(eq(debts.paymentId, share.id));
     // Nothing to take back: her share lost nothing, or nothing was really sent for it (the payout fee ate it).
@@ -1902,6 +1908,10 @@ export async function refundFailedAtStripe(refundId: string, reason: string, now
     if (stripeRefundId !== null && refund.stripeRefundId !== null && refund.stripeRefundId !== stripeRefundId) return null;
     if (refund.status !== "in_progress") return refund.status;
     await tx.update(schema.refunds).set({ status: "failed", finishedAt: now, failure: reason.slice(0, 500), stripeRefundId: refund.stripeRefundId ?? stripeRefundId }).where(eq(schema.refunds.id, refund.id));
+    // A refund the host gave out of her earnings (plans/210, rule 4) that never was confirmed: Stripe has now
+    // clearly said no, so what was set aside for it is let go, in this same step. No collection of hers was made
+    // while its answer was not known, so nothing was taken for it.
+    if (refund.fromEarnings) await letSetAsideGo(tx, refund.id);
     await tellFoundersRefundNeverArrived(tx, refund, reason);
     return "in_progress";
   });
