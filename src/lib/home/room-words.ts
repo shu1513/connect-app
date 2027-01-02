@@ -163,11 +163,11 @@ export const ROOM_WORDS = {
   // stands, while nothing ends it, that it goes on and what is paid: by the minute for the customer, per hour for the
   // host (plans/194, part 5). `perMinute`, `perHour`: "$1.67" and "$100.00".
   goesOnCustomer: "No fixed length: the call goes on until one of you ends it. You pay {perMinute} a minute for the time you are both in it.",
-  goesOnHost: "No fixed length: the call goes on until one of you ends it. The customer pays {perHour} per hour for the time you are both in it.",
+  goesOnHost: "No fixed length: the call goes on until one of you ends it. The guest pays {perHour} per hour for the time you are both in it.",
   // As soon as an end is known, and until the countdown takes over (decision 14): when the call ends, and why.
   // `at`: the end, `next`: the start of the booked call it runs into, both as times of day.
   endsBankNoCustomer: "This call ends at {at}: your card payment did not go through. You can pay after the call.",
-  endsBankNoHost: "This call ends at {at}: the customer's payment did not go through.",
+  endsBankNoHost: "This call ends at {at}: the guest's payment did not go through.",
   endsYouNext: "This call ends at {at} because you have another call.",
   endsYouNextAt: "This call ends at {at} because you have another call at {next}.",
   endsOtherNext: "This call ends at {at} because {name} has another call.",
@@ -175,7 +175,7 @@ export const ROOM_WORDS = {
   endsLongest: "This call ends at {at}: {hours, plural, one {# hour} other {# hours}} is the longest a call can run.",
   // Beside the countdown of the last 2 minutes, which never runs without its reason (decision 7).
   whyBankNoCustomer: "Your card payment did not go through. You can pay after the call.",
-  whyBankNoHost: "The customer's payment did not go through.",
+  whyBankNoHost: "The guest's payment did not go through.",
   whyYouNext: "You have another call.",
   whyYouNextAt: "You have another call at {next}.",
   whyOtherNext: "{name} has another call.",
@@ -183,7 +183,7 @@ export const ROOM_WORDS = {
   whyLongest: "{hours, plural, one {# hour} other {# hours}} is the longest a call can run.",
   whyAlone: "A call gets more time only while you are both in it.",
   whyWaitingCustomer: "Your bank has not answered yet.",
-  whyWaitingHost: "The customer's bank has not answered yet.",
+  whyWaitingHost: "The guest's bank has not answered yet.",
   whyNoMore: "No more time can be added to this call.",
 } as const;
 

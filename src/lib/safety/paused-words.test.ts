@@ -34,8 +34,8 @@ describe("the page of a paused account, and the saved reason of a pause as a per
       reasons: {
         reports: "Paused automatically: several different people who had paid calls with this account reported it within a short time.",
         ratingsHost: "Paused automatically: an average rating as a host of {average} or lower from {raters} or more people, counting paid calls only.",
-        ratingsCustomer: "Paused automatically: an average rating as a customer of {average} or lower from {raters} or more people, counting paid calls only.",
-        standIn: "Paused automatically: customers told us that someone other than this host took their calls.",
+        ratingsCustomer: "Paused automatically: an average rating as a guest of {average} or lower from {raters} or more people, counting paid calls only.",
+        standIn: "Paused automatically: guests told us that someone other than this host took their calls.",
         underageCheck: "An identity check gave an age under 18.",
         rules: {
           sexual: "No nudity, sexual acts or sexual services.",

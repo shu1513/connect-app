@@ -74,7 +74,7 @@ export const ENDED_WORDS = {
   moneyDone: "What was charged is on the call's page.",
   /** On the receipt: why a charge that includes the rest of the booking is what it is, to the customer and to the host. */
   whyWholeYou: "You ended the call: the time the host was in the call, and the rest of the booked time",
-  whyWholeCustomer: "The customer ended the call: the time the host was in the call, and the rest of the booked time",
+  whyWholeCustomer: "The guest ended the call: the time the host was in the call, and the rest of the booked time",
 
   /** The phone apps' screen after a call that was ended, when there is no such call. (Its heading, "Not found", is the area "call".) */
   notHere: "There is no ended call here, or it is not yours.",

@@ -48,8 +48,8 @@ describe("the list of people, as the website and the app both say it", () => {
   });
 
   it("what someone is called whose name may not be shown", () => {
-    expect(NAMELESS).toEqual({ customer: { name: "A customer", inWords: "this customer" }, host: { name: "A host", inWords: "this host" } });
-    expect(CONTACTS_WORDS.invite(NAMELESS.customer.inWords)).toBe("Invite this customer to my membership");
+    expect(NAMELESS).toEqual({ customer: { name: "A guest", inWords: "this guest" }, host: { name: "A host", inWords: "this host" } });
+    expect(CONTACTS_WORDS.invite(NAMELESS.customer.inWords)).toBe("Invite this guest to my membership");
   });
 
   it("the website's own files read these sentences from here", () => {

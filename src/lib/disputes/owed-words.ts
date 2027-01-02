@@ -58,7 +58,7 @@ export const OWED_WORDS = {
     settled: "{amount} was settled with {app} outside the app. Nothing more is owed for it.",
     // Still open, after a refund and after a lost bank dispute: why it is owed. What is taken, and from when, follows it.
     owedAfterRefund: "{amount} is owed back: you had collected your share of a payment that {app} then refunded.",
-    owedAfterDispute: "{amount} is owed back: you had collected your share of a payment the customer's bank then took back.",
+    owedAfterDispute: "{amount} is owed back: you had collected your share of a payment the guest's bank then took back.",
   },
 
   // The page of one take-back.
@@ -67,7 +67,7 @@ export const OWED_WORDS = {
 
   // The refund this take-back came from failed at Stripe after all.
   fellAwayHead: "This refund did not go through after all.",
-  fellAway: "Stripe first confirmed it and then reported that it failed: the customer's bank sent the money back. So nothing is owed for it.",
+  fellAway: "Stripe first confirmed it and then reported that it failed: the guest's bank sent the money back. So nothing is owed for it.",
   /** After it, when she had already paid something back. */
   fellAwayPaid: "You had already paid {amount} back for it. That money is yours: a person at {app} gives it back to you.",
 
@@ -144,9 +144,9 @@ export const OWED_WORDS = {
    * Above a dispute's take-back while the dispute is lost. The notice email opens with this very sentence
    * (./takeback-words.ts): a sentence stands once.
    */
-  lost: "The dispute {customer}'s bank had opened over <what></what> is lost: the bank decided for the customer and took the money back from {app}. You had already collected your share of that payment.",
+  lost: "The dispute {customer}'s bank had opened over <what></what> is lost: the bank decided for the guest and took the money back from {app}. You had already collected your share of that payment.",
   /** Above it once the bank has changed its decision: the loss is told as what it was. */
-  lostAtFirst: "The dispute {customer}'s bank had opened over <what></what> was lost at first: the bank had decided for the customer and taken the money back from {app}. You had already collected your share of that payment.",
+  lostAtFirst: "The dispute {customer}'s bank had opened over <what></what> was lost at first: the bank had decided for the guest and taken the money back from {app}. You had already collected your share of that payment.",
 } as const;
 export type OwedWords = typeof OWED_WORDS;
 

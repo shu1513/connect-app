@@ -106,7 +106,7 @@ describe("a page's decision, for the host who receives it", () => {
     expect(profileDecisionEmail("declined", host, URL)).toEqual({ subject: `Your ${APP_NAME} host profile was not approved`, text: `Hi Hana,\n\nYour host profile was not approved. Your page is not public.\n\n${MISTAKE}\n\n${FOOTER}` });
     expect(profileDecisionEmail("suspended", host, URL, "No scams. She asked for gift cards.")).toEqual({
       subject: `Your ${APP_NAME} host page has been suspended`,
-      text: `Hi Hana,\n\nYour host page has been suspended and is no longer public. Requests that are waiting for your answer are being ended, and your upcoming calls are being cancelled at no charge to your customers.\n\nThe reason:\n\nNo scams. She asked for gift cards.\n\n${MISTAKE}\n\n${FOOTER}`,
+      text: `Hi Hana,\n\nYour host page has been suspended and is no longer public. Requests that are waiting for your answer are being ended, and your upcoming calls are being cancelled at no charge to your guests.\n\nThe reason:\n\nNo scams. She asked for gift cards.\n\n${MISTAKE}\n\n${FOOTER}`,
     });
   });
 
@@ -156,7 +156,7 @@ describe("an account closed by the app's people", () => {
   const closed = `Your ${APP_NAME} account has been closed. You can no longer sign in. Requests that were waiting are ended, and calls that had not started are cancelled at no charge to anyone. Memberships and monthly contributions you were part of have ended.`;
 
   it("English, to the letter, whatever the reason is", () => {
-    for (const reason of ["No scams. He asked two customers for gift cards.", "You asked us to close your account.", "You asked us to close your account. By email on 3 May.", "Typed."]) {
+    for (const reason of ["No scams. He asked two guests for gift cards.", "You asked us to close your account.", "You asked us to close your account. By email on 3 May.", "Typed."]) {
       expect(accountClosedEmail({ name: "Sam", reason })).toEqual({ subject: `Your ${APP_NAME} account has been closed`, text: `Hi Sam,\n\n${closed}\n\nThe reason:\n\n${reason}\n\n${MISTAKE}\n\n${FOOTER}` });
     }
   });
@@ -167,9 +167,9 @@ describe("an account closed by the app's people", () => {
 
   it("a German person: their words; a rule's title and the form's own sentence are looked up, what was typed stays as typed", () => {
     const german = (reason: string) => accountClosedEmail({ name: "Hana", reason }, GERMAN);
-    expect(german("No scams. He asked two customers for gift cards.")).toEqual({
+    expect(german("No scams. He asked two guests for gift cards.")).toEqual({
       subject: `Geschlossen: dein Konto bei ${APP_NAME}`,
-      text: `Hallo Hana,\n\nDu kannst dich nicht mehr anmelden. Dein Konto bei ${APP_NAME} wurde geschlossen.\n\nDer Grund:\n\nKein Betrug. He asked two customers for gift cards.\n\nEin Mensch liest es: schreib an ${SUPPORT_EMAIL}, wenn das ein Irrtum ist.\n\n${GERMAN_FOOTER}`,
+      text: `Hallo Hana,\n\nDu kannst dich nicht mehr anmelden. Dein Konto bei ${APP_NAME} wurde geschlossen.\n\nDer Grund:\n\nKein Betrug. He asked two guests for gift cards.\n\nEin Mensch liest es: schreib an ${SUPPORT_EMAIL}, wenn das ein Irrtum ist.\n\n${GERMAN_FOOTER}`,
     });
     const reasonOf = (reason: string) => german(reason).text.split("\n\n")[3];
     expect(reasonOf("You asked us to close your account.")).toBe("Du hast uns gebeten, dein Konto zu schließen.");

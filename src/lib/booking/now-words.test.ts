@@ -45,7 +45,7 @@ describe("a call now that is paid for after the call (plans/85-call-now-pay-afte
   it("the price is shown for 15 minutes and by the minute, with no length and no total", () => {
     expect(payAfterPrice("$80.00", "$1.33")).toBe("$1.33 a minute. You pay for the minutes you talk.");
     // On the host's side of a request, the sentence is about the customer.
-    expect(payAfterPrice("$80.00", "$1.33", "host")).toBe("$80.00 per hour. The customer pays for the minutes you talk.");
+    expect(payAfterPrice("$80.00", "$1.33", "host")).toBe("$80.00 per hour. The guest pays for the minutes you talk.");
     expect(payAfterOffer("Maya")).toBe("Maya can take a call right away. They answer within 2 minutes and the call starts when they accept. There is no length to choose: the call goes on until one of you ends it.");
     expect(NOW_WORDS.payAfterRequest("$80.00")).toBe("no fixed length, $80.00 per hour");
     // It stands once, in the list it is a line of (the area "host-requests"): the old name says that sentence in English.
@@ -148,7 +148,7 @@ describe("a call now that is paid for after the call (plans/85-call-now-pay-afte
   });
 
   it("the host is told beforehand that she carries the loss, and about the fixed fee on every payment (decisions 11 and 18)", () => {
-    expect(NOW_WORDS.payAfterHost).toBe("The customer pays after the call. If their card fails, the call ends and you are not paid for up to about an hour and a quarter of it.");
+    expect(NOW_WORDS.payAfterHost).toBe("The guest pays after the call. If their card fails, the call ends and you are not paid for up to about an hour and a quarter of it.");
     expect(NOW_WORDS.payAfterHostFee).toBe("The fixed card fee comes out of your share for each payment. A long call can be more than one payment.");
   });
 });

@@ -18,7 +18,7 @@ describe("the account page, as the website and the app both say it", () => {
     expect(ACCOUNT_WORDS.ratingsTitle).toBe("My ratings");
     // One line since 21 December 2026 (less to read).
     expect(ACCOUNT_WORDS.ratings).toBe("From recent ratings of up to about 50 people.");
-    expect([ACCOUNT_WORDS.asHost, ACCOUNT_WORDS.asCustomer, ACCOUNT_WORDS.notEnough]).toEqual(["As a host:", "As a customer:", "not enough ratings yet"]);
+    expect([ACCOUNT_WORDS.asHost, ACCOUNT_WORDS.asCustomer, ACCOUNT_WORDS.notEnough]).toEqual(["As a host:", "As a guest:", "not enough ratings yet"]);
     expect([ACCOUNT_WORDS.idTitle, ACCOUNT_WORDS.idConfirmed, ACCOUNT_WORDS.idNot, ACCOUNT_WORDS.idButton]).toEqual(["My ID", "Confirmed.", "Not confirmed.", "Confirm my ID"]);
     // Nothing more about the ID, no paragraph under "Notifications", and nothing for an empty list of blocked people (21 December 2026).
     for (const gone of ["idWhy", "idSmall", "notices", "blockedNone", "remindersAlso"]) expect(Object.keys(ACCOUNT_WORDS), gone).not.toContain(gone);

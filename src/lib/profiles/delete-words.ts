@@ -75,7 +75,7 @@ export const DELETE_ACCOUNT_WORDS = {
    * The other person of a coming call, inside that call's sentence, where their name may not be shown and they
    * are the reader's customer. (Where they are the reader's host it is "your host", the word of a member's pages.)
    */
-  yourCustomer: "your customer",
+  yourCustomer: "your guest",
 } as const;
 export type DeleteAccountWords = typeof DELETE_ACCOUNT_WORDS;
 
@@ -136,7 +136,7 @@ export const DELETE_ACCOUNT_TERMS = {
 
   // ---- For everyone alike, whatever they have.
   general: [
-    "Deleting your account cancels no money you owe and stops no bank dispute. A payment made in the past can still be disputed by a customer's bank.",
+    "Deleting your account cancels no money you owe and stops no bank dispute. A payment made in the past can still be disputed by a guest's bank.",
     "If {app} has asked you to choose or answer something by a deadline, do it on the website first. A choice you already made stands. Where you do not choose in time, {app} answers for you.",
   ],
 
@@ -292,7 +292,7 @@ export const DELETING_EMAILS = {
   /** What ended; the second for someone whose photo was deleted at the lock. */
   deletedEnded: "Requests that were waiting are ended, and calls that had not started are cancelled at no charge to anyone. Memberships you were part of have ended.",
   deletedEndedPhoto: "Requests that were waiting are ended, and calls that had not started are cancelled at no charge to anyone. Memberships you were part of have ended. Your photo is deleted.",
-  deletedMoney: "Deleting your account cancelled no money you owe and stopped no bank dispute. A payment made in the past can still be disputed by a customer's bank.",
+  deletedMoney: "Deleting your account cancelled no money you owe and stopped no bank dispute. A payment made in the past can still be disputed by a guest's bank.",
   /** For a host only: what happens to earnings she left, with no amounts of hers, and how to object to a take-back now that she cannot sign in. */
   deletedHost:
     "Earnings you had not collected are sent to your payout account at Stripe by themselves once they are ready, less the usual payout fee of 25 cents for each send. 25 cents or less is sent whole. An email tells you each time. You can still tell us that you think a take-back is wrong: write to {supportEmail} from the account's email address.",

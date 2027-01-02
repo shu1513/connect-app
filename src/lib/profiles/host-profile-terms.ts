@@ -15,7 +15,7 @@
  */
 export const HOST_PROFILE_TERMS = {
   // Short (the founder, 21 December 2026). What a late cancelling costs the customer stays: she chooses a money rule here.
-  cancelTitle: "Customers can cancel for free",
+  cancelTitle: "Guests can cancel for free",
   cancelIntro: "After that they pay the full booked price. You can refund them.",
   /** The choice of no time at all before the start. */
   cancelAnyTime: "Any time before the start (our default)",

@@ -35,7 +35,7 @@ export const ACCOUNT_WORDS = {
   // One line (the founder, 21 December 2026: less to read). It stays because the average is from recent ratings only.
   ratings: "From recent ratings of up to about 50 people.",
   asHost: "As a host:",
-  asCustomer: "As a customer:",
+  asCustomer: "As a guest:",
   notEnough: "not enough ratings yet",
 
   // Your ID.

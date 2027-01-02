@@ -163,15 +163,15 @@ describe("in a reader's language", () => {
 
   it("a stand-in for a name follows the sentence it stands in; drawn alone it follows the reader", () => {
     const asked: string[] = [];
-    const name = (inside: string) => (asked.push(inside), inside === "de" ? "diese Kundin" : "this customer");
+    const name = (inside: string) => (asked.push(inside), inside === "de" ? "diese Kundin" : "this guest");
     // "Invite … to my membership" has a German here: the stand-in is asked for in German.
     expect(G.invite(name)).toBe("diese Kundin in meine Mitgliedschaft einladen");
     // With the sentence still waiting it is asked for in English, so the button is English whole.
     const waiting = hostSaid({ ...german, words: translated(HOST_MEMBERSHIP_WORDS, {}) }, "de");
-    expect(waiting.invite(name)).toBe("Invite this customer to my membership");
+    expect(waiting.invite(name)).toBe("Invite this guest to my membership");
     expect(asked).toEqual(["de", "en"]);
     // An English reader: always English.
-    expect(HOST_WORDS.invite(name)).toBe("Invite this customer to my membership");
+    expect(HOST_WORDS.invite(name)).toBe("Invite this guest to my membership");
     // "A member", where the list has no name: a thing drawn alone, in the reader's language. The question that
     // would name them has a sentence of its own for nobody.
     expect(G.aMember).toBe("Ein Mitglied");
@@ -190,7 +190,7 @@ describe("in a reader's language", () => {
     // Nothing is translated yet: a German reader gets every sentence in English, whole.
     const waiting = hostSaidIn("de");
     expect(waiting.room(600, 240, 3)).toBe("Your weekly hours offer 10 hours a month. Your members and invitations use 4 hours. Room for 3 more members.");
-    expect(waiting.invite((inside) => (inside === "en" ? "this customer" : "diese Kundin"))).toBe("Invite this customer to my membership");
+    expect(waiting.invite((inside) => (inside === "en" ? "this guest" : "diese Kundin"))).toBe("Invite this guest to my membership");
   });
 });
 

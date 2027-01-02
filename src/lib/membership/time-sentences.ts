@@ -99,7 +99,7 @@ export const MEMBER_TIME_WORDS = {
   // ---- The page of a call, in the line under its title: how the call is paid for.
   callPartUpTo: "{minutes, plural, one {# min member time} other {# min member time}} + up to {upTo}",
   callFromYours: "paid from your membership, up to {upTo}",
-  callFromCustomers: "paid from the customer's membership, up to {upTo}",
+  callFromCustomers: "paid from the guest's membership, up to {upTo}",
 
   /** Two whole sentences, one after the other. */
   two: "{first} {second}",

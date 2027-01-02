@@ -320,7 +320,7 @@ async function main() {
     await setQualityMember("record");
     await toLobby(tom, tomChrome, first);
     check("on \"record only\" the camera check says nothing about the connection being measured either", (await lineIn(tomChrome)) === "", await lineIn(tomChrome));
-    check("and the phone app is sent no such line, for the host and for the customer", !(await lineForPhone(maria, first)).there && !(await lineForPhone(tom, first)).there);
+    check("and the phone app is sent no such line, for the host and for the guest", !(await lineForPhone(maria, first)).there && !(await lineForPhone(tom, first)).there);
     // (It is handed none of this script's other settings: no key of the video service and no database address.)
     const settings: NodeJS.ProcessEnv = { NODE_ENV: process.env.NODE_ENV, PATH: process.env.PATH, HOME: process.env.HOME, CONNECT_APP_URL: BASE, QUALITY_MEMBER_SECRET: secret };
     const started = spawn(join(built, "quality-member"), [], { env: settings, stdio: ["ignore", "pipe", "pipe"] });

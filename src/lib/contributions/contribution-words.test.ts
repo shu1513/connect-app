@@ -202,7 +202,7 @@ const PINNED_TIP_PAGE = {
   complete: "This tip is complete.",
   ended: "This tip has ended.",
   lettingGo: "The tip is being let go. This page says so once that is done.",
-  refundOnWay: "The refund of {amount} is on its way to the customer's card.",
+  refundOnWay: "The refund of {amount} is on its way to the guest's card.",
 };
 
 const PINNED_DIARY = {

@@ -557,7 +557,7 @@ async function main() {
       const sent = await B.finishCardStep({ bookingId: booking.id, customerId: zoe.id, now });
       check("once Stripe confirms the card is saved, the request goes to the host", sent.stage === "waiting" && Boolean(sent.stripePaymentMethodId));
       check("no time to pay by is written down yet: that happens at the host's yes (plans/101, rule 3)", sent.payBy === null);
-      check("nothing has been held or charged: Stripe has no payment for this customer", (await stripeIntentsOf(zoe.id)).length === 0);
+      check("nothing has been held or charged: Stripe has no payment for this guest", (await stripeIntentsOf(zoe.id)).length === 0);
 
       const stale = B.askForCall({ customer: zoe, hostId: hana.id, startsAt: (await paidTimes())[40], lengthMinutes: 30, note: "", requestKey: randomUUID(), agreedToCardTerms: true, seen: { pricePer15Cents: 1500, freeCancelMinutes: 1440 }, now });
       check("a request made from a page showing an old price is not sent", await refused(stale));
@@ -708,7 +708,7 @@ async function main() {
       const p = await payment();
       check("there is one hold, and the money is held once", p.status === "held" && (await stripe().paymentIntents.retrieve(p.stripePaymentIntentId!)).amount_capturable === 4000, `${p.status} ${browser.status}`);
       const mine = await stripeIntentsOf(wes.id);
-      check("Stripe has exactly one hold for this customer", mine.length === 1 && mine[0].id === p.stripePaymentIntentId && mine[0].status === "requires_capture", String(mine.length));
+      check("Stripe has exactly one hold for this guest", mine.length === 1 && mine[0].id === p.stripePaymentIntentId && mine[0].status === "requires_capture", String(mine.length));
       await cancelCall({ call, payment: p, by: "host", now: at });
       await settleCancelledCalls();
     }
@@ -1060,14 +1060,14 @@ async function main() {
       const seventh = await booked(yul, 6);
       const hostWhen = whenFor({ timeZone: "America/New_York" }, seventh.entry.startsAt);
       const toHer7 = await emailOf(`accepted:${seventh.booking.id}:host`);
-      check("the host's file and her short email call him \"your customer\", and hold his address nowhere", toHer7?.subject === `Call with your customer, ${hostWhen}` && toHer7.body.includes("\nYour 30-minute call with your customer is booked. This email puts it into your calendar.\n") && !`${toHer7.subject}\n${toHer7.body}\n${toHer7.calendarFile}`.includes(yul.email) && isOwnFile(readCalendarFile(toHer7.calendarFile), { ...seventh.entry, kind: "invitation", role: "host", count: 0, otherName: "your customer", to: host.email }), `${toHer7?.subject}\n${toHer7?.calendarFile}`);
+      check("the host's file and her short email call him \"your guest\", and hold his address nowhere", toHer7?.subject === `Call with your guest, ${hostWhen}` && toHer7.body.includes("\nYour 30-minute call with your guest is booked. This email puts it into your calendar.\n") && !`${toHer7.subject}\n${toHer7.body}\n${toHer7.calendarFile}`.includes(yul.email) && isOwnFile(readCalendarFile(toHer7.calendarFile), { ...seventh.entry, kind: "invitation", role: "host", count: 0, otherName: "your guest", to: host.email }), `${toHer7?.subject}\n${toHer7?.calendarFile}`);
       const herButton = await buttonFile(seventh.entry.callId, host.id);
-      check("so does the file of her \"Add to calendar\" button (plans/145, part 2a)", isOwnEntry(herButton, { callId: seventh.entry.callId, startsAt: seventh.entry.startsAt, minutes: seventh.entry.minutes, count: 0, role: "host", otherName: "your customer" }) && !herButton!.text.includes(yul.email), herButton?.text ?? "no file");
+      check("so does the file of her \"Add to calendar\" button (plans/145, part 2a)", isOwnEntry(herButton, { callId: seventh.entry.callId, startsAt: seventh.entry.startsAt, minutes: seventh.entry.minutes, count: 0, role: "host", otherName: "your guest" }) && !herButton!.text.includes(yul.email), herButton?.text ?? "no file");
       // A second call of his stands, and its invitation goes out below.
       const eighth = await booked(yul, 7);
       await cancelCall({ call: seventh.call, payment: null, by: "host", now });
       const out7 = await emailOf(`cancelled_by_host:${seventh.booking.id}:host`);
-      check("the same when she cancels: her short email and its file hold his address nowhere", out7?.subject === `Cancelled: your call with your customer, ${hostWhen}` && !`${out7.subject}\n${out7.body}\n${out7.calendarFile}`.includes(yul.email) && isOwnFile(readCalendarFile(out7.calendarFile), { ...seventh.entry, kind: "cancellation", role: "host", count: 1, otherName: "your customer", to: host.email }), `${out7?.subject}\n${out7?.calendarFile}`);
+      check("the same when she cancels: her short email and its file hold his address nowhere", out7?.subject === `Cancelled: your call with your guest, ${hostWhen}` && !`${out7.subject}\n${out7.body}\n${out7.calendarFile}`.includes(yul.email) && isOwnFile(readCalendarFile(out7.calendarFile), { ...seventh.entry, kind: "cancellation", role: "host", count: 1, otherName: "your guest", to: host.email }), `${out7?.subject}\n${out7?.calendarFile}`);
 
       console.log("   …an invitation that had not gone out yet when the call was cancelled");
       const handed = new Set<string>();

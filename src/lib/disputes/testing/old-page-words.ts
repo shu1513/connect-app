@@ -42,7 +42,7 @@ export const DISPUTE_WORDS = {
   chooseHead: `What should ${APP_NAME} do?`,
   fight: "Fight it",
   fightWords:
-    `${APP_NAME} sends the bank its record of this payment: what was paid for, and what the record shows of it. The bank then decides. If it decides for you, this dispute no longer holds the money for this payment back. If it decides for the customer, your share of it is no longer yours.`,
+    `${APP_NAME} sends the bank its record of this payment: what was paid for, and what the record shows of it. The bank then decides. If it decides for you, this dispute no longer holds the money for this payment back. If it decides for the guest, your share of it is no longer yours.`,
   giveBack: "Give the money back",
 
   /** Followed by Connect's support address and a full stop. */
@@ -50,9 +50,9 @@ export const DISPUTE_WORDS = {
 
   // The box of take-backs, above its entries.
   takeBacksHead: `Money ${APP_NAME} takes back`,
-  takeBacksWords: "You had collected your share of this payment before the bank decided for the customer.",
+  takeBacksWords: "You had collected your share of this payment before the bank decided for the guest.",
   /** For a host paid in the host's own name, when the dispute was lost before collecting (plans/78, part 3b). */
-  takeBacksWordsAtOnce: "You had not collected your share of this payment yet when the bank decided for the customer. It was still in your Stripe account, and was taken back out of it.",
+  takeBacksWordsAtOnce: "You had not collected your share of this payment yet when the bank decided for the guest. It was still in your Stripe account, and was taken back out of it.",
 
   // What a press of one of the two buttons answers.
   savedFight: `Saved. ${APP_NAME} sends the bank its record of this payment.`,
@@ -84,7 +84,7 @@ export function whereWords(dispute: { stage: string; status: string; noAnswer: b
     case "won":
       return "It has ended: the payment stands.";
     case "lost":
-      return "It has ended: the bank decided for the customer.";
+      return "It has ended: the bank decided for the guest.";
     case "closed":
       return question ? "The bank closed its question. It did not become a dispute." : "It was closed without a decision by the bank.";
   }
@@ -95,7 +95,7 @@ export const chooseByWords = (askUntil: Date): OwedPart[] => ["Choose by ", { da
 
 /** What "Give the money back" does. `amount`: the disputed amount, written out. */
 export const giveBackWords = (amount: string): string =>
-  `${APP_NAME} tells the bank that it does not contest the dispute. This is not a refund from you: the bank has already taken the ${amount}, and it stays with the customer. Your share of it is no longer yours. If you had already collected it, ${APP_NAME} asks Stripe to take it back from your Stripe balance, after a message with the amount and 14 days.`;
+  `${APP_NAME} tells the bank that it does not contest the dispute. This is not a refund from you: the bank has already taken the ${amount}, and it stays with the guest. Your share of it is no longer yours. If you had already collected it, ${APP_NAME} asks Stripe to take it back from your Stripe balance, after a message with the amount and 14 days.`;
 
 /** What was chosen, for a dispute with a choice: her own, or the one that stands when she made none in time. Null where the page says nothing about a choice. */
 export function chosenWords(dispute: { stage: string; choice: string | null; chosenAs: string | null }): string | null {
@@ -142,7 +142,7 @@ export function meansWords(dispute: { status: string; noAnswer: boolean }, plan:
     lines.push({ kind: "network", words: `This is a dispute about the card network's own rules. Fighting one costs ${APP_NAME} 500 dollars each time, so ${APP_NAME} does not fight one of this size by itself.` });
   }
   if (standing === "waiting" || standing === "with_bank") {
-    lines.push({ kind: "open", words: "While this is open, the money for this payment cannot be collected. The bank decides how it ends, and we will tell you when it has. Please do not contact the customer about it." });
+    lines.push({ kind: "open", words: "While this is open, the money for this payment cannot be collected. The bank decides how it ends, and we will tell you when it has. Please do not contact the guest about it." });
   }
   if (standing === "won" || standing === "closed") {
     lines.push({ kind: "free", before: "This dispute no longer holds the money for this payment back. Your ", earnings: "earnings", after: " show when it can be collected." });

@@ -65,7 +65,7 @@ const PREPAID_IN_BOX_BEFORE = "A prepaid card cannot be used for a call now. Use
 
 /** Since plans/194, part 5 (the founder, 30 December 2026): by the minute for the customer, per hour for the host. */
 function payAfterPriceBefore(perHour: string, perMinute: string, role: "host" | "customer" = "customer"): string {
-  return role === "host" ? `${perHour} per hour. The customer pays for the minutes you talk.` : `${perMinute} a minute. You pay for the minutes you talk.`;
+  return role === "host" ? `${perHour} per hour. The guest pays for the minutes you talk.` : `${perMinute} a minute. You pay for the minutes you talk.`;
 }
 const CALL_NOW_BEFORE = "Call now";
 const CAMERA_ON_BEFORE = ", with your camera and microphone on";

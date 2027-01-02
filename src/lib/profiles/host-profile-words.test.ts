@@ -140,7 +140,7 @@ describe("the words of a host's profile, in English as before", () => {
   });
 
   it("the cancelling rule: its heading, the sentence under it and its four choices", () => {
-    expect(HOST_PROFILE_TERMS.cancelTitle).toBe("Customers can cancel for free");
+    expect(HOST_PROFILE_TERMS.cancelTitle).toBe("Guests can cancel for free");
     expect(HOST_PROFILE_TERMS.cancelIntro).toBe("After that they pay the full booked price. You can refund them.");
     expect(HOST_PROFILE_WORDS.cancelSave).toBe("Save rule");
     expect(Object.fromEntries(FREE_CANCEL_CHOICES_MINUTES.map((minutes) => [minutes, english.cancelChoice(minutes)]))).toEqual({

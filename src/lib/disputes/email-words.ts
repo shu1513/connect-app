@@ -60,25 +60,25 @@ export const DISPUTE_EMAIL = {
     // The bank asked a question about a payment.
     questionSubject: "{customer}'s bank is asking about a payment",
     questionOpening: "{customer}'s bank has asked about <what></what> ({amount}).",
-    questionMeans: "This is a question from the bank, not yet a dispute. It often means the customer did not recognise the payment on their statement.",
+    questionMeans: "This is a question from the bank, not yet a dispute. It often means the guest did not recognise the payment on their statement.",
     /** Only while the bank waits and the app answers by itself. */
     answering: "{app} is answering it now, with its record of this payment.",
 
     // The bank opened a dispute.
     disputeSubject: "{customer}'s bank is disputing a payment",
     disputeOpening: "{customer}'s bank has opened a dispute over <what></what> ({amount}).",
-    disputeMeans: "This means the customer asked their bank to take the payment back.",
+    disputeMeans: "This means the guest asked their bank to take the payment back.",
     /** `{reason}`: one of the reasons of the area "dispute", which begin with a small letter. */
     reason: "The bank's reason: {reason}.",
     /** The last line of both. */
-    noContact: "Please do not contact the customer about it.",
+    noContact: "Please do not contact the guest about it.",
 
     // A dispute that was already waiting can now be chosen about.
     choiceSubject: "You can now choose what {app} does about {customer}'s dispute",
     choiceOpening: "{customer}'s bank has an open dispute over <what></what> ({amount}).",
 
     // The dispute is lost.
-    lostSubject: "A bank dispute has ended: the bank decided for the customer",
+    lostSubject: "A bank dispute has ended: the bank decided for the guest",
     writeIfWrong: "If you think this is wrong, write to us at {supportEmail}.",
   },
 
@@ -132,7 +132,7 @@ export const DISPUTE_EMAIL_TERMS = {
     earnings: '"{earnings}" on the {hosting} page shows when the money for this payment can be collected.',
 
     // The bank decided for the customer.
-    lost: "The dispute {customer}'s bank had opened over <what></what> has ended: the bank decided for the customer, and the {amount} does not come back to {app}.",
+    lost: "The dispute {customer}'s bank had opened over <what></what> has ended: the bank decided for the guest, and the {amount} does not come back to {app}.",
     lostShare:
       "Your share of that money is no longer yours, and the money for this payment stays held back. If you had already collected it, {app} asks Stripe to take it back from your Stripe balance: you get a message with the amount first, and nothing is taken for 14 days after that.",
     /**

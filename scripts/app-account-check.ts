@@ -462,8 +462,8 @@ async function main() {
 
     // ----------------------------------------------------------------------
     console.log("\n7. Her ratings and her ID");
-    check("no ratings yet: said once, as a customer, since she has no host profile (plans/61)", JSON.stringify(first.ratings.lines) === JSON.stringify(["As a customer: not enough ratings yet"]) && first.ratings.words === ACCOUNT_WORDS.ratings && keys(first.ratings) === "lines,title,words");
-    check("a host reads both lines, as a host first", JSON.stringify((await read(maya)).ratings.lines) === JSON.stringify(["As a host: not enough ratings yet", "As a customer: not enough ratings yet"]));
+    check("no ratings yet: said once, as a customer, since she has no host profile (plans/61)", JSON.stringify(first.ratings.lines) === JSON.stringify(["As a guest: not enough ratings yet"]) && first.ratings.words === ACCOUNT_WORDS.ratings && keys(first.ratings) === "lines,title,words");
+    check("a host reads both lines, as a host first", JSON.stringify((await read(maya)).ratings.lines) === JSON.stringify(["As a host: not enough ratings yet", "As a guest: not enough ratings yet"]));
     // Five different hosts rated Hana as a customer, for calls that ended more than a week ago: 5, 5, 5, 4, 4.
     const stars = [5, 5, 5, 4, 4];
     for (const [index, given] of stars.entries()) {
@@ -472,7 +472,7 @@ async function main() {
       await db.insert(schema.ratings).values({ callId: call.id, raterId: rater, ratedId: hana.id, ratedAs: "customer", stars: given });
     }
     const rated = (await read(hana)).ratings.lines;
-    check("an average that can be shown: \"As a customer: ★ 4.6 from 5 ratings\", and still no line as a host", JSON.stringify(rated) === JSON.stringify(["As a customer: ★ 4.6 from 5 ratings"]), JSON.stringify(rated));
+    check("an average that can be shown: \"As a guest: ★ 4.6 from 5 ratings\", and still no line as a host", JSON.stringify(rated) === JSON.stringify(["As a guest: ★ 4.6 from 5 ratings"]), JSON.stringify(rated));
     check("her ID is not confirmed: two words, with the button that leads to the ID screen", keys(first.identity) === "button,confirmed,small,title,words" && first.identity.confirmed === false && first.identity.words === "Not confirmed." && first.identity.button === "Confirm my ID" && first.identity.small === "");
     await db.insert(schema.identityChecks).values({ userId: hana.id, stripeSessionId: `vs_check_${RUN}_hana`, status: "verified", adult: true, checkedAt: now });
     const confirmed = (await read(hana)).identity;

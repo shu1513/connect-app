@@ -72,7 +72,7 @@ export const HOST_REQUESTS_WORDS = {
   toAcceptCall: "To accept this call:",
   // Nobody else is told anything at her yes: a request for the same time stays on her list (plans/135).
   accepted: "Accepted. The call is booked.",
-  declined: "Declined. The customer has been told.",
+  declined: "Declined. The guest has been told.",
   /** The one-time form of phone apps installed before 16 December 2026: its button, and what is said after it. */
   proposeSend: "Propose this time",
   proposed: "Proposed. Their request for the old time has ended, and they were told about the time you are keeping for them.",

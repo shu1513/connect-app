@@ -87,7 +87,7 @@ describe("the request's page, in English as before", () => {
           declined: "You declined this request.",
           passed_over: "You accepted another request for that time.",
           ran_out: "This request ended because it was not answered in time.",
-          taken_back: "The customer cancelled this request.",
+          taken_back: "The guest cancelled this request.",
           cancelled: "This call was cancelled.",
         },
         ownCall: "A call you booked yourself took this time.",
@@ -137,7 +137,7 @@ describe("the request's page, in English as before", () => {
     expect(host({ stage: "ran_out", endedReason: NOT_ANSWERED })).toBe("This request ended because it was not answered in time.");
     expect(host({ stage: "ran_out", endedReason: COULD_NOT_GO_AHEAD })).toBe("This request has ended.");
     expect(host({ stage: "declined", endedReason: HOST_AWAY })).toBe("This request has ended.");
-    expect(host({ stage: "taken_back" })).toBe("The customer cancelled this request.");
+    expect(host({ stage: "taken_back" })).toBe("The guest cancelled this request.");
     expect(host({ stage: "cancelled" })).toBe("This call was cancelled.");
     expect(host({ stage: "accepted", keptTimeId: "k" })).toBe("They booked the time you kept for them. The call is booked.");
     expect(host({ stage: "accepted", keptTimeId: "k", keptProposed: true })).toBe("They booked a time you proposed. The call is booked.");
@@ -283,7 +283,7 @@ describe("the request's page in another language", () => {
     expect(onwardFrom({ ...asked, callId: null, stage: "declined" }, "host", null, german)).toEqual({ path: "/host/requests", notice: "Sie haben diese Anfrage abgelehnt." });
     expect(onwardFrom({ ...asked, callId: null, stage: "declined" }, "host", null)).toEqual({ path: "/host/requests", notice: "You declined this request." });
     // A sentence of hers with no translation yet stays English, and a request that still waits says nothing.
-    expect(onwardFrom({ ...asked, callId: null, stage: "taken_back" }, "host", null, german)).toEqual({ path: "/host/requests", notice: "The customer cancelled this request." });
+    expect(onwardFrom({ ...asked, callId: null, stage: "taken_back" }, "host", null, german)).toEqual({ path: "/host/requests", notice: "The guest cancelled this request." });
     expect(onwardFrom({ ...asked, callId: null }, "host", null, german)).toEqual({ path: "/host/requests", notice: null });
     expect(ENGLISH_REQUEST.language).toBe("en");
   });
@@ -295,8 +295,8 @@ describe("the request's page in another language", () => {
     // The customer of the same request reads the price by the minute only (plans/194, part 5).
     expect(requestPrice(now, "customer", ENGLISH_REQUEST)).toEqual({ label: "Price", words: "$1.33 a minute. You pay for the minutes you talk." });
     // In English: her price per hour, four times the stored price for 15 minutes.
-    expect(requestPrice(now, "host", ENGLISH_REQUEST)).toEqual({ label: "Price", words: "$80.00 per hour. The customer pays for the minutes you talk." });
+    expect(requestPrice(now, "host", ENGLISH_REQUEST)).toEqual({ label: "Price", words: "$80.00 per hour. The guest pays for the minutes you talk." });
     // A reader whose words of "Call now" were not handed reads them in English.
-    expect(requestPrice(now, "host", german).words).toBe("$80.00 per hour. The customer pays for the minutes you talk.");
+    expect(requestPrice(now, "host", german).words).toBe("$80.00 per hour. The guest pays for the minutes you talk.");
   });
 });

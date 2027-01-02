@@ -62,11 +62,11 @@ export const COUNTRY_CHANGE_WORDS = {
    */
   switched: "Your country is now {country}. From now on your earnings go to your new payout account. Your earlier payout account stays open: money you collected before is paid to its bank, and a refund after collecting is taken back from it.",
   switchedToOwnName:
-    'Your country is now {country}. From now on your customers\' cards are charged in your name, and your earnings land in your new Stripe account. Your earlier payout account ({from}) stays open: what you earned before the move is still sent to it when you press "Collect earnings", and a refund after collecting is taken back from it.',
+    'Your country is now {country}. From now on your guests\' cards are charged in your name, and your earnings land in your new Stripe account. Your earlier payout account ({from}) stays open: what you earned before the move is still sent to it when you press "Collect earnings", and a refund after collecting is taken back from it.',
   switchedFromOwnName:
     'Your country is now {country}. From now on {app} holds your earnings and sends them to your new payout account when you collect them. Your earlier Stripe account ({from}) stays open: what you earned before the move is still in it, and "Collect earnings" pays it to its bank.',
   switchedBetweenOwnNames:
-    'Your country is now {country}. From now on your customers\' cards are charged in your name, and your earnings land in your new Stripe account. Your earlier Stripe account ({from}) stays open: what you earned before the move is still in it, and "Collect earnings" pays it to its bank.',
+    'Your country is now {country}. From now on your guests\' cards are charged in your name, and your earnings land in your new Stripe account. Your earlier Stripe account ({from}) stays open: what you earned before the move is still in it, and "Collect earnings" pays it to its bank.',
 
   // Said by the phone apps only.
   /** The first sentence of the question before a change of country is sent: the country she picked, as the list names it. */

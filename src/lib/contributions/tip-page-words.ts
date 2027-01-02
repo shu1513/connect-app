@@ -47,6 +47,6 @@ export const TIP_PAGE_WORDS = {
 
   // ---- What the host's buttons on the call's results answer with.
   lettingGo: "The tip is being let go. This page says so once that is done.",
-  refundOnWay: "The refund of {amount} is on its way to the customer's card.",
+  refundOnWay: "The refund of {amount} is on its way to the guest's card.",
 } as const;
 export type TipPageWords = typeof TIP_PAGE_WORDS;

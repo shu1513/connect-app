@@ -826,8 +826,8 @@ async function main() {
       try {
         const named = (await callPage(booked.id, host.jar)).body?.calendar;
         const namedFile = await fileAt(named?.file.page ?? "");
-        check("the host's two links call him \"your customer\", and hold his address nowhere", new URL(named?.google.address ?? "https://none.example").searchParams.get("text") === `Call with your customer (${APP_NAME})` && new URL(named?.outlook.address ?? "https://none.example").searchParams.get("subject") === `Call with your customer (${APP_NAME})` && !handed(named).includes("@") && !handed(named).toLowerCase().includes(cust.email.toLowerCase()), handed(named).slice(0, 200));
-        check("so does her file", isOwnEntry(namedFile.file, { ...want, role: "host", otherName: "your customer" }) && !namedFile.got.text.includes("@") && !namedFile.got.text.toLowerCase().includes(cust.email.toLowerCase()), namedFile.got.text.slice(0, 400));
+        check("the host's two links call him \"your customer\", and hold his address nowhere", new URL(named?.google.address ?? "https://none.example").searchParams.get("text") === `Call with your guest (${APP_NAME})` && new URL(named?.outlook.address ?? "https://none.example").searchParams.get("subject") === `Call with your guest (${APP_NAME})` && !handed(named).includes("@") && !handed(named).toLowerCase().includes(cust.email.toLowerCase()), handed(named).slice(0, 200));
+        check("so does her file", isOwnEntry(namedFile.file, { ...want, role: "host", otherName: "your guest" }) && !namedFile.got.text.includes("@") && !namedFile.got.text.toLowerCase().includes(cust.email.toLowerCase()), namedFile.got.text.slice(0, 400));
       } finally {
         await db.update(schema.user).set({ name: cust.name }).where(eq(schema.user.id, cust.id));
       }

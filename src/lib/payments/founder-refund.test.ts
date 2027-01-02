@@ -35,7 +35,7 @@ describe("what the founder is told about a refund (plans/46-part-3-money-owed.md
 
   it("does not say \"given back\" for a refund Stripe has failed after all, while the app is still undoing it", () => {
     const told = refundAnswer({ ...done, failedAfterAll: true, failure: "expired_or_canceled_card" }, "founder");
-    expect(told).toContain("failed at Stripe after it had first gone through (expired_or_canceled_card): the customer did not get the money");
+    expect(told).toContain("failed at Stripe after it had first gone through (expired_or_canceled_card): the guest did not get the money");
     expect(told).not.toContain("was given back");
   });
 
@@ -71,7 +71,7 @@ describe("what the founder is told about a refund (plans/46-part-3-money-owed.md
 
   it("before collection nobody owes anything, and a host is told only that it was sent", () => {
     expect(refundAnswer({ ...done, afterCollection: false, hostOwesCents: 0 }, "founder")).toBe("$5.00 was given back to the customer. The host had not collected this share, so nobody owes anything.");
-    expect(refundAnswer({ ...done, afterCollection: false, hostOwesCents: 0 }, "host")).toBe("The refund of $5.00 was sent to the customer.");
+    expect(refundAnswer({ ...done, afterCollection: false, hostOwesCents: 0 }, "host")).toBe("The refund of $5.00 was sent to the guest.");
   });
 
   it("every amount is in the money of the payment (plans/182, part 10): none is left a plain dollar", () => {
@@ -83,7 +83,7 @@ describe("what the founder is told about a refund (plans/46-part-3-money-owed.md
     expect(refundAnswer({ ...aud, status: "failed", failure: "insufficient_funds" }, "founder")).toBe("Stripe refused the refund of A$5.00 (insufficient_funds). Nothing was given back. You can try again.");
     expect(refundAnswer({ ...aud, status: "in_progress" }, "founder")).toBe("The refund of A$5.00 is on its way: Stripe has accepted it and has not confirmed it yet. The app finishes it by itself. What the host owes is worked out once it is confirmed.");
     expect(refundAnswer({ ...aud, afterCollection: false, hostOwesCents: 0 }, "founder")).toBe("A$5.00 was given back to the customer. The host had not collected this share, so nobody owes anything.");
-    expect(refundAnswer({ ...aud, afterCollection: false, hostOwesCents: 0 }, "host")).toBe("The refund of A$5.00 was sent to the customer.");
+    expect(refundAnswer({ ...aud, afterCollection: false, hostOwesCents: 0 }, "host")).toBe("The refund of A$5.00 was sent to the guest.");
     expect(refundAnswer({ ...aud, memberTime: "card", takeBack: { status: "told", amountCents: 464 } }, "founder")).toContain(`A$5.00 of the member's time was given back: its money is owed to the member's card, and is sent there by itself, from ${APP_NAME}'s money.`);
     // Every reading, where the take-back stands and what kind of call it was: no "$" without its "A".
     const takeBacks: RefundOutcome["takeBack"][] = ["not_yet", "nothing", ...["waiting", "told", "objected", "answered", "taking", "taken", "settled", "cancelled"].map((status) => ({ status, amountCents: 464 }))];
@@ -115,13 +115,13 @@ describe("what a host is told about her own card refund, in her language (plans/
       null,
       "The refund of $5.00 was recorded, and what came of it at Stripe is not confirmed yet: it may have gone through, or it may not have reached Stripe. The app finds out by itself; mostly that takes a few minutes, at the longest a day. Wait until the payment's page shows what happened, and do not refund it a second time before that.",
     ],
-    [{ ...hers, failedAfterAll: true }, null, "The refund of $5.00 failed at Stripe after it had first gone through: the customer did not get the money. The app is undoing its record of it, which takes a few minutes; nobody owes anything for it."],
+    [{ ...hers, failedAfterAll: true }, null, "The refund of $5.00 failed at Stripe after it had first gone through: the guest did not get the money. The app is undoing its record of it, which takes a few minutes; nobody owes anything for it."],
     [
       { ...hers, failedAfterAll: true, failure: "expired_or_canceled_card" },
       null,
-      "The refund of $5.00 failed at Stripe after it had first gone through (expired_or_canceled_card): the customer did not get the money. The app is undoing its record of it, which takes a few minutes; nobody owes anything for it.",
+      "The refund of $5.00 failed at Stripe after it had first gone through (expired_or_canceled_card): the guest did not get the money. The app is undoing its record of it, which takes a few minutes; nobody owes anything for it.",
     ],
-    [hers, null, "The refund of $5.00 was sent to the customer."],
+    [hers, null, "The refund of $5.00 was sent to the guest."],
   ];
   // A made-up German translation of some of them, the amount at another place than English has it. No translation file is read.
   const german: RefundAnswerSaid = {
@@ -143,11 +143,11 @@ describe("what a host is told about her own card refund, in her language (plans/
 
   it("each sentence stands once: in the area \"refund\", or among the refusals where nothing was given back", () => {
     expect([REFUND_WORDS.refundSent, REFUND_WORDS.refundAccepted, REFUND_WORDS.refundRecorded, REFUND_WORDS.refundFailedAfter, REFUND_WORDS.refundFailedAfterWhy]).toEqual([
-      "The refund of {amount} was sent to the customer.",
+      "The refund of {amount} was sent to the guest.",
       "The refund of {amount} is on its way: Stripe has accepted it and has not confirmed it yet. The app finishes it by itself.",
       "The refund of {amount} was recorded, and what came of it at Stripe is not confirmed yet: it may have gone through, or it may not have reached Stripe. The app finds out by itself; mostly that takes a few minutes, at the longest a day. Wait until the payment's page shows what happened, and do not refund it a second time before that.",
-      "The refund of {amount} failed at Stripe after it had first gone through: the customer did not get the money. The app is undoing its record of it, which takes a few minutes; nobody owes anything for it.",
-      "The refund of {amount} failed at Stripe after it had first gone through ({why}): the customer did not get the money. The app is undoing its record of it, which takes a few minutes; nobody owes anything for it.",
+      "The refund of {amount} failed at Stripe after it had first gone through: the guest did not get the money. The app is undoing its record of it, which takes a few minutes; nobody owes anything for it.",
+      "The refund of {amount} failed at Stripe after it had first gone through ({why}): the guest did not get the money. The app is undoing its record of it, which takes a few minutes; nobody owes anything for it.",
     ]);
     const refusals = Object.values(REFUND_REFUSALS) as string[];
     for (const sentence of [REFUND_WORDS.refundSent, REFUND_WORDS.refundAccepted, REFUND_WORDS.refundRecorded, REFUND_WORDS.refundFailedAfter, REFUND_WORDS.refundFailedAfterWhy]) expect(refusals).not.toContain(sentence);
@@ -207,7 +207,7 @@ describe("a member's call on the founder's refund page", () => {
     const said = refundAnswer(time, "founder");
     expect(said).toContain(`$5.00 of the member's time was given back: its money is owed to the member's card, and is sent there by itself, from ${APP_NAME}'s money.`);
     expect(said).toContain("The host's share shrank by $4.64. The host owes $4.64 and has been told.");
-    expect(said).not.toContain("was given back to the customer");
+    expect(said).not.toContain("was given back to the guest");
   });
 
   it("once the month has really paid it back, says so; and before that, that nothing is asked of the host yet", () => {

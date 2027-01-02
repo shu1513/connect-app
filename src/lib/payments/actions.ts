@@ -563,7 +563,7 @@ export function refundPlan(input: RefundInput, refundId: string): OperationPlan<
       }
       // (Never while the share is on its way to the host: a payment has one money action in flight at a time, so a
       // refund is not even begun while a sending is unanswered. scripts/owed-check.ts keeps watch over that.)
-      if (payment.disputeOpen) throw new WithBankError("The customer's bank has disputed this charge, so it cannot be refunded as well.");
+      if (payment.disputeOpen) throw new WithBankError("The guest's bank has disputed this charge, so it cannot be refunded as well.");
       const [pending] = await tx
         .select({ total: sql<number>`coalesce(sum(${schema.refunds.amountCents}), 0)::int` })
         .from(schema.refunds)

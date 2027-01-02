@@ -77,7 +77,7 @@ export const calendarTitle = (otherName: string): string => say(CALENDAR_ENTRY_W
  * (`shownName`). `other`: which of the two the other person is. An entry's title says the same in the language of
  * the person whose calendar it is (`entryWritten`, ./entry-words.ts).
  */
-export const otherPersonNamed = (name: string | null, other: "host" | "customer"): string => shownName(name) ?? (other === "host" ? "your host" : "your customer");
+export const otherPersonNamed = (name: string | null, other: "host" | "customer"): string => shownName(name) ?? (other === "host" ? "your host" : "your guest");
 
 /**
  * The number a calendar knows one person's entry of one call by. Made of the call's own id and the person's side

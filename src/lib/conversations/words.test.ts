@@ -71,8 +71,8 @@ describe("the sentences of a conversation, as the website and the app both say t
   });
 
   it("someone whose name may not be shown is named at the start of the one sentence that begins with the name, in the form for that place", () => {
-    expect(refusalWords(MESSAGE_REFUSALS, "not_taking", "this customer", "en", "This customer")).toBe("This customer is not taking messages right now.");
-    expect(refusalWords(MESSAGE_REFUSALS, "page_not_public", "this customer", "en", "This customer")).toBe("Your page is not public right now, so you can write to this customer only around a call.");
+    expect(refusalWords(MESSAGE_REFUSALS, "not_taking", "this guest", "en", "This guest")).toBe("This guest is not taking messages right now.");
+    expect(refusalWords(MESSAGE_REFUSALS, "page_not_public", "this guest", "en", "This guest")).toBe("Your page is not public right now, so you can write to this guest only around a call.");
     expect(appRefusalWords(MESSAGE_REFUSALS, "not_taking", "this host", false, false, "en", "This host")).toBe("This host is not taking messages right now.");
     expect(appRefusalWords(MESSAGE_REFUSALS, "book_again", "this host", true, false, "en", "This host")).toBe("You can write to this host again around your next call.");
   });
@@ -99,22 +99,22 @@ describe("the sentences of a conversation, as the website and the app both say t
 
   it("a stand-in for someone without a name follows the sentence it goes into: English while that sentence still waits", () => {
     // A made-up German in which the stand-ins are translated and only one of the sentences is.
-    const inWords = (inside: string) => (inside === "de" ? "diesen Kunden" : "this customer");
-    const first = (inside: string) => (inside === "de" ? "Dieser Kunde" : "This customer");
+    const inWords = (inside: string) => (inside === "de" ? "diesen Kunden" : "this guest");
+    const first = (inside: string) => (inside === "de" ? "Dieser Kunde" : "This guest");
     const german = translated(MESSAGE_REFUSALS, { "why.you_muted": [MESSAGE_REFUSALS.why.you_muted, "Zwischen Anrufen hast du Nachrichten von {name} abgestellt."] });
     // Every sentence that waits comes out wholly English, the one at whose start the name stands too.
-    expect(refusalWords(german, "not_taking", inWords, "de", first)).toBe("This customer is not taking messages right now.");
-    expect(refusalWords(german, "page_not_public", inWords, "de", first)).toBe("Your page is not public right now, so you can write to this customer only around a call.");
-    expect(refusalWords(german, "book_again", inWords, "de", first)).toBe("Book a call to write to this customer again.");
-    expect(limitWords(german, "in_a_row", inWords, "de")).toBe("You have sent 5 messages in a row. You can write again when this customer has answered.");
-    expect(appRefusalWords(german, "book_again", inWords, true, false, "de", first)).toBe("You can write to this customer again around your next call.");
-    expect(appRefusalWords(german, "not_taking", inWords, false, false, "de", first)).toBe("This customer is not taking messages right now.");
-    expect(messageToSaid(translated(HOME_HOST_WORDS, {}), inWords, "de")).toBe("Message this customer");
+    expect(refusalWords(german, "not_taking", inWords, "de", first)).toBe("This guest is not taking messages right now.");
+    expect(refusalWords(german, "page_not_public", inWords, "de", first)).toBe("Your page is not public right now, so you can write to this guest only around a call.");
+    expect(refusalWords(german, "book_again", inWords, "de", first)).toBe("Book a call to write to this guest again.");
+    expect(limitWords(german, "in_a_row", inWords, "de")).toBe("You have sent 5 messages in a row. You can write again when this guest has answered.");
+    expect(appRefusalWords(german, "book_again", inWords, true, false, "de", first)).toBe("You can write to this guest again around your next call.");
+    expect(appRefusalWords(german, "not_taking", inWords, false, false, "de", first)).toBe("This guest is not taking messages right now.");
+    expect(messageToSaid(translated(HOME_HOST_WORDS, {}), inWords, "de")).toBe("Message this guest");
     // The sentence that is translated takes the reader's stand-in.
     expect(refusalWords(german, "you_muted", inWords, "de", first)).toBe("Zwischen Anrufen hast du Nachrichten von diesen Kunden abgestellt.");
     expect(messageToSaid(translated(HOME_HOST_WORDS, { messageTo: [HOME_HOST_WORDS.messageTo, "Nachricht an {name}"] }), inWords, "de")).toBe("Nachricht an diesen Kunden");
     // English is English, and a name is the name whatever waits.
-    expect(refusalWords(MESSAGE_REFUSALS, "not_taking", inWords, "en", first)).toBe("This customer is not taking messages right now.");
+    expect(refusalWords(MESSAGE_REFUSALS, "not_taking", inWords, "en", first)).toBe("This guest is not taking messages right now.");
     expect(limitWords(german, "in_a_row", "Hana", "de")).toBe("You have sent 5 messages in a row. You can write again when Hana has answered.");
     expect(messageToSaid(translated(HOME_HOST_WORDS, {}), "Hana", "de")).toBe("Message Hana");
   });
@@ -168,11 +168,11 @@ describe("the sentences of a conversation, as the website and the app both say t
 });
 
 describe("why someone cannot write, in the app's words", () => {
-  it("a customer whose 7 days are over, with a way to book in the app, reads the app's own sentence, never the website's", () => {
+  it("a guest whose 7 days are over, with a way to book in the app, reads the app's own sentence, never the website's", () => {
     expect(appRefusalWords(MESSAGE_REFUSALS, "book_again", "Hana", true, false, "en")).toBe("You can write to Hana again around your next call.");
   });
 
-  it("the same customer with no way to book in the app, or after an old \"End call and report\", reads that the conversation is closed", () => {
+  it("the same guest with no way to book in the app, or after an old \"End call and report\", reads that the conversation is closed", () => {
     expect(appRefusalWords(MESSAGE_REFUSALS, "book_again", "Hana", false, false, "en")).toBe("This conversation is closed.");
     expect(appRefusalWords(MESSAGE_REFUSALS, "book_again", "Hana", true, true, "en")).toBe("This conversation is closed.");
   });

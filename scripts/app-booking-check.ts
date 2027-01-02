@@ -945,7 +945,7 @@ async function main() {
       check('"Report" and "Block" are still there for her, under labels that name nobody', hostLooks.body?.report === "Report this person" && hostLooks.body.block?.label === "Block this person" && hostLooks.body.block.sure.startsWith("This person and you will have no more calls with each other"), JSON.stringify([hostLooks.body?.report, hostLooks.body?.block]));
       const noNote = await asApp(`/api/app/bookings/${id}/note`, { jar: second.jar, body: { text: "Written during the pause.", shown: null } });
       check("the note that hangs on the request is not taken while its details are withheld, and nothing is written", refusal(noNote) === "not_valid" && sentence(noNote) === `${GONE} Nothing was saved. What you typed is still in the box.` && (await db.select().from(schema.hostNotes).where(eq(schema.hostNotes.hostId, second.id))).length === 0, sentence(noNote));
-      check("accepting it is refused by the step itself", sentence(await step(id, "accept", second.jar)) === "This customer's account is no longer active." && (await row(id)).stage === "waiting");
+      check("accepting it is refused by the step itself", sentence(await step(id, "accept", second.jar)) === "This guest's account is no longer active." && (await row(id)).stage === "waiting");
       await setPaused(guest.id, false);
 
       // A host paused a moment ago.

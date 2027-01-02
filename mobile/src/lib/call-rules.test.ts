@@ -6,7 +6,7 @@ const page = {
   id: ID,
   role: "customer",
   title: "Call with Maya",
-  roleWords: "(you are the customer)",
+  roleWords: "(you are the guest)",
   startsAt: "2026-11-21T17:00:00.000Z",
   endsAt: "2026-11-21T17:30:00.000Z",
   paidHow: "$20.00 per 15 minutes, up to $40.00",

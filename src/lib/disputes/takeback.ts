@@ -2395,7 +2395,7 @@ export async function debtForPage(
   const [customer] = await db.select({ name: schema.user.name }).from(schema.user).where(eq(schema.user.id, about.customerId));
   const [profile] = await db.select({ displayName: schema.hostProfiles.displayName }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, about.hostId));
   const shown = shownCustomer(customer?.name ?? null);
-  const names = { host: profile?.displayName ?? host?.name ?? "the host", customer: shown ?? "the customer" };
+  const names = { host: profile?.displayName ?? host?.name ?? "the host", customer: shown ?? "the guest" };
   return { debt, cause, what: about.what(role, reader, names), hostName: names.host, customerName: names.customer, thing: about.thing, customer: shown };
 }
 

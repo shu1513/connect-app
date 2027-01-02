@@ -76,7 +76,7 @@ export const TIMES_EMAIL = {
 
   // --- Who proposes, at the start of the subject, where a name cannot be read
   yourHostFirst: "Your host",
-  yourCustomerFirst: "Your customer",
+  yourCustomerFirst: "Your guest",
 } as const;
 
 export const TIMES_EMAIL_TERMS = {

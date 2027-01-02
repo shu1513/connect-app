@@ -125,7 +125,7 @@ export const REQUEST_PAGE_WORDS = {
       declined: "You declined this request.",
       passed_over: "You accepted another request for that time.",
       ran_out: "This request ended because it was not answered in time.",
-      taken_back: "The customer cancelled this request.",
+      taken_back: "The guest cancelled this request.",
       cancelled: "This call was cancelled.",
     },
     /** A request that ended because a call the host booked for herself took its time. */

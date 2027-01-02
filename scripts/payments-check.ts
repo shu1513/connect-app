@@ -182,7 +182,7 @@ async function main() {
     const r = await reload(payment.id);
     check("refund recorded", r.refundedCents === 533);
     const split = currentSplit(r);
-    check("fee and host share still add up to what the customer paid", split.feeCents + split.hostShareCents === 1067 - 533, `${split.feeCents}+${split.hostShareCents}`);
+    check("fee and host share still add up to what the guest paid", split.feeCents + split.hostShareCents === 1067 - 533, `${split.feeCents}+${split.hostShareCents}`);
     check(
       "money record adds up",
       (await ledgerSum(payment.id, "platform_fee")) + (await ledgerSum(payment.id, "host_share")) ===
@@ -460,7 +460,7 @@ async function main() {
     check("refunded once, not four times", p.refundedCents === 500 && made.length === 1 && made[0].amount === 500, `${p.refundedCents} ${made.length}`);
   }
 
-  console.log("\n17. The customer pays and cancels late before our record has caught up");
+  console.log("\n17. The guest pays and cancels late before our record has caught up");
   {
     const { call, payment } = await newCall();
     await db.update(schema.calls).set({ freeCancelMinutes: 1440 }).where(eq(schema.calls.id, call.id));

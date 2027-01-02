@@ -463,7 +463,7 @@ async function main() {
       const done = await step(cyAsk.id, "decline", hana.jar);
       await db.update(schema.user).set({ pausedAt: null }).where(eq(schema.user.id, hana.id));
       const page = done.json as AppBooking;
-      check("the host declines (a paused host too), and the answer is the page as it stands", done.status === 200 && page.stage === "declined" && page.stageWords === "You declined this request." && page.notice === "Declined. The customer has been told." && page.host?.answer === null, done.text.slice(0, 160));
+      check("the host declines (a paused host too), and the answer is the page as it stands", done.status === 200 && page.stage === "declined" && page.stageWords === "You declined this request." && page.notice === "Declined. The guest has been told." && page.host?.answer === null, done.text.slice(0, 160));
       check("the customer is free again and told", (await row(cyAsk.id)).stage === "declined" && !(await busyOf(cy.id)).some((b) => b.bookingId === cyAsk.id) && (await emailsTo(cy.email, "could not take your request")) === 1);
       check("declined a second time, it is no longer waiting", sentence(await step(cyAsk.id, "decline", hana.jar)) === "This request is no longer waiting for an answer.");
       // A decline is a no to that time, not to the person (plans/101-booking-on-short-notice.md, rule 10): no wait.

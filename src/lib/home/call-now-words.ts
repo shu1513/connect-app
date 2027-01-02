@@ -32,7 +32,7 @@ export const CALL_NOW_WORDS = {
   /** The same as the HOST reads it on such a request: her price per hour, as everywhere on her screens. `perHour`: "$100.00". */
   priceHost: "{perHour} per hour.",
   /** After the price, as the HOST reads it on such a request. */
-  customerPays: "The customer pays for the minutes you talk.",
+  customerPays: "The guest pays for the minutes you talk.",
   /** Under "Available now" in a copy of the phone apps from before 19 December 2026, in place of the sentence that asks for a length. */
   offer: "{host} can take a call right away. They answer within {minutes, plural, one {# minute} other {# minutes}} and the call starts when they accept. There is no length to choose: the call goes on until one of you ends it.",
   /** In the box's place: she switched "Available now" off, or took someone else's call, a moment before the press. */

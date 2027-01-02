@@ -60,7 +60,7 @@ describe("a host's bank disputes in the app", () => {
     expect(isDispute(dispute())).toBe(true);
     expect(isDispute(dispute({ choose: null, answered: [["You chose: fight it."], [`${APP_NAME} sent the bank its record of this payment`, " on ", { time: "2026-12-21T19:25:00.000Z" }, "."]] }))).toBe(true);
     expect(isDispute(dispute({ choose: null, means: [{ words: "This dispute no longer holds the money for this payment back. Your ", earnings: { link: "earnings", after: " show when it can be collected." } }] }))).toBe(true);
-    expect(isDispute(dispute({ choose: null, takeBacks: { title: `Money ${APP_NAME} takes back`, words: "You had collected your share of this payment before the bank decided for the customer.", entries: [{ id: DEBT, amount: "$12.38", read: "Read about this" }] } }))).toBe(true);
+    expect(isDispute(dispute({ choose: null, takeBacks: { title: `Money ${APP_NAME} takes back`, words: "You had collected your share of this payment before the bank decided for the guest.", entries: [{ id: DEBT, amount: "$12.38", read: "Read about this" }] } }))).toBe(true);
   });
 
   it("a paragraph that begins with the word that leads to her earnings is taken too, whole in plain words with the cut beside it", () => {

@@ -248,7 +248,7 @@ async function main() {
       await reconcileOperations(new Date(Date.now() + 5 * MINUTE));
       await settleCancelledCalls();
       const after = await reload(sent.id);
-      check("the card is not tried any more: Stripe has no payment for this customer", after.holdTriedAt === null && (await stripeIntentsOf(zed.id)).length === 0);
+      check("the card is not tried any more: Stripe has no payment for this guest", after.holdTriedAt === null && (await stripeIntentsOf(zed.id)).length === 0);
       check("he is not sent an email about a card problem he could no longer fix", (await emailsTo(zed.email, "needs your attention")).length === 0);
       check("the call is cancelled at no cost and both are told", after.stage === "cancelled" && (await paymentOf(callId)).status === "closed_uncharged" && (await eventEmail(`cancelled_unpaid:${sent.id}:customer`)) && (await eventEmail(`cancelled_unpaid:${sent.id}:host`)), after.stage);
     }
