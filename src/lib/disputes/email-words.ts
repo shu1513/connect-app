@@ -24,7 +24,7 @@
  *   ./web-words.ts), which her dispute's page reads too;
  * - the bank's reason: the area "dispute" (`reasons`);
  * - "This is a dispute about the card network's own rules. …": the area "dispute-terms" (`means.network`);
- * - "My earnings" and "Hosting": the areas "hosting" and "frame", which name those two places;
+ * - "Earnings" and "Hosting": the areas "hosting" and "frame", which name those two places;
  * - what the founder is written: ./words.ts, English for good.
  *
  * What goes into a blank: `{app}`, the app's name; `{customer}` and `{host}`, a person's name; `{amount}`, the
@@ -128,7 +128,7 @@ export const DISPUTE_EMAIL_TERMS = {
     // The bank let the payment stand.
     won: "The dispute {customer}'s bank had opened over <what></what> ({amount}) has ended: the bank let the payment stand.",
     wonFrees: "This dispute no longer holds the money back.",
-    /** After either of the two. `{earnings}`: the name of "My earnings"; `{hosting}`: the name of the Hosting page. */
+    /** After either of the two. `{earnings}`: the name of "Earnings"; `{hosting}`: the name of the Hosting page. */
     earnings: '"{earnings}" on the {hosting} page shows when the money for this payment can be collected.',
 
     // The bank decided for the customer.

@@ -636,7 +636,7 @@ async function main() {
         // line a finished move writes; her own account stands in for the earlier one, so that Stripe has a form for it.)
         const [kept] = await db.insert(schema.hostCountryChanges).values({ userId: hana.id, fromCountry: "GB", toCountry: "US", fromAccountId: linked.stripeAccountId, fromAccountKept: true }).returning({ id: schema.hostCountryChanges.id });
         const withEarlier = (await payouts(hana)).json as { earlier?: { id: string; words: string; button: string }[] };
-        check("\"Getting paid\" lists her earlier payout account, with its country and its own button", withEarlier.earlier?.length === 1 && withEarlier.earlier[0].id === kept.id && withEarlier.earlier[0].words === earlierAccountWords("United Kingdom") && withEarlier.earlier[0].button === MOVE_WORDS.earlierButton, JSON.stringify(withEarlier.earlier));
+        check("\"My payout account\" lists her earlier payout account, with its country and its own button", withEarlier.earlier?.length === 1 && withEarlier.earlier[0].id === kept.id && withEarlier.earlier[0].words === earlierAccountWords("United Kingdom") && withEarlier.earlier[0].button === MOVE_WORDS.earlierButton, JSON.stringify(withEarlier.earlier));
         const earlierStart = (who: Person, earlier: unknown) => asApp("/api/app/hosting/payouts/start", { jar: who.jar, body: { earlier } });
         check("its button opens Stripe's own page for that account", stripeUrl(await earlierStart(hana, kept.id)) !== "");
         check("an ID that is not hers, and her ID in someone else's hands, open nothing", said(await earlierStart(hana, randomUUID())) === `refused: ${MOVE_WORDS.notStarted}` && said(await earlierStart(other, kept.id)).startsWith("refused: "));

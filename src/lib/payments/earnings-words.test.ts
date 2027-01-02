@@ -27,7 +27,7 @@ const collection = (over: Partial<CollectionFacts> = {}): CollectionFacts => ({ 
 describe("a host's earnings, as the website and the app both say them", () => {
   it("the sentences the website's earnings box has always shown, to the letter", () => {
     // (The heading is the Hosting screen's row in the apps: the sentence stands once.)
-    expect(HOSTING_FRAME_WORDS.app.earnings).toBe("My earnings");
+    expect(HOSTING_FRAME_WORDS.app.earnings).toBe("Earnings");
     expect(EARNINGS_WORDS.rules).toBe(
       `The money for a call is ready 24 hours after it ends, or later if the customer has not paid yet or asks for a refund. The fee is 4.9% plus 30 cents per paid call: ${APP_NAME}'s fee for hosting is 2%, and the payment company, Stripe, has a payment processing fee of 2.9% plus 30 cents. A card from outside the United States costs another 1.5%. In addition, a 25¢ payout fee is taken each time you collect, to cover Stripe's transfer to your bank.`,
     );
@@ -59,11 +59,11 @@ describe("a host's earnings, as the website and the app both say them", () => {
   });
 
   it("what a press answers on the website, to the letter", () => {
-    expect(TERMS.accepted).toBe('Your collection was accepted. What was sent is shown under "Getting paid".');
+    expect(TERMS.accepted).toBe('Your collection was accepted. What was sent is shown under "Earnings".');
     expect(EARNINGS_IN_ENGLISH.refused(COLLECT_REFUSALS.nothing)).toBe("Nothing is ready to collect right now. Nothing was sent and no payout fee was taken.");
     // No 24 hours between two collections (the founder, 28 December 2026): no sentence refuses a press for coming too soon.
     expect(JSON.stringify([COLLECT_REFUSALS, TERMS])).not.toMatch(/24 hours later|once every 24|in the last 24 hours|collect again/i);
-    expect(TERMS.notConfirmed).toBe('We could not confirm what happened. Look under "Getting paid": if a collection is shown there, it was made and you do not need to press again.');
+    expect(TERMS.notConfirmed).toBe('We could not confirm what happened. Look under "Earnings": if a collection is shown there, it was made and you do not need to press again.');
     expect(COLLECT_REFUSALS).toEqual({
       payout: "The payout account at Stripe is not ready yet, so nothing can be collected.",
       nothing: "Nothing is ready to collect right now.",
@@ -140,7 +140,10 @@ describe("a host's earnings, as the website and the app both say them", () => {
     // the button, the name of a line, and what the ready amount is made of.
     const box = ["earnings.tsx", "collect-form.tsx", "earning-what.tsx", "ready-from.ts"].map((file) => readFileSync(`src/app/host/${file}`, "utf8")).join("\n");
     expect(box).toContain('earningsSaidIn(language, { said: words(language, "earnings-web"), english: EARNINGS_WEB_WORDS })');
-    expect(box).toContain('words(language, "hosting").app.earnings');
+    // No heading of its own since 1 January 2027: the row the box stands in is named "Earnings" (the founder). A
+    // screen reader hears the box's name, which is the apps' word for the same thing.
+    expect(box).toContain('role="group" aria-label={words(language, "hosting").app.earnings}');
+    expect(box).not.toContain("<h3");
     for (const key of ["payoutNotReady", "collectButton"]) expect(box, key).toContain(`terms.${key}`);
     // (How her bank is paid, under the box, is chosen in one place for the website and the apps: plans/182, part 14.)
     expect(box).toContain("said.after(abroad, ownAccount, moneysShown(earnings, collection?.last))");
@@ -226,7 +229,7 @@ describe("a host's earnings, as the website and the app both say them", () => {
 
   it("what only the app says", () => {
     // ("Not now" is the app's own small word, and the way to the payout screen is the Hosting screen's row: each stands once.)
-    expect([BOX.from.other, BOX.other, APP_WORDS.notNow, HOSTING_FRAME_WORDS.app.payouts]).toEqual(["other earnings", "Other earnings", "Not now", "Getting paid: my payout account"]);
+    expect([BOX.from.other, BOX.other, APP_WORDS.notNow, HOSTING_FRAME_WORDS.app.payouts]).toEqual(["other earnings", "Other earnings", "Not now", "My payout account"]);
     expect(TERMS.payoutNotReadyApp).toBe("Your payout account at Stripe is not ready yet. Once it is, you can collect this.");
     expect(EARNINGS_REFUSALS.notNow).toBe("Collecting is not possible right now. Please try again in a few minutes.");
     expect(BOX.statement).toBe("Your yearly statement is on the website.");

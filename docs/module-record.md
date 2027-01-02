@@ -28724,3 +28724,39 @@ yes, for that one number only; he said "Make it green".
 - **Checked**: unit tests of both sides, both type checks, lint, the phone app's bundle, `home-collect-check` and
   `app-earnings-check` on a private database, and real pictures of both website boxes (the amount's colour read
   from the page: `rgb(22, 101, 52)`, weight 700). Not checked: the two app screens on a phone or simulator.
+
+## The row "Getting paid" is named "Earnings" (1 January 2027)
+
+The founder asked whether the Hosting page's row "Getting paid" should be "My payment", then what Uber, Lyft and
+Airbnb call it ("check for real"). Read on their own pages: all three say "Earnings" (Uber "Earnings" with "Cash
+out", Lyft an "Earnings" tab, Airbnb an "Earnings" dashboard with "Payout methods" behind a gear). Offered
+"Earnings" or "My earnings", he chose **"Earnings"**.
+
+- **The website**: the row's name (`HOSTING_FRAME_WORDS.jump.paid`) is "Earnings". Its id stays `paid`, so every
+  link to `/host#paid` still opens it. The link on the Home box and on the page "Delete my account" reads
+  "Earnings" too.
+- **Mine**: the earnings box inside the row lost its own heading "My earnings" (`src/app/host/earnings.tsx`), so
+  the name stands once on the page.
+- **Mine, in the phone apps**: the apps have two screens where the website has one row. The earnings row and
+  screen read "Earnings" (`app.earnings`); the payout-account row and screen read "My payout account"
+  (`app.payouts`, which was "Getting paid: my payout account", and the screen's heading, which was the row's word
+  "Getting paid" and now is `app.payouts` as well), so that "Earnings" names one thing only. No new field is
+  sent to the apps: the same fields carry the new words.
+- **Sentences that name the place** now say 'under "Earnings"': after a collection ("What was sent is shown under
+  "Earnings"."), when a collection could not be confirmed, on "Delete my account" ("Collect what is ready first,
+  under "Earnings"." and "Finish it first, under "Earnings"."), in a member's call line, and, through their
+  blanks, in the emails about a payout that came back and about disputes and take-backs. On the website the
+  payout account is in that row; in the apps the screen "Earnings" shows the way to "My payout account" while the
+  account is not ready, so the sentences hold on both sides.
+- **Astra's read** (GPT-6.3 Astra), all taken: sentences and emails now send a host to "Earnings" for her payout
+  account, and the apps' screen of that name showed the way there only while the account was the reason she
+  could not collect. It now shows the button "My payout account" under the box for every host (`toPayouts`, the
+  same field; still not sent while paid calls are switched off, or to someone with no host profile). The box without its heading keeps a name for a screen reader (`role="group"` with
+  `aria-label`). The picture of her earnings on `/creators` still showed "My earnings": retaken (it now shows the
+  green amount too; 750 x 356).
+- **Checked**: unit tests of both sides (5252 and 769), both type checks, lint, the phone app's bundle, and on a
+  private database `payout-came-back-check`, `app-delete-check`, `app-hosting-check`, `app-earnings-check` and
+  `home-collect-check`; a real picture of the Hosting page with the row open. Not checked: the two app screens on
+  a phone or simulator.
+- **Not changed**: no agreement names the row. The lawyer file has a note at its top; its older sections keep the
+  names they were written with.

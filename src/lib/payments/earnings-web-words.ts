@@ -30,7 +30,7 @@ export const EARNINGS_WEB_WORDS = {
   doneSent: "{sent} sent to your Stripe payout account",
   doneAfter: "After the {charge} payout fee. Stripe then pays your bank.",
   /** Under any other outcome on her Home page: the way to the box that says all of it. */
-  toEarnings: "My earnings",
+  toEarnings: "Earnings",
   // The page of what is ready (/host/ready): the column of her share, and the way to the list of all her calls.
   myShare: "My share",
   allCalls: "All my calls",

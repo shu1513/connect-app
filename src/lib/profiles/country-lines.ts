@@ -1,5 +1,5 @@
 /**
- * The sentences about changing a country, moving to another one and "Getting paid" that have something put in,
+ * The sentences about changing a country, moving to another one and "Earnings" that have something put in,
  * filled for one reader (plans/171-the-app-in-your-language/03-a-hosts-way.md, piece 3h). One place, so that the
  * website's Hosting page and the door for the phone apps fill them alike.
  *
@@ -93,7 +93,7 @@ export function countryLines(said: CountryChangeWords, terms: typeof COUNTRY_TER
       const inside = sentenceLanguage(said[key], COUNTRY_CHANGE_WORDS[key], language);
       return say(said[key], { country: running(to, inside), from: across ? countryNameIn(across.from, inside) : "", app: APP_NAME }, language);
     },
-    /** Under "Getting paid", for each earlier payout account that is kept open. */
+    /** Under "Earnings", for each earlier payout account that is kept open. */
     earlier: (country: string): string => say(paid.earlier, { country: countryNameIn(country, sentenceLanguage(paid.earlier, GETTING_PAID_WORDS.earlier, language)) }, language),
     /** The page Stripe sends someone back to who set payouts up from an app. */
     back: say(paid.back, { app: APP_NAME }, language),

@@ -7,7 +7,7 @@ describe("what a host is told when her bank sends a payment back", () => {
     expect(told.subject).toBe("A payment to your bank came back");
     expect(told.text).toBe(
       "Stripe paid $39.75 from your payout account to your bank, and your bank sent the payment back. The reason Stripe gives: the bank could not find an account with these details. Nothing is lost: Stripe put the money back into your Stripe payout account.\n\n" +
-        'Stripe cannot pay your bank until your bank details there are right. Please check them: on your host page, under "Getting paid", open Stripe\'s form and look at your bank account. Once they are right, Stripe pays the money to your bank on one of its next payout days. You do not need to press "Collect earnings" again. If you cannot open the form, write to us at support@connect.example.',
+        'Stripe cannot pay your bank until your bank details there are right. Please check them: on your host page, under "Earnings", open Stripe\'s form and look at your bank account. Once they are right, Stripe pays the money to your bank on one of its next payout days. You do not need to press "Collect earnings" again. If you cannot open the form, write to us at support@connect.example.',
     );
   });
 
@@ -24,7 +24,7 @@ describe("what a host is told when her bank sends a payment back", () => {
   it("a host who can no longer sign in is sent to the support address, and to no page", () => {
     const told = payoutCameBackWords({ amount: "$39.75", failureCode: "account_closed", cannotSignIn: true, supportEmail: "support@connect.example" });
     expect(told.text).toContain("Please write to us at support@connect.example, and we will help you put them right.");
-    expect(told.text).not.toMatch(/host page|Getting paid|Collect earnings/);
+    expect(told.text).not.toMatch(/host page|Earnings|Collect earnings/);
   });
 
   it("names the earlier payout account, and its own button, after a move to another country", () => {

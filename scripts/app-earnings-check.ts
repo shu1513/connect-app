@@ -393,7 +393,7 @@ async function main() {
     console.log("\n2. Reading: what is ready, what is not, and why (a payout account Stripe cannot be asked about)");
     await unknownAccount(nora, true);
     const empty = await read(nora);
-    check("nothing earned: \"Ready to collect: $0.00\" with no caption, no reason, no button, nothing waiting, no last collection, nothing owed back", flat(empty.box?.ready) === "Ready to collect: $0.00" && empty.box?.why === null && empty.box.collect === null && empty.box.waiting === null && empty.box.last === null && empty.box.owed === null && empty.none === null && empty.toPayouts === null, empty.box);
+    check("nothing earned: \"Ready to collect: $0.00\" with no caption, no reason, no button, nothing waiting, no last collection, nothing owed back", flat(empty.box?.ready) === "Ready to collect: $0.00" && empty.box?.why === null && empty.box.collect === null && empty.box.waiting === null && empty.box.last === null && empty.box.owed === null && empty.none === null && empty.toPayouts === W.toPayouts, empty.box);
     check("Stripe could not be asked about this account, and the screen says that it shows what was last known", empty.lastKnown === PAYOUT_WORDS.lastKnown);
     check("the box has these parts and no other; the rules are the website's short lines, and Stripe paying her bank is said under it", Object.keys(empty.box ?? {}).sort().join(",") === "after,collect,disputes,last,owed,ready,readyFrom,readyLines,rules,rulesFold,waiting,why" && empty.box?.disputes === null && empty.box?.rules.join("|") === [...earningsRuleLines(), W.afterHome].join("|") && empty.box.rulesFold === W.feesFold && empty.box.after === "");
     const quarter = await callShare(nora, sam, { share: 25 });
@@ -588,7 +588,7 @@ async function main() {
       const fromHome = await asApp(`${EARN}/collect`, { jar: maya.jar, body: { collectionId: number, from: "home", ...(toCollect.box?.collect?.seen ? { seen: toCollect.box.collect.seen } : {}) } });
       check("the press from her home screen is accepted and answered with what was sent", said(fromHome) === lastCollectionWords({ sentCents: total - 25, feeCents: 25, checkingCents: 0, checkingFeeCents: 0, unanswered: 0, refusedCents: 0, startedAs: "host" }, money), said(fromHome));
       const pressed = await press(maya, number);
-      check("the same number pressed from \"My earnings\" is accepted too, with the app's sentence", said(pressed) === W.acceptedApp && W.acceptedApp === "Your collection was accepted. What was sent is shown below.", said(pressed));
+      check("the same number pressed from \"Earnings\" is accepted too, with the app's sentence", said(pressed) === W.acceptedApp && W.acceptedApp === "Your collection was accepted. What was sent is shown below.", said(pressed));
       const [collection] = await collectionsOf(maya);
       const items = collection ? await db.select().from(schema.collectionItems).where(eq(schema.collectionItems.collectionId, collection.id)) : [];
       check("one collection was made under that number, by her and for her, and both shares were sent to the test payout account", (await collectionsOf(maya)).length === 1 && collection?.id === number && collection.startedBy === maya.id && collection.startedAs === "host" && items.length === 2 && (await paymentOf(realPayment.id)).transferStatus === "sent" && (await paymentOf(tipShare.id)).transferStatus === "sent", { items: items.length, call: (await paymentOf(realPayment.id)).transferStatus, tip: (await paymentOf(tipShare.id)).transferStatus });

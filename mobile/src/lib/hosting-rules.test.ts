@@ -555,12 +555,12 @@ describe("a host's photo", () => {
 
 describe("the payout account at Stripe", () => {
   it("the answer is taken when it is whole, with or without a button and a second sentence", () => {
-    expect(isPayouts({ title: "Getting paid", words: "Your payout account is ready.", lastKnown: null, paused: null, button: "Update my payout details at Stripe" })).toBe(true);
-    expect(isPayouts({ title: "Getting paid", words: "Paid calls are switched off.", lastKnown: "What is shown is what we last knew.", paused: "Your account is paused.", button: null })).toBe(true);
+    expect(isPayouts({ title: "My payout account", words: "Your payout account is ready.", lastKnown: null, paused: null, button: "Update my payout details at Stripe" })).toBe(true);
+    expect(isPayouts({ title: "My payout account", words: "Paid calls are switched off.", lastKnown: "What is shown is what we last knew.", paused: "Your account is paused.", button: null })).toBe(true);
     for (const broken of [null, {}, { title: "x", words: "", lastKnown: null, paused: null, button: null }, { title: "x", words: "y", paused: null, button: null }, { title: "x", words: "y", lastKnown: null, button: null }, { title: "x", words: "y", lastKnown: null, paused: null, button: 3 }]) expect(isPayouts(broken)).toBe(false);
   });
   it("the answer may list the payout accounts a host had before she moved, each whole", () => {
-    const answer = { title: "Getting paid", words: "Your payout account is ready.", lastKnown: null, paused: null, button: "Update my payout details at Stripe" };
+    const answer = { title: "My payout account", words: "Your payout account is ready.", lastKnown: null, paused: null, button: "Update my payout details at Stripe" };
     expect(isPayouts({ ...answer, earlier: [] })).toBe(true);
     expect(isPayouts({ ...answer, earlier: [{ id: "c1", words: "Your earlier payout account, for the United Kingdom, stays open.", button: "Update its bank details at Stripe" }] })).toBe(true);
     for (const broken of ["c1", [{ id: "c1", words: "x" }], [{ id: 1, words: "x", button: "y" }], [null]]) expect(isPayouts({ ...answer, earlier: broken })).toBe(false);

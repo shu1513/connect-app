@@ -21,7 +21,7 @@ import { HOSTING_REFUSALS } from "./hosting-refusals";
 import { COUNTRY_WORDS, countryChanged, earlierAccountWords, MOVE_WORDS, moveAlready, moveSwitched, moveUnderWay } from "./hosting-words";
 
 /**
- * Changing a country, a move to another one and "Getting paid" (plans/171, part 3, piece 3h): the sentences moved
+ * Changing a country, a move to another one and "Earnings" (plans/171, part 3, piece 3h): the sentences moved
  * into the areas "country", "country-terms", "country-refusals", "payouts" and "payout-refusals" read in English
  * to the letter as the Hosting page and the phone apps said them before (./hosting-words.test.ts and
  * src/lib/payments/payout-words.test.ts pin the texts under the names they had).
@@ -118,10 +118,10 @@ describe("changing a country and moving, in English as before", () => {
   });
 });
 
-describe("\"Getting paid\", in English as before", () => {
+describe("\"My payout account\", in English as before", () => {
   it("the sentences of the payout account, under the names they had", () => {
     expect(PAYOUT_WORDS).toEqual({
-      title: "Getting paid",
+      title: "My payout account",
       off: GETTING_PAID_WORDS.off,
       ready: GETTING_PAID_WORDS.ready,
       readyOnReturn: GETTING_PAID_WORDS.readyOnReturn,
@@ -238,7 +238,7 @@ describe("where these sentences stand", () => {
     const all = mine.flatMap((area) => sentencesOf(AREAS[area]).map((one) => one.english));
     expect(all.filter((english, place) => all.indexOf(english) !== place)).toEqual([]);
     // What stands elsewhere already is read there: the heading, and the page after Stripe's form.
-    expect(PAYOUT_WORDS.title).toBe(HOSTING_FRAME_WORDS.jump.paid);
+    expect(PAYOUT_WORDS.title).toBe(HOSTING_FRAME_WORDS.app.payouts);
     expect(PAYOUT_WORDS.backTitle).toBe(ID_CHECK_WORDS.done.title);
     expect(COUNTRY_WORDS.notInList).toBe(HOSTING_REFUSALS.country);
   });
@@ -259,6 +259,6 @@ describe("where these sentences stand", () => {
       expect(body, step).not.toMatch(/error\.message|MOVE_WORDS|PAYOUT_WORDS|problem\(error\)/);
     }
     // The apps' two screens write no sentence of this piece by hand.
-    for (const file of ["mobile/src/app/hosting/payouts.tsx", "mobile/src/app/hosting/profile.tsx"]) expect(source(file), file).not.toMatch(/"Getting paid"|could not be opened on this phone|"Not yet"|"Choose"|"Close the list"|Your new country:|A wrong country can be changed/);
+    for (const file of ["mobile/src/app/hosting/payouts.tsx", "mobile/src/app/hosting/profile.tsx"]) expect(source(file), file).not.toMatch(/"My payout account"|"Getting paid"|could not be opened on this phone|"Not yet"|"Choose"|"Close the list"|Your new country:|A wrong country can be changed/);
   });
 });

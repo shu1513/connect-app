@@ -2259,7 +2259,7 @@ async function main() {
               const left = all.filter((row) => row.payment.transferStatus === "not_due" || row.payment.transferStatus === "due");
               // (A side with nothing reads as nothing in the money that stands first of all his amounts.)
               const nothing = written(0, side(true, "usd") > 0 ? "usd" : side(true, "aud") > 0 ? "aud" : side(false, "usd") > 0 ? "usd" : "aud");
-              const wantedSentence = `Earnings you have not collected: ${both(side(true, "usd"), side(true, "aud")) || nothing} ready and ${both(side(false, "usd"), side(false, "aud")) || nothing} not ready yet. Collect what is ready first, under "My earnings". What you leave is sent to your payout account at Stripe by itself once it is ready, less the usual payout fee for each send. An amount no larger than the fee is sent whole.`;
+              const wantedSentence = `Earnings you have not collected: ${both(side(true, "usd"), side(true, "aud")) || nothing} ready and ${both(side(false, "usd"), side(false, "aud")) || nothing} not ready yet. Collect what is ready first, under "Earnings". What you leave is sent to your payout account at Stripe by itself once it is ready, less the usual payout fee for each send. An amount no larger than the fee is sent whole.`;
               const what = await whatDeletingDoes(tom, far);
               const { said: deleteSaid } = deleteSaidIn("en");
               const sentence = earningsSentence(what, deleteSaid);
@@ -2277,7 +2277,7 @@ async function main() {
               const bensSentence = earningsSentence(bensWhat, deleteSaid);
               check(
                 "Ben reads the sentence as it always was, to the letter, with its 25 cents; the app is sent the same",
-                bensSentence === 'Earnings you have not collected: $75.78 ready and $0.00 not ready yet. Collect what is ready first, under "My earnings". What you leave is sent to your payout account at Stripe by itself once it is ready, less the usual payout fee of 25 cents for each send. 25 cents or less is sent whole.' && bensWhat.host?.otherMoney === false && (await deleteAccountFor({ id: ben, twoFactorEnabled: false }, "en", far)).earnings === bensSentence,
+                bensSentence === 'Earnings you have not collected: $75.78 ready and $0.00 not ready yet. Collect what is ready first, under "Earnings". What you leave is sent to your payout account at Stripe by itself once it is ready, less the usual payout fee of 25 cents for each send. 25 cents or less is sent whole.' && bensWhat.host?.otherMoney === false && (await deleteAccountFor({ id: ben, twoFactorEnabled: false }, "en", far)).earnings === bensSentence,
                 bensSentence ?? "no sentence",
               );
               // (The email at the lock itself needs a signed-in person's press: here only its two wordings, as the writer gives them.)

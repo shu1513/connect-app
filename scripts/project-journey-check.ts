@@ -529,7 +529,7 @@ async function main() {
     check("three days later the helper takes the money, and writes the host's share", taken1.status === "taken" && taken1.takenCents === 1000 && Boolean(share1), taken1.status);
     const hostProject = await page("/host/project", host);
     check("the host sees her contributor, the payment and her share on her project's page", hostProject.words.includes(cara.name) && hostProject.words.includes("$10.00 every month") && hostProject.words.includes("$10.00 was taken") && hostProject.words.includes(`My share: ${money(currentSplit(share1).hostShareCents)}`) && hostProject.words.includes("Nothing is ready to collect right now"), hostProject.words.match(/Contributors have paid[^.]*\.[^.]*\./)?.[0]);
-    // (Read from the function the "My earnings" part is drawn from: that part is only drawn for a host with a payout account, which this host borrows in step 6 only.)
+    // (Read from the function the earnings box is drawn from: that box is only drawn for a host with a payout account, which this host borrows in step 6 only.)
     const earning1 = (await unsentEarnings(new Date(), host.id)).find((earning) => earning.payment.contributionPaymentId === month1);
     check("and in her earnings, as not ready yet", earning1?.shareCents === currentSplit(share1).hostShareCents && earning1.heldBack !== null && earning1.project === NAME, { share: earning1?.shareCents, why: earning1?.heldBack, project: earning1?.project });
 

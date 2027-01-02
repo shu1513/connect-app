@@ -27,7 +27,7 @@
  *   (`shares`), all of the area "owed";
  * - "{app} does not take this amount by itself. …" (`stands.waiting`, the area "owed-terms");
  * - the names of things on her screens that a sentence here names: the button "I think this is wrong"
- *   (`objectButton`, the area "owed-terms"), "My earnings" (the area "hosting") and "Hosting" (the area "frame").
+ *   (`objectButton`, the area "owed-terms"), "Earnings" (the area "hosting") and "Hosting" (the area "frame").
  *   They stand in the blanks `{button}`, `{earnings}` and `{hosting}`;
  * - what the payment is called ("the payment for your call with Sam on …"): the areas "dispute" and
  *   "dispute-web" (./page-words.ts, ./web-words.ts). It stands at "<what></what>".

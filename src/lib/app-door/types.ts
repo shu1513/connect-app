@@ -3304,13 +3304,14 @@ export type AppEarningsLine = { words: AppPart[]; callId: string | null; dispute
 export type AppReadyLine = { what: AppPart[]; share: string; callId: string | null };
 
 /**
- * What the website's earnings box tells a host, for the app's screen "My earnings". Every amount
+ * What the website's earnings box tells a host, for the app's screen "Earnings". Every amount
  * is a true total and every sentence is the server's: the app holds no rule about money.
  *
  * Either `none` (there is no box: paid calls are switched off, or no payout account was begun) or
  * `box`. `lastKnown` is said when Stripe could not be asked about the payout account just now, so
  * what is shown rests on what Connect last knew. `toPayouts` is the label of the way to the payout
- * screen, there only when the payout account is the reason she cannot collect.
+ * screen: there for every host (since 1 January 2027, when sentences began to send her to "Earnings" for her
+ * payout account too), and not for someone who is no host or while paid calls are switched off.
  *
  * Inside the box: `rules` (how collecting works, for a host whose payout account is ready);
  * `ready` (the one amount with what it is made of); `why` (the one reason she cannot collect

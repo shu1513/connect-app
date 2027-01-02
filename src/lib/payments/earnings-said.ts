@@ -1,5 +1,5 @@
 /**
- * What "My earnings" says, in a reader's language (plans/171-the-app-in-your-language/03-a-hosts-way.md, piece
+ * What "Earnings" says, in a reader's language (plans/171-the-app-in-your-language/03-a-hosts-way.md, piece
  * 3i): the reader's words handed to the functions that fill them (./earnings-lines.ts).
  *
  * For the server only: it reads the translation files.

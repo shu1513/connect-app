@@ -143,7 +143,7 @@ async function main() {
       said?.key === `payout-came-back:${line?.id}` &&
         said.subject === "A payment to your bank came back" &&
         said.body.includes("Stripe paid $10.00 from your payout account to your bank, and your bank sent the payment back. The reason Stripe gives: the bank could not find an account with these details. Nothing is lost") &&
-        said.body.includes('under "Getting paid"') &&
+        said.body.includes('under "Earnings"') &&
         mailed?.dedupeKey === said.key &&
         mailed.subject === said.subject,
       { said: said?.body.slice(0, 200), mailed: mailed?.dedupeKey },
@@ -163,7 +163,7 @@ async function main() {
     const [mailedClosed] = await emailsOf();
     check(
       "she deleted her account: an email only, which sends her to the support address and to no page",
-      (await linesOf()).length === 1 && (await messagesOf()).length === 0 && Boolean(mailedClosed?.body.includes("Please write to us at")) && !/host page|Getting paid|Collect earnings/.test(mailedClosed?.body ?? "host page"),
+      (await linesOf()).length === 1 && (await messagesOf()).length === 0 && Boolean(mailedClosed?.body.includes("Please write to us at")) && !/host page|Earnings|Collect earnings/.test(mailedClosed?.body ?? "host page"),
       mailedClosed?.body,
     );
     check("the founder's list says her account is closed", (await payoutReturnsList(new Date())).find((one) => one.hostId === tom)?.accountClosed === true);

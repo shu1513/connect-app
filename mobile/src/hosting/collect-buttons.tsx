@@ -9,7 +9,7 @@ const WAIT_MS = 500;
 
 /**
  * "Collect earnings" and the question a press is answered with ("Collect $94.25?", "Yes, collect", "Cancel"), for
- * the box on a host's home screen and for "My earnings" (plans/186-collect-on-home.md). A touch by mistake must not
+ * the box on a host's home screen and for "Earnings" (plans/186-collect-on-home.md). A touch by mistake must not
  * move money: the first press only asks, and "Yes, collect" cannot be pressed in the first half second.
  *
  * The question belongs to one reading's button (its number): a new reading is asked about anew. `off`: a newer

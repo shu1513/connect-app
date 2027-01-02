@@ -1,5 +1,5 @@
 /**
- * "My earnings", said for one reader (plans/171-the-app-in-your-language/03-a-hosts-way.md, piece 3i): the
+ * "Earnings", said for one reader (plans/171-the-app-in-your-language/03-a-hosts-way.md, piece 3i): the
  * functions that pick and fill the sentences of ./earnings-box-words.ts, for the website's earnings box and for
  * the apps' door alike, so that the two cannot drift apart.
  *

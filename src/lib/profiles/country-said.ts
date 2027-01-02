@@ -1,5 +1,5 @@
 /**
- * What changing a country, a move to another one and "Getting paid" say, in a reader's language
+ * What changing a country, a move to another one and "Earnings" say, in a reader's language
  * (plans/171-the-app-in-your-language/03-a-hosts-way.md, piece 3h): the areas, and their filled sentences
  * (./country-lines.ts).
  *

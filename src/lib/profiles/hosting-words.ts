@@ -159,7 +159,7 @@ export const moveAlready = (to: string) => say(COUNTRY_REFUSALS.moveAlready, { c
  */
 export const moveSwitched = (to: string, across?: { from: string; fromWay: "connect" | "host"; toWay: "connect" | "host" }) =>
   say(CHANGE[switchedKey(across)], { country: inSentence(to), from: across?.from ?? "", app: APP_NAME }, "en");
-/** Under "Getting paid", for each earlier payout account that is kept open, in English. */
+/** Under "Earnings", for each earlier payout account that is kept open, in English. */
 export const earlierAccountWords = (country: string) => say(GETTING_PAID_WORDS.earlier, { country }, "en");
 
 /**
