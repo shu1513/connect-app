@@ -10465,6 +10465,20 @@ Three things the lawyer may want to know from the building:
   answer to a guest's refund request is never refused. Does the Host Agreement need to say that her own
   refunds can be limited in this way (8.2)?
 
+**Built on 2 January 2027 (piece 2b; still nothing a host or guest can see).**
+
+- **Money a host owes back can come out of her next payments.** When a call's earnings went to a refund
+  the host gave (so Stripe transferred little or nothing for that call) and that call's payment is later
+  lost in a bank dispute or refunded by Creator Blvd, the host owes back what she had of it, including the
+  part that went to her refund. She gets the same notice and the same 14 days as for every take-back. On
+  the day, what the call's own transfer cannot give is kept back from her next payments until it is paid.
+  Host Agreement 8.5 and 9.2 to 9.4a speak of taking money back from her Stripe balance. Do they need to
+  say that it can also be kept back from later earnings, and does the notice need to say which part comes
+  from where?
+- **If it turns out she did not owe it** (the bank decides for her, or the refund fails), nothing more is
+  kept back, and what her payments had already paid is given back to her by hand by
+  the founders. Is "by hand" enough here, as it is for every other amount taken that was not owed?
+
 Added to section 161 the same day (plan 209, decision 9): a call with a refund request is ready once the
 host has answered, and no longer "2 days after the call ends" (Host Agreement 7.2). Does the shorter wait
 need anything said to guests, who can ask only once and only within 24 hours of the call's start?

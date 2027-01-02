@@ -47,7 +47,8 @@ import { currentSplit } from "@/lib/payments/actions";
 import { ownMoneyText } from "@/lib/payments/own-money";
 import { inTime } from "@/lib/payments/disputes";
 import { addLedgerEntry, failOwnedOperation, finishOperation, lockPayment, MoneyError, NotSentError, OutcomeUnknownError, runMoneyOperation, type OperationPlan, type Tx } from "@/lib/payments/operations";
-import { shortInOwnAccountCents, splitAfterRefunds } from "@/lib/payments/pricing";
+import { AT_CONNECT } from "@/lib/payments/collect-place";
+import { benefitCents, shortInOwnAccountCents, splitAfterRefunds } from "@/lib/payments/pricing";
 import { FAILED_BY_DISPUTE } from "@/lib/payments/refund-tries";
 import { cameBackCents, letSetAsideGo } from "@/lib/payments/set-aside";
 import { stripe } from "@/lib/payments/stripe";
@@ -110,11 +111,13 @@ export type Basis = {
   /** What was really sent, and what refunds after the sending had taken off her share. Rows from before these were kept have neither: for them `sentCents` is what was sent. */
   transferCents?: number;
   refundsTookCents?: number;
+  /** Of `transferCents`: what no transfer carried, because it went to a refund she gave out of her earnings (plans/210, part D). */
+  carriedCents?: number;
   /** The bank's figure when it is in another money than the charge (plans/182, part 10): then nothing was worked out, and the row says "nothing". */
   bankInOtherMoney?: { amountCents: number; currency: string };
 };
 /** The same for a take-back that comes from a refund: what was sent, what the share lost to this refund and to the ones before it, and the room. */
-export type RefundBasis = { sentCents: number; reductionCents: number; reductionsBeforeCents: number; transferLeftCents: number; othersOpenCents: number; repaidOutsideCents: number };
+export type RefundBasis = { sentCents: number; reductionCents: number; reductionsBeforeCents: number; transferLeftCents: number; othersOpenCents: number; repaidOutsideCents: number; carriedCents?: number };
 
 /** What the money action carries: enough to send the very same request again. */
 export type TakeParams = {
@@ -328,9 +331,10 @@ async function tellOfRefundTotals(tx: Tx, paymentId: string, currency: string, a
  */
 async function leaveOtherMoneyToAPerson(
   tx: Tx,
-  input: { dispute: Dispute; paymentId: string; share: { currency: string; transferCents: number | null }; transferId: string; atStripe: { id: string; amount: number; currency: string }; charge: { amount_captured: number; amount_refunded: number; currency: string }; now: Date },
+  input: { dispute: Dispute; paymentId: string; share: { currency: string; transferCents: number | null; refundCarriedCents: number }; transferId: string | null; atStripe: { id: string; amount: number; currency: string }; charge: { amount_captured: number; amount_refunded: number; currency: string }; now: Date },
 ): Promise<void> {
-  const sent = input.share.transferCents ?? 0;
+  // (With what the share carried for a refund she gave out of her earnings: plans/210, part D.)
+  const sent = (input.share.transferCents ?? 0) + input.share.refundCarriedCents;
   const basis: Basis = { sentCents: sent, transferCents: sent, refundsTookCents: 0, disputedCents: 0, chargeLeftCents: input.charge.amount_captured - input.charge.amount_refunded, transferLeftCents: 0, othersOpenCents: 0, sameDisputeCents: 0, bankInOtherMoney: { amountCents: input.atStripe.amount, currency: input.atStripe.currency } };
   const at = input.now.getTime() > Date.now() ? input.now : new Date();
   const [row] = await tx
@@ -396,6 +400,109 @@ async function leftOnTransfer(tx: Tx, paymentId: string, transferAmountCents: nu
   return Math.max(0, transferAmountCents - taken - counted);
 }
 
+/**
+ * Of what a share carried for a refund she gave out of her earnings (plans/210, part D): what no take-back on that
+ * share has yet been given to get back out of her next payments. Together with what is left on the share's own
+ * transfer it is the room a take-back is written within.
+ */
+const carriedLeft = (share: { refundCarriedCents: number }, rows: ReadonlyArray<Pick<HostDebt, "toEarnCents" | "leftoverToldAt">>): number =>
+  // (A take-back whose cause fell away uses none of it: what her payments had paid for it goes back to her.)
+  Math.max(0, share.refundCarriedCents - rows.filter((row) => row.leftoverToldAt === null).reduce((sum, row) => sum + row.toEarnCents, 0));
+
+/**
+ * What her payments have really paid of a take-back's part that comes out of her next payments: the takes of its
+ * set-aside whose transfer went through. Written onto the take-back and into the books, each cent once. With the
+ * share's payment held and the take-back's row locked. Gives back what is paid in all.
+ */
+async function creditEarned(tx: Tx, debt: Pick<HostDebt, "id" | "paymentId" | "hostId" | "currency" | "earnedCents" | "toEarnCents" | "refundId" | "disputeId" | "leftoverToldAt">, now: Date): Promise<number> {
+  const [paid] = await tx
+    .select({ cents: sql<number>`coalesce(sum(${schema.setAsideTakes.cents}), 0)::int` })
+    .from(schema.setAsideTakes)
+    .innerJoin(schema.moneyOperations, eq(schema.moneyOperations.id, schema.setAsideTakes.operationId))
+    .where(and(eq(schema.setAsideTakes.setAsideId, debt.id), eq(schema.moneyOperations.status, "succeeded")));
+  const earned = paid?.cents ?? 0;
+  if (earned <= debt.earnedCents) return debt.earnedCents;
+  const more = earned - debt.earnedCents;
+  // Above what was still to come: a payment of hers that was on its way when less (or nothing) came to be owed,
+  // and went through afterwards. She paid it all the same. It is the founder's to give back by hand, and it is
+  // counted as told, so that it is never told a second time (toGiveBackCents).
+  const notOwed = Math.min(more, Math.max(0, earned - debt.toEarnCents));
+  await tx
+    .update(debts)
+    .set({ earnedCents: earned, toEarnCents: Math.max(debt.toEarnCents, earned), ...(notOwed > 0 ? { excessToldCents: sql`${debts.excessToldCents} + ${notOwed}` } : {}), updatedAt: now })
+    .where(eq(debts.id, debt.id));
+  const why = debt.refundId ? `a refund given after the host had collected (${debt.refundId})` : `a lost bank dispute (${debt.disputeId})`;
+  await addLedgerEntry(tx, { paymentId: debt.paymentId, kind: "host_takeback", amountCents: more, stripeRef: null, note: `Taken back from the host out of her next payments, after ${why}.` });
+  if (notOwed > 0) {
+    await writeOwedByHand(tx, { personId: debt.hostId, reason: debt.leftoverToldAt !== null ? "fell_away" : "taken_too_much", amountCents: notOwed, currency: debt.currency, event: `debt:${debt.id}:earned:${earned}`, paymentId: debt.paymentId, debtId: debt.id, ...(debt.refundId ? { refundId: debt.refundId } : {}) });
+  }
+  return earned;
+}
+
+/**
+ * The cause of a take-back fell away after its day: nothing more is kept back from her next payments for it. What
+ * they have paid so far stays counted (a payment still on its way is counted when it goes through, creditEarned).
+ * Gives back what is let go. With the share's payment held and the take-back's row locked; `debt` is changed to
+ * what the row says afterwards.
+ */
+async function letEarningsGo(tx: Tx, debt: HostDebt, now: Date): Promise<number> {
+  if (debt.toEarnCents === 0) return 0;
+  await creditEarned(tx, debt, now);
+  const [fresh] = await tx.select().from(debts).where(eq(debts.id, debt.id));
+  const rest = Math.max(0, fresh.toEarnCents - fresh.earnedCents);
+  await tx.update(schema.earningsSetAsides).set({ status: "let_go", letGoAt: now }).where(and(eq(schema.earningsSetAsides.id, debt.id), eq(schema.earningsSetAsides.status, "set_aside")));
+  await tx.update(debts).set({ toEarnCents: fresh.earnedCents, updatedAt: now }).where(eq(debts.id, debt.id));
+  Object.assign(debt, { earnedCents: fresh.earnedCents, toEarnCents: fresh.earnedCents, excessToldCents: fresh.excessToldCents });
+  return rest;
+}
+
+/**
+ * A take-back that is done at Stripe and has a part that comes out of her next payments: from now on that part is
+ * kept back from her earnings, under the take-back's own id, and her collections take it first (payments/set-aside.ts).
+ * Under her own row and her collection row, as everything that sets money of hers aside: a collection or a refund of
+ * hers that is being judged at this moment is either finished before it, or sees it.
+ */
+async function keepBackFromEarnings(now: Date, only?: Only): Promise<void> {
+  const due = await db
+    .select({ id: debts.id, hostId: debts.hostId })
+    .from(debts)
+    .leftJoin(schema.earningsSetAsides, eq(schema.earningsSetAsides.id, debts.id))
+    .where(and(eq(debts.status, "taken"), gt(debts.toEarnCents, debts.earnedCents), isNull(debts.leftoverToldAt), isNull(schema.earningsSetAsides.id), within(only)));
+  for (const one of due) {
+    await db
+      .transaction(async (tx) => {
+        await tx.select({ id: schema.user.id }).from(schema.user).where(eq(schema.user.id, one.hostId)).for("share");
+        await tx.select({ userId: schema.hostSettings.userId }).from(schema.hostSettings).where(eq(schema.hostSettings.userId, one.hostId)).for("update");
+        const [fresh] = await tx.select().from(debts).where(eq(debts.id, one.id)).for("update");
+        if (!fresh || fresh.status !== "taken" || fresh.toEarnCents <= fresh.earnedCents || fresh.leftoverToldAt !== null) return;
+        await tx.insert(schema.earningsSetAsides).values({ id: fresh.id, debtId: fresh.id, hostId: fresh.hostId, place: AT_CONNECT, currency: fresh.currency, amountCents: fresh.toEarnCents }).onConflictDoNothing();
+      })
+      .catch((error) => log(`could not keep the rest of take-back ${one.id} back from the host's next payments`, error));
+  }
+}
+
+/** Take-backs with a part that comes out of her next payments: what those payments have paid since the last look is written down. */
+async function creditEarnings(now: Date, only?: Only): Promise<void> {
+  // Found by what went through and is not written down yet, whatever state the take-back is in: a payment that was
+  // on its way when its set-aside was let go counts too, however late it is confirmed.
+  const paid = sql`coalesce((
+    select sum("set_aside_takes"."cents")
+    from "set_aside_takes"
+    inner join "money_operations" on "money_operations"."id" = "set_aside_takes"."operation_id"
+    where "set_aside_takes"."set_aside_id" = "host_debts"."id" and "money_operations"."status" = 'succeeded'
+  ), 0)`;
+  const kept = db.select({ id: debts.id, paymentId: debts.paymentId }).from(debts).innerJoin(schema.earningsSetAsides, eq(schema.earningsSetAsides.debtId, debts.id));
+  for (const one of await kept.where(and(sql`${paid} > "host_debts"."earned_cents"`, within(only)))) {
+    await db
+      .transaction(async (tx) => {
+        await lockPayment(tx, one.paymentId);
+        const [fresh] = await tx.select().from(debts).where(eq(debts.id, one.id)).for("update");
+        if (fresh) await creditEarned(tx, fresh, now);
+      })
+      .catch((error) => log(`could not write down what her payments paid of take-back ${one.id}`, error));
+  }
+}
+
 /** Whether a refund of this payment is with Stripe and unanswered: nothing is worked out on a share while money is moving on it. */
 async function refundUnderWay(reader: Reader, paymentId: string): Promise<boolean> {
   const [moving] = await reader.select({ id: schema.refunds.id }).from(schema.refunds).where(and(eq(schema.refunds.paymentId, paymentId), eq(schema.refunds.status, "in_progress"))).limit(1);
@@ -443,8 +550,12 @@ async function sharesWithoutRow(only?: Only): Promise<Array<{ dispute: Dispute; 
         and(
           eq(schema.disputes.outcome, "lost"),
           eq(schema.payments.transferStatus, "sent"),
-          gt(schema.payments.transferCents, 0),
-          ownName ? or(isNotNull(schema.payments.stripeTransferId), isNotNull(schema.payments.sellerCountry)) : isNotNull(schema.payments.stripeTransferId),
+          // (Or a share that carried a refund she gave out of her earnings: that part counts as sent to her, also
+          // when nothing was transferred for the share at all. plans/210, part D.)
+          or(
+            and(gt(schema.payments.transferCents, 0), ownName ? or(isNotNull(schema.payments.stripeTransferId), isNotNull(schema.payments.sellerCountry)) : isNotNull(schema.payments.stripeTransferId)),
+            gt(schema.payments.refundCarriedCents, 0),
+          ),
           notExists(db.select({ one: sql`1` }).from(debts).where(and(eq(debts.disputeId, schema.disputes.id), eq(debts.paymentId, schema.payments.id)))),
           only ? inArray(schema.disputes.id, only.disputeIds) : undefined,
         ),
@@ -472,7 +583,9 @@ async function writeDebt(dispute: Dispute, paymentId: string, now: Date): Promis
     // one after the other, never at the same moment: each must see what the others already owe. Taken after the
     // share's payment, and never the other way round, so two helpers on two shares cannot wait for each other.
     await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`takeback-dispute:${dispute.id}`}))`);
-    if (share.transferStatus !== "sent" || (!share.sellerCountry && !share.stripeTransferId) || (share.transferCents ?? 0) <= 0) return false;
+    // What she had for this share: what was transferred, and what went to a refund she gave out of her earnings.
+    const had = benefitCents(share);
+    if (had <= 0 || ((share.transferCents ?? 0) > 0 && !share.sellerCountry && !share.stripeTransferId)) return false;
     // A payment made in the host's name (plans/78, part 3b and piece 4c): a call's own payment or the share of a
     // tip's own payment, and only once what went to the host's bank for it is written down.
     // (Piece 5d: or the one payment of a membership's month that was charged in the host's name.)
@@ -495,7 +608,8 @@ async function writeDebt(dispute: Dispute, paymentId: string, now: Date): Promis
       Promise.all([
         stripe().disputes.retrieve(dispute.id, { expand: ["charge"] }, { maxNetworkRetries: 0 }),
         // (A payment made in the host's name has no transfer of Connect's: its transfer is the payment's own, named on the charge.)
-        share.sellerCountry ? Promise.resolve(null) : stripe().transfers.retrieve(share.stripeTransferId!, {}, { maxNetworkRetries: 0 }),
+        // (Nor has a share that went whole to a refund she gave: nothing was transferred for it.)
+        share.sellerCountry || !share.stripeTransferId ? Promise.resolve(null) : stripe().transfers.retrieve(share.stripeTransferId, {}, { maxNetworkRetries: 0 }),
       ]),
     );
     // Not lost at Stripe (an appeal, or decided the other way): nothing is written, and the record is read again.
@@ -508,7 +622,7 @@ async function writeDebt(dispute: Dispute, paymentId: string, now: Date): Promis
     if (share.sellerCountry && !ownTransfer) return false;
     // The bank's figure in another money than the charge: nothing is worked out, and a person settles it (plans/182, part 10).
     if (bankInOtherMoney(atStripe, share)) {
-      await leaveOtherMoneyToAPerson(tx, { dispute, paymentId, share, transferId: ownTransfer ?? share.stripeTransferId!, atStripe, charge, now });
+      await leaveOtherMoneyToAPerson(tx, { dispute, paymentId, share, transferId: ownTransfer ?? share.stripeTransferId, atStripe, charge, now });
       return false;
     }
     // For a call's own payment: Stripe's total of refunds on the charge has to be the app's. If Stripe knows of a
@@ -534,15 +648,18 @@ async function writeDebt(dispute: Dispute, paymentId: string, now: Date): Promis
     const basis: Basis = {
       // What was sent, less what her share already lost to refunds given after the sending: a refund's take-back and
       // a dispute's never ask twice for the same money. With no such refund it is what was sent.
-      sentCents: leftAfterRefunds(share.transferCents!, reductions),
-      transferCents: share.transferCents!,
-      refundsTookCents: Math.min(share.transferCents!, reductions),
+      sentCents: leftAfterRefunds(had, reductions),
+      transferCents: had,
+      refundsTookCents: Math.min(had, reductions),
+      ...(share.refundCarriedCents > 0 ? { carriedCents: share.refundCarriedCents } : {}),
       disputedCents: atStripe.amount,
       // What was left of the charge: what was taken, less what had been refunded.
       chargeLeftCents: charge.amount_captured - charge.amount_refunded,
       // (Counted in US cents from the books for a payment made in the host's name: Stripe's own number for that
       // transfer is in the host's money.)
-      transferLeftCents: await leftOnTransfer(tx, paymentId, transfer ? transfer.amount : share.transferCents!, others),
+      // (And what the share carried for a refund of hers, as far as no other take-back gets it back already: that
+      // part comes out of her next payments. plans/210, part D.)
+      transferLeftCents: (await leftOnTransfer(tx, paymentId, transfer ? transfer.amount : (share.transferCents ?? 0), others)) + carriedLeft(share, others),
       // Everything still set aside on this share (open or waiting for the founder), and what she paid back outside Stripe.
       othersOpenCents: others.filter((other) => RESERVED.includes(other.status)).reduce((sum, other) => sum + other.amountCents, 0) + settledOutside,
       sameDisputeCents: sameDispute.reduce((sum, other) => sum + againstBank(other), 0),
@@ -553,7 +670,7 @@ async function writeDebt(dispute: Dispute, paymentId: string, now: Date): Promis
     const toldAt = now.getTime() > Date.now() ? now : new Date();
     const [debt] = await tx
       .insert(debts)
-      .values({ disputeId: dispute.id, paymentId, hostId: dispute.hostId, stripeTransferId: ownTransfer ?? share.stripeTransferId!, amountCents, currency: share.currency, basis: JSON.stringify(basis), status: amountCents > 0 ? "told" : "nothing", toldAt, dueAt: null })
+      .values({ disputeId: dispute.id, paymentId, hostId: dispute.hostId, stripeTransferId: ownTransfer ?? share.stripeTransferId, amountCents, currency: share.currency, basis: JSON.stringify(basis), status: amountCents > 0 ? "told" : "nothing", toldAt, dueAt: null })
       .onConflictDoNothing()
       .returning();
     if (!debt || amountCents === 0) return false;
@@ -778,7 +895,7 @@ async function writeRefundDebt(refundId: string, now: Date): Promise<void> {
     const looked = () => tx.update(schema.refunds).set({ debtLookedAt: now }).where(eq(schema.refunds.id, refund.id));
     const others = await tx.select().from(debts).where(eq(debts.paymentId, share.id));
     // Nothing to take back: her share lost nothing, or nothing was really sent for it (the payout fee ate it).
-    if (others.some((other) => other.refundId === refund.id) || refund.hostOwesCents <= 0 || share.transferStatus !== "sent" || (!share.sellerCountry && !share.stripeTransferId) || (share.transferCents ?? 0) <= 0 || (!share.callId && !share.contributionPaymentId && share.kind !== "member_month")) {
+    if (others.some((other) => other.refundId === refund.id) || refund.hostOwesCents <= 0 || benefitCents(share) <= 0 || ((share.transferCents ?? 0) > 0 && !share.sellerCountry && !share.stripeTransferId) || (!share.callId && !share.contributionPaymentId && share.kind !== "member_month")) {
       await looked();
       return;
     }
@@ -815,7 +932,7 @@ async function writeRefundDebt(refundId: string, now: Date): Promise<void> {
       Promise.all([
         // (A payment made in the host's name has no transfer of Connect's: its transfer is the payment's own, read
         // with the charge below.)
-        share.sellerCountry ? Promise.resolve(null) : stripe().transfers.retrieve(share.stripeTransferId!, {}, { maxNetworkRetries: 0 }),
+        share.sellerCountry || !share.stripeTransferId ? Promise.resolve(null) : stripe().transfers.retrieve(share.stripeTransferId, {}, { maxNetworkRetries: 0 }),
         share.stripeChargeId
           ? stripe()
               .charges.retrieve(share.stripeChargeId, share.sellerCountry ? { expand: ["transfer"] } : {}, { maxNetworkRetries: 0 })
@@ -845,12 +962,14 @@ async function writeRefundDebt(refundId: string, now: Date): Promise<void> {
     const ownTransfer = share.sellerCountry && charge?.transfer ? (typeof charge.transfer === "string" ? charge.transfer : charge.transfer.id) : null;
     if (share.sellerCountry && (!ownTransfer || share.hostNetAmount === null)) return;
     const basis: RefundBasis = {
-      sentCents: share.transferCents!,
+      // (With what the share carried for a refund she gave out of her earnings: plans/210, part D.)
+      sentCents: benefitCents(share),
+      ...(share.refundCarriedCents > 0 ? { carriedCents: share.refundCarriedCents } : {}),
       reductionCents: refund.hostOwesCents,
       reductionsBeforeCents: await reductionsOn(tx, share.id, refund),
       // (Counted in US cents from the books for a payment made in the host's name: Stripe's own number for that
       // transfer is in the host's money.)
-      transferLeftCents: await leftOnTransfer(tx, share.id, transfer ? transfer.amount : share.transferCents!, others),
+      transferLeftCents: (await leftOnTransfer(tx, share.id, transfer ? transfer.amount : (share.transferCents ?? 0), others)) + carriedLeft(share, others),
       othersOpenCents: others.filter((other) => RESERVED.includes(other.status)).reduce((sum, other) => sum + other.amountCents, 0),
       repaidOutsideCents: repaidOutsideStanding(others),
     };
@@ -862,7 +981,7 @@ async function writeRefundDebt(refundId: string, now: Date): Promise<void> {
     const toldAt = now.getTime() > Date.now() ? now : new Date();
     const [debt] = await tx
       .insert(debts)
-      .values({ refundId: refund.id, paymentId: share.id, hostId: call.hostId, stripeTransferId: ownTransfer ?? share.stripeTransferId!, amountCents, currency: share.currency, basis: JSON.stringify(basis), status: amountCents <= 0 ? "nothing" : agreementVersion ? "told" : "waiting", toldAt, dueAt: null, chargeAt, agreementVersion })
+      .values({ refundId: refund.id, paymentId: share.id, hostId: call.hostId, stripeTransferId: ownTransfer ?? share.stripeTransferId, amountCents, currency: share.currency, basis: JSON.stringify(basis), status: amountCents <= 0 ? "nothing" : agreementVersion ? "told" : "waiting", toldAt, dueAt: null, chargeAt, agreementVersion })
       .onConflictDoNothing()
       .returning();
     await looked();
@@ -945,6 +1064,8 @@ async function settleChanged(now: Date, only?: Only): Promise<void> {
           await freeSetAside(tx, fresh.paymentId, fresh.disputeId);
           await tellHost(tx, fresh, dispute, "cancelled", (said, facts) => said.cancelledWords(facts, "won"));
         }
+        // (Nothing more is kept back from her next payments for it; what they paid is part of what goes back to her.)
+        await letEarningsGo(tx, fresh, now);
         await fellAway(tx, fresh, now, `the bank decided dispute ${dispute.id} the other way after all`);
         // What she had paid outside the app for it goes back to her and uses up no room any more: a take-back on
         // this share (or on a sister share of the dispute) that had got nothing is worked out again.
@@ -1133,7 +1254,10 @@ async function takingsOf(debt: Pick<HostDebt, "id" | "status" | "amountCents" | 
   if (debt.status === "taken" && debt.stripeReversalId) taken.push({ reversalId: debt.stripeReversalId, cents: debt.amountCents });
   const takings: Array<{ reversalId: string; cents: number; at: Date }> = [];
   for (const one of taken) {
-    const reversal = await lookUp(() => stripe().transfers.retrieveReversal(debt.stripeTransferId, one.reversalId, {}, { maxNetworkRetries: 0 }));
+    // (A take-back with no transfer has no reversal either: all of it comes out of her next payments.)
+    const transferId = debt.stripeTransferId;
+    if (!transferId) continue;
+    const reversal = await lookUp(() => stripe().transfers.retrieveReversal(transferId, one.reversalId, {}, { maxNetworkRetries: 0 }));
     takings.push({ ...one, at: new Date(reversal.created * 1000) });
   }
   return takings;
@@ -1191,7 +1315,15 @@ export async function holdDebt(input: { debtId: string; adminId: string; note: s
     await tx.update(debts).set(debt.status === "told" ? { ...record, status: "objected", dueAt: null } : record).where(eq(debts.id, debt.id));
     const after = takings.filter((one) => objectedInTime(arrivedAt, one.at));
     for (const one of after) await objectionLine(tx, debt, one.reversalId, one.cents);
-    const outcome: Held = debt.status === "told" ? "held" : debt.status === "taking" ? "recorded" : after.length > 0 ? "in_time" : "late";
+    // The part that comes out of her next payments (plans/210, part D) is kept back only from the take-back's day:
+    // her email came before that day, so all of that part came after it. Nothing more is kept back, and what her
+    // payments have paid of it gets a line too.
+    const earnedAfter = debt.status === "taken" && debt.toEarnCents > 0 && debt.takenAt !== null && objectedInTime(arrivedAt, debt.takenAt);
+    if (earnedAfter) {
+      await letEarningsGo(tx, debt, now);
+      if (debt.earnedCents > 0) await objectionLine(tx, debt, "earned", debt.earnedCents);
+    }
+    const outcome: Held = debt.status === "told" ? "held" : debt.status === "taking" ? "recorded" : after.length > 0 || earnedAfter ? "in_time" : "late";
     await tx.insert(schema.adminActions).values({ adminId: input.adminId, action: outcome === "held" ? "take-back held for an objection" : "objection to a take-back entered", targetUserId: debt.hostId, targetId: debt.id, detail: `The host's email arrived ${arrivedAt.toISOString()}.` });
     return outcome;
   });
@@ -1335,6 +1467,10 @@ export async function backToTold(tx: Tx, debtId: string, message: string): Promi
       refusal: message,
       refusedAt: now,
       firstRefusedAt: sql`coalesce(${debts.firstRefusedAt}, ${now.toISOString()}::timestamptz)`,
+      // (A part that was to come out of her next payments is owed whole again: nothing is kept back from her
+      // earnings for a take-back that is open. It is split again on the day it is next tried. plans/210, part D.)
+      amountCents: sql`${debts.amountCents} + ${debts.toEarnCents} - ${debts.earnedCents}`,
+      toEarnCents: sql`${debts.earnedCents}`,
       updatedAt: now,
     })
     .where(and(eq(debts.id, debtId), eq(debts.status, "taking")));
@@ -1366,21 +1502,31 @@ export function takePlan(debt: Pick<HostDebt, "id" | "paymentId">, now: Date = n
       // The share of a contribution or a tip: its refunds are actions of the contribution's payment, which this
       // action's own place on the share does not keep out. Nothing is taken while one of them is unanswered.
       if (isRefund(cause) && cause.contributionRefundId !== null && (await refundUnderWay(tx, row.paymentId))) throw new MoneyError("A refund of this contribution is with Stripe and unanswered, so nothing is taken from its share now.");
-      // And never for more than is left to take out of the transfer, as the app knows it at this moment.
-      if (row.amountCents > (await roomToTake(tx, row))) throw new MoneyError("More is owed than can still be taken out of this transfer.");
+      // And never for more than is left to take out of the transfer, as the app knows it at this moment. Where the
+      // share carried a refund she gave out of her earnings (plans/210, part D), what the transfer has no room for
+      // comes out of her next payments instead, as far as the share carried: that part is moved off the amount in
+      // this very step, with "taking". If Stripe refuses, it is put back (backToTold).
+      const room = await roomToTake(tx, row);
+      const move = row.amountCents > room ? Math.min(row.amountCents - room, carriedLeft(payment, await tx.select({ toEarnCents: debts.toEarnCents, leftoverToldAt: debts.leftoverToldAt }).from(debts).where(eq(debts.paymentId, payment.id)))) : 0;
+      const amountCents = row.amountCents - move;
+      if (amountCents > room) throw new MoneyError("More is owed than can still be taken out of this transfer.");
+      // (All of it comes out of her next payments: that is written down without Stripe, in takeOne.)
+      if (amountCents <= 0) throw new MoneyError("Nothing of this take-back is taken out of a transfer.");
       // A payment made in the host's name: what is asked of Stripe is in the host's own money (takeback-rules.ts).
       let ownAmount: number | null = null;
       if (payment.sellerCountry) {
         const before = await tx.select({ status: debts.status, amountCents: debts.amountCents }).from(debts).where(eq(debts.paymentId, payment.id));
         const leftCents = (payment.transferCents ?? 0) - before.filter((one) => one.status === "taken").reduce((sum, one) => sum + one.amountCents, 0);
-        ownAmount = ownAmountToTake({ owedCents: row.amountCents, leftCents, ownLeft: payment.hostNetAmount ?? 0, sameMoney: inHostsMoney(payment) });
+        ownAmount = ownAmountToTake({ owedCents: amountCents, leftCents, ownLeft: payment.hostNetAmount ?? 0, sameMoney: inHostsMoney(payment) });
         if (ownAmount === null) throw new MoneyError("Nothing is left of this payment in the host's own money to take this from.");
         // In the host's own money the cents are the same on both sides: a take-back is never written down as taken
         // in full when less than that can be asked of Stripe (plans/182, part 10). A person looks.
-        if (inHostsMoney(payment) && ownAmount < row.amountCents) throw new MoneyError("Less is left of this payment in the host's own Stripe account than is owed, so it is not taken by itself.");
+        if (inHostsMoney(payment) && ownAmount < amountCents) throw new MoneyError("Less is left of this payment in the host's own Stripe account than is owed, so it is not taken by itself.");
       }
-      await tx.update(debts).set({ status: "taking", updatedAt: new Date() }).where(eq(debts.id, row.id));
-      return { debtId: row.id, transferId: row.stripeTransferId, amountCents: row.amountCents, labelled: true, ...(ownAmount !== null ? { ownAmount } : {}) };
+      // (A share that went whole to a refund of hers has no transfer: its take-back never comes this far, takeOne.)
+      if (!row.stripeTransferId) throw new MoneyError("Nothing was transferred for this share, so nothing can be taken out of a transfer.");
+      await tx.update(debts).set({ status: "taking", amountCents, toEarnCents: row.toEarnCents + move, updatedAt: new Date() }).where(eq(debts.id, row.id));
+      return { debtId: row.id, transferId: row.stripeTransferId, amountCents, labelled: true, ...(ownAmount !== null ? { ownAmount } : {}) };
     },
     execute: async (params, label) => {
       const reversal = await sendUnlessObjected(params, label);
@@ -1435,13 +1581,33 @@ async function takeOne(debt: HostDebt, now: Date): Promise<void> {
     await lockPayment(tx, debt.paymentId);
     const [fresh] = await tx.select().from(debts).where(eq(debts.id, debt.id)).for("update");
     if (!fresh || !TAKEABLE.includes(fresh.status)) return false;
-    const share = await tx.select({ currency: schema.payments.currency, hostCurrency: schema.payments.hostCurrency, sellerCountry: schema.payments.sellerCountry, hostNetAmount: schema.payments.hostNetAmount }).from(schema.payments).where(eq(schema.payments.id, fresh.paymentId));
+    const share = await tx.select({ currency: schema.payments.currency, hostCurrency: schema.payments.hostCurrency, sellerCountry: schema.payments.sellerCountry, hostNetAmount: schema.payments.hostNetAmount, refundCarriedCents: schema.payments.refundCarriedCents }).from(schema.payments).where(eq(schema.payments.id, fresh.paymentId));
     // For a payment in the host's own money the room is also never more than is left of it in the host's own Stripe
     // account (plans/182, part 10): the same cents on both sides, so a take-back is not written down as taken in
     // full when less can be asked of Stripe. (A refund that failed after it had gone through restores the books
     // and not the account.) Told and left to the founder like every other "no room".
     const inAccount = share[0]?.sellerCountry && inHostsMoney(share[0]) ? (share[0].hostNetAmount ?? 0) : Infinity;
     const room = Math.min(await roomToTake(tx, fresh), inAccount);
+    // The share carried a refund she gave out of her earnings, so less was transferred for it than she had of it
+    // (plans/210, part D). What its own transfer has no room for comes out of her next payments instead, as far as
+    // the share carried. It is kept back from her earnings only once the take-back is done at Stripe
+    // (keepBackFromEarnings).
+    if (fresh.amountCents > room && share[0]) {
+      const move = Math.min(fresh.amountCents - room, carriedLeft(share[0], await tx.select({ toEarnCents: debts.toEarnCents, leftoverToldAt: debts.leftoverToldAt }).from(debts).where(eq(debts.paymentId, fresh.paymentId))));
+      if (move > 0 && move === fresh.amountCents) {
+        // Nothing is left to take at Stripe: the take-back is done there, and her next payments pay all of it.
+        // Judged once more on the row as it is now, as the taking at Stripe is (takePlan): its day has come, its
+        // notice is still confirmed, and what it comes from still stands.
+        const cause = await causeOf(tx, fresh);
+        const stands = cause !== null && (isRefund(cause) ? cause.status === "done" && cause.undoPendingAt === null : cause.outcome === "lost");
+        const { day } = await dayOf(tx, fresh, now);
+        if (!stands || !dueToTake(fresh, now) || day === null || now < day) return false;
+        await tx.update(debts).set({ status: "taken", takenAt: now, amountCents: 0, toEarnCents: fresh.toEarnCents + move, updatedAt: now }).where(eq(debts.id, fresh.id));
+        return false;
+      }
+      // (A part of it: written down in the step that starts the taking at Stripe, together with it. takePlan.)
+      if (fresh.amountCents - move <= room) return true;
+    }
     if (fresh.amountCents <= room) return true;
     const cause = await causeOf(tx, fresh);
     if (cause) await tellFounders(tx, fresh, cause, "noroom", (facts) => noRoomWordsForFounder(facts, formatMoney(room, fresh.currency)), true);
@@ -1615,11 +1781,13 @@ export async function cancelDebt(input: { debtId: string; adminId: string; dispu
     const [debt] = await tx.select().from(debts).where(eq(debts.id, input.debtId)).for("update");
     if (!debt || !canCancel(debt)) return false;
     const cause = await causeOf(tx, debt);
+    // (All of it: nothing is kept back from her next payments for a take-back that can still be called off.)
+    const carries = debt.amountCents;
     // Connect carries it, and the books say so, once (decision 8), whatever the take-back came from. The amount is
     // kept on the row, so that it can be taken off again if the cause falls away (the bank decides the other way).
-    await tx.update(debts).set({ status: "cancelled", cancelledAt: now, cancelledBy: input.adminId, dueAt: null, costBookedCents: debt.costBookedCents + debt.amountCents, updatedAt: now }).where(eq(debts.id, debt.id));
+    await tx.update(debts).set({ status: "cancelled", cancelledAt: now, cancelledBy: input.adminId, dueAt: null, costBookedCents: debt.costBookedCents + carries, updatedAt: now }).where(eq(debts.id, debt.id));
     await freeSetAside(tx, debt.paymentId, debt.disputeId);
-    await addLedgerEntry(tx, { paymentId: debt.paymentId, kind: "connect_cost", amountCents: debt.amountCents, stripeRef: null, note: debt.refundId ? `${APP_NAME} carries the host's part of a refund given after collection (${debt.refundId}): the take-back was called off.` : `${APP_NAME} carries the host's share after a lost bank dispute (${debt.disputeId}): the take-back was called off.` });
+    await addLedgerEntry(tx, { paymentId: debt.paymentId, kind: "connect_cost", amountCents: carries, stripeRef: null, note: debt.refundId ? `${APP_NAME} carries the host's part of a refund given after collection (${debt.refundId}): the take-back was called off.` : `${APP_NAME} carries the host's share after a lost bank dispute (${debt.disputeId}): the take-back was called off.` });
     await tx.insert(schema.adminActions).values({ adminId: input.adminId, action: debt.refundId ? "take-back after a refund called off" : "take-back after a lost dispute cancelled", targetUserId: debt.hostId, targetId: debt.id });
     if (cause) await tellHost(tx, debt, cause, "cancelled", (said, facts) => (isRefund(cause) ? said.refundCancelledWords(facts) : said.cancelledWords(facts, "founder")));
     return true;
@@ -1643,11 +1811,12 @@ export async function settleOutside(input: { debtId: string; adminId: string; re
     const found = await lockedDebt(tx, input.debtId);
     if (!found || (input.disputeId !== undefined && found.debt.disputeId !== input.disputeId) || !canSettle(found.debt)) return false;
     const { debt, dispute: cause } = found;
-    if (!Number.isInteger(input.repaidCents) || input.repaidCents < 0 || input.repaidCents > debt.amountCents) throw new DebtError(`What the host paid back has to be between ${formatMoney(0, debt.currency)} and ${formatMoney(debt.amountCents, debt.currency)}.`);
+    const owed = debt.amountCents;
+    if (!Number.isInteger(input.repaidCents) || input.repaidCents < 0 || input.repaidCents > owed) throw new DebtError(`What the host paid back has to be between ${formatMoney(0, debt.currency)} and ${formatMoney(owed, debt.currency)}.`);
     // A tip or a contribution: what she did not pay back would be booked as Connect's cost, and Connect never carries
     // those. Only a payment of all of it is recorded. (With the share's payment held, as everything in this step.)
-    if (input.repaidCents < debt.amountCents && (await ownerOfShare(tx, debt.paymentId)).kind === "contribution") throw new DebtError(`${GIFT_NOT_SETTLED_SHORT} It can be recorded once the host has paid back all ${formatMoney(debt.amountCents, debt.currency)}.`);
-    const letGo = debt.amountCents - input.repaidCents;
+    if (input.repaidCents < owed && (await ownerOfShare(tx, debt.paymentId)).kind === "contribution") throw new DebtError(`${GIFT_NOT_SETTLED_SHORT} It can be recorded once the host has paid back all ${formatMoney(owed, debt.currency)}.`);
+    const letGo = owed - input.repaidCents;
     const why = debt.refundId ? `a refund given after collection (${debt.refundId})` : `a lost bank dispute (${debt.disputeId})`;
     const [settled] = await tx.update(debts).set({ status: "settled", repaidCents: input.repaidCents, settledNote: note, settledAt: now, dueAt: null, costBookedCents: debt.costBookedCents + letGo, updatedAt: now }).where(eq(debts.id, debt.id)).returning();
     if (input.repaidCents > 0) await addLedgerEntry(tx, { paymentId: debt.paymentId, kind: "host_repaid", amountCents: input.repaidCents, stripeRef: null, note: `Paid back by the host outside the app, for ${why}.` });
@@ -1977,7 +2146,8 @@ export async function undoFailedRefund(refundId: string, reason: string, now: Da
       }
       return true;
     }
-    const rows = await tx.select().from(debts).where(eq(debts.paymentId, payment.id));
+    // (Held: the step that starts keeping a take-back's rest back from her next payments holds its row too.)
+    const rows = await tx.select().from(debts).where(eq(debts.paymentId, payment.id)).for("update");
     // Not while money is moving on this payment (a taking, a sending of the share, another refund): what comes of
     // that is found out first. The failure is kept on the refund's line, and the helper comes back to it on every
     // pass until it is undone: it is never lost because the moment was wrong.
@@ -2009,7 +2179,8 @@ export async function undoFailedRefund(refundId: string, reason: string, now: Da
       const others = await tx.select({ id: schema.refunds.id, status: schema.refunds.status, amountCents: schema.refunds.amountCents, underpaidCents: schema.refunds.underpaidCents }).from(schema.refunds).where(and(eq(schema.refunds.paymentId, payment.id), eq(schema.refunds.afterCollection, false), ne(schema.refunds.id, refund.id)));
       const stillStanding = others.filter((one) => one.status === "done").reduce((sum, one) => sum + one.amountCents, 0);
       const alreadyTold = others.reduce((sum, one) => sum + one.underpaidCents, 0);
-      underpaid = Math.max(0, split(stillStanding).hostShareCents - ((payment.transferCents ?? 0) + (payment.payoutFeeCents ?? 0)) - alreadyTold);
+      // (What the share carried for a refund she gave out of her earnings was hers too: plans/210, part D.)
+      underpaid = Math.max(0, split(stillStanding).hostShareCents - ((payment.transferCents ?? 0) + (payment.payoutFeeCents ?? 0) + payment.refundCarriedCents) - alreadyTold);
     }
 
     await tx.update(schema.refunds).set({ status: "failed", failure: reason.slice(0, 500), failedLateAt: now, undoPendingAt: null, underpaidCents: underpaid }).where(eq(schema.refunds.id, refund.id));
@@ -2040,6 +2211,8 @@ export async function undoFailedRefund(refundId: string, reason: string, now: Da
     let forFounder: { amount: string; paidBack: string | null } | null = null;
     if (debt && debt.leftoverToldAt === null) {
       const wasOpen = RESERVED.includes(debt.status);
+      // (Nothing more is kept back from her next payments for it; what they paid is part of what goes back to her.)
+      await letEarningsGo(tx, debt, now);
       // What she really paid for it, less what the founder was already told to give back of it.
       const paid = toGiveBackCents(debt);
       // What was first written as owed, whatever a reversal by hand has since paid of it.
@@ -2109,7 +2282,7 @@ export async function undoFailedRefund(refundId: string, reason: string, now: Da
  *     added up for the founder to give back. A part that Connect had waived is not money she paid: where the waiver
  *     is now larger than what was left to waive, the cost in the books is lowered instead.
  */
-async function reworkRefundsLeft(tx: Tx, payment: { id: string; chargedCents: number | null; originalHostShareCents: number | null; transferCents: number | null }, refundedCents: number, now: Date): Promise<number> {
+async function reworkRefundsLeft(tx: Tx, payment: { id: string; chargedCents: number | null; originalHostShareCents: number | null; transferCents: number | null; refundCarriedCents: number }, refundedCents: number, now: Date): Promise<number> {
   if (payment.chargedCents === null || payment.originalHostShareCents === null) return 0;
   const left = (await tx.select().from(schema.refunds).where(and(eq(schema.refunds.paymentId, payment.id), eq(schema.refunds.afterCollection, true), eq(schema.refunds.status, "done")))).sort((a, b) => (earlier(a, b) ? -1 : 1));
   const split = (refunded: number) => splitAfterRefunds({ chargeCents: payment.chargedCents!, refundedCents: refunded, originalHostShareCents: payment.originalHostShareCents! });
@@ -2134,13 +2307,18 @@ async function reworkRefundsLeft(tx: Tx, payment: { id: string; chargedCents: nu
     // whose amount stays as it was set aside: a cent of rounding must not be asked of her a second time.)
     const owes = Math.max(0, sentShare - after.hostShareCents - reductions);
     // The most this refund's take-back may ask now: what it adds to the reductions, never counted beyond what was sent.
-    const most = refundOwes({ sentCents: payment.transferCents ?? 0, reductionsBeforeCents: reductions, reductionCents: owes, roomCents: Number.MAX_SAFE_INTEGER });
+    const most = refundOwes({ sentCents: (payment.transferCents ?? 0) + payment.refundCarriedCents, reductionsBeforeCents: reductions, reductionCents: owes, roomCents: Number.MAX_SAFE_INTEGER });
     reductions += owes;
     if (owes !== one.hostOwesCents || one.shareBeforeCents !== before.hostShareCents || one.shareAfterCents !== after.hostShareCents) {
       await tx.update(schema.refunds).set({ shareBeforeCents: before.hostShareCents, shareAfterCents: after.hostShareCents, feeBeforeCents: before.feeCents, feeAfterCents: after.feeCents, hostOwesCents: owes }).where(eq(schema.refunds.id, one.id));
     }
-    const [debt] = await tx.select().from(debts).where(and(eq(debts.refundId, one.id), ne(debts.status, "nothing"))).for("update");
+    let [debt] = await tx.select().from(debts).where(and(eq(debts.refundId, one.id), ne(debts.status, "nothing"))).for("update");
     if (!debt) continue;
+    // (What her next payments paid of it since the last look is written down first: plans/210, part D.)
+    if (debt.toEarnCents > 0) {
+      await creditEarned(tx, debt, now);
+      [debt] = await tx.select().from(debts).where(eq(debts.id, debt.id));
+    }
     const fresh = { ...one, shareBeforeCents: before.hostShareCents, shareAfterCents: after.hostShareCents, hostOwesCents: owes };
     // What she has paid above that most, and was not yet told to get back: money she paid too much, whatever state
     // the take-back is in (also what a reversal by hand took of one that is still open, or was called off).
@@ -2148,6 +2326,15 @@ async function reworkRefundsLeft(tx: Tx, payment: { id: string; chargedCents: nu
     if (over > 0) {
       excess += over;
       await tx.update(debts).set({ excessToldCents: debt.excessToldCents + over, updatedAt: now }).where(eq(debts.id, debt.id));
+    }
+    // A part that is still to come out of her next payments (plans/210, part D) is never more than is left of that most.
+    if (debt.status === "taken" && debt.toEarnCents > debt.earnedCents) {
+      const mayCome = Math.max(0, most - paidBackCents(debt) + over);
+      if (debt.toEarnCents - debt.earnedCents > mayCome) {
+        const kept = debt.earnedCents + mayCome;
+        await tx.update(debts).set({ toEarnCents: kept, updatedAt: now }).where(eq(debts.id, debt.id));
+        await tx.update(schema.earningsSetAsides).set(mayCome > 0 ? { amountCents: kept } : { status: "let_go", letGoAt: now }).where(eq(schema.earningsSetAsides.id, debt.id));
+      }
     }
     if (RESERVED.includes(debt.status)) {
       // What may still be asked: that most, less what a reversal by hand has already paid of it.
@@ -2210,6 +2397,7 @@ async function unaccounted(reader: Reader, debt: Pick<HostDebt, "paymentId" | "s
     return { label: one.label, debtId: params.debtId, amountCents: askedOf(params), labelled: params.labelled === true };
   });
   const counted = new Map<string, number>();
+  if (!debt.stripeTransferId) return [];
   for (const line of await reader.select({ id: counts.stripeReversalId, cents: counts.cents }).from(counts).where(eq(counts.stripeTransferId, debt.stripeTransferId))) counted.set(line.id, (counted.get(line.id) ?? 0) + line.cents);
   const open: HandReversalSeen[] = [];
   for (const reversal of seen) {
@@ -2232,7 +2420,8 @@ export async function handReversalsOpen(debt: Pick<HostDebt, "paymentId" | "stri
   // the app itself takes parts of it back for a refund before collecting and for the payout fee. A reversal
   // made by hand is not looked for on such a transfer (plans/78-six-more-host-countries/03-after-collecting.md).
   const [share] = await db.select({ sellerCountry: schema.payments.sellerCountry }).from(schema.payments).where(eq(schema.payments.id, debt.paymentId));
-  if (share?.sellerCountry) return [];
+  // (Nor where nothing was transferred: a share that went whole to a refund she gave out of her earnings.)
+  if (share?.sellerCountry || !debt.stripeTransferId) return [];
   const seen: Array<{ id: string; amount: number; created: number; metadata?: Record<string, string> | null }> = [];
   const until = Date.now() + SEARCH_WITHIN_MS;
   for await (const reversal of stripe().transfers.listReversals(debt.stripeTransferId, { limit: 100 }, { timeout: SEARCH_WITHIN_MS })) {
@@ -2328,6 +2517,7 @@ export async function countHandReversal(input: { debtId: string; adminId: string
     const most = input.as === "paid" ? Math.min(open, debt.amountCents) : open;
     const cents = input.cents ?? most;
     if (!Number.isInteger(cents) || cents < 1 || cents > most) throw new DebtError(most < 1 ? "Nothing of this reversal can be counted here." : `The part has to be between ${formatMoney(1, debt.currency)} and ${formatMoney(most, debt.currency)}.`);
+    if (!debt.stripeTransferId) return false;
     await tx.insert(counts).values({ stripeReversalId: reversal.id, stripeTransferId: debt.stripeTransferId, paymentId: debt.paymentId, kind: input.as, debtId: input.as === "other" ? null : debt.id, cents, decidedBy: input.adminId });
     const action = input.as === "paid" ? "reversal made by hand counted for a take-back" : input.as === "twice" ? "reversal made by hand recorded as taken on top of an ended take-back" : "reversal made by hand marked as not for a take-back";
     await tx.insert(schema.adminActions).values({ adminId: input.adminId, action, targetUserId: debt.hostId, targetId: debt.id });
@@ -2379,6 +2569,7 @@ export async function takeBackPass(now: Date, only?: Only): Promise<void> {
   for (const waiting of await refundsToUndo(only)) {
     await undoFailedRefund(waiting.id, waiting.failure ?? "Stripe says it failed.", now).catch((error) => log(`could not undo refund ${waiting.id}, which failed at Stripe after all`, error));
   }
+  await creditEarnings(now, only);
   await settleChanged(now, only);
   await dateNotices(now, only);
   const told = await db
@@ -2390,6 +2581,7 @@ export async function takeBackPass(now: Date, only?: Only): Promise<void> {
     if (!dueToTake(debt, now)) continue;
     await takeOne(debt, now).catch((error) => log(`could not take back for take-back ${debt.id}`, error));
   }
+  await keepBackFromEarnings(now, only);
   await tellOfRefusals(now, only);
 }
 

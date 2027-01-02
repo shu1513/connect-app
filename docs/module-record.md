@@ -28863,3 +28863,19 @@ his refund back a week later, the refund stands, Hana's $40.00 stays used, and S
 - **Languages**: English only; no new sentence for hosts or guests (the refusal reuses the founder's).
 - **Checked**: see the plan, "What was built".
 
+## Plan 210, piece 2b: the part a share carried counts as sent to her (2 January 2027)
+
+Amy's $40.00 share went whole to Sam's refund. Amy's bank then wins a dispute (or Creator Blvd refunds
+Amy). Hana owes the $40.00 back, with the usual notice and 14 days; since nothing was transferred for Amy's
+call, her next payments pay it.
+
+- **Built**: `benefitCents` (`payments/pricing.ts`); `disputes/takeback.ts` (what a share was sent, the
+  split on the take-back's day, `creditEarned`, `letEarningsGo`); `disputes/takeback-rules.ts`;
+  `payments/founder-refund.ts`; `payments/collect.ts` (a collection that sends nothing needs no payout
+  account); `disputes/owed-lines.ts` (amounts on the pages that exist).
+- **Database**: migration 0183 (`host_debts.to_earn_cents`, `earned_cents`, an empty transfer number
+  allowed; `earnings_set_asides.debt_id`).
+- **On no screen**: as piece 1. **Phone apps**: nothing to change (they read the same lines).
+- **Languages**: English only; no new sentence. Four wording questions for the founder are in the plan.
+- **Checked**: see the plan, "What was built".
+

@@ -300,7 +300,7 @@ async function main() {
       .values({ paymentId, amountCents: 2000, decidedBy: founder.id, decidedAs: "admin", reason: TYPED.reason, status: "done", finishedAt: now, afterCollection: true, shareBeforeCents: 2476, shareAfterCents: 1238, hostOwesCents: 1238, afterCollectionNo: ++refundNo, debtLookedAt: now })
       .returning({ id: schema.refunds.id });
     const [debt] = await db.insert(debts).values({ refundId: refund.id, paymentId, hostId: host.id, stripeTransferId: transfer(), amountCents: 1238, status: "told", toldAt: now, ...values }).returning();
-    hidden.push(refund.id, paymentId, debt.stripeTransferId);
+    hidden.push(refund.id, paymentId, debt.stripeTransferId!);
     return { id: debt.id, refundId: refund.id };
   }
   /** Pretended: a bank dispute over this payment, or over this membership month, that was lost. */
@@ -313,7 +313,7 @@ async function main() {
   }
   const disputeDebt = async (host: Person, disputeId: string, paymentId: string, values: Partial<typeof debts.$inferInsert> = {}) => {
     const [debt] = await db.insert(debts).values({ disputeId, paymentId, hostId: host.id, stripeTransferId: transfer(), amountCents: 1238, status: "told", toldAt: now, ...values }).returning();
-    hidden.push(paymentId, debt.stripeTransferId);
+    hidden.push(paymentId, debt.stripeTransferId!);
     return debt.id;
   };
   const due = new Date(Math.floor((now.getTime() + 10 * DAY) / 1000) * 1000);

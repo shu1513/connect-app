@@ -650,7 +650,7 @@ async function main() {
     // (It had its day to be taken on, as every take-back of money she had collected has: one without it is money that
     // was still in her Stripe account and was taken at once, which reads another sentence.)
     const [debt] = await db.insert(debts).values({ disputeId: lostId, paymentId: sixth.paymentId, hostId: hana.id, stripeTransferId: transfer(), amountCents: 0, byHandCents: 1238, status: "taken", toldAt: now, dueAt: now, takenAt: now }).returning();
-    hiddenMarks.push(debt.stripeTransferId);
+    hiddenMarks.push(debt.stripeTransferId!);
     const lostPage = await one(hana, lostId);
     check(
       "the box \"Money Connect takes back\": the website's heading and sentence, and one entry with what was first owed, its number and \"Read about this\"",
@@ -678,7 +678,7 @@ async function main() {
     const emasSecond = await callShare(hana, ema);
     const emasLost = await dispute(hana, ema, { paymentId: emasSecond.paymentId }, over("lost", 3 * HOUR));
     const [emasDebt] = await db.insert(debts).values({ disputeId: emasLost, paymentId: emasSecond.paymentId, hostId: hana.id, stripeTransferId: transfer(), amountCents: 1238, status: "told", toldAt: now }).returning();
-    hiddenMarks.push(emasDebt.stripeTransferId);
+    hiddenMarks.push(emasDebt.stripeTransferId!);
     const toTakeBack = (await one(hana, emasLost)).takeBacks?.entries[0];
     const emasOwed = await asApp(`/api/app/hosting/owed/${toTakeBack?.id}`, { jar: hana.jar });
     const emasOpening = flat((emasOwed.json as AppOwed | null)?.lines?.[0]);

@@ -2462,18 +2462,26 @@ export const collectionItems = pgTable(
  * (plans/210-a-hosts-refund-after-she-was-paid.md). One row at most for a refund, with the refund's own id, written
  * in the step that writes the refund down, before Stripe is asked, with her collection row locked.
  *
+ * Or, with `debtId`: for money she owes back for a call whose earnings had gone to such a refund (a lost bank
+ * dispute, a refund by Connect). One row at most for a take-back, with the take-back's own id, written on the day
+ * the take-back is due, for the part its own transfer has no room for (disputes/takeback.ts).
+ *
  * Where it stands (status):
  *   set_aside   the amount is kept back from what she can collect, and her next payments take it first
- *   let_go      Stripe clearly said no to the refund: nothing is kept back any more
+ *   let_go      nothing more is kept back: Stripe clearly said no to the refund, or the take-back was called off,
+ *               settled, or lost its cause
  * How much of it has been taken is not written here: it is the sum of its lines in `set_aside_takes` whose
  * transfer went through, so a transfer Stripe refuses takes nothing.
  */
 export const earningsSetAsides = pgTable(
   "earnings_set_asides",
   {
-    id: uuid("id")
-      .primaryKey()
-      .references(() => refunds.id),
+    /** The refund's own id, or the take-back's (then `debtId` says so too). */
+    id: uuid("id").primaryKey(),
+    /** Set for a take-back's row, empty for a refund's. */
+    debtId: uuid("debt_id")
+      .unique()
+      .references(() => hostDebts.id, { onDelete: "cascade" }),
     hostId: text("host_id")
       .notNull()
       .references(() => user.id),
@@ -4042,9 +4050,21 @@ export const hostDebts = pgTable(
     hostId: text("host_id")
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
-    /** Stripe's transfer the amount is taken back out of. */
-    stripeTransferId: text("stripe_transfer_id").notNull(),
+    /**
+     * Stripe's transfer the amount is taken back out of. Empty for a share that went whole to a refund the host gave
+     * out of her earnings (plans/210): nothing was transferred for it, and all of it comes out of her next payments.
+     */
+    stripeTransferId: text("stripe_transfer_id"),
+    /** What is (or was) taken back out of that transfer. Once the take-back is due, without `toEarnCents`. */
     amountCents: integer("amount_cents").notNull(),
+    /**
+     * The part that comes out of her next payments instead (plans/210, part D): moved here from `amountCents` on the
+     * day the take-back is due, as far as its share had carried a refund of hers and its own transfer has no room.
+     * Kept back as a row in `earnings_set_asides` with this take-back's id.
+     */
+    toEarnCents: integer("to_earn_cents").notNull().default(0),
+    /** Of `toEarnCents`: what her payments have really paid (their transfers went through). */
+    earnedCents: integer("earned_cents").notNull().default(0),
     currency: text("currency").notNull().default("usd"),
     /** What the amount was worked out from, as it was read then (JSON): what was sent, what the bank disputed of what was left of the charge, what was left of the transfer. */
     basis: text("basis").notNull().default("{}"),
