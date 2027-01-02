@@ -709,13 +709,13 @@ async function main() {
       sam.jar.set(tiktok.TIKTOK_COOKIE, "a-note-from-before");
       const reply = await send(returnAddress, { jar: sam.jar });
       const landed = decodeURIComponent(reply.location ?? "");
-      check("logged in, with a note that is not ours: the note is removed, back on the Hosting page with a plain message, nothing saved", noteRemoved(reply) && landed.includes("/host?notice=") && (landed.includes(tiktokLogin.TIKTOK_OFF) || landed.includes("TikTok was not connected")) && (await entryOf(sam.id)) === undefined, `${landed.slice(0, 110)} | ${reply.setCookies.join(" || ").slice(0, 160)}`);
+      check("logged in, with a note that is not ours: the note is removed, back in \"My social media accounts\" on the Account page with a plain message, nothing saved", noteRemoved(reply) && landed.includes("/account?notice=") && landed.endsWith("#social") && (landed.includes(tiktokLogin.TIKTOK_OFF) || landed.includes("TikTok was not connected")) && (await entryOf(sam.id)) === undefined, `${landed.slice(0, 110)} | ${reply.setCookies.join(" || ").slice(0, 160)}`);
       // The same as someone with no host profile: back on the Account page, in the photo part.
       const quinBefore = JSON.stringify(await entryOf(noProfile.id));
       noProfile.jar.set(tiktok.TIKTOK_COOKIE, "a-note-from-before");
       const customerReply = await send(returnAddress, { jar: noProfile.jar });
       const customerLanded = decodeURIComponent(customerReply.location ?? "");
-      check("logged in with no host profile, with a note that is not ours: the note is removed, back in the photo part of the Account page, nothing changed", noteRemoved(customerReply) && customerLanded.includes("/account?notice=") && customerLanded.endsWith("#photo") && (customerLanded.includes(tiktokLogin.TIKTOK_OFF) || customerLanded.includes("TikTok was not connected")) && JSON.stringify(await entryOf(noProfile.id)) === quinBefore, `${customerLanded.slice(0, 110)} | ${customerReply.setCookies.join(" || ").slice(0, 160)}`);
+      check("logged in with no host profile, with a note that is not ours: the note is removed, back in \"My social media accounts\" on the Account page, nothing changed", noteRemoved(customerReply) && customerLanded.includes("/account?notice=") && customerLanded.endsWith("#social") && (customerLanded.includes(tiktokLogin.TIKTOK_OFF) || customerLanded.includes("TikTok was not connected")) && JSON.stringify(await entryOf(noProfile.id)) === quinBefore, `${customerLanded.slice(0, 110)} | ${customerReply.setCookies.join(" || ").slice(0, 160)}`);
     }
 
     // ----------------------------------------------------------------------
@@ -937,22 +937,24 @@ async function main() {
       uma.jar.set(instagram.INSTAGRAM_COOKIE, "a-note-from-before");
       const reply = await send(returnAddress, { jar: uma.jar });
       const landed = decodeURIComponent(reply.location ?? "");
-      check(`logged in, with a note that is not ours (the sign-in is ${on ? "on: the note is refused" : "off"}): the note is removed, back on the Hosting page with a plain message, and the entry is exactly as it was`, noteRemoved(reply) && landed.includes("/host?notice=") && landed.includes(on ? "Instagram was not connected" : instagramLogin.INSTAGRAM_OFF) && (await proofOf(uma.id)) === umaBefore, `${landed.slice(0, 110)} | ${reply.setCookies.join(" || ").slice(0, 160)}`);
+      check(`logged in, with a note that is not ours (the sign-in is ${on ? "on: the note is refused" : "off"}): the note is removed, back in "My social media accounts" on the Account page with a plain message, and the entry is exactly as it was`, noteRemoved(reply) && landed.includes("/account?notice=") && landed.endsWith("#social") && landed.includes(on ? "Instagram was not connected" : instagramLogin.INSTAGRAM_OFF) && (await proofOf(uma.id)) === umaBefore, `${landed.slice(0, 110)} | ${reply.setCookies.join(" || ").slice(0, 160)}`);
       // The same as someone with no host profile: back on the Account page, in the photo part.
       const valBefore = JSON.stringify(await entryOf(noProfile.id));
       noProfile.jar.set(instagram.INSTAGRAM_COOKIE, "a-note-from-before");
       const customerReply = await send(returnAddress, { jar: noProfile.jar });
       const customerLanded = decodeURIComponent(customerReply.location ?? "");
-      check("logged in with no host profile, with a note that is not ours: the note is removed, back in the photo part of the Account page, nothing changed", noteRemoved(customerReply) && customerLanded.includes("/account?notice=") && customerLanded.endsWith("#photo") && customerLanded.includes(on ? "Instagram was not connected" : instagramLogin.INSTAGRAM_OFF) && JSON.stringify(await entryOf(noProfile.id)) === valBefore, `${customerLanded.slice(0, 110)} | ${customerReply.setCookies.join(" || ").slice(0, 160)}`);
-      // The Hosting page (plans/106-sign-in-only.md): no code and no field for a name; a button for each network whose sign-in is on.
+      check("logged in with no host profile, with a note that is not ours: the note is removed, back in \"My social media accounts\" on the Account page, nothing changed", noteRemoved(customerReply) && customerLanded.includes("/account?notice=") && customerLanded.endsWith("#social") && customerLanded.includes(on ? "Instagram was not connected" : instagramLogin.INSTAGRAM_OFF) && JSON.stringify(await entryOf(noProfile.id)) === valBefore, `${customerLanded.slice(0, 110)} | ${customerReply.setCookies.join(" || ").slice(0, 160)}`);
+      // "My social media accounts", on her Account page since plans/206 (plans/106-sign-in-only.md): no code and no field for a name; a button for each network whose sign-in is on.
       const wes = await newHost("wes");
-      const hosting = await send("/host", { jar: wes.jar });
+      const hosting = await send("/account", { jar: wes.jar });
       const button = /<button[^>]*type="submit"[^>]*>\s*Connect my Instagram\s*<\/button>/.test(hosting.text);
-      // (Up to the next part that is always drawn: "Getting paid". Her photo is no part of this page since 1 January 2027.)
-      const section = hosting.text.slice(hosting.text.indexOf('id="social"'), hosting.text.indexOf('id="paid"'));
+      // (The part itself, up to its end.)
+      const section = hosting.text.match(/<section id="social"[\s\S]*?<\/section>/)?.[0] ?? "";
+      const onHosting = await send("/host", { jar: wes.jar });
+      check("her Hosting page has no row for her accounts any more, and no button to connect one (the founder, 1 January 2027)", onHosting.status === 200 && !onHosting.text.includes('id="social"') && !/data-connect-(none|instagram|tiktok)/.test(onHosting.text) && !onHosting.text.includes("data-account="), String(onHosting.status));
       check(
-        `the Hosting page has no code, no "Check now" and no field for an account's name; the Instagram button is ${on ? "there, as a real button, with the note about Creator accounts" : "not there"} (the sign-in is ${on ? "on" : "off"} for the app)`,
-        hosting.status === 200 && section.length > 0 && !/connect-[a-z0-9]{10}|Check now|I(&#x27;|')ve done it|Account name|name="network"/.test(section) && button === on && section.includes("Instagram lets only Creator and Business accounts") === on,
+        `"My social media accounts" has no code, no "Check now" and no field for an account's name; the Instagram button is ${on ? "there, as a real button, with the note about Creator accounts" : "not there"} (the sign-in is ${on ? "on" : "off"} for the app)`,
+        hosting.status === 200 && section.length > 0 && !/connect-[a-z0-9]{10}|Check now|I(&#x27;|')ve done it|Account name|name="network"/.test(section) && button === on && section.includes("Instagram requires a Creator or Business account.") === on && !section.includes("We never see your") && !section.includes("view your YouTube account"),
         String(hosting.status),
       );
       // (Asked of the page itself: this script switches its own TikTok settings off, so they do not say what the running app shows.)
@@ -1129,9 +1131,9 @@ async function main() {
       // "Use as my heading" (plans/62-stand-in-hosts.md, "Heading choice"): with two or more accounts that count, she picks.
       const { searchHosts } = await import("../src/lib/profiles/search");
       const NOT_HERS = "That account is no longer on your profile.";
-      /** Her own Hosting page: how many "Use as my heading" buttons it has, and how often it says which account is the heading. */
+      /** Her own Account page, where her accounts are (plans/206): how many "Use as my heading" buttons it has, and how often it says which account is the heading. */
       const hostingPage = async (who: { jar: Jar }) => {
-        const { text } = await send("/host", { jar: who.jar });
+        const { text } = await send("/account", { jar: who.jar });
         // Only the markup is counted: the page carries every attribute a second time, in the data Next sends along for the browser.
         return `${text.split("data-use-as-heading=").length - 1} button(s), ${text.split("data-heading-now=").length - 1} line(s)`;
       };

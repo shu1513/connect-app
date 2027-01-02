@@ -189,7 +189,7 @@ async function main() {
       check("at the foot stand the three links that lead to other pages, and nothing else", top.links.join(" | ") === "Requests for calls | Available hours | Test my connection", top.links.join(" | "));
       // plans/183-hosting-rows-open-in-place.md: each part is a row; a press opens it where it stands, and a second press closes it.
       const rows = () => inPage<string[]>(`[...document.querySelectorAll("[data-part]")].map((part) => part.id + (part.querySelector("details").open ? " open" : ""))`);
-      check("opened plainly, every part is a closed row", (await rows()).length >= 6 && !(await rows()).some((row) => row.endsWith(" open")), (await rows()).join());
+      check("opened plainly, every part is a closed row", (await rows()).length >= 5 && !(await rows()).some((row) => row.endsWith(" open")), (await rows()).join());
       // A real press of the mouse on the row, as she does it.
       const rowAt = await inPage<{ x: number; y: number }>(`(() => { const row = document.querySelector("#cancelling summary"); row.scrollIntoView({ block: "center" }); const box = row.getBoundingClientRect(); return { x: box.left + 40, y: box.top + box.height / 2 }; })()`);
       for (const type of ["mousePressed", "mouseReleased"]) await chromeDo("Input.dispatchMouseEvent", { type, x: rowAt.x, y: rowAt.y, button: "left", clickCount: 1 });
@@ -209,9 +209,9 @@ async function main() {
       await inPage(`location.hash = "#membership"`);
       await pause(300);
       check("and so does a part named while the page is already open", (await rows()).filter((row) => row.endsWith(" open")).join() === "paid open,membership open", (await rows()).join());
-      // Links on other pages still lead to these parts by name (Home to "paid", the membership page to "membership", "Getting started" to "profile" and "social").
+      // Links on other pages still lead to these parts by name (Home to "paid", the membership page to "membership", "Getting started" to "profile"). Her accounts are no part here since plans/206.
       const sections = await inPage<string[]>(`[...document.querySelectorAll("section[id]")].map((s) => s.id)`);
-      check("the parts other pages lead to keep their names", ["profile", "social", "paid", "membership"].every((id) => sections.includes(id)), sections.join());
+      check("the parts other pages lead to keep their names", ["profile", "paid", "membership"].every((id) => sections.includes(id)) && !sections.includes("social"), sections.join());
       check("the page is not wider than the window", await inPage<boolean>("document.documentElement.scrollWidth <= window.innerWidth"));
     }
 

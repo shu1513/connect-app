@@ -1,10 +1,9 @@
 /**
  * Where TikTok sends a person back after "Connect my TikTok", and after "Use my TikTok photo"
  * (plans/33). This one address is registered with TikTok. Which of the two it is, is read from the
- * signed note the person's browser kept, never from the address. Whatever happens, a host ends on
- * the Hosting page with a message, or on the Account page when she asked for her photo there.
- * Someone with no host profile always ends in the photo part of the Account page, where they
- * connect (plans/129-customers-connect-accounts.md).
+ * signed note the person's browser kept, never from the address. Whatever happens, the person ends on
+ * their Account page: in "My social media accounts" after connecting (plans/206-accounts-in-my-account.md),
+ * at their photo after asking for it there (plans/129-customers-connect-accounts.md).
  *
  * A third kind comes from the phone app ("Use my TikTok photo", plans/129, part 2). Its browser sheet has no cookie
  * of ours, so its note is the value TikTok hands back. It is told first, and then no cookie is read or removed and
@@ -13,9 +12,9 @@
  */
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { accountsAddress } from "@/lib/profiles/accounts-address";
 import type { NextRequest } from "next/server";
 import { TIKTOK_BACK_COOKIE, TIKTOK_COOKIE, TIKTOK_COOKIE_PATH, tiktokSettings } from "@/lib/profiles/tiktok";
-import { hostPartAddress } from "@/lib/profiles/host-part";
 import { photoAddress, photoPageOf } from "@/lib/profiles/photo-address";
 import { finishTikTokLogin } from "@/lib/profiles/tiktok-login";
 import { isAppPhotoNote } from "@/lib/profiles/login-note";
@@ -63,7 +62,6 @@ export async function GET(request: NextRequest) {
   // Started on `/start` by a host: back to "Connect and verify my accounts", which shows the account, her photo and the way on.
   // (TikTok gives no picture at this sign-in: "Use my TikTok photo" there is a sign-in of its own.)
   if (fromStart && host) redirect(afterStartSignIn(said));
-  // Where to is decided afterwards: someone who became a host while TikTok was answering finds the account in the list
-  // on the Hosting page (the Account page of a host has no such list).
-  redirect(host || (await isHost(user.id)) ? hostPartAddress("social", said) : photoAddress("/account", said));
+  // "My social media accounts" is on the Account page for everyone (plans/206-accounts-in-my-account.md).
+  redirect(accountsAddress(said ?? ""));
 }

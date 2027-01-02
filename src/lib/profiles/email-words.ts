@@ -50,7 +50,7 @@ export const PROFILE_EMAIL = {
   /** For a host. */
   takenOffProfileSubject: "An account was taken off your {app} profile",
   takenOffProfile: "We took the account {account} off your {app} profile, because we could not be sure that it is yours to show there.",
-  confirmAgain: "If the account is yours, you can confirm it again on your Hosting page:",
+  confirmAgain: "If the account is yours, you can confirm it again on your Account page:",
   mistakeAnswer: "If you think this is a mistake, answer this email.",
 
   // ---- A host's country has changed after a move: the subject. The words are the page's own (the area "country").

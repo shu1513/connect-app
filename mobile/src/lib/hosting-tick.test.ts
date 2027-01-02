@@ -78,7 +78,7 @@ describe("the Hosting screen's own words (the area \"hosting\")", () => {
     }
     expect(screen).not.toContain("We could not tell");
     expect(screen).not.toContain("address: /@");
-    for (const piece of ['useWords("hosting")', 'useWords("frame").hosting', 'useWords("following").save', 'useWords("host-profile")', 'useWords("accounts")', 'useWords("app").notKnown', "tickSaid(page.form, agreements)", "readSaid(one)"]) expect(screen).toContain(piece);
+    for (const piece of ['useWords("hosting")', 'useWords("frame").hosting', 'useWords("following").save', 'useWords("host-profile")', 'useWords("app").notKnown', "tickSaid(page.form, agreements)", "readSaid(one)"]) expect(screen).toContain(piece);
   });
 
   it("the words it reads are the English it has always said", () => {

@@ -32,7 +32,9 @@ export default function HostAccountsScreen() {
   const own = useWords("accounts");
   const notNow = useWords("app").notNow;
   // Opened by "Continue" after a new profile (plans/181): her accounts are the last of its screens (since 27 December 2026), so "Continue" at the foot leads to the Hosting screen.
-  const { guided } = useLocalSearchParams<{ guided?: string }>();
+  // Opened by the row "My intro video" of the Hosting screen (`part=intro`): only that part is shown, under its own
+  // name. From the Account screen: her accounts, and not her intro video (plans/206). The guided way keeps both.
+  const { guided, part } = useLocalSearchParams<{ guided?: string; part?: string }>();
   const goOn = useWords("sign-in").goOn;
   // On that way, while she has no account yet, the screen is headed as the website's is: "Connect and verify my accounts", with the one line under it.
   const screens = useWords("hosting").screens;
@@ -99,7 +101,7 @@ export default function HostAccountsScreen() {
     return went;
   }
 
-  const back = () => (router.canGoBack() ? router.back() : router.replace("/hosting"));
+  const back = () => (router.canGoBack() ? router.back() : router.replace(guided || part === "intro" ? "/hosting" : "/account"));
   // "Continue" on the guided way: how things stand is read at the press, since she may have connected an account on
   // the website meanwhile, and coming back from another app does not read this screen again (Astra's check). An
   // answer that does not come keeps her here, told so, to press again.
@@ -146,7 +148,9 @@ export default function HostAccountsScreen() {
 
   // One step at a time, and none for a paused account: the other buttons say so by not being there to press.
   const off = busy !== null || Boolean(page.paused);
-  const intro = accounts.introVideo ?? null;
+  const introVideo = accounts.introVideo ?? null;
+  const introOnly = part === "intro" && !guided && Boolean(introVideo);
+  const intro = introOnly || guided ? introVideo : null;
   const asked = Boolean(guided) && accounts.list.length === 0;
   // Her photo on the guided way, only once she has an account (the founder, 27 December 2026): the photo she has, or
   // her letter, with "Change photo" to the photo screen. Not for someone whose photo was removed and reported.
@@ -161,17 +165,17 @@ export default function HostAccountsScreen() {
   return (
     <Page said={said}>
       <BackLink onBack={back} />
-      <Title>{asked ? screens.account : accounts.title}</Title>
+      <Title>{introOnly && introVideo ? introVideo.title : asked ? screens.account : accounts.title}</Title>
       {asked ? <Words>{screens.accountWhy}</Words> : null}
+      {/* Why she links one, in one line (the founder's wording, 1 January 2027): as under the name on the website. The guided way has its own line. */}
+      {!asked && !introOnly ? <Words soft>{own.whyLink}</Words> : null}
       {page.paused ? <Notice>{page.paused}</Notice> : null}
       {said ? <Notice>{said}</Notice> : null}
       {problem ? <Problem words={problem} onRetry={() => void read()} /> : null}
-      <Words soft>{accounts.intro}</Words>
-      {accounts.elsewhere.map((line) => (
-        <Words key={line}>{line}</Words>
-      ))}
+      {introOnly ? null : <Words soft>{accounts.intro}</Words>}
+      {introOnly ? null : accounts.elsewhere.map((line) => <Words key={line}>{line}</Words>)}
 
-      {accounts.list.map((one) => (
+      {(introOnly ? [] : accounts.list).map((one) => (
         <Card key={one.id}>
           <Heading>{one.name}</Heading>
           {one.lines.map((line, index) => (
@@ -204,7 +208,7 @@ export default function HostAccountsScreen() {
         </Card>
       ))}
 
-      {accounts.hint ? <Words soft>{accounts.hint}</Words> : null}
+      {accounts.hint && !introOnly ? <Words soft>{accounts.hint}</Words> : null}
 
       {/* Her photo, right under her accounts: only on the guided way, and only once she has one. */}
       {photo ? (
@@ -218,7 +222,7 @@ export default function HostAccountsScreen() {
           A link that was not saved stays in the box, with the server's sentence about it above. */}
       {intro ? (
         <Card>
-          <Heading>{intro.title}</Heading>
+          {introOnly ? null : <Heading>{intro.title}</Heading>}
           {intro.about.trim() !== "" ? <Words soft>{intro.about}</Words> : null}
           {intro.note ? <Words>{intro.note}</Words> : null}
           {intro.form ? (

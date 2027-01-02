@@ -3,11 +3,10 @@ import { useFocusEffect } from "expo-router";
 import * as SecureStore from "expo-secure-store";
 import * as WebBrowser from "expo-web-browser";
 import { useCallback, useRef, useState } from "react";
-import { AppState, Platform, Switch, Text, View } from "react-native";
+import { AppState, Platform, View } from "react-native";
 import { askAt } from "@/ui/ask-box";
 import type { AppHostingDone, AppHostingPhoto, AppPhotoTikTokDone } from "../../../src/lib/app-door/types";
 import { ask, askWithFile, unreachable } from "@/lib/api";
-import { slideAddress, slideBody } from "@/lib/customer-videos-rules";
 import { useWatch } from "@/lib/here";
 import { useLanguage, useWords } from "@/lib/language";
 import { bytesOf, consentKey, kindOfPicture, pictureForm, saidYes, tikTokStart } from "@/lib/hosting-rules";
@@ -16,7 +15,6 @@ import { forgetPhotos } from "@/lib/photos";
 import { Photo } from "@/ui/photo";
 import { BackLink, Button, Card, Loading, Notice, Page, Problem, QuietLink, Title, Words } from "@/ui/pieces";
 import { Sentence } from "@/ui/sentence";
-import { useColors } from "@/ui/theme";
 import { APP_NAME } from "../../../src/lib/home/app-name";
 import { say } from "../../../src/lib/home/say";
 
@@ -68,12 +66,10 @@ const ASK_AGAIN_TIMES = 30;
  * (the accounts').
  */
 export function PhotoScreen({ from, pick, to, onBack, saidFirst = null }: { /** A sentence to open with: what the step that led here had to say. */ saidFirst?: string | null; from: string; /** Null for an answer that is not whole. Must be the same function each time the screen is drawn. */ pick: (data: unknown) => PhotoShown | null; to: { upload: string; remove: string; instagram: string | null; youtube?: string | null; /** Where a sign-in at TikTok is started, and where its try is asked about afterwards. */ tiktok?: { start: string; done: string } | null; /** Where "Unlink" beside a connected account is sent, on the screen that has it (the Account's). */ disconnect?: (id: string) => string }; onBack: () => void }) {
-  const colors = useColors();
   const language = useLanguage();
   const own = useWords("photo");
   const cards = useWords("cards");
   const notNow = useWords("app").notNow;
-  const unlinkSays = useWords("accounts").unlinkSays;
   /** Said when a step's answer cannot be read, or never came: it may have been done or not. */
   const NOT_KNOWN = cards.app.notKnown;
   /** Said when the phone's own picture chooser or camera could not hand a picture over. Nothing was sent. */
@@ -301,46 +297,8 @@ export function PhotoScreen({ from, pick, to, onBack, saidFirst = null }: { /** 
       { text: photo.remove ?? cards.remove, style: "destructive", onPress: () => void step("remove", photo, false, async () => sent(await ask<AppHostingDone>(to.remove, { body: {} }))) },
     ]);
 
-  // The accounts someone with no host profile has connected, each with "Unlink" (plans/137-disconnect-an-account.md).
-  // Asked first, with the server's question ("Unlink Instagram?") and the account under it. A photo taken from
-  // that account goes with it, which the server then says; otherwise it says nothing, and the account's line is gone.
-  // Still there beside a locked photo, as on the website. "Unlink" is small underlined words at the end of the
-  // account's line, as on the website, and not a button: taking away is the quiet thing on this screen.
-  const toDisconnect = to.disconnect;
-  const disconnect = (one: { id: string; name: string; disconnect: string; ask: string }, address: string) =>
-    askAt(one.ask, one.name, [
-      { text: notNow, style: "cancel" },
-      { text: one.disconnect, style: "destructive", onPress: () => void step(`disconnect:${one.id}`, photo, false, async () => sent(await ask<AppHostingDone>(address, { body: {} }))) },
-    ]);
-  const connected = photo.accounts ?? [];
-  const accounts =
-    toDisconnect && connected.length > 0 ? (
-      <Card>
-        {connected.map((one) => (
-          <View key={one.id}>
-            <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
-              <View style={{ flex: 1 }}>
-                <Words>{one.name}</Words>
-              </View>
-              <QuietLink label={one.disconnect} says={one.says ?? say(unlinkSays, { account: one.name }, language)} busy={busy === `disconnect:${one.id}`} disabled={off} onPress={() => disconnect(one, toDisconnect(one.id))} />
-            </View>
-            {/* "Show my YouTube videos" (plans/205-one-videos-slide.md; plans/166, rules 1 to 3): beside the linked channel, the label, and one line while it is on. */}
-            {one.hostVideos ? (
-              <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12, minHeight: 44 }}>
-                <Text style={{ flex: 1, fontSize: 16, lineHeight: 22, color: colors.text }}>{one.hostVideos.label}</Text>
-                <Switch
-                  accessibilityLabel={one.hostVideos.label}
-                  value={one.hostVideos.on}
-                  disabled={busy !== null}
-                  onValueChange={(on) => void step(`host-videos:${one.id}`, photo, false, async () => sent(await ask<AppHostingDone>(slideAddress(one.id), { body: slideBody(one.hostVideos!, on) })))}
-                  trackColor={{ false: colors.edge, true: colors.good }}
-                />
-              </View>
-            ) : null}
-          </View>
-        ))}
-      </Card>
-    ) : null;
+  // (The accounts someone has connected are no part of this screen any more: they have a screen of their own,
+  // "My social media accounts", which the Account screen opens. The founder, 1 January 2027; plans/206.)
 
   return (
     <Page said={said}>
@@ -354,7 +312,6 @@ export function PhotoScreen({ from, pick, to, onBack, saidFirst = null }: { /** 
           <Words>{photo.locked}</Words>
           {/* Still said with the photo locked: who sees the accounts the person has connected (plans/132). */}
           {photo.intro ? <Words soft>{photo.intro}</Words> : null}
-          {accounts}
         </>
       ) : (
         <>
@@ -385,7 +342,6 @@ export function PhotoScreen({ from, pick, to, onBack, saidFirst = null }: { /** 
             <Words key={line}>{line}</Words>
           ))}
           {photo.after ? <Words soft>{photo.after}</Words> : null}
-          {accounts}
         </>
       )}
     </Page>

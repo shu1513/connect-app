@@ -11,12 +11,11 @@
  * `{app}`: the app's name. Only the server says these, on the website's Hosting page. Sentences only; imports nothing.
  */
 export const ACCOUNTS_TERMS = {
-  youtube:
-    'You sign in at Google and allow {app} to see your YouTube account, and your channel is confirmed at once. Google\'s screen says we can "view your YouTube account"; we read which channel is yours, its number and its @name, and nothing else. We cannot post, change or delete anything, and we never see your password.',
-  tiktok: "You sign in at TikTok, and your account is confirmed at once. We never see your TikTok password.",
-  instagram:
-    "You sign in at Meta and share the account with us. On Meta's first screen you can choose \"Continue with Instagram\" and use your Instagram name and password: you need no Facebook account and no Facebook Page. Meta will then ask you to pick a business portfolio and the account to share; share only the one for your page. Meta's screen says we can \"access profile and posts\"; we read the account's number and name and nothing else. We never see your password.",
-  /** Meta's rule, and the way round it: said under the Instagram button, on the website. */
+  /**
+   * Meta's rule, and the way round it: the one thing said under a button, the Instagram one (the founder, 1 January
+   * 2027, his wording; plans/206-accounts-in-my-account.md). The long texts that stood under all three buttons are
+   * gone: what is read from an account is in the Privacy Policy.
+   */
   instagramKind:
-    "Instagram lets only Creator and Business accounts sign in to other services. If yours is a personal account, you can switch it for free in about a minute: in the Instagram app, open your settings, then \"Account type and tools\", then \"Switch to professional account\", and choose \"Creator\". You keep your followers, your posts and your name.",
+    "Instagram requires a Creator or Business account. You can switch for free in about a minute: in Instagram's settings, choose \"Account type and tools\", then \"Switch to professional account\", then \"Creator\". You keep your followers, posts and name.",
 } as const;

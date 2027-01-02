@@ -123,7 +123,7 @@ async function main() {
   const videosWords = POST_WORDS.onFromNow("YouTube");
   // With no posts (no host profile, or the founder has them off): the newest videos are still shown to the hosts the
   // person books from this moment, and they are told so (plans/205-one-videos-slide.md: on by default).
-  const bookedWords = (name: string) => `YouTube @${named(name)} is confirmed. Hosts you book now see your newest YouTube videos. You can switch that off in Hosting, under the account.`;
+  const bookedWords = (name: string) => `YouTube @${named(name)} is confirmed. Hosts you book now see your newest YouTube videos. You can switch that off in My account, under the account.`;
   const Slide = await import("../src/lib/profiles/videos-slide");
 
   try {
@@ -360,15 +360,15 @@ async function main() {
       login.jar.set(Y.YOUTUBE_COOKIE, "a-note-from-before");
       const customerReply = await send(returnAddress, { jar: login.jar });
       const customerLanded = decodeURIComponent((customerReply.location ?? "").replace(/\+/g, " "));
-      check("logged in with no host profile, with a note that is not ours: the note is removed, back in the photo part of the Account page, nothing saved", noteRemoved(customerReply) && customerLanded.includes("/account?notice=") && customerLanded.endsWith("#photo") && (customerLanded.includes(L.YOUTUBE_OFF) || customerLanded.includes("YouTube was not connected")) && (await entryOf(row.id)) === undefined, `${customerReply.status} ${customerLanded.slice(0, 140)}`);
+      check("logged in with no host profile, with a note that is not ours: the note is removed, back in \"My social media accounts\" on the Account page, nothing saved", noteRemoved(customerReply) && customerLanded.includes("/account?notice=") && customerLanded.endsWith("#social") && (customerLanded.includes(L.YOUTUBE_OFF) || customerLanded.includes("YouTube was not connected")) && (await entryOf(row.id)) === undefined, `${customerReply.status} ${customerLanded.slice(0, 140)}`);
       await db.insert(schema.hostProfiles).values({ userId: row.id, handle: `yc${RUN}app`, handleKey: `yc${RUN}app`, displayName: "Host app", pricePer15Cents: 0, status: "pending", usConfirmedAt: start });
       login.jar.set(Y.YOUTUBE_COOKIE, "a-note-from-before");
       const reply = await send(returnAddress, { jar: login.jar });
       const landed = decodeURIComponent((reply.location ?? "").replace(/\+/g, " "));
-      check("logged in, with a note that is not ours: the note is removed, back on the Hosting page with a plain message, nothing saved", noteRemoved(reply) && landed.includes("/host?notice=") && landed.endsWith("#social") && (landed.includes(L.YOUTUBE_OFF) || landed.includes("YouTube was not connected")) && (await entryOf(row.id)) === undefined, `${reply.status} ${landed.slice(0, 160)}`);
-      const page = await send("/host", { jar: login.jar });
+      check("logged in, with a note that is not ours: the note is removed, back in \"My social media accounts\" on her Account page with a plain message, nothing saved", noteRemoved(reply) && landed.includes("/account?notice=") && landed.endsWith("#social") && (landed.includes(L.YOUTUBE_OFF) || landed.includes("YouTube was not connected")) && (await entryOf(row.id)) === undefined, `${reply.status} ${landed.slice(0, 160)}`);
+      const page = await send("/account", { jar: login.jar });
       const hasButton = page.text.includes("data-connect-youtube");
-      check("the Hosting page draws, with the button exactly when the app has the sign-in switched on", page.status === 200 && hasButton === landed.includes("YouTube was not connected"), `${page.status} button: ${hasButton}`);
+      check("her Account page draws, with the button exactly when the app has the sign-in switched on", page.status === 200 && hasButton === landed.includes("YouTube was not connected"), `${page.status} button: ${hasButton}`);
 
       if (hasButton) {
         // The button is pressed the way a browser without scripts presses it: the form's own hidden field names the step.
@@ -450,8 +450,8 @@ async function main() {
         check("and that screen says it, above the button", shown.status === 200 && shown.text.includes("data-start-notice") && shown.text.includes('data-connect="youtube"'), `${shown.status}`);
         // A sign-in started on `/start` and never finished leaves its note behind. The next press anywhere else takes it away.
         login.jar.set(START_NOTE, "start");
-        const elsewhere = await pressConnect("/host", "data-connect-youtube");
-        check("a press on the Hosting page afterwards takes a note left from `/start` away, so that sign-in comes back to the Hosting page", elsewhere.from !== "start" && startNoteRemoved(elsewhere.lines), elsewhere.lines.filter((line) => line.startsWith(START_NOTE)).join(" | "));
+        const elsewhere = await pressConnect("/account", "data-connect-youtube");
+        check("a press on her Account page afterwards takes a note left from `/start` away, so that sign-in comes back to her Account page", elsewhere.from !== "start" && startNoteRemoved(elsewhere.lines), elsewhere.lines.filter((line) => line.startsWith(START_NOTE)).join(" | "));
         login.jar.delete(START_NOTE);
       }
     }

@@ -132,7 +132,7 @@ describe("a confirmed account taken off by the app's people", () => {
       text: `Hi Sam,\n\nWe removed Instagram @sam from your ${APP_NAME} account, because we could not be sure that it is yours. If your photo came from it, the photo was removed too.\n\nIf the account is yours, you can connect it again on your Account page:\n${URL}/account\n\nIf you think this is a mistake, answer this email.`,
     });
     const taken = `We took the account Instagram @maya off your ${APP_NAME} profile, because we could not be sure that it is yours to show there.`;
-    const again = `If the account is yours, you can confirm it again on your Hosting page:\n${URL}/host\n\nIf you think this is a mistake, answer this email.`;
+    const again = `If the account is yours, you can confirm it again on your Account page:\n${URL}/account#social\n\nIf you think this is a mistake, answer this email.`;
     expect(accountTakenOffEmail({ name: "Maya", account: "Instagram @maya", hidden: false, url: URL })).toEqual({ subject: `An account was taken off your ${APP_NAME} profile`, text: `Hi Maya,\n\n${taken}\n\n${again}` });
     expect(accountTakenOffEmail({ name: "Maya", account: "Instagram @maya", hidden: true, url: URL }).text).toBe(
       `Hi Maya,\n\n${taken}\n\nYour page needs one Instagram, TikTok or YouTube account that is confirmed automatically, and it has none now, so your page is not shown until such an account is confirmed again.\n\n${again}`,
@@ -142,7 +142,7 @@ describe("a confirmed account taken off by the app's people", () => {
   it("a German person: their words, the account's name where the translator put it", () => {
     expect(accountTakenOffEmail({ name: "Hana", account: "Instagram @hana", hidden: true, url: URL }, GERMAN)).toEqual({
       subject: `Ein Konto wurde von deinem ${APP_NAME}-Profil genommen`,
-      text: `Hallo Hana,\n\nWir haben Instagram @hana von deinem Profil bei ${APP_NAME} genommen.\n\nDeine Seite wird nicht gezeigt, bis wieder ein Konto bestätigt ist.\n\nAuf deiner Seite „Hosting“ kannst du es wieder bestätigen:\n${URL}/host\n\nAntworte auf diese E-Mail, wenn das ein Irrtum ist.`,
+      text: `Hallo Hana,\n\nWir haben Instagram @hana von deinem Profil bei ${APP_NAME} genommen.\n\nDeine Seite wird nicht gezeigt, bis wieder ein Konto bestätigt ist.\n\nAuf deiner Seite „Hosting“ kannst du es wieder bestätigen:\n${URL}/account#social\n\nAntworte auf diese E-Mail, wenn das ein Irrtum ist.`,
     });
     expect(accountTakenOffEmail({ name: "Hana", account: "Instagram @hana", hidden: false, hosting: false, url: URL }, GERMAN)).toEqual({
       subject: `Ein Konto wurde von deinem ${APP_NAME}-Konto genommen`,

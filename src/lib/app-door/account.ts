@@ -137,10 +137,10 @@ export async function accountFor(
 async function photoOn(person: { id: string; paused: boolean }, host: boolean, language: Language): Promise<AppAccount["photo"]> {
   const part = await photoPartFor(person.id, host, language);
   const own: AppHostingPhoto = person.paused ? { ...part, upload: null, instagram: null, youtube: null, tiktok: null, remove: null, after: null, elsewhere: [], accounts: [] } : part;
-  // The way to the photo's screen. Beside a locked photo there is one only while a connected account is listed there:
-  // it can still be disconnected (plans/137-disconnect-an-account.md), and that screen is where.
+  // The way to the photo's screen. Beside a locked photo there is none: nothing can be done there. (A connected
+  // account is unlinked on "My social media accounts", a screen of its own since plans/206, and no longer there.)
   const photoWords = words(language, "photo");
-  const open = person.paused ? null : !part.locked ? photoWords.openOwn : (own.accounts ?? []).length > 0 ? photoWords.openAccounts : null;
+  const open = person.paused || part.locked ? null : photoWords.openOwn;
   // The card's name is the website's own heading over the same part, so it is in the asker's language as there.
   // (The part's own sentences are the area "photo", plans/171, piece 3f.)
   return { title: words(language, "account-web").photoTitle, onHosting: null, own, open };

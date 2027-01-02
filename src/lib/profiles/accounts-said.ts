@@ -42,15 +42,16 @@ export async function accountsSaid(language?: Language) {
     unlinkSays: (account: string) => say(accounts.unlinkSays, { account }, reader),
     /** "Instagram unlinked.", after it. */
     unlinked: (network: string) => say(accounts.unlinked, { network }, reader),
-    /** What the website's question says under "Unlink Instagram?": what goes, and a second line only where her photo or her posts go with it. */
-    unlinkLines: (network: string, takes: { photo: boolean; posts: boolean }): string[] => [
-      say(accounts.unlinkGoes, { network }, reader),
+    /**
+     * What the website's question says under "Unlink Instagram?": what goes, and a second line only where her photo or her
+     * posts go with it. `found`: a host, who is found by a linked handle; search lists hosts only, so nobody else is told that.
+     */
+    unlinkLines: (network: string, takes: { found: boolean; photo: boolean; posts: boolean }): string[] => [
+      ...(takes.found ? [say(accounts.unlinkGoes, { network }, reader)] : []),
       ...(takes.photo && takes.posts ? [say(accounts.unlinkTakesBoth, { network }, reader)] : takes.photo ? [say(accounts.unlinkTakesPhoto, { network }, reader)] : takes.posts ? [say(accounts.unlinkTakesPosts, { network }, reader)] : []),
     ],
     /** The other answer: the apps' standing "Not now" (the area "app": a sentence stands once). */
     notNow: words(reader, "app").notNow,
-    /** The long text under "Connect my YouTube", which names the app. */
-    youtubeTerms: say(terms.youtube, { app: APP_NAME }, reader),
     /** The slide "Show my YouTube videos" beside a connected account, and the lines that can stand under it. */
     slide: (network: string) => say(videos.slide, { network }, reader),
     failing: (network: string) => say(videos.failing, { network }, reader),

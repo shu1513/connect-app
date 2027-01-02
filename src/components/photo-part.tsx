@@ -1,13 +1,9 @@
 import { eq } from "drizzle-orm";
-import { removeConnected, removeOwnPhoto, setVideosForHosts } from "@/app/account/actions";
-import { connectInstagram, connectTikTok, connectYouTube, usePhoto, useTikTokPhoto } from "@/app/host/actions";
-import { VideosSlide } from "@/components/videos-slide";
+import { removeOwnPhoto } from "@/app/account/actions";
+import { usePhoto, useTikTokPhoto } from "@/app/host/actions";
 import { db, schema } from "@/db";
-import { canShowVideos, saidYes } from "@/lib/customer-videos/shown";
 import { YOUTUBE_CHANNEL } from "@/lib/posts/rules";
 import { bioSettings } from "@/lib/profiles/bio-check";
-import { accountsSaid } from "@/lib/profiles/accounts-said";
-import { instagramSignInOn } from "@/lib/profiles/instagram";
 import { ownPhotoState } from "@/lib/profiles/photo";
 import { photoPartSaid } from "@/lib/profiles/photo-said";
 import { isNetwork, NETWORKS } from "@/lib/profiles/social";
@@ -58,7 +54,6 @@ export async function PhotoPart({ userId, said, host, justRemoved = false }: { u
   const confirmed = (network: string) => socials.find((social) => social.network === network && social.confirmedAt) ?? null;
   // "Connect my Instagram" and "Unlink", in the reader's language (plans/171, piece 3e), and the photo's own
   // sentences (piece 3f).
-  const mine = await accountsSaid();
   const own = await photoPartSaid();
   // Which networks can give a photo right now: Connect's own key for Instagram and for YouTube, TikTok's sign-in.
   const can = { instagram: Boolean(bioSettings().instagram), tiktok: tiktokSignInOn(), youtube: youtubePhotoOn() };
@@ -66,42 +61,10 @@ export async function PhotoPart({ userId, said, host, justRemoved = false }: { u
   const fromTikTok = can.tiktok && Boolean(confirmed("tiktok"));
   // A channel is asked for by its lasting number, which every channel connected by signing in has.
   const fromYouTube = can.youtube && YOUTUBE_CHANNEL.test(confirmed("youtube")?.providerAccountId ?? "");
-  // "Connect your …", for someone with no host profile: only a network that can give a photo, and none they have connected.
-  const connect = host
-    ? []
-    : [
-        { network: "instagram", on: can.instagram && instagramSignInOn(), action: connectInstagram, words: mine.connect(NETWORKS.instagram.label) },
-        { network: "tiktok", on: can.tiktok, action: connectTikTok, words: mine.connect(NETWORKS.tiktok.label) },
-        { network: "youtube", on: can.youtube, action: connectYouTube, words: mine.connect(NETWORKS.youtube.label) },
-      ].filter((one) => one.on && !confirmed(one.network));
-  const connected = host ? [] : socials.filter((social) => social.confirmedAt && isNetwork(social.network));
-  // The accounts someone with no host profile has connected, each with its own "Unlink". Also shown when their photo
-  // was removed and reported: an account can still be taken away then.
-  const accounts = connected.length > 0 && (
-    <ul className="mt-3 space-y-1 text-sm" data-connected-accounts>
-      {connected.map((social) => (
-        <li key={social.id} className="flex flex-wrap items-center gap-3">
-          <span>
-            {isNetwork(social.network) ? NETWORKS[social.network].label : social.network} @{social.nameKey}
-          </span>
-          <form action={removeConnected}>
-            <input type="hidden" name="id" value={social.id} />
-            <button type="submit" className="underline underline-offset-2" aria-label={mine.unlinkSays(`${isNetwork(social.network) ? NETWORKS[social.network].label : social.network} @${social.nameKey}`)}>
-              {mine.unlink}
-            </button>
-          </form>
-          {/* "Show my YouTube videos" (plans/205-one-videos-slide.md): this channel's newest videos for the hosts they book
-              (plans/166, rule 1). On from the moment the channel is linked (the founder, 1 January 2027); theirs to switch off. */}
-          {canShowVideos(social) && (
-            <span className="flex w-full items-center gap-3" data-videos-slide={saidYes(social) ? "on" : "off"}>
-              <VideosSlide id={social.id} channel={social.providerAccountId ?? ""} on={saidYes(social)} label={mine.slide(NETWORKS.youtube.label)} change={setVideosForHosts} />
-              <span className="min-w-0">{mine.slide(NETWORKS.youtube.label)}</span>
-            </span>
-          )}
-        </li>
-      ))}
-    </ul>
-  );
+  // How many accounts someone with no host profile has connected: the sentence about who sees their photo names
+  // the accounts too then (plans/132). The accounts themselves stand in "My social media accounts" on the same page
+  // (src/components/accounts-part.tsx; the founder, 1 January 2027), with "Connect my …", "Unlink" and the slide.
+  const connectedCount = host ? 0 : socials.filter((social) => social.confirmedAt && isNetwork(social.network)).length;
   const { photo } = state;
 
   if (state.locked)
@@ -109,19 +72,18 @@ export async function PhotoPart({ userId, said, host, justRemoved = false }: { u
       <>
         <PhotoSaid said={said} />
         <p className="mt-2 text-sm">{own.locked}</p>
-        {accounts && <p className="mt-2 text-sm opacity-70">{own.photo.whoSeesAccounts}</p>}
-        {accounts}
+        {connectedCount > 0 && <p className="mt-2 text-sm opacity-70">{own.photo.whoSeesAccounts}</p>}
       </>
     );
   return (
     <>
       {/* With an account connected, or one offered to connect, the sentence names the accounts too (plans/132). */}
-      {!host && <p className="mt-2 text-sm opacity-70">{connected.length > 0 || connect.length > 0 ? own.photo.whoSeesWithAccounts : own.photo.whoSees}</p>}
+      {!host && <p className="mt-2 text-sm opacity-70">{connectedCount > 0 ? own.photo.whoSeesWithAccounts : own.photo.whoSees}</p>}
       <PhotoSaid said={said} />
       {/* The photo itself, or the letter, stands right above, at the top of the page (./top-photo.tsx). No date
           (the founder, 16 December 2026): a picture from an account names the account, an uploaded one needs no words. */}
       {photo?.network === "upload" ? null : (
-        <p className="mt-3 text-sm">{photo ? own.from(isNetwork(photo.network) ? NETWORKS[photo.network].label : photo.network, String(photo.sourceNameKey)) : justRemoved ? own.photo.letterInstead : host ? own.photo.noneLetter : own.photo.noneLetterForHosts}</p>
+        <p className="mt-3 text-sm">{photo ? own.from(isNetwork(photo.network) ? NETWORKS[photo.network].label : photo.network, String(photo.sourceNameKey)) : justRemoved && host ? own.photo.letterInstead : host ? own.photo.noneLetter : own.photo.noneLetterForHosts}</p>
       )}
       <div className="mt-3 flex flex-wrap items-center gap-4">
         {/* One button for each confirmed account that can give a photo. The one the photo came from reads "Update". */}
@@ -151,13 +113,6 @@ export async function PhotoPart({ userId, said, host, justRemoved = false }: { u
             </button>
           </form>
         )}
-        {connect.map((one) => (
-          <form key={one.network} action={one.action}>
-            <button type="submit" className={smallButton}>
-              {one.words}
-            </button>
-          </form>
-        ))}
         {photo && (
           <form action={removeOwnPhoto}>
             <button type="submit" className="text-sm underline underline-offset-2">
@@ -166,7 +121,6 @@ export async function PhotoPart({ userId, said, host, justRemoved = false }: { u
           </form>
         )}
       </div>
-      {accounts}
       {/* A plain form to an address of its own: a picture does not fit into the app's ordinary forms (plans/35). */}
       <form method="post" action="/photo" encType="multipart/form-data" className="mt-4 text-sm" data-photo-upload>
         <label className="block">

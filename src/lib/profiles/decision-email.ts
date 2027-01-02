@@ -67,7 +67,7 @@ export function accountTakenOffEmail(input: { name: string; account: string; hid
   }
   return {
     subject: say(own.takenOffProfileSubject, { app: APP_NAME }, language),
-    text: [frame.hi(input.name), "", say(own.takenOffProfile, fills, language), ...(input.hidden ? ["", terms.pageNeedsAccount] : []), "", own.confirmAgain, `${input.url}/host`, "", own.mistakeAnswer].join("\n"),
+    text: [frame.hi(input.name), "", say(own.takenOffProfile, fills, language), ...(input.hidden ? ["", terms.pageNeedsAccount] : []), "", own.confirmAgain, `${input.url}/account#social`, "", own.mistakeAnswer].join("\n"),
   };
 }
 

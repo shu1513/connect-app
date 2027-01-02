@@ -52,7 +52,7 @@ export const INTRO_VIDEO_WORDS = {
   /** Only she reads this, on her own page, when YouTube's player says the video cannot be played. The link "Hosting" follows it. */
   ownCannotPlay: "Your intro video cannot be played. Choose another one on your Hosting page.",
   /** The same in the phone apps, where the part is on her accounts screen. */
-  ownCannotPlayApp: 'Your intro video cannot be played. Choose another one under "Hosting", "My accounts".',
+  ownCannotPlayApp: 'Your intro video cannot be played. Choose another one under "Hosting", "My intro video".',
   needsSignInApp: 'On {app}\'s website, under "Hosting", press "{button}" once more. Then save your video here.',
   /** In the phone apps, where an account is connected on the website. */
   connectFirstApp: 'Connect your YouTube channel first, on {app}\'s website, under "Hosting".',

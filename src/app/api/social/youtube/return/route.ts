@@ -1,16 +1,15 @@
 /**
  * Where Google sends a host back after "Connect my YouTube" (plans/104-connect-your-youtube.md). This one
- * address is registered with Google. Whatever happens, a host ends on the Hosting page with a message. Someone
- * with no host profile ends in the photo part of the Account page, where they connect, with a sentence only when
- * something went wrong (plans/129-customers-connect-accounts.md).
+ * address is registered with Google. Whatever happens, the person ends in "My social media accounts" on their
+ * Account page (plans/206-accounts-in-my-account.md): a host with a message, someone with no host profile with a
+ * sentence only when something went wrong (plans/129-customers-connect-accounts.md).
  */
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { accountsAddress } from "@/lib/profiles/accounts-address";
 import type { NextRequest } from "next/server";
 import { YOUTUBE_COOKIE, YOUTUBE_COOKIE_PATH, youtubeSettings } from "@/lib/profiles/youtube";
 import { finishYouTubeLogin } from "@/lib/profiles/youtube-login";
-import { hostPartAddress } from "@/lib/profiles/host-part";
-import { photoAddress } from "@/lib/profiles/photo-address";
 import { isHost } from "@/lib/profiles/profiles";
 import { photoAfterConnecting, photoAfterConnectOn } from "@/lib/profiles/photo-after-connect";
 import { ownPageAfterIntro } from "@/lib/intro/intro";
@@ -55,13 +54,12 @@ export async function GET(request: NextRequest) {
     // Said in the reader's language (plans/171, piece 3e): the person is signed in here, so it is worked out as on every page.
     language: await viewerLanguage(),
   });
-  // Where to is decided afterwards: someone who became a host while Google was answering finds the account in the list
-  // on the Hosting page (the Account page of a host has no such list).
   if (photoToo) await photoAfterConnecting({ userId: user.id, network: "youtube", before: provenBefore, after: await provenCount(user.id) });
   // Started on `/start` by a host: back to "Connect and verify my accounts", which shows the account, her photo's place and the way on.
   if (fromStart && host) redirect(afterStartSignIn(message));
   // Started on her own page: back to it, with "Add my intro video" open, which now has the field for the link.
   const herPage = backTo === "page" && host ? await ownPageAfterIntro(user.id, message ?? null, true) : null;
   if (herPage) redirect(herPage);
-  redirect(host || (await isHost(user.id)) ? hostPartAddress("social", message) : photoAddress("/account", message));
+  // "My social media accounts" is on the Account page for everyone (plans/206-accounts-in-my-account.md).
+  redirect(accountsAddress(message ?? ""));
 }

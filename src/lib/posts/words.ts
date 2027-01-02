@@ -63,7 +63,7 @@ export const POST_WORDS = {
    * A screen says the two as one sentence now (`nowConfirmedWithVideos` of the area "accounts"); only a check script
    * reads this half, and a test holds the two equal.
    */
-  onFromNow: (networkName: string) => ` Your new ${networkName} videos will now appear on your ${APP_NAME} page by themselves, and hosts you book see your newest videos. You can switch that off in Hosting, under the account.`,
+  onFromNow: (networkName: string) => ` Your new ${networkName} videos will now appear on your ${APP_NAME} page by themselves, and hosts you book see your newest videos. You can switch that off in My account, under the account.`,
   /** The same in the phone app, where the slide stands under the account as well (part 3). No account is connected in the apps any more, so nobody reads it. */
   onFromNowInApp: (networkName: string) => ` Your new ${networkName} videos will now appear on your ${APP_NAME} page by themselves, and hosts you book see your newest videos. You can switch that off under the account, here or on the website.`,
   failing: (networkName: string) => say(VIDEO_WORDS.failing, { network: networkName }, "en"),

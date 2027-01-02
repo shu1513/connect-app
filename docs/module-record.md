@@ -28649,3 +28649,38 @@ both, and it is on by default. Plan: `plans/205-one-videos-slide.md`. Lawyer: se
   while it was on are gone from the Hosting page, the Account page, the apps' answers and their two screens; the
   two sentences are removed from the words. All four check scripts (which now fail if a line comes back), the unit
   tests, the type checks and lint were run again and pass.
+
+## "My social media accounts" on My account, for everyone (plan 206, 1 January 2027)
+
+The founder: the accounts belong on My account, "because customers can also link their social medias"; the
+Hosting page keeps nothing in their place ("C", of three pictures); and under the "Connect my ..." buttons only
+Instagram's paragraph stays, in his wording. Plan: `plans/206-accounts-in-my-account.md`. Lawyer: section 159.
+
+- **One part for everyone** (`src/components/accounts-part.tsx`, new; drawn by `src/app/account/page.tsx` as the
+  section `id="social"`): the buttons, the linked accounts with "Unlink", the one switch, and for a host "Use as
+  my heading" and what is not ordinary on her page. The row is removed from `src/app/host/page.tsx`, and "social"
+  from `HOST_PARTS`; the accounts list, its switch and the "Connect" buttons are removed from
+  `src/components/photo-part.tsx`.
+- **Where a step lands** (`src/lib/profiles/accounts-address.ts`, new): `/account?...&at=social#social`, with the
+  sentence said in the part. The host's actions (`connect...`, `removeSocial`, `pickHeading`, `setVideos`) and
+  the three return routes use it for everyone; the Account page's own `removeConnected` and `setVideosForHosts`
+  are removed. `/host?at=social` is sent on. One exception: when the unlinked account gave her photo,
+  `removeSocial` lands in the photo's part instead (`photoAddress`), where she picks a new one.
+- **Texts** (`src/lib/profiles/accounts-terms.ts`): only `instagramKind` is left, in the founder's wording.
+- **Phone apps**: `mobile/src/app/accounts.tsx` (new) for someone who does not host; the Account screen's button
+  for everyone; no accounts row on the Hosting screen, and a row "My intro video" in its place, which opens the
+  accounts screen showing only that part; no accounts list on the photo screen. The server's answers are
+  unchanged but for one thing: the Account answer no longer leads to the photo screen of a locked photo.
+- **Name and one line** (the founder, the same day): the part is named "My socials", and a host has one line
+  under it, "Link my socials so followers can find me by my handles." (`ACCOUNTS_WORDS.title`, `whyLink`).
+- **After Astra's read**: no "Connect" for someone who does not host with a locked photo; a step's sentence is
+  said even where the part would not be drawn; two host-only sentences are kept from someone who does not host;
+  `/host?at=social` leads on for everyone; the email about an account taken off a host's profile names the
+  Account page. Not taken: a paused non-host in the phone app (as before), an installed older app.
+- **"Connect" only for what is not linked** (the founder, of three pictures: "B, hide linked ones"): a host's
+  button for a network goes once she has linked it by signing in (`proven` in `accounts-part.tsx`); it stays
+  beside an account confirmed by hand or one with no number yet.
+- **Checked**, on a private database (`influencer_app_accounts206_check`) with a server of my own: the check
+  scripts named in the pull request, the unit tests, both type checks, lint, and the phone app's tests. Real
+  pictures of a host's and a customer's Account page and of the Hosting page were shown to the founder. Not
+  checked: a phone or simulator walk of the app's screens; a real sign-in at Instagram, TikTok or Google.

@@ -14,8 +14,6 @@ const TO = {
   instagram: "/api/app/hosting/photo/instagram",
   youtube: "/api/app/hosting/photo/youtube",
   tiktok: { start: "/api/app/hosting/photo/tiktok", done: "/api/app/hosting/photo/tiktok-done" },
-  // "Unlink" beside a connected account of someone with no host profile (plans/137-disconnect-an-account.md).
-  disconnect: (id: string) => `/api/app/account/accounts/${encodeURIComponent(id)}/disconnect`,
 };
 
 /**

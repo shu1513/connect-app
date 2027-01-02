@@ -1063,7 +1063,7 @@ async function main() {
       check("with it, the account's line is deleted, and the page stays up: one confirmed account is left", noticeOf(first.to) === `Instagram @${insta.nameKey} was taken off the profile, and the host was emailed.` && afterFirst.length === 1 && afterFirst[0].network === "youtube" && (await profileOf(host.id)).status === "approved" && (await P.publicProfile(handle)) !== null, noticeOf(first.to));
       check("the photo that was taken from that account went with it", (await db.select().from(schema.hostPhotos).where(eq(schema.hostPhotos.userId, host.id))).length === 0);
       const mail = await emailsTo(host.email, `An account was taken off your ${APP_NAME} profile`);
-      check("the host is emailed which account, and that she can confirm it again", mail.length === 1 && mail[0].includes(`Instagram @${insta.nameKey}`) && mail[0].includes("you can confirm it again on your Hosting page") && !mail[0].includes("your page is not shown"));
+      check("the host is emailed which account, and that she can confirm it again", mail.length === 1 && mail[0].includes(`Instagram @${insta.nameKey}`) && mail[0].includes("you can confirm it again on your Account page") && !mail[0].includes("your page is not shown"));
       check("it is written in the admins' record", (await actionsOn(host.id, "social account taken off")) === 1);
       check("the same press again changes nothing", /no longer confirmed/.test((await refused(P.takeAccountOff({ id: insta.id, nameKey: insta.nameKey, by: admin.id }))) ?? "") && (await accountsOf(host.id)).length === 1);
 

@@ -334,9 +334,9 @@ async function main() {
     const samsOn = (await send("/account", { jar: sam.jar })).text;
     check("and on once he switched it on, with no line under it either", samsOn.includes('data-videos-slide="on"') && !samsOn.includes("data-videos-on") && !samsOn.includes("Hosts you book see"));
     check("his TikTok account has none", ((await send("/account", { jar: sam.jar })).text.match(/data-videos-slide="/g) ?? []).length === 1);
-    // Maya hosts: her linked channel stands on Hosting, and the slide with it (rule 4).
+    // Maya hosts: her linked channel stands on her Account page too, as everyone's (plans/206), and the slide with it (rule 4).
     await confirmSocialByLogin({ userId: maya.id, network: "youtube", accountId: channelOf("c"), username: `mayatalks${RUN}` });
-    const hosting = await send("/host", { jar: maya.jar });
+    const hosting = await send("/account", { jar: maya.jar });
     const S = await import("../src/lib/profiles/videos-slide");
     const { setSwitches } = await import("../src/lib/safety/switches");
     const slides = (text: string) => (text.match(/data-videos-slide="(on|off)"/g) ?? []).join();
@@ -345,21 +345,21 @@ async function main() {
     const sourceOf = async (userId: string) => (await db.select().from(schema.postSources).where(eq(schema.postSources.userId, userId)))[0];
     const mayasLine = await lineOf(maya.id, "youtube");
     const mayasPress = (on: boolean, paused = false) => S.setVideosSlide({ userId: maya.id, accountId: mayasLine.id, channel: channelOf("c"), on, paused });
-    check('a host finds ONE slide beside her channel on Hosting, "Show my YouTube videos", on from the moment she linked it: her posts and her videos for the hosts she books', hosting.status === 200 && slides(hosting.text) === 'data-videos-slide="on"' && lines(hosting.text) === "" && hosting.text.includes("Show my YouTube videos") && !hosting.text.includes("hosts I book") && !hosting.text.includes("data-host-videos-slide") && (await sourceOf(maya.id))?.isOn === true && V.saidYes(mayasLine), `${slides(hosting.text)} ${lines(hosting.text)}`);
-    check("and not on her Account page, where her accounts are not listed", !(await send("/account", { jar: maya.jar })).text.includes("data-videos-slide"));
+    check('a host finds ONE slide beside her channel on her Account page, "Show my YouTube videos", on from the moment she linked it: her posts and her videos for the hosts she books', hosting.status === 200 && slides(hosting.text) === 'data-videos-slide="on"' && lines(hosting.text) === "" && hosting.text.includes("Show my YouTube videos") && !hosting.text.includes("hosts I book") && !hosting.text.includes("data-host-videos-slide") && (await sourceOf(maya.id))?.isOn === true && V.saidYes(mayasLine), `${slides(hosting.text)} ${lines(hosting.text)}`);
+    check("and not on her Hosting page, where her accounts are not listed any more", !(await send("/host", { jar: maya.jar })).text.includes("data-videos-slide"));
 
     // ----------------------------------------------------------------------
     console.log("\n6a. One press moves both (plans/205-one-videos-slide.md)");
     const offPress = await mayasPress(false);
-    const hostingOff = (await send("/host", { jar: maya.jar })).text;
+    const hostingOff = (await send("/account", { jar: maya.jar })).text;
     check("off: her posts stop and the hosts she books are shown nothing; she is told what became of her posts; the page shows it off, with no line", offPress?.posts === "off" && (await sourceOf(maya.id))?.isOn === false && !V.saidYes(await lineOf(maya.id, "youtube")) && slides(hostingOff) === 'data-videos-slide="off"' && lines(hostingOff) === "", `${offPress?.posts} ${slides(hostingOff)} ${lines(hostingOff)}`);
     // An account from before the one slide can have one of the two on and the other off.
     await db.update(schema.postSources).set({ isOn: true }).where(eq(schema.postSources.userId, maya.id));
-    const halfOn = (await send("/host", { jar: maya.jar })).text;
+    const halfOn = (await send("/account", { jar: maya.jar })).text;
     check("with only her posts on, the slide stands on, and only that line is under it", slides(halfOn) === 'data-videos-slide="on"' && lines(halfOn) === "", `${slides(halfOn)} ${lines(halfOn)}`);
     await mayasPress(false);
     await V.setShown(maya.id, mayasLine.id, channelOf("c"), true, new Date());
-    const otherHalf = (await send("/host", { jar: maya.jar })).text;
+    const otherHalf = (await send("/account", { jar: maya.jar })).text;
     check("with only her videos for the hosts she books on, it stands on too, with the other line", slides(otherHalf) === 'data-videos-slide="on"' && lines(otherHalf) === "", `${slides(otherHalf)} ${lines(otherHalf)}`);
     check("and one press off then switches off whatever was on", (await mayasPress(false))?.posts === "off" && (await sourceOf(maya.id))?.isOn === false && !V.saidYes(await lineOf(maya.id, "youtube")));
     const pausedPress = await mayasPress(true, true);
@@ -372,7 +372,7 @@ async function main() {
     const samsPress = await S.setVideosSlide({ userId: sam.id, accountId: replaced.id, channel: OTHER, on: false, paused: false });
     check("for someone who does not host, the press moves his videos for the hosts he books, says nothing, and opens no source", samsPress?.posts === null && (await V.channelSaidYesFor(sam.id)) === null && (await S.setVideosSlide({ userId: sam.id, accountId: replaced.id, channel: OTHER, on: true, paused: false }))?.posts === null && (await V.channelSaidYesFor(sam.id)) === OTHER && (await sourceOf(sam.id)) === undefined);
     await setSwitches({ postsNetworks: [] });
-    const founderOff = (await send("/host", { jar: maya.jar })).text;
+    const founderOff = (await send("/account", { jar: maya.jar })).text;
     const founderOffPress = await mayasPress(true);
     check("while the founder has posts switched off, her slide is only about the hosts she books: one line, and a press says nothing about her page", slides(founderOff) === 'data-videos-slide="on"' && lines(founderOff) === "" && founderOffPress?.posts === null, `${slides(founderOff)} ${lines(founderOff)} ${founderOffPress?.posts}`);
     check("a press off still stops her posts then, so that off always means nothing is shown", (await mayasPress(false))?.posts === null && (await sourceOf(maya.id))?.isOn === false && !V.saidYes(await lineOf(maya.id, "youtube")));
