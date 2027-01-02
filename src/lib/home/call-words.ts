@@ -84,9 +84,9 @@ export const CALL_WORDS = {
   cannotGoAhead: "This call can no longer go ahead.",
   /** In a sentence, in place of a name that is not known. */
   theHost: "the host",
-  theCustomer: "the customer",
+  theCustomer: "the guest",
   /** The same at the start of a sentence. */
-  customerFirst: "The customer",
+  customerFirst: "The guest",
 
   // The step at which the customer confirms the card.
   payTitle: "Confirm my card",
@@ -116,7 +116,7 @@ export const CALL_WORDS = {
   payCheckAgain: "Check again",
   payNotStarted: "The card step could not be started. Please try again.",
   payNotChecked: "Could not check your card. Please try again.",
-  payOnlyCustomer: "Only the customer can pay for this call.",
+  payOnlyCustomer: "Only the guest can pay for this call.",
   payFromMembership: "This call is paid from your membership. There is nothing to pay by card.",
   notFound: "Call not found.",
   /** While the website asks for the card form, and when it cannot reach the server. */
@@ -207,7 +207,7 @@ export const CALL_WORDS = {
   headPayment: "Payment",
   headRating: "My rating",
   roleHost: "Host",
-  roleCustomer: "Customer",
+  roleCustomer: "Guest",
   /** The way to rate a call that can still be rated. */
   rate: "Rate",
   /** The stars this person gave. */

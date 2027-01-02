@@ -86,7 +86,7 @@ export const MEMBERSHIP_WORDS = {
   /** After the sentence that says why, where there is more to say: when resuming is possible, or that she is not taking calls. (`pausedCanBook` is said in emails only.) */
   pausedUntilPauseOver: "You can resume once that pause is over; we write to you then.",
   pausedUntilCalls: "You can resume once {host} takes calls again; we write to you then.",
-  pausedCanBook: "You can still book {host} like any customer.",
+  pausedCanBook: "You can still book {host} like any guest.",
   pausedNotTaking: "{host} is not taking calls at the moment.",
   pausedCallsAgain: "{host} is taking calls again.",
   resumeButton: "Resume membership",
@@ -125,7 +125,7 @@ export const MEMBERSHIP_WORDS = {
   // ---- Resuming.
   resumeTitle: "Resume my membership with {host}",
   resumePaused: "Your membership is paused. It costs nothing and gives no member time.",
-  resumeNotOffered: "{host} is not offering a membership at the moment, so yours cannot be resumed now. It stays paused, and you can still book {host} like any customer.",
+  resumeNotOffered: "{host} is not offering a membership at the moment, so yours cannot be resumed now. It stays paused, and you can still book {host} like any guest.",
   resumeNotTakingCalls: "{host} is not taking calls at the moment, so your membership cannot be resumed now. It stays paused and costs nothing.",
   /** The email is promised only to a membership that was paused for this reason: only those are written to. */
   resumeNotTakingCallsWrite: "{host} is not taking calls at the moment, so your membership cannot be resumed now. It stays paused and costs nothing. We write to you when {host} takes calls again.",

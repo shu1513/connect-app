@@ -381,7 +381,7 @@ async function main() {
       await runAutoPauses(now, cust.id);
       await warnedDaysAgo(cust.id, AUTO_PAUSE.warnDays + 1, "customer");
       const asCustomer = await runAutoPauses(now, cust.id);
-      check("a customer whom 11 hosts gave 1 star is warned, then paused for his average as a customer", asCustomer.paused.length === 1 && (await userRow(cust.id)).pausedReason === AUTO_PAUSE_WORDS.ratings.reason("customer"));
+      check("a customer whom 11 hosts gave 1 star is warned, then paused for his average as a guest", asCustomer.paused.length === 1 && (await userRow(cust.id)).pausedReason === AUTO_PAUSE_WORDS.ratings.reason("customer"));
 
       // Each role has its own warning: warned long ago about her ratings as a host, she is at the line as a customer.
       const both = await person("bothroles");

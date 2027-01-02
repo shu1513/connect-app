@@ -1856,7 +1856,7 @@ async function main() {
     const [invitation] = await db.select().from(schema.memberships).where(and(eq(schema.memberships.hostId, host.id), eq(schema.memberships.customerId, asked.member.id)));
     check("an invitation nobody had accepted ends, as it always did: there is no member to keep", invitation.status === "ended");
     const told = await emailText(paid.member.email, "is paused");
-    check("the member is told: paused because one of the two accounts was paused, unused time paid back, resuming once that is over", (await emails(paid.member.email, "is paused")) === 1 && (await emails(paid.member.email, "has ended")) === 0 && /one of the two accounts was paused/.test(told) && /paid back to your card/.test(told) && /resume once that pause is over/.test(told) && !/like any customer/.test(told));
+    check("the member is told: paused because one of the two accounts was paused, unused time paid back, resuming once that is over", (await emails(paid.member.email, "is paused")) === 1 && (await emails(paid.member.email, "has ended")) === 0 && /one of the two accounts was paused/.test(told) && /paid back to your card/.test(told) && /resume once that pause is over/.test(told) && !/like any guest/.test(told));
     const toldHost = await emailText(host.email, "membership is paused");
     check("the host is told the same about each member, and nobody is told which account it was", (await emails(host.email, "membership is paused")) === 3 && /one of the two accounts was paused/.test(toldHost) && !/your account|the host's account/i.test(told) && !/your account|their account/i.test(toldHost));
     const whilePaused = await refusal(resumeAs(paid));

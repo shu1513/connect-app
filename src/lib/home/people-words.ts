@@ -51,7 +51,7 @@ export const PEOPLE_WORDS = {
   followersTitle: "My followers",
   /** The link in the line "Hosting", the page's own count, and the line under the graph. The number is written plainly, as it always was ("1280 followers"). */
   followers: "{followers, plural, one {{followers} follower} other {{followers} followers}}",
-  noFollowers: "Nobody follows you yet. People follow you from your page, and a customer follows you after a call.",
+  noFollowers: "Nobody follows you yet. People follow you from your page, and a guest follows you after a call.",
   /** A follower whose name may not be shown: none, or one that holds an email address. */
   aFollower: "A follower",
   /** The same follower inside a title: "My notes on this follower". */

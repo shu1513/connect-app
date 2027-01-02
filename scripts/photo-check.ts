@@ -1944,7 +1944,7 @@ async function main() {
     const whileLocked = await upload(member);
     check("\"Remove and report\" for a customer's photo: kept with the person's account (they have no host profile), handed to nobody, and they can upload no other", lockedRow.lockedAt !== null && context.account?.name === member.name && context.profile === null && (await handed(founder, memberPhoto.id)) === "no" && (await handed(as(member), memberPhoto.id)) === "no" && whileLocked === "locked" && reads === 0, { whileLocked, context });
     await Photo.removePhotoAsFounder({ adminId: admin.id, photoId: photo.id, now: now() });
-    check("\"Remove\" for a customer's photo: gone, and the customer can upload again", !(await fullPhoto(customer)) && (await upload(customer)) === "shown");
+    check("\"Remove\" for a customer's photo: gone, and the guest can upload again", !(await fullPhoto(customer)) && (await upload(customer)) === "shown");
     const again = await fullPhoto(customer);
     check("the customer's own \"Remove\"", (await Photo.removePhoto({ userId: customer.id, now: now() })) === true && !(await fullPhoto(customer)) && (await handed(as(customer), again.id)) === "no");
     const leaving = await person("customer");

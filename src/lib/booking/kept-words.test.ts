@@ -119,7 +119,7 @@ describe("the messages about a kept time", () => {
 
   it("the sentence for a host with nobody to choose is true whether she has had no customer yet or none can be booked with right now", () => {
     expect(KEPT_WORDS.noPeople).toBe("There is nobody you can keep a time for right now.");
-    expect(KEPT_WORDS.noPeople).not.toContain("Nobody has been your customer");
+    expect(KEPT_WORDS.noPeople).not.toContain("Nobody has been your guest");
   });
 
   it("a person who is taken at the kept time themselves is told so, and what frees it", () => {

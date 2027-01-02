@@ -141,7 +141,7 @@ async function main() {
       check("the page is told until when it can be changed", view?.stars === 4 && view.changeUntil.getTime() === later(5).getTime());
       await R.rateCall({ callId: c.id, raterId: hana.id, stars: 5, now });
       const mine = await db.select().from(schema.ratings).where(eq(schema.ratings.raterId, hana.id));
-      check("the host's rating is of the customer, as a customer", mine.length === 1 && mine[0].ratedId === ann.id && mine[0].ratedAs === "customer");
+      check("the host's rating is of the customer, as a guest", mine.length === 1 && mine[0].ratedId === ann.id && mine[0].ratedAs === "customer");
       const both = await Promise.allSettled([1, 2, 3].map(() => R.rateCall({ callId: c.id, raterId: hana.id, stars: 5, now })));
       check("pressing a star again and again makes no second rating", both.every((r) => r.status === "fulfilled") && (await R.myRating(c.id, hana.id)) === 5 && (await db.select().from(schema.ratings).where(eq(schema.ratings.raterId, hana.id))).length === 1);
     }

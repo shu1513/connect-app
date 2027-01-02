@@ -321,9 +321,9 @@ export async function liveForHost(hostId: string, now: Date, place: string | nul
   const photoIds = await photosForHost(hostId, customers);
   // Their connected accounts (plans/132), by the photo's own rule.
   const accounts = await accountsForHost(hostId, customers);
-  // The average stands inside the box's sentence "As a customer: …" (plans/171, piece 3q): while that sentence
+  // The average stands inside the box's sentence "As a guest: …" (plans/171, piece 3q): while that sentence
   // still waits in English for its translation, the average inside it is English too.
-  // (A person whose ID is confirmed is written with the sentence of its own, "As a customer: … · ID confirmed".)
+  // (A person whose ID is confirmed is written with the sentence of its own, "As a guest: … · ID confirmed".)
   const boxWords = words(language, "available-now");
   const ratingIn = (confirmed: boolean) => (confirmed ? sentenceLanguage(boxWords.asCustomerId, AVAILABLE_NOW_WORDS.asCustomerId, language) : sentenceLanguage(boxWords.asCustomer, AVAILABLE_NOW_WORDS.asCustomer, language));
   return {

@@ -7,7 +7,7 @@ const startsAt = new Date(endsAt.getTime() - 15 * 60_000);
 const before = (seconds: number) => new Date(endsAt.getTime() - seconds * 1000);
 const after = (minutes: number) => new Date(endsAt.getTime() + minutes * 60_000);
 
-describe("when the customer can ask for more time", () => {
+describe("when the guest can ask for more time", () => {
   it("is too early with more than 2 minutes left", () => {
     expect(askWindow({ now: before(121), endsAt })).toBe("too_early");
   });

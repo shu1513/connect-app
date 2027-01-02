@@ -150,6 +150,6 @@ export function shownName(name: string | null): string | null {
  * (`shownName` above): as a heading, and inside a button or a title.
  */
 export const NAMELESS = {
-  customer: { name: "A customer", inWords: "this customer" },
+  customer: { name: "A guest", inWords: "this guest" },
   host: { name: "A host", inWords: "this host" },
 } as const;

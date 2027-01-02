@@ -63,7 +63,7 @@ const PINNED = {
   see: "See my tip",
   row: "{before} {next}",
   hostTitle: "A tip of {amount} from {customer}",
-  hostHeld: "It is held on the customer's card and taken on <when></when>. Until then they can cancel it, and you can let it go. A payment fee of {fee} comes out of it, and {reaches} is yours.",
+  hostHeld: "It is held on the guest's card and taken on <when></when>. Until then they can cancel it, and you can let it go. A payment fee of {fee} comes out of it, and {reaches} is yours.",
   hostCancelling: "It is being cancelled. This page says so once that is done.",
   hostCancelled: "It was cancelled before the money was taken. Nothing was charged.",
   hostTaken: "The money was taken on <when></when>.",
@@ -74,18 +74,18 @@ const PINNED = {
   sentAfter: "{amount} was sent to you, after {charge} of the payout fee.",
   among: "It is among your earnings; the earliest day to collect it is <when></when>.",
   hostProblem: "Something about this payment needs a look by {app}. Nothing has been written for you yet.",
-  hostTakenCancelled: "It had been cancelled before, so all of it goes back to the customer.",
-  backToCustomer: "{amount} was paid back to the customer.",
-  onWayToCustomer: "{amount} is on its way back to the customer.",
-  disputed: "The customer's bank has disputed this charge. Nothing can be collected or refunded from it for now.",
+  hostTakenCancelled: "It had been cancelled before, so all of it goes back to the guest.",
+  backToCustomer: "{amount} was paid back to the guest.",
+  onWayToCustomer: "{amount} is on its way back to the guest.",
+  disputed: "The guest's bank has disputed this charge. Nothing can be collected or refunded from it for now.",
   letGo: "Let it go",
-  letGoNote: "Nothing is charged to the customer, and it costs nobody anything.",
+  letGoNote: "Nothing is charged to the guest, and it costs nobody anything.",
   giveBack: "Give back, in dollars",
   // The same field for a tip in Australian dollars (plans/182, part 10): chosen by the box, src/app/calls/[id]/results/tip.tsx.
   giveBackAud: "Give back, in Australian dollars",
   giveBackOwn: "Give back, in {money}",
   refund: "Refund",
-  refundNote: "The customer paid {amount} (the tip; its payment fee came out of it). What you give back goes to their card, and your share gets smaller in the same proportion.",
+  refundNote: "The guest paid {amount} (the tip; its payment fee came out of it). What you give back goes to their card, and your share gets smaller in the same proportion.",
   collectedOnly: "You have collected this tip, so only {app} can refund it now. If {app} does, you owe your share of it back.",
 };
 
@@ -184,7 +184,7 @@ function lineBefore(facts: TipLineFacts): { title: string; paragraphs: string[];
     return { title, paragraphs, link: state === "to_pay" || state === "failed" || state === "confirm" ? "Go to the card step" : state === "held" ? "See my tip, or cancel it" : "See my tip" };
   }
   if (state === "held" && facts.takeAt)
-    paragraphs.push(`It is held on the customer's card and taken on ${time(facts.takeAt)}. Until then they can cancel it${role === "host" ? ", and you can let it go" : ""}. A payment fee of ${formatMoney(fee)} comes out of it, and ${formatMoney(tipCents)} is ${role === "host" ? "yours" : "the host's"}.`);
+    paragraphs.push(`It is held on the guest's card and taken on ${time(facts.takeAt)}. Until then they can cancel it${role === "host" ? ", and you can let it go" : ""}. A payment fee of ${formatMoney(fee)} comes out of it, and ${formatMoney(tipCents)} is ${role === "host" ? "yours" : "the host's"}.`);
   if (state === "cancelling") paragraphs.push("It is being cancelled. This page says so once that is done.");
   if (state === "cancelled") paragraphs.push("It was cancelled before the money was taken. Nothing was charged.");
   if (state === "problem") paragraphs.push(`Something about this payment needs a look by ${APP_NAME}. Nothing more happens to it until then.`);
@@ -195,13 +195,13 @@ function lineBefore(facts: TipLineFacts): { title: string; paragraphs: string[];
       if (share.sent) said += `${formatMoney(share.transferCents)} ${share.ownAccount ? "was collected" : `was sent to ${role === "host" ? "you" : "her"}`}` + (share.payoutFeeCents > 0 ? `, after ${formatMoney(share.payoutFeeCents)} of the payout fee` : "") + ".";
       else if (share.cents > 0 && !disputed && share.dueAt) said += `It is among ${role === "host" ? "your" : "her"} earnings; the earliest day to collect it is ${time(share.dueAt)}.`;
     } else if (facts.problem) said += `Something about this payment needs a look by ${APP_NAME}. Nothing has been written for ` + (role === "host" ? "you" : "the host") + " yet.";
-    else said += "It had been cancelled before, so all of it goes back to the customer.";
+    else said += "It had been cancelled before, so all of it goes back to the guest.";
     // (The page ended a share with nothing more to say about it on a space, which a paragraph does not draw.)
     paragraphs.push(said.trimEnd());
   }
-  if (facts.refundedCents > 0) paragraphs.push(`${formatMoney(facts.refundedCents)} was paid back to the customer.`);
-  if (facts.refundUnderWayCents > 0) paragraphs.push(`${formatMoney(facts.refundUnderWayCents)} is on its way back to the customer.`);
-  if (disputed) paragraphs.push("The customer's bank has disputed this charge. Nothing can be collected or refunded from it for now.");
+  if (facts.refundedCents > 0) paragraphs.push(`${formatMoney(facts.refundedCents)} was paid back to the guest.`);
+  if (facts.refundUnderWayCents > 0) paragraphs.push(`${formatMoney(facts.refundUnderWayCents)} is on its way back to the guest.`);
+  if (disputed) paragraphs.push("The guest's bank has disputed this charge. Nothing can be collected or refunded from it for now.");
   return { title, paragraphs, link: null };
 }
 // ---------------------------------------------------------------------------------------------------------------
@@ -433,7 +433,7 @@ describe("the tip box and the box before a large one (the area \"tip\")", () => 
 });
 
 describe("the line of a tip on the call's results (the area \"tip\")", () => {
-  it("reads in English exactly as the page before the move wrote it, for its customer, its host and the founder, in every reading", () => {
+  it("reads in English exactly as the page before the move wrote it, for its guest, its host and the founder, in every reading", () => {
     const lines = everyLine();
     expect(lines.length).toBe(3 * 8 * 3 * 2 * 2 * 2 * 2 * 2 * 2 * 33);
     for (const facts of lines) {
@@ -460,11 +460,11 @@ describe("the line of a tip on the call's results (the area \"tip\")", () => {
     expect(tipLineWords(ENGLISH_TIP, taken).paragraphs.map(read)).toEqual([`$5.00 was taken on ⟨${TAKEN_AT}⟩. A payment fee of $0.45 came out of it. $2.50 of it was paid back to your card.`]);
     const host = tipLineWords(ENGLISH_TIP, { ...taken, role: "host", otherName: "Cara" });
     expect(host.title).toBe("A tip of $5.00 from Cara");
-    expect(host.paragraphs.map(read)).toEqual([`The money was taken on ⟨${TAKEN_AT}⟩. My share: $4.55. $4.30 was sent to you, after $0.25 of the payout fee.`, "$2.50 was paid back to the customer."]);
+    expect(host.paragraphs.map(read)).toEqual([`The money was taken on ⟨${TAKEN_AT}⟩. My share: $4.55. $4.30 was sent to you, after $0.25 of the payout fee.`, "$2.50 was paid back to the guest."]);
     expect(host.link).toBeNull();
   });
 
-  it("a tip in Australian dollars reads \"A$\" in every amount of its line, for its customer, its host and the founder (plans/182, part 8)", () => {
+  it("a tip in Australian dollars reads \"A$\" in every amount of its line, for its guest, its host and the founder (plans/182, part 8)", () => {
     const facts: TipLineFacts = { role: "customer", otherName: "Tom", state: "held", paidCents: 1000, tipCents: 953, currency: "aud", takeAt: TAKE_AT, takenAt: null, takenCents: null, everHeld: true, problem: false, refundedCents: 0, refundUnderWayCents: 0, disputed: false, share: null };
     const held = tipLineWords(ENGLISH_TIP, facts);
     expect(held.title).toBe("My tip for Tom: A$10.00");
@@ -474,11 +474,11 @@ describe("the line of a tip on the call's results (the area \"tip\")", () => {
     expect(tipLineWords(ENGLISH_TIP, taken).paragraphs.map(read)).toEqual([`A$10.00 was taken on ⟨${TAKEN_AT}⟩. A payment fee of A$0.47 came out of it. A$2.50 of it was paid back to your card. A$1.00 is on its way back to your card.`]);
     const host = tipLineWords(ENGLISH_TIP, { ...taken, role: "host", otherName: "Sam" });
     expect(host.title).toBe("A tip of A$10.00 from Sam");
-    expect(host.paragraphs.map(read)).toEqual([`The money was taken on ⟨${TAKEN_AT}⟩. My share: A$9.53. A$9.28 was collected, after A$0.25 of the payout fee.`, "A$2.50 was paid back to the customer.", "A$1.00 is on its way back to the customer."]);
+    expect(host.paragraphs.map(read)).toEqual([`The money was taken on ⟨${TAKEN_AT}⟩. My share: A$9.53. A$9.28 was collected, after A$0.25 of the payout fee.`, "A$2.50 was paid back to the guest.", "A$1.00 is on its way back to the guest."]);
     const founder = tipLineWords(ENGLISH_TIP, { ...facts, role: "admin", otherName: "Sam" });
     expect(founder.title).toBe("A tip of A$10.00");
-    expect(founder.paragraphs.map(read)).toEqual([`It is held on the customer's card and taken on ⟨${TAKE_AT}⟩. Until then they can cancel it. A payment fee of A$0.47 comes out of it, and A$9.53 is the host's.`]);
-    expect(hostStepWords(ENGLISH_TIP, { takenCents: null, paidCents: 1000, currency: "aud" }).refundNote).toBe("The customer paid A$10.00 (the tip; its payment fee came out of it). What you give back goes to their card, and your share gets smaller in the same proportion.");
+    expect(founder.paragraphs.map(read)).toEqual([`It is held on the guest's card and taken on ⟨${TAKE_AT}⟩. Until then they can cancel it. A payment fee of A$0.47 comes out of it, and A$9.53 is the host's.`]);
+    expect(hostStepWords(ENGLISH_TIP, { takenCents: null, paidCents: 1000, currency: "aud" }).refundNote).toBe("The guest paid A$10.00 (the tip; its payment fee came out of it). What you give back goes to their card, and your share gets smaller in the same proportion.");
     // Not one plain "$" is left in any reading of the line: every amount says whose dollars it is.
     for (const one of everyLine().filter((_, place) => place % 97 === 0)) {
       const line = tipLineWords(ENGLISH_TIP, { ...one, currency: "aud" });
@@ -493,10 +493,10 @@ describe("the line of a tip on the call's results (the area \"tip\")", () => {
     for (const takenCents of [null, 400]) {
       expect(hostStepWords(ENGLISH_TIP, { takenCents, paidCents: 500 })).toEqual({
         letGo: "Let it go",
-        letGoNote: "Nothing is charged to the customer, and it costs nobody anything.",
+        letGoNote: "Nothing is charged to the guest, and it costs nobody anything.",
         giveBack: "Give back, in dollars",
         refund: "Refund",
-        refundNote: `The customer paid ${formatMoney(takenCents ?? 500)} (the tip; its payment fee came out of it). What you give back goes to their card, and your share gets smaller in the same proportion.`,
+        refundNote: `The guest paid ${formatMoney(takenCents ?? 500)} (the tip; its payment fee came out of it). What you give back goes to their card, and your share gets smaller in the same proportion.`,
         collectedOnly: `You have collected this tip, so only ${APP_NAME} can refund it now. If ${APP_NAME} does, you owe your share of it back.`,
       });
     }

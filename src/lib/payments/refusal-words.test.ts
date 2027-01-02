@@ -7,7 +7,7 @@ import { CALL_REFUSALS } from "./refusal-words";
 describe("what the server refuses with when a card is confirmed for a call or a call is cancelled (plans/171, piece 2k)", () => {
   it("each sentence reads in English as it was thrown before", () => {
     expect(CALL_REFUSALS).toEqual({
-      onlyCustomer: "Only the customer can pay for this call.",
+      onlyCustomer: "Only the guest can pay for this call.",
       wasCancelled: "This call was cancelled.",
       noLongerPaid: "This call can no longer be paid for.",
       endedNoCard: "This call was ended, so a card can no longer be confirmed for it.",

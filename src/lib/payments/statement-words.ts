@@ -37,10 +37,10 @@ export const STATEMENT_WORDS = {
 
   /** What the statement is and is not, in a box over the table. */
   notice:
-    "<b>This is a summary for your own records. It is not a tax form.</b> You are responsible for reporting your own earnings. All amounts are in US dollars. Each amount is counted in the month it was written into {app}'s books, by the clock in UTC; that can be a little after your customer's bank moved the money, and it is not the day your own bank paid you.",
+    "<b>This is a summary for your own records. It is not a tax form.</b> You are responsible for reporting your own earnings. All amounts are in US dollars. Each amount is counted in the month it was written into {app}'s books, by the clock in UTC; that can be a little after your guest's bank moved the money, and it is not the day your own bank paid you.",
   /** The same box for a host with an amount in another money than US dollars (plans/182, part 12): it names no money, each amount does. */
   noticeMoney:
-    "<b>This is a summary for your own records. It is not a tax form.</b> You are responsible for reporting your own earnings. Each amount is in the currency shown with it. Each amount is counted in the month it was written into {app}'s books, by the clock in UTC; that can be a little after your customer's bank moved the money, and it is not the day your own bank paid you.",
+    "<b>This is a summary for your own records. It is not a tax form.</b> You are responsible for reporting your own earnings. Each amount is in the currency shown with it. Each amount is counted in the month it was written into {app}'s books, by the clock in UTC; that can be a little after your guest's bank moved the money, and it is not the day your own bank paid you.",
 
   /** Before the row of years to choose from. */
   year: "Year:",
@@ -50,7 +50,7 @@ export const STATEMENT_WORDS = {
   // The table, on the page and in the file: its first column's heading, the nine columns, and the last row.
   month: "Month",
   columns: {
-    paidCents: "Paid by customers",
+    paidCents: "Paid by guests",
     givenBackCents: "Given back (refunds)",
     paidByConnectCents: "Carried by {app}",
     feesCents: "{app}'s fees",
@@ -63,12 +63,12 @@ export const STATEMENT_WORDS = {
   yearRow: "Year {year}",
 
   // What "Paid by customers" was paid for, on the page and in the file.
-  paidForHeading: "What customers paid for",
+  paidForHeading: "What guests paid for",
   paidFor: {
     call: "Calls paid by card",
     membership: "Membership months",
     contribution: "Contributions to my project",
-    tip: "Tips, as the customers paid them (the payment fee is part of it)",
+    tip: "Tips, as the guests paid them (the payment fee is part of it)",
   },
   /** One line of that list on the page: what it was paid for, and the amount. (In the file the two are two cells.) */
   paidRow: "{what}: {amount}",
@@ -76,13 +76,13 @@ export const STATEMENT_WORDS = {
   // What each column means: folded on the screen, written out on a printed page.
   columnsMean: "What the columns mean",
   means: {
-    paidCents: "<b>Paid by customers:</b> what was charged to your customers. A member's month is counted when the member paid it. A tip is counted as the customer paid it; its payment fee is part of that.",
+    paidCents: "<b>Paid by guests:</b> what was charged to your guests. A member's month is counted when the member paid it. A tip is counted as the guest paid it; its payment fee is part of that.",
     /** `{december}`, `{january}`: the two months by their names. */
     givenBackCents: "<b>Given back:</b> refunds, in the month the refund was written into our books. A payment of {december} given back in {january} is in two different years.",
     paidByConnectCents:
       "<b>Carried by {app}:</b> what {app} paid itself after you had collected your share. Two things are in it: a refund of a contribution or a tip that {app} once gave from its own money without touching your share (such a refund now lowers your share, and you owe that part back), and what {app} decided not to take back from you of a share you owed back (after a refund, or after a bank dispute that was lost), in the month it decided so. If {app} later takes such a decision off its books again (the bank decided for you after all, say), that shows as a minus.",
     feesCents: "<b>{app}'s fees:</b> the fee on calls, memberships and contributions: Stripe's payment processing fee and {app}'s fee for hosting together. A fee we returned with a refund is taken off again, so a month can show a minus.",
-    tipFeesCents: "<b>Payment fees on tips:</b> the card payment fee that is part of what your customers paid for tips.",
+    tipFeesCents: "<b>Payment fees on tips:</b> the card payment fee that is part of what your guests paid for tips.",
     shareCents:
       "<b>My share:</b> what you earned, after refunds. For a member's month it is counted as the calls happen, or when unused time runs out, so it can fall in a later month than the payment. (If your earnings wait in your own Stripe account, a member's month is counted whole in the month the member paid it.) A refund of a call lowers it, also when {app} then does not take the money back from you. A refund of a contribution or a tip lowers it in the same way (one that {app} once paid from its own money did not; that is in \"Carried by {app}\"). These columns are a record of the year, not a balance: what is still owed to you, or by you, is on your Hosting page under \"{earnings}\".",
     sentCents: "<b>Sent to me:</b> what {app} sent to your payout account when you collected, after the payout fee. Nothing is taken off here for money that went back later.",
@@ -92,17 +92,17 @@ export const STATEMENT_WORDS = {
     collectionChargesCents: "<b>Payout fees:</b> the fee taken for each collection, yours or one {app} started for you. It is already off \"Sent to me\".",
   },
   /** The last line of that list: what no column holds. */
-  notIncluded: "<b>Not included:</b> the payment itself that a customer's bank took back in a dispute (it is not in \"Given back\"). If you had one, ask us for the amounts.",
+  notIncluded: "<b>Not included:</b> the payment itself that a guest's bank took back in a dispute (it is not in \"Given back\"). If you had one, ask us for the amounts.",
 
   // Said by the file only.
   /** The file's first line. The labels it names stand in single quotation marks there, so that a spreadsheet reads the line as one cell. */
   fileNote:
-    "{app}: summary of {year} for your own records. Not a tax form. US dollars. Counted by the day each line was written into {app}'s books, in UTC. A payment a customer's bank took back in a dispute is not in 'Given back'. 'Sent to me' is what was sent; what went back from you afterwards (taken back out of a transfer, or paid back by you) is in 'Taken back or paid back', in the month {app} recorded it.",
+    "{app}: summary of {year} for your own records. Not a tax form. US dollars. Counted by the day each line was written into {app}'s books, in UTC. A payment a guest's bank took back in a dispute is not in 'Given back'. 'Sent to me' is what was sent; what went back from you afterwards (taken back out of a transfer, or paid back by you) is in 'Taken back or paid back', in the month {app} recorded it.",
   /** The file's first line for a host with an amount in another money than US dollars (plans/182, part 12): the money stands on a line of its own over each part. */
   fileNoteMoney:
-    "{app}: summary of {year} for your own records. Not a tax form. Each part's amounts are in the currency named on the line above it. Counted by the day each line was written into {app}'s books, in UTC. A payment a customer's bank took back in a dispute is not in 'Given back'. 'Sent to me' is what was sent; what went back from you afterwards (taken back out of a transfer, or paid back by you) is in 'Taken back or paid back', in the month {app} recorded it.",
+    "{app}: summary of {year} for your own records. Not a tax form. Each part's amounts are in the currency named on the line above it. Counted by the day each line was written into {app}'s books, in UTC. A payment a guest's bank took back in a dispute is not in 'Given back'. 'Sent to me' is what was sent; what went back from you afterwards (taken back out of a transfer, or paid back by you) is in 'Taken back or paid back', in the month {app} recorded it.",
   /** Over the file's second list. */
-  filePaidFor: "Paid by customers in {year}, by what it was paid for",
+  filePaidFor: "Paid by guests in {year}, by what it was paid for",
 } as const;
 
 export type StatementWords = typeof STATEMENT_WORDS;

@@ -45,17 +45,17 @@ export const RECEIPT_WORDS = {
   // What was held, charged or is waited for, in one sentence. Each as the customer reads it ("You"), and as the host does.
   /** A part of a call now whose card payment did not go through. */
   owedYou: "You owe {amount} for this part of the call: the card payment did not go through. You can pay it on the call's page.",
-  owedHost: "The customer's payment of {amount} for this part of the call did not go through. You are paid for it when they pay.",
+  owedHost: "The guest's payment of {amount} for this part of the call did not go through. You are paid for it when they pay.",
   partNotChargedYou: "Not charged yet. Your card is charged for the time you were both in this part of the call.",
-  partNotChargedHost: "Not charged yet. The customer's card is charged for the time you were both in this part of the call.",
+  partNotChargedHost: "Not charged yet. The guest's card is charged for the time you were both in this part of the call.",
   /** Time added during the call, while the bank is asked. */
   cardCheckedYou: "Your card is being checked.",
-  cardCheckedHost: "The customer's card is being checked.",
+  cardCheckedHost: "The guest's card is being checked.",
   confirmYou: "Waiting for you to confirm your card.",
-  confirmHost: "Waiting for the customer to confirm their card.",
+  confirmHost: "Waiting for the guest to confirm their card.",
   heldReview: "{amount} is held. This call's record needs review, so nothing is charged until the review is decided.",
   heldYou: "{amount} is held on your card. The charge is worked out after the call.",
-  heldHost: "{amount} is held on the customer's card. The charge is worked out after the call.",
+  heldHost: "{amount} is held on the guest's card. The charge is worked out after the call.",
   nothingCall: "Nothing was charged for this call.",
   nothingExtra: "Nothing was charged for this extra time.",
   nothingPart: "Nothing was charged for this part of the call.",
@@ -97,7 +97,7 @@ export const RECEIPT_WORDS = {
 
   // Under the rows.
   recordChanged: "The call's record changed after it was charged. The charge was not changed; it has been flagged for a check.",
-  bankDispute: "The customer's bank is disputing this charge.",
+  bankDispute: "The guest's bank is disputing this charge.",
 
   // What was given back, one line for each time: the figure, by whom, and where it stands. `app`: the site's name.
   refundByAppSent: "Refund of {amount} by {app}: sent",

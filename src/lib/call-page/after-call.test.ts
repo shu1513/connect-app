@@ -116,7 +116,7 @@ describe('the screen after "End call now" (the area "ended")', () => {
     );
   });
 
-  it("says the same about the money as the form the code had before, to the customer and to the host", () => {
+  it("says the same about the money as the form the code had before, to the guest and to the host", () => {
     const every: EndMoney[] = ["free", "together", "minutes", "whole", "free_early", "whole_early", "lowered", "not_lowered", "not_lowered_early"];
     for (const viewer of ["customer", "host"] as const) for (const money of every) expect(endMoneySaid(ENGLISH_END, viewer, money, names)).toBe(END_WORDS.money(viewer, money, names));
     expect(endMoneySaid(ENGLISH_END, "customer", "free", names)).toBeNull();
@@ -136,7 +136,7 @@ describe('the screen after "End call now" (the area "ended")', () => {
 
   it("why a charge includes the rest of the booking, on the receipt", () => {
     expect(whyWholeSaid(ENDED_WORDS, "customer")).toBe("You ended the call: the time the host was in the call, and the rest of the booked time");
-    expect(whyWholeSaid(ENDED_WORDS, "host")).toBe("The customer ended the call: the time the host was in the call, and the rest of the booked time");
+    expect(whyWholeSaid(ENDED_WORDS, "host")).toBe("The guest ended the call: the time the host was in the call, and the rest of the booked time");
     expect(END_WORDS.whyWhole("admin")).toBe(whyWholeSaid(ENDED_WORDS, "host"));
   });
 
@@ -195,7 +195,7 @@ describe('the page after a call (the area "after-call")', () => {
     expect(endedNowParts(E, "you", at, money)).toEqual(["You ended this call on ", { time: at.toISOString() }, `, with "End call now". ${money}`]);
     expect(endedNowParts(E, { name: "Maya" }, at, null)).toEqual(["Maya ended this call on ", { time: at.toISOString() }, ', with "End call now".']);
     expect(endedNowParts(E, "host", at, null)[0]).toBe("The host ended this call on ");
-    expect(endedNowParts(E, "customer", at, null)[0]).toBe("The customer ended this call on ");
+    expect(endedNowParts(E, "customer", at, null)[0]).toBe("The guest ended this call on ");
     // The form the code had before, which is handed the words "You", a name, "The host" or "The customer".
     expect(RESULTS_WORDS.endedNow("You", at, money)).toEqual(endedNowParts(E, "you", at, money));
     expect(RESULTS_WORDS.endedNow("The host", at, null)).toEqual(endedNowParts(E, "host", at, null));
@@ -212,7 +212,7 @@ describe('the page after a call (the area "after-call")', () => {
 
   it("a cancelled call: the sentence is looked up from what is written on the call", () => {
     expect(cancelledParts(E, { cancelledAt: at, cancelledBy: "admin", cancelledLate: false })).toEqual([`This call was cancelled by ${APP_NAME} on `, { time: at.toISOString() }, "."]);
-    expect(cancelledParts(E, { cancelledAt: at, cancelledBy: "customer", cancelledLate: true })).toEqual(["This call was cancelled by the customer on ", { time: at.toISOString() }, ", after the free cancelling period."]);
+    expect(cancelledParts(E, { cancelledAt: at, cancelledBy: "customer", cancelledLate: true })).toEqual(["This call was cancelled by the guest on ", { time: at.toISOString() }, ", after the free cancelling period."]);
     expect(cancelledParts(E, { cancelledAt: at, cancelledBy: "host", cancelledLate: false })).toEqual(["This call was cancelled by the host on ", { time: at.toISOString() }, "."]);
     expect(cancelledParts(E, { cancelledAt: at, cancelledBy: "host", cancelledLate: true })?.at(-1)).toBe(", after the free cancelling period.");
     expect(cancelledParts(E, { cancelledAt: at, cancelledBy: "admin", cancelledLate: true })?.[0]).toBe(`This call was cancelled by ${APP_NAME} on `);

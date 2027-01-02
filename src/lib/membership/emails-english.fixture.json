@@ -584,7 +584,7 @@
     "to": "sam@example.test",
     "key": "membership-paused:m1:3:member",
     "subject": "Your membership with Maya Lopez is paused",
-    "body": "Hi Sam Park,\n\nYour membership with Maya Lopez is paused, because the monthly payment did not go through.\n\nNothing is charged while it is paused, and you have no membership time. You can still book Maya Lopez like any customer. When you resume, you get Maya Lopez's membership as it is then.\n\nYour membership: https://app.example.test/memberships/m1\n",
+    "body": "Hi Sam Park,\n\nYour membership with Maya Lopez is paused, because the monthly payment did not go through.\n\nNothing is charged while it is paused, and you have no membership time. You can still book Maya Lopez like any guest. When you resume, you get Maya Lopez's membership as it is then.\n\nYour membership: https://app.example.test/memberships/m1\n",
     "expiresAt": null,
     "facts": null
    },
@@ -605,7 +605,7 @@
     "to": "sam@example.test",
     "key": "membership-paused:m1:3:member",
     "subject": "Your membership with Maya Lopez is paused",
-    "body": "Hi Sam Park,\n\nYour membership with Maya Lopez is paused, because you cancelled it.\n\nNothing was charged for this month. If an amount was held on your card, the hold is let go; your bank may still show it for a few days. Nothing is charged while it is paused, and you have no membership time. You can still book Maya Lopez like any customer. When you resume, you get Maya Lopez's membership as it is then.\n\nYour membership: https://app.example.test/memberships/m1\n",
+    "body": "Hi Sam Park,\n\nYour membership with Maya Lopez is paused, because you cancelled it.\n\nNothing was charged for this month. If an amount was held on your card, the hold is let go; your bank may still show it for a few days. Nothing is charged while it is paused, and you have no membership time. You can still book Maya Lopez like any guest. When you resume, you get Maya Lopez's membership as it is then.\n\nYour membership: https://app.example.test/memberships/m1\n",
     "expiresAt": null,
     "facts": null
    },
@@ -626,7 +626,7 @@
     "to": "sam@example.test",
     "key": "membership-paused:m1:3:member",
     "subject": "Your membership with Maya Lopez is paused",
-    "body": "Hi Sam Park,\n\nYour membership with Maya Lopez is paused, because you cancelled it, and the month you paid for has ended.\n\nNothing is charged while it is paused, and you have no membership time. You can still book Maya Lopez like any customer. When you resume, you get Maya Lopez's membership as it is then.\n\nYour membership: https://app.example.test/memberships/m1\n",
+    "body": "Hi Sam Park,\n\nYour membership with Maya Lopez is paused, because you cancelled it, and the month you paid for has ended.\n\nNothing is charged while it is paused, and you have no membership time. You can still book Maya Lopez like any guest. When you resume, you get Maya Lopez's membership as it is then.\n\nYour membership: https://app.example.test/memberships/m1\n",
     "expiresAt": null,
     "facts": null
    },
@@ -647,7 +647,7 @@
     "to": "sam@example.test",
     "key": "membership-paused:m1:3:member",
     "subject": "Your membership with Maya Lopez is paused",
-    "body": "Hi Sam Park,\n\nYour membership with Maya Lopez is paused, because the host paused it.\n\nNothing is charged while it is paused, and you have no membership time. You can still book Maya Lopez like any customer. When you resume, you get Maya Lopez's membership time as it is then, at the price you had (or at Maya Lopez's member price of that day, if that is lower).\n\nYour membership: https://app.example.test/memberships/m1\n",
+    "body": "Hi Sam Park,\n\nYour membership with Maya Lopez is paused, because the host paused it.\n\nNothing is charged while it is paused, and you have no membership time. You can still book Maya Lopez like any guest. When you resume, you get Maya Lopez's membership time as it is then, at the price you had (or at Maya Lopez's member price of that day, if that is lower).\n\nYour membership: https://app.example.test/memberships/m1\n",
     "expiresAt": null,
     "facts": null
    },
@@ -668,7 +668,7 @@
     "to": "sam@example.test",
     "key": "membership-paused:m1:3:member",
     "subject": "Your membership with Maya Lopez is paused",
-    "body": "Hi Sam Park,\n\nYour membership with Maya Lopez is paused, because the host switched the membership off.\n\nNothing is charged while it is paused, and you have no membership time. You can still book Maya Lopez like any customer. When you resume, you get Maya Lopez's membership time as it is then, at the price you had (or at Maya Lopez's member price of that day, if that is lower).\n\nYour membership: https://app.example.test/memberships/m1\n",
+    "body": "Hi Sam Park,\n\nYour membership with Maya Lopez is paused, because the host switched the membership off.\n\nNothing is charged while it is paused, and you have no membership time. You can still book Maya Lopez like any guest. When you resume, you get Maya Lopez's membership time as it is then, at the price you had (or at Maya Lopez's member price of that day, if that is lower).\n\nYour membership: https://app.example.test/memberships/m1\n",
     "expiresAt": null,
     "facts": null
    },
@@ -689,7 +689,7 @@
     "to": "sam@example.test",
     "key": "membership-paused:m1:3:member",
     "subject": "Your membership with Maya Lopez is paused",
-    "body": "Hi Sam Park,\n\nYour membership with Maya Lopez is paused, because memberships are not being renewed at the moment.\n\nNothing is charged while it is paused, and you have no membership time. You can still book Maya Lopez like any customer. When you resume, you get Maya Lopez's membership time as it is then, at the price you had (or at Maya Lopez's member price of that day, if that is lower).\n\nYour membership: https://app.example.test/memberships/m1\n",
+    "body": "Hi Sam Park,\n\nYour membership with Maya Lopez is paused, because memberships are not being renewed at the moment.\n\nNothing is charged while it is paused, and you have no membership time. You can still book Maya Lopez like any guest. When you resume, you get Maya Lopez's membership time as it is then, at the price you had (or at Maya Lopez's member price of that day, if that is lower).\n\nYour membership: https://app.example.test/memberships/m1\n",
     "expiresAt": null,
     "facts": null
    },
@@ -710,7 +710,7 @@
     "to": "sam@example.test",
     "key": "membership-paused:m1:3:member",
     "subject": "Your membership with Maya Lopez is paused",
-    "body": "Hi Sam Park,\n\nYour membership with Maya Lopez is paused because of Maya Lopez's availability.\n\nNothing is charged while it is paused, and you have no membership time. You can still book Maya Lopez like any customer. When you resume, you get Maya Lopez's membership time as it is then, at the price you had (or at Maya Lopez's member price of that day, if that is lower).\n\nYour membership: https://app.example.test/memberships/m1\n",
+    "body": "Hi Sam Park,\n\nYour membership with Maya Lopez is paused because of Maya Lopez's availability.\n\nNothing is charged while it is paused, and you have no membership time. You can still book Maya Lopez like any guest. When you resume, you get Maya Lopez's membership time as it is then, at the price you had (or at Maya Lopez's member price of that day, if that is lower).\n\nYour membership: https://app.example.test/memberships/m1\n",
     "expiresAt": null,
     "facts": null
    },
@@ -731,7 +731,7 @@
     "to": "sam@example.test",
     "key": "membership-paused:m1:3:member",
     "subject": "Your membership with Maya Lopez is paused",
-    "body": "Hi Sam Park,\n\nYour membership with Maya Lopez is paused, because the offer of less time was not accepted.\n\nNothing is charged while it is paused, and you have no membership time. You can still book Maya Lopez like any customer. When you resume, you get Maya Lopez's membership time as it is then, at the price you had (or at Maya Lopez's member price of that day, if that is lower).\n\nYour membership: https://app.example.test/memberships/m1\n",
+    "body": "Hi Sam Park,\n\nYour membership with Maya Lopez is paused, because the offer of less time was not accepted.\n\nNothing is charged while it is paused, and you have no membership time. You can still book Maya Lopez like any guest. When you resume, you get Maya Lopez's membership time as it is then, at the price you had (or at Maya Lopez's member price of that day, if that is lower).\n\nYour membership: https://app.example.test/memberships/m1\n",
     "expiresAt": null,
     "facts": null
    },
@@ -752,7 +752,7 @@
     "to": "sam@example.test",
     "key": "membership-paused:m1:3:member",
     "subject": "Your membership with Maya Lopez is paused",
-    "body": "Hi Sam Park,\n\nYour membership with Maya Lopez is paused, because your bank released the hold on your card before the payment was taken.\n\nNothing is charged while it is paused, and you have no membership time. You can still book Maya Lopez like any customer. When you resume, you get Maya Lopez's membership as it is then.\n\nYour membership: https://app.example.test/memberships/m1\n",
+    "body": "Hi Sam Park,\n\nYour membership with Maya Lopez is paused, because your bank released the hold on your card before the payment was taken.\n\nNothing is charged while it is paused, and you have no membership time. You can still book Maya Lopez like any guest. When you resume, you get Maya Lopez's membership as it is then.\n\nYour membership: https://app.example.test/memberships/m1\n",
     "expiresAt": null,
     "facts": null
    },
@@ -773,7 +773,7 @@
     "to": "sam@example.test",
     "key": "membership-paused:m1:3:member",
     "subject": "Your membership with Maya Lopez is paused",
-    "body": "Hi Sam Park,\n\nYour membership with Maya Lopez is paused, because the card step was not finished in time.\n\nNothing is charged while it is paused, and you have no membership time. You can still book Maya Lopez like any customer. When you resume, you get Maya Lopez's membership as it is then.\n\nYour membership: https://app.example.test/memberships/m1\n",
+    "body": "Hi Sam Park,\n\nYour membership with Maya Lopez is paused, because the card step was not finished in time.\n\nNothing is charged while it is paused, and you have no membership time. You can still book Maya Lopez like any guest. When you resume, you get Maya Lopez's membership as it is then.\n\nYour membership: https://app.example.test/memberships/m1\n",
     "expiresAt": null,
     "facts": null
    },
@@ -794,7 +794,7 @@
     "to": "sam@example.test",
     "key": "membership-paused:m1:3:member",
     "subject": "Your membership with Maya Lopez is paused",
-    "body": "Hi Sam Park,\n\nYour membership with Maya Lopez is paused, because it could not go on.\n\nNothing is charged while it is paused, and you have no membership time. You can still book Maya Lopez like any customer. When you resume, you get Maya Lopez's membership as it is then.\n\nYour membership: https://app.example.test/memberships/m1\n",
+    "body": "Hi Sam Park,\n\nYour membership with Maya Lopez is paused, because it could not go on.\n\nNothing is charged while it is paused, and you have no membership time. You can still book Maya Lopez like any guest. When you resume, you get Maya Lopez's membership as it is then.\n\nYour membership: https://app.example.test/memberships/m1\n",
     "expiresAt": null,
     "facts": null
    },
@@ -1413,7 +1413,7 @@
     "to": "sam@example.test",
     "key": "membership-invite-over:inv1:member",
     "subject": "The invitation from Maya Lopez is no longer open",
-    "body": "Hi Sam Park,\n\nMaya Lopez has taken back the invitation to the membership. Nothing was charged. You can still book Maya Lopez like any customer.\n",
+    "body": "Hi Sam Park,\n\nMaya Lopez has taken back the invitation to the membership. Nothing was charged. You can still book Maya Lopez like any guest.\n",
     "expiresAt": null,
     "facts": null
    }
@@ -1426,7 +1426,7 @@
     "to": "sam@example.test",
     "key": "membership-invite-over:inv1:member",
     "subject": "The invitation from Maya Lopez is no longer open",
-    "body": "Hi Sam Park,\n\nThe invitation to Maya Lopez's membership was open for 24 hours and has run out. Nothing was charged. You can still book Maya Lopez like any customer.\n",
+    "body": "Hi Sam Park,\n\nThe invitation to Maya Lopez's membership was open for 24 hours and has run out. Nothing was charged. You can still book Maya Lopez like any guest.\n",
     "expiresAt": null,
     "facts": null
    },

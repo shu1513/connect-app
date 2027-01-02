@@ -102,7 +102,7 @@ describe("changing a country and moving, in English as before", () => {
 
   it("what a step is refused with: thrown from its area with what fills it, and the same English as ever", () => {
     expect(COUNTRY_REFUSALS.same).toBe("That is already the country on your profile. Nothing was changed.");
-    expect(COUNTRY_REFUSALS.owes).toBe("You cannot change your country while you owe money back or a customer's bank dispute is open. Once that is settled, you can.");
+    expect(COUNTRY_REFUSALS.owes).toBe("You cannot change your country while you owe money back or a guest's bank dispute is open. Once that is settled, you can.");
     expect(COUNTRY_REFUSALS.noMove).toBe("No move is under way. Nothing was changed.");
     const already = new Refusal(COUNTRY_REFUSALS.moveAlready, { country: inSentence("United Kingdom"), to: "GB" });
     expect(already.message).toBe("You have already started a move to the United Kingdom. Finish it or cancel it first. Nothing was changed.");

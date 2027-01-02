@@ -21,7 +21,7 @@ import { ProfileError } from "./profiles";
 /** A sentence as a page's text reads once its marks are drawn. */
 const read = (said: string | null) => partsOf(said ?? "").map((part) => (typeof part === "string" ? part : part.text)).join("");
 const box = (owed: Parameters<typeof hostBoxSaid>[0]) => hostBoxSaid(owed, HOST_TERMS, APP_NAME, "en");
-const NOTICE = "It says that our team may look at your ID picture at Stripe when a customer reports that someone else took one of your calls.";
+const NOTICE = "It says that our team may look at your ID picture at Stripe when a guest reports that someone else took one of your calls.";
 const KEPT = "Your answer about how you offer calls is kept; you can change it here.";
 
 describe("what a host agrees to when she applies (the area \"host-terms\", plans/171, piece 3c)", () => {

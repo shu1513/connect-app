@@ -164,7 +164,7 @@ describe("the words of a move to another country (plans/83, parts 2 and 3)", () 
   });
   it("into one of the six: cards are charged in her name from now on, and what she earned before is still sent to the account she left", () => {
     expect(moveSwitched("Australia", { from: "United Kingdom", fromWay: "connect", toWay: "host" })).toBe(
-      'Your country is now Australia. From now on your customers\' cards are charged in your name, and your earnings land in your new Stripe account. Your earlier payout account (United Kingdom) stays open: what you earned before the move is still sent to it when you press "Collect earnings", and a refund after collecting is taken back from it.',
+      'Your country is now Australia. From now on your guests\' cards are charged in your name, and your earnings land in your new Stripe account. Your earlier payout account (United Kingdom) stays open: what you earned before the move is still sent to it when you press "Collect earnings", and a refund after collecting is taken back from it.',
     );
   });
   it("out of one of the six: Connect holds her earnings from now on, and what she earned before is still in the account she left", () => {

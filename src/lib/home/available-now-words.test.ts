@@ -57,26 +57,26 @@ describe("a host's Available now, in English", () => {
     // As the phone apps are sent it: what stands before the clock, and what stands after it.
     expect(answerWithinCut(W)).toEqual({ before: "Answer within ", after: "." });
     // ("Declined. The customer has been told." after the apps' "Decline" is the list of requests' own sentence: it stands once.)
-    expect([W.accept, HOST_REQUESTS_WORDS.declined]).toEqual(["Accept and start", "Declined. The customer has been told."]);
+    expect([W.accept, HOST_REQUESTS_WORDS.declined]).toEqual(["Accept and start", "Declined. The guest has been told."]);
     expect(say(W.reopen, { count: 1 }, "en")).toBe("Call request (1)");
     expect(tabTitleSaid(W, 2, "Home — Creator Blvd", "en")).toBe("(2) Call request · Home — Creator Blvd");
     expect(say(W.arrived.words, { minutes: 2 }, "en")).toBe("Someone is asking for a call right now. You have 2 minutes to answer.");
     expect(W.arrived.open).toBe("Show it");
   });
 
-  it("one person asking: the name with the length, and the line about them as a customer", () => {
+  it("one person asking: the name with the length, and the line about them as a guest", () => {
     expect(say(W.nameAndLength, { name: "Sam", minutes: 15 }, "en")).toBe("Sam — 15 minutes, free");
     // (The same line without the name, for the apps, is the list of requests' own: it stands once.)
     expect(requestLineSaid(HOST_REQUESTS_WORDS, 15, null, "en")).toBe("15 minutes, free");
     expect(W).not.toHaveProperty("lengthLine");
     expect(W).not.toHaveProperty("declined");
-    expect(HOST_REQUESTS_WORDS.declined).toBe("Declined. The customer has been told.");
-    expect(asCustomerParts(W, "New", false, "en")).toEqual(["As a customer: New"]);
-    expect(asCustomerParts(W, "★ 4.9 from 12 ratings", true, "en")).toEqual(["As a customer: ★ 4.9 from 12 ratings", { good: " · ID confirmed" }]);
-    expect(plain(asCustomerParts(W, "New", true, "en"))).toBe("As a customer: New · ID confirmed");
+    expect(HOST_REQUESTS_WORDS.declined).toBe("Declined. The guest has been told.");
+    expect(asCustomerParts(W, "New", false, "en")).toEqual(["As a guest: New"]);
+    expect(asCustomerParts(W, "★ 4.9 from 12 ratings", true, "en")).toEqual(["As a guest: ★ 4.9 from 12 ratings", { good: " · ID confirmed" }]);
+    expect(plain(asCustomerParts(W, "New", true, "en"))).toBe("As a guest: New · ID confirmed");
     // A name with a brace or a mark in it stays the letters it is.
     expect(say(W.nameAndLength, { name: "{Sam} <b>", minutes: 30 }, "en")).toBe("{Sam} <b> — 30 minutes, free");
-    expect(plain(asCustomerParts(W, "<good>{rating}", false, "en"))).toBe("As a customer: <good>{rating}");
+    expect(plain(asCustomerParts(W, "<good>{rating}", false, "en"))).toBe("As a guest: <good>{rating}");
   });
 
   it("a press that did not go through", () => {
@@ -126,7 +126,7 @@ describe("a host's Available now, in a made-up translation that orders its words
   it("the green words stand first where the translation puts them first", () => {
     expect(asCustomerParts(MADE_UP, "★ 4,9 aus 12 Bewertungen", true, "de")).toEqual([{ good: "Ausweis bestätigt · " }, "★ 4,9 aus 12 Bewertungen als Kunde"]);
     // Without the ID, the other sentence: still English here, because only one of the two was translated.
-    expect(asCustomerParts(MADE_UP, "Neu", false, "de")).toEqual(["As a customer: Neu"]);
+    expect(asCustomerParts(MADE_UP, "Neu", false, "de")).toEqual(["As a guest: Neu"]);
   });
 
   it("a sentence without a translation is English", () => {

@@ -81,7 +81,7 @@ const how = (facts: DebtFacts): string => {
  * notice, and of the phone app's screen for such a take-back (plans/45-phone-apps/16b-money-owed-back.md).
  */
 export const lostWords = (customerName: string, what: string): string =>
-  `The dispute ${customerName}'s bank had opened over ${what} is lost: the bank decided for the customer and took the money back from ${APP_NAME}. You had already collected your share of that payment.`;
+  `The dispute ${customerName}'s bank had opened over ${what} is lost: the bank decided for the guest and took the money back from ${APP_NAME}. You had already collected your share of that payment.`;
 
 /** To the host, when the take-back is written down: which payment, why, how much and how it is worked out, and their 14 days. */
 export function owedWords(facts: DebtFacts): Told {
@@ -172,7 +172,7 @@ export function leftoverWords(role: "host" | "founder", facts: DebtFacts, how: "
     ? {
         subject: `A bank dispute was decided for you after all: ${facts.amount}`,
         text:
-          `${how === "taken" ? `${APP_NAME} had taken ${facts.amount} back from you` : `You had paid ${facts.amount} back to ${APP_NAME}`} for ${facts.what}, after the bank decided for the customer. The bank has now looked at it again and let the payment stand.\n\n` +
+          `${how === "taken" ? `${APP_NAME} had taken ${facts.amount} back from you` : `You had paid ${facts.amount} back to ${APP_NAME}`} for ${facts.what}, after the bank decided for the guest. The bank has now looked at it again and let the payment stand.\n\n` +
           `A person at ${APP_NAME} will look at this and give the ${facts.amount} back to you. You do not need to do anything; if you hear nothing within a few days, write to us at ${facts.supportEmail}.`,
       }
     : {
@@ -405,7 +405,7 @@ export function handCountedWords(facts: DebtFacts, counted: string, left: string
  * already paid for it (taken by the app, by hand, or paid outside), or null when nothing was.
  */
 export function refundFellAwayWords(facts: DebtFacts, paidBack: string | null): Told {
-  const story = `${APP_NAME} had refunded ${facts.customerName} for ${facts.what} after you had collected your share. That refund did not go through after all: the customer's bank sent the money back.`;
+  const story = `${APP_NAME} had refunded ${facts.customerName} for ${facts.what} after you had collected your share. That refund did not go through after all: the guest's bank sent the money back.`;
   return paidBack === null
     ? {
         subject: `Nothing is owed after all: ${facts.amount}`,
@@ -562,7 +562,7 @@ export function shareRestoredWords(input: { what: string; customerName: string; 
   return {
     subject: `${APP_NAME} owes you ${input.underpaid}`,
     text:
-      `${APP_NAME} had refunded ${input.customerName} part of ${input.what} before you collected, so your share was smaller when it was sent to you. That refund did not go through after all: the customer's bank sent the money back.\n\n` +
+      `${APP_NAME} had refunded ${input.customerName} part of ${input.what} before you collected, so your share was smaller when it was sent to you. That refund did not go through after all: the guest's bank sent the money back.\n\n` +
       `So ${input.underpaid} of your share was never sent to you. A person at ${APP_NAME} will look at this and send it to you. You do not need to do anything; if you hear nothing within a few days, write to us at ${input.supportEmail}.`,
   };
 }
@@ -586,7 +586,7 @@ export function noRoomWordsForFounder(facts: DebtFacts, room: string): Told {
  * lower for it: what was written before, and what is owed now (or that nothing is).
  */
 export function loweredWords(facts: DebtFacts, was: string, now: "lower" | "nothing" | "covered"): Told {
-  const why = `An earlier refund of the same payment (${facts.what}) did not go through after all: the customer's bank sent it back. With that one gone, this refund takes less off your share than we had worked out.`;
+  const why = `An earlier refund of the same payment (${facts.what}) did not go through after all: the guest's bank sent it back. With that one gone, this refund takes less off your share than we had worked out.`;
   if (now === "nothing") return { subject: `Nothing is owed after all: ${was}`, text: `We had written that you owe ${APP_NAME} ${was} back. ${why}\n\nNothing is owed for it any more, and nothing is taken.` };
   // What a person at Connect already took at Stripe covers all that is owed now: nothing more is taken.
   if (now === "covered") return { subject: `Nothing more is owed: ${was}`, text: `We had written that you owe ${APP_NAME} ${was} back. ${why}\n\nWhat has already been taken from your Stripe balance for it covers all that is owed now. Nothing more is taken.` };

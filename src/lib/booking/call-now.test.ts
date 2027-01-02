@@ -52,7 +52,7 @@ function nowPointsBefore(input: { hostName: string; hostToo: boolean; where: Whe
 
 /** Since plans/194, part 5 (the founder, 30 December 2026): by the minute for the customer, per hour for the host. */
 function payAfterPriceBefore(perHour: string, perMinute: string, role: "host" | "customer" = "customer"): string {
-  return role === "host" ? `${perHour} per hour. The customer pays for the minutes you talk.` : `${perMinute} a minute. You pay for the minutes you talk.`;
+  return role === "host" ? `${perHour} per hour. The guest pays for the minutes you talk.` : `${perMinute} a minute. You pay for the minutes you talk.`;
 }
 
 function payAfterOfferBefore(hostName: string): string {
@@ -134,7 +134,7 @@ describe('"Call now" as a customer reads it, word for word as before', () => {
         expect(payAfterPrice(per15, perMinute, role, ENGLISH_NOW)).toBe(payAfterPriceBefore(per15, perMinute, role));
       }
     expect(payAfterPrice("$80.00", "$1.33")).toBe("$1.33 a minute. You pay for the minutes you talk.");
-    expect(payAfterPrice("$80.00", "$1.33", "host")).toBe("$80.00 per hour. The customer pays for the minutes you talk.");
+    expect(payAfterPrice("$80.00", "$1.33", "host")).toBe("$80.00 per hour. The guest pays for the minutes you talk.");
     expect(payAfterOffer("Maya")).toBe(payAfterOfferBefore("Maya"));
     expect(payAfterOffer("Maya", ENGLISH_NOW)).toBe("Maya can take a call right away. They answer within 2 minutes and the call starts when they accept. There is no length to choose: the call goes on until one of you ends it.");
   });

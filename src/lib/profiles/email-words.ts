@@ -64,7 +64,7 @@ export const PROFILE_EMAIL_TERMS = {
   declinedSubject: "Your {app} host profile was not approved",
   declined: "Your host profile was not approved. Your page is not public.",
   suspendedSubject: "Your {app} host page has been suspended",
-  suspended: "Your host page has been suspended and is no longer public. Requests that are waiting for your answer are being ended, and your upcoming calls are being cancelled at no charge to your customers.",
+  suspended: "Your host page has been suspended and is no longer public. Requests that are waiting for your answer are being ended, and your upcoming calls are being cancelled at no charge to your guests.",
   /** Over the reason, also in the email about a closed account. */
   theReason: "The reason:",
   /** Under it, in the same emails. */

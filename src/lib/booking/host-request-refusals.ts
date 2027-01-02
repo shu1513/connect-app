@@ -24,7 +24,7 @@ export const HOST_REQUEST_REFUSALS = {
   profileNotActive: "Your host profile is not active, so you cannot accept requests.",
   /** She is paused for missed calls, or for being away. */
   notTakingCalls: "You are not taking calls at the moment, so you cannot accept requests.",
-  customerNotActive: "This customer's account is no longer active.",
+  customerNotActive: "This guest's account is no longer active.",
   /** A block between the two, a customer who owes for an earlier call, member time that is gone: she is told no more than that it is over. */
   notAcceptedNow: "This request can no longer be accepted.",
   payoutNotReady: "Your payout account is not ready, so you cannot accept paid requests yet. Finish the payout setup first.",

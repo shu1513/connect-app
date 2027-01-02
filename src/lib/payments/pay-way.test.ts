@@ -175,7 +175,7 @@ describe("the fee sentences for a host paid the host's way", () => {
 
   it("a host in Japan reads one rate, with no fixed amount and no dearer card", () => {
     expect(feeRuleWords(feeWordsViewFor("JP"))).toBe(
-      `The fee is 7.6% per paid call, whatever card the customer pays with: ${APP_NAME}'s fee for hosting is 2%, and the payment company, Stripe, has a payment processing fee of 5.6%. Stripe's fee includes its 2% for turning dollars into your own money. In addition, a 25¢ payout fee is taken each time you collect, to cover Stripe's transfer to your bank.`,
+      `The fee is 7.6% per paid call, whatever card the guest pays with: ${APP_NAME}'s fee for hosting is 2%, and the payment company, Stripe, has a payment processing fee of 5.6%. Stripe's fee includes its 2% for turning dollars into your own money. In addition, a 25¢ payout fee is taken each time you collect, to cover Stripe's transfer to your bank.`,
     );
     expect(feeExampleWords(2000, { view: feeWordsViewFor("JP") })).toBe(
       `Of a 15-minute call at $20.00, paid with a card from Japan, you get $18.48 (92.4%). ${APP_NAME}'s fee for hosting is $0.40 (2%), and the payment company, Stripe, has a payment processing fee of $1.12 (5.6%): 7.6% in total.`,

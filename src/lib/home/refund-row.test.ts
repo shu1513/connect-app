@@ -33,15 +33,15 @@ describe('the row "Sam asked for a refund"', () => {
     expect(REFUND_ROW_HALVES).toEqual({ call: " call", answerBy: "Answer by " });
   });
 
-  it("a customer whose name may not be shown: the stand-in of the sentence's own language, the English one while the sentence waits", () => {
-    const standIn = { said: "Dieser Kunde", english: "This customer" };
+  it("a guest whose name may not be shown: the stand-in of the sentence's own language, the English one while the sentence waits", () => {
+    const standIn = { said: "Dieser Kunde", english: "This guest" };
     // The stand-in is translated (the area "person"), the row's sentence waits: English through and through.
-    expect(refundRowLead(standIn, REFUND_WORDS, "de")).toBe("This customer asked for a refund");
-    expect(refundRowLead(standIn, { ...REFUND_WORDS, rowLead: "‹{name} asked for a refund›" } as never, "de")).toBe("‹This customer asked for a refund›");
+    expect(refundRowLead(standIn, REFUND_WORDS, "de")).toBe("This guest asked for a refund");
+    expect(refundRowLead(standIn, { ...REFUND_WORDS, rowLead: "‹{name} asked for a refund›" } as never, "de")).toBe("‹This guest asked for a refund›");
     // The sentence is translated: the reader's stand-in.
     expect(refundRowLead(standIn, { rowLead: "Rückerstattung erbeten von {name}", rowCall: "Gespräch vom <when></when>" } as never, "de")).toBe("Rückerstattung erbeten von Dieser Kunde");
     // In English, as always.
-    expect(refundRowLead({ said: "This customer", english: "This customer" })).toBe("This customer asked for a refund");
+    expect(refundRowLead({ said: "This guest", english: "This guest" })).toBe("This guest asked for a refund");
   });
 
   it("leaves the list it was given as it was", () => {

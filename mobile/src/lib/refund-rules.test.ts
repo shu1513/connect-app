@@ -18,7 +18,7 @@ const record = {
   connections: [["Maya: connected from ", { time: "2026-11-20T17:00:00.000Z" }, " until ", { time: "2026-11-20T17:30:00.000Z" }, "."]],
 };
 const charge = { legend: "The call itself: $20.00 by the call's record", full: "No refund", less: "Partial refund:", lessField: "Partial refund, in US dollars", lessHint: "US dollars", nothing: "Full refund", lessMostCents: 1950, lessOver: 'A partial refund can be $19.50 at most. For more, choose "Full refund".' };
-const giveBack = { label: "Refund to the customer (US dollars, up to $40.00)", messageLabel: "Message to the customer (optional)", messageMax: 300, button: "Refund", hint: "You can refund until your share is sent to you.", requestId: FORM };
+const giveBack = { label: "Refund to the guest (US dollars, up to $40.00)", messageLabel: "Message to the guest (optional)", messageMax: 300, button: "Refund", hint: "You can refund until your share is sent to you.", requestId: FORM };
 const payment = { paymentId: PAYMENT, title: "Payment", moment: "after", charge: null, giveBack, collected: null };
 const request = {
   title: "Refund request",
@@ -30,7 +30,7 @@ const request = {
   record,
   recordGone: null,
   answer: null,
-  decline: { intro: "The money for this call has been taken.", messageLabel: "Message to the customer (optional)", messageMax: 300, button: "No refund" },
+  decline: { intro: "The money for this call has been taken.", messageLabel: "Message to the guest (optional)", messageMax: 300, button: "No refund" },
 };
 const host = { id: ID, role: "host", ask: null, request, payments: [payment], givenBack: [], notConfirmed: "We could not confirm what happened.", refundNotKnown: "The refund was asked for.", lookAgain: "Look again" };
 const customer = {
@@ -50,7 +50,7 @@ const customer = {
     no: "Do not ask",
   },
 };
-const before = { ...host, request: { ...request, decline: null, answer: { intro: ["The money has not been taken yet."], messageLabel: "Message to the customer (optional)", messageMax: 300, send: "Send answer", small: "An answer cannot be changed afterwards." } }, payments: [{ ...payment, moment: "before", charge, giveBack: null }] };
+const before = { ...host, request: { ...request, decline: null, answer: { intro: ["The money has not been taken yet."], messageLabel: "Message to the guest (optional)", messageMax: 300, send: "Send answer", small: "An answer cannot be changed afterwards." } }, payments: [{ ...payment, moment: "before", charge, giveBack: null }] };
 
 const afterBox = {
   intro: "You can collect this call's money once you have answered.",
@@ -149,10 +149,10 @@ describe("what became of a step", () => {
   });
 
   it("a step about money: the question to ask once more, or what the record says, never both and never neither", () => {
-    const ask = { title: "Refund?", words: "Refund $12.50 to the customer?", yes: "Refund", no: "Not yet" };
+    const ask = { title: "Refund?", words: "Refund $12.50 to the guest?", yes: "Refund", no: "Not yet" };
     expect(isRefundStep({ ask, notice: null })).toBe(true);
-    expect(isRefundStep({ ask: null, notice: "The refund of $12.50 was sent to the customer." })).toBe(true);
-    expect(isRefundStep({ ask, notice: "The refund of $12.50 was sent to the customer." })).toBe(false);
+    expect(isRefundStep({ ask: null, notice: "The refund of $12.50 was sent to the guest." })).toBe(true);
+    expect(isRefundStep({ ask, notice: "The refund of $12.50 was sent to the guest." })).toBe(false);
     expect(isRefundStep({ ask: null, notice: null })).toBe(false);
     expect(isRefundStep({ ask: { ...ask, words: "" }, notice: null })).toBe(false);
     expect(isRefundStep({})).toBe(false);

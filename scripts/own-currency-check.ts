@@ -463,7 +463,7 @@ async function main() {
           const lines = share ? await db.select({ kind: schema.ledgerEntries.kind, amountCents: schema.ledgerEntries.amountCents, currency: schema.ledgerEntries.currency }).from(schema.ledgerEntries).where(eq(schema.ledgerEntries.paymentId, share.id)) : [];
           check(`${who}: Tom's share stands in the books in Australian dollars`, lines.length > 0 && lines.every((one) => one.currency === "aud") && lines.find((one) => one.kind === "host_share")?.amountCents === 1000 - wanted.fee, lines);
           const paidLines = await db.select({ kind: schema.ledgerEntries.kind, amountCents: schema.ledgerEntries.amountCents, currency: schema.ledgerEntries.currency }).from(schema.ledgerEntries).where(eq(schema.ledgerEntries.contributionPaymentId, started.paymentId));
-          check(`${who}: what the customer paid stands in the books as A$10.00, in Australian dollars`, paidLines.some((one) => one.kind === "customer_charge" && one.amountCents === 1000 && one.currency === "aud") && paidLines.every((one) => one.currency === "aud"), paidLines);
+          check(`${who}: what the guest paid stands in the books as A$10.00, in Australian dollars`, paidLines.some((one) => one.kind === "customer_charge" && one.amountCents === 1000 && one.currency === "aud") && paidLines.every((one) => one.currency === "aud"), paidLines);
           const charge = await stripe().charges.retrieve(taken.stripeChargeId!, { expand: ["application_fee", "balance_transaction", "transfer"] });
           const given = charge.application_fee && typeof charge.application_fee === "object" ? charge.application_fee : null;
           const atConnect = charge.balance_transaction && typeof charge.balance_transaction === "object" ? charge.balance_transaction : null;

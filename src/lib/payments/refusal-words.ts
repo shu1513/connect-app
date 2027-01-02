@@ -14,7 +14,7 @@
  */
 export const CALL_REFUSALS = {
   // Confirming the card (placing the hold).
-  onlyCustomer: "Only the customer can pay for this call.",
+  onlyCustomer: "Only the guest can pay for this call.",
   wasCancelled: "This call was cancelled.",
   /** The hold can no longer be placed: the payment is no longer open, or the call's two people may no longer act. */
   noLongerPaid: "This call can no longer be paid for.",

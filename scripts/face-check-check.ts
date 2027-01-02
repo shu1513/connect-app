@@ -335,7 +335,7 @@ async function main() {
     let report = await reportAbout(mia, "1");
     {
       const told = await db.select().from(schema.emailOutbox).where(and(eq(schema.emailOutbox.to, mia.email), eq(schema.emailOutbox.subject, FACE_WORDS.hostSubject)));
-      check("when the report opens she gets one email: one face check before her next call, come two minutes early; not who reported, and not \"before each call\"", told.length === 1 && told[0].body.includes(`A customer told ${APP_NAME} that someone else took one of your calls`) && told[0].body.includes("one quick face check before you enter your next call") && told[0].body.includes("two minutes early") && !told[0].body.includes("each call") && !told[0].body.includes("fan1"), String(told.length));
+      check("when the report opens she gets one email: one face check before her next call, come two minutes early; not who reported, and not \"before each call\"", told.length === 1 && told[0].body.includes(`A guest told ${APP_NAME} that someone else took one of your calls`) && told[0].body.includes("one quick face check before you enter your next call") && told[0].body.includes("two minutes early") && !told[0].body.includes("each call") && !told[0].body.includes("fan1"), String(told.length));
       const state = await F.faceCheckState(mia.id, free.id);
       check(`a face check is needed for her call, with ${FACE_TRIES} tries`, state.kind === "needed" && state.triesLeft === FACE_TRIES, JSON.stringify(state));
       const web = await enterWeb(free.id, mia);

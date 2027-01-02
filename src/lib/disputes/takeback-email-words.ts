@@ -56,8 +56,8 @@ export const TAKEBACK_EMAIL = {
   refundTaken: "Stripe has taken {amount} back from your Stripe balance, for <what></what>: {app} had refunded {customer} after you had collected your share.",
 
   // The bank decided the other way after the money was taken, or after she had paid it back herself.
-  leftoverTaken: "{app} had taken {amount} back from you for <what></what>, after the bank decided for the customer. The bank has now looked at it again and let the payment stand.",
-  leftoverPaid: "You had paid {amount} back to {app} for <what></what>, after the bank decided for the customer. The bank has now looked at it again and let the payment stand.",
+  leftoverTaken: "{app} had taken {amount} back from you for <what></what>, after the bank decided for the guest. The bank has now looked at it again and let the payment stand.",
+  leftoverPaid: "You had paid {amount} back to {app} for <what></what>, after the bank decided for the guest. The bank has now looked at it again and let the payment stand.",
 
   // Her objection, and the answer to it.
   objected: "You told us that taking {amount} back for <what></what> is wrong. A person at {app} will read what you wrote and answer you.",
@@ -76,12 +76,12 @@ export const TAKEBACK_EMAIL = {
   countedByHand: "{amount} was taken back from your Stripe balance for <what></what>, by a person at {app}. It is counted for the money you owed back for that payment.",
 
   // The refund her take-back came from did not go through after all.
-  refundFailed: "{app} had refunded {customer} for <what></what> after you had collected your share. That refund did not go through after all: the customer's bank sent the money back.",
+  refundFailed: "{app} had refunded {customer} for <what></what> after you had collected your share. That refund did not go through after all: the guest's bank sent the money back.",
   /** A refund that had made her share smaller before she collected failed after all. */
-  refundBeforeCollecting: "{app} had refunded {customer} part of <what></what> before you collected, so your share was smaller when it was sent to you. That refund did not go through after all: the customer's bank sent the money back.",
+  refundBeforeCollecting: "{app} had refunded {customer} part of <what></what> before you collected, so your share was smaller when it was sent to you. That refund did not go through after all: the guest's bank sent the money back.",
 
   /** An earlier refund of the same payment failed after all, so a later refund's take-back comes out lower. `{was}`: what had been written as owed. */
-  lowered: "We had written that you owe {app} {was} back. An earlier refund of the same payment (<what></what>) did not go through after all: the customer's bank sent it back. With that one gone, this refund takes less off your share than we had worked out.",
+  lowered: "We had written that you owe {app} {was} back. An earlier refund of the same payment (<what></what>) did not go through after all: the guest's bank sent it back. With that one gone, this refund takes less off your share than we had worked out.",
 } as const;
 export type TakebackEmail = typeof TAKEBACK_EMAIL;
 

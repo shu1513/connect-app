@@ -348,8 +348,8 @@ async function main() {
     check("only Ben gets the way to Maya's page; Maya gets none to his", mayaForBen?.page?.handle === maya.handle && mayaForBen.page.label === CONTACTS_WORDS.theirPage && benForMaya?.page === null);
     check("only Maya gets the note box, with its words; Ben gets no note, no invitation and no line about a membership", benForMaya?.note?.title === WAITING_WORDS.noteTitle(ben.name) && benForMaya.note.text === null && benForMaya.note.max === 5000 && benForMaya.note.save === WAITING_WORDS.noteSave && benForMaya.note.notSaved === WAITING_WORDS.noteNotSaved && mayaForBen?.note === null && mayaForBen.invite === null && mayaForBen.membership === null);
     check("someone who was in no call with her that both joined is not on her list", mayas !== null && mayas.people.length === 3 && !mayas.people.some((one) => one.name === jay.name), mayas?.people.map((one) => one.name).join(" | "));
-    const emmaForMaya = personOn(mayas, "A customer");
-    check("a customer whose name holds an email address is \"A customer\" in the heading, the button and the note's title", emmaForMaya !== null && emmaForMaya.invite === "Invite this customer to my membership" && emmaForMaya.note?.title === "My notes on this customer" && !JSON.stringify(mayas).includes("emma-"), JSON.stringify(emmaForMaya).slice(0, 200));
+    const emmaForMaya = personOn(mayas, "A guest");
+    check("a customer whose name holds an email address is \"A customer\" in the heading, the button and the note's title", emmaForMaya !== null && emmaForMaya.invite === "Invite this guest to my membership" && emmaForMaya.note?.title === "My notes on this guest" && !JSON.stringify(mayas).includes("emma-"), JSON.stringify(emmaForMaya).slice(0, 200));
     check("she is offered to invite Ben, and reads that Mona is a member of hers", benForMaya?.invite === CONTACTS_WORDS.invite(ben.name) && benForMaya.membership === null && words(personOn(mayas, mona.name)?.membership?.words) === CONTACTS_WORDS.member && personOn(mayas, mona.name)?.invite === null);
     // "Manage membership" (plans/138, part 2): the member's row as her membership screen is sent it, in that person's box only.
     const monasPart = personOn(mayas, mona.name)?.manage ?? null;
@@ -561,11 +561,11 @@ async function main() {
       // The same, where the invitation that ran out was not tidied away yet: the new one is written into the same row.
       const emmaKey = emmaForMaya?.key ?? "none";
       const one = await press(maya, C, emmaKey, "invite");
-      const oneMark = personOn(one.status === 200 ? (one.json as AppContacts) : null, "A customer")?.membership?.takeBack?.invitation ?? "none";
+      const oneMark = personOn(one.status === 200 ? (one.json as AppContacts) : null, "A guest")?.membership?.takeBack?.invitation ?? "none";
       const [emmasRow] = await linksOf(maya.id, emma.id);
       await db.update(schema.memberships).set({ inviteExpiresAt: new Date(Date.now() - MINUTE) }).where(eq(schema.memberships.id, emmasRow.id));
       const two = await press(maya, C, emmaKey, "invite");
-      const twoMark = personOn(two.status === 200 ? (two.json as AppContacts) : null, "A customer")?.membership?.takeBack?.invitation ?? "none";
+      const twoMark = personOn(two.status === 200 ? (two.json as AppContacts) : null, "A guest")?.membership?.takeBack?.invitation ?? "none";
       const emmasRows = await linksOf(maya.id, emma.id);
       const staleSameRow = await press(maya, C, emmaKey, "take-back", { invitation: oneMark });
       check("invited again in the same row: the mark is another one all the same, and the older button takes nothing back", emmasRows.length === 1 && emmasRows[0].id === emmasRow.id && emmasRows[0].status === "invited" && emmasRows[0].inviteId !== emmasRow.inviteId && oneMark !== "none" && twoMark !== "none" && twoMark !== oneMark && sentence(staleSameRow) === CONTACTS_WORDS.invitationNotOpen && (await linksOf(maya.id, emma.id))[0].status === "invited", `${one.status} ${two.status} ${sentence(staleSameRow)}`);
@@ -583,12 +583,12 @@ async function main() {
         await setSwitches({ appMemberships: position });
         const page = (await contacts(maya)).body;
         const shut = await press(maya, C, emmaKey, "take-back", { invitation: twoMark });
-        check(`apps' switch "${position}": the open invitation is not shown, taking it back is refused as "switched off", and it stays open`, personOn(page, "A customer")?.membership === null && personOn(page, "A customer")?.invite === null && refusal(shut) === "switched_off" && (await linksOf(maya.id, emma.id))[0].status === "invited");
+        check(`apps' switch "${position}": the open invitation is not shown, taking it back is refused as "switched off", and it stays open`, personOn(page, "A guest")?.membership === null && personOn(page, "A guest")?.invite === null && refusal(shut) === "switched_off" && (await linksOf(maya.id, emma.id))[0].status === "invited");
       }
       await setSwitches({ appMemberships: "on" });
       await setPaused(maya, true);
       const pausedPage = (await contacts(maya)).body;
-      check("a paused Maya reads that the invitation is open, gets no button for it, and cannot take it back", words(personOn(pausedPage, "A customer")?.membership?.words).startsWith(CONTACTS_WORDS.invitedBefore) && personOn(pausedPage, "A customer")?.membership?.takeBack === null && refusal(await press(maya, C, emmaKey, "take-back", { invitation: twoMark })) === "paused" && (await linksOf(maya.id, emma.id))[0].status === "invited");
+      check("a paused Maya reads that the invitation is open, gets no button for it, and cannot take it back", words(personOn(pausedPage, "A guest")?.membership?.words).startsWith(CONTACTS_WORDS.invitedBefore) && personOn(pausedPage, "A guest")?.membership?.takeBack === null && refusal(await press(maya, C, emmaKey, "take-back", { invitation: twoMark })) === "paused" && (await linksOf(maya.id, emma.id))[0].status === "invited");
       await setPaused(maya, false);
       const emmaTaken = await press(maya, C, emmaKey, "take-back", { invitation: twoMark });
       check("with the switch on and her account not paused, the newest button takes it back", (emmaTaken.json as AppContacts | null)?.said === CONTACTS_WORDS.takenBack && (await linksOf(maya.id, emma.id))[0].status === "ended", `${emmaTaken.status}`);

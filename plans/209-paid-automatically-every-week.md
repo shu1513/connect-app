@@ -1,12 +1,12 @@
-# Plan 208: hosts are paid automatically every week
+# Plan 209: hosts are paid automatically every week
 
 1 January 2027. Not built. This is the plan for the founder's yes. It changes plan 59 (earnings wait until
 the host collects) and plan 79 (a silent host is sent her earnings after 90 days), and keeps the button of
 plans 185 and 186.
 
 How this plan was made (the founder's wish): the builder wrote a plan, Astra (GPT-6.3 Astra) wrote one of its
-own without seeing the builder's, and this is the third plan, made from both. What was taken from Astra's
-plan and what was not is at the end.
+own without seeing the builder's, and this is the third plan, made from both. Astra then checked this third
+plan against the code. What was taken each time, and what was not, is at the end.
 
 ## What the founder asked for
 
@@ -42,48 +42,87 @@ own clock; nobody uses UTC. The weekly payment is free there and only money soon
 
 Each needs a yes or a no. My recommendation is "yes" to each.
 
-1. **Every Tuesday at 4:00 AM in the host's own time zone**, everything that is ready at that moment is
-   sent. Money from a call is ready 24 hours after the call, so this pays every call that ended before
-   Monday 4:00 AM: Uber's week, with our 24 hours included.
+1. **Every Tuesday at 4:00 AM in the host's own time zone**, what is ready at that moment is sent. Money
+   from a call is ready 24 hours after the call, so this pays the calls that ended before Monday 4:00 AM:
+   Uber's week, with our 24 hours included.
 2. **The weekly payment takes the usual payout fee** (25 cents for a host in the United States), like a
    press on "Collect earnings". The four companies pay weekly for free, but they keep a large part of every
    fare, and Stripe charges us for every payment to a bank. You said of the 25 cents: "we shouldn't lose
-   that money". What it means for a host: one who collects once a month pays $3 a year today; paid weekly
-   she pays up to $13 a year.
+   that money". What it means for a host: one who collects once a month pays $3 a year today; paid every
+   week she pays about $13 a year.
 3. **On for every host, with no switch**, and **"Collect earnings" stays** for a host who wants her money
    sooner.
 4. **Nothing is written to her when a weekly payment goes out**: no email, no message, no phone notice. She
    sees it under "Earnings" and in her bank.
 5. **One message when a weekly payment cannot be sent because her payout account is not ready**: once, and
    not again until a payment has gone through. A message comes with its email, so this is one new email.
-   Lyft does the same.
+   Lyft does the same. Proposed words: "We could not send your weekly payment of $94.50: your payout account
+   at Stripe is not ready. Nothing was taken. Please check your payout details under Earnings. We try again
+   once a day."
 6. **The send after 90 days of silence and its two reminder emails go.** The weekly payment reaches a silent
    host too, so they would only repeat the message of decision 5. The send after 75 days in a host's own
    Stripe account stays: it guards a time limit of Stripe's.
 7. **The sentences below**, and the new ending of your fee sentence.
+8. **A host can still give a refund after she was paid for a call**, by herself. This does not exist today
+   (see "Refunds stay with the host", just below). It gets a plan of its own, and the weekly payment is
+   switched on (part C) only when that is in.
 
-**One thing to know before you decide.** Today a host can give a customer a refund herself until she has
-collected the money of that call; after that only Creator Blvd can. With a weekly payment that moment comes
-by itself, a week after the call at the latest. A refund request that waits for her answer still keeps that
-call's money back.
+## Refunds stay with the host
+
+The founder, 1 January 2027, on reading a first version of this plan: "regarding refunds, I will to keep
+that the hosts do the refunds ... the payment should wait for at least 24 hours for that call in case the
+customer requests a refund, then the host would have 24 hours to respond, so it should not be paid the
+Monday morning a few hours after the Sunday call ... hosts must be the ones to determine the refunds."
+
+**What holds today, and the weekly payment does not touch it** (`rules.ts`, Host Agreement 7.2):
+
+- Sam has a call with Hana on Sunday at 10 PM. He can ask for a refund until Monday 10 PM, 24 hours after
+  the call started.
+- If he does not ask, the money is ready 24 hours after the call ended: Monday night. The earliest weekly
+  payment that can hold it is Tuesday 4:00 AM. It is never paid on Monday morning.
+- If he asks, the money of that call waits at least 2 days after the call **and until Hana has answered**.
+  No payment, by her press or by itself, takes it before she has decided. There is no day on which it goes
+  out unanswered.
+
+So every refund a guest asks for is decided by the host while the money is still with us. That is so today
+and stays so.
+
+**The one gap.** A host can also give a refund on her own idea, without a request or after the 24 hours
+(Sam writes to her a week later, and she wants to be kind). She can do that only until the money of that
+call has been sent to her. After that the app says: "The host has already been paid for this call. A
+refund now has to go through support." That is not new: it is so today for every host who presses
+"Collect earnings". But with a weekly payment it becomes the normal state of every call that is about a
+week old.
+
+**Why it was left like that** (plan 50, 26 November 2026): a host who has her money in her bank and then
+"refunds" a friend would be refunding with our money. Taking her share back from Stripe first could not be
+made safe.
+
+**What decision 8 means.** The way plan 50 named for later: she gives the refund out of earnings of hers
+that have not been sent yet, so nothing has to come back from Stripe and we never pay for it. Hana was paid
+for Sam's $40 call last Tuesday; this week she has $95 waiting; she refunds Sam, and her next payment is
+$40 smaller. If she has less waiting than the refund, she cannot yet, and the screen says so. This needs a
+plan of its own and Astra's check before anything is promised: the first try at a host's refund after
+payment was stopped by that check.
 
 ## What a host sees (website and phone apps)
 
 Hana lives in Los Angeles. She has a call on Friday ($80) and one on Sunday at 10 PM ($40).
 
 - Under "Earnings" on her Hosting page one line stands beside the button, also when nothing is ready:
-  **"Paid automatically every Tuesday."** The same line is in the "Ready to collect" box on her Home page
-  (that box is only there while she has money to collect) and in the phone apps.
-- Behind "Fees and how I am paid" (the fold that is there today), one line gives the hour:
-  **"Everything ready by Tuesday 4:00 AM (Pacific Time) is sent that day."** The zone is hers, named as the
-  app names time zones everywhere.
+  **"Paid automatically every Tuesday at 4:00 AM."** The same line is in the "Ready to collect" box on her
+  Home page (that box is only there while she has money to collect) and in the phone apps. Every time on
+  her screens is in her own time zone already, so no zone is named.
 - On Tuesday at 4:00 AM Los Angeles time, $119.75 goes to her Stripe payout account: $120.00 less the
   25-cent payout fee. She pressed nothing.
 - Her last payment under "Earnings" reads as today, with one line added:
-  **"Creator Blvd sent this one by itself: your weekly payment."**
+  **"Creator Blvd started this one by itself: your weekly payment."** ("started", not "sent": a payment
+  that was started can still be refused by Stripe, and the lines that say so today stay.)
 - If she presses "Collect earnings" on Saturday, $79.75 goes out then, and Tuesday sends the $40 call
   ($39.75).
 - With 25 cents or less ready on Tuesday, nothing is sent. It joins the next payment.
+- A call that ends on Monday at 5:00 AM is ready on Tuesday at 5:00 AM, an hour late for that Tuesday. It
+  is paid the Tuesday after, or sooner if she presses.
 
 ### How long until the money is in her bank (the line that changes with her)
 
@@ -124,6 +163,9 @@ submission".
   to cover Stripe's transfer to your bank." A weekly payment is not a press. Proposed: "In addition, a 25¢
   payout fee is taken from each payment to you, to cover Stripe's transfer to your bank." The two sister
   sentences for other currencies ("0.25% plus A$0.25") get the same ending. Yours to choose.
+- **Sentences that would become untrue** and are reworded in the same change: the lines behind "Fees and
+  how I am paid" that say money is kept "until you collect" (`earnings-box-words.ts`), and the screen and
+  email after a host changes her country, which say her earlier money is sent "when you press" (`country-words.ts`).
 - **The agreements**, as new versions (see "The agreements and the lawyer").
 
 ## The rule
@@ -131,25 +173,29 @@ submission".
 - **Who.** Every host with an open account, paused or not. Not an account its owner deleted and not one
   the founder closed: both have their own sends already, unchanged.
 - **When.** Her weekly moment is Tuesday 4:00 AM in her account's time zone (`user.timeZone`); with none
-  saved, New York time (the app's usual fallback, `zoneFor`), and the fold line then says "New York time".
-  The helper looks every ten minutes and sends for every host whose latest weekly moment has passed and
-  who has no weekly send for that moment yet. A helper that was down at 4:00 AM sends when it is back. After
-  several missed weeks there is one send of what has gathered. No send for a Tuesday before the day this
-  rule starts.
+  saved, New York time (the app's usual fallback, `zoneFor`). The helper looks every ten minutes. It starts
+  a weekly payment for a host only when something she can collect was ready by her latest Tuesday 4:00 AM
+  and no weekly payment was made for that Tuesday yet. So:
+  - a Tuesday with nothing ready stays empty: a call that becomes ready on Wednesday waits for the next
+    Tuesday, or for her press;
+  - a helper that was down at 4:00 AM sends when it is back; after several missed weeks there is one send
+    of what has gathered;
+  - no send for a Tuesday before the day this rule starts.
 - **What.** The collection her own press would make at that moment (`collectEarnings`): the same shares,
-  the same payout fee, the same refusals (payout account not ready, 25 cents or less, a collection of hers
-  still without Stripe's answer). What counts as "ready" does not change: 24 hours after a call, 2 days with
-  a refund request, and every hold of today.
-- **One thing the weekly send does not do that her press does:** it does not send money we hold for her
-  while she owes Creator Blvd money that is not yet taken, called off or settled. This is plan 79's check,
-  kept: we do not send money by ourselves to someone who owes us. Her own button is unchanged.
+  the same payout fee, every hold of today. What counts as "ready" does not change: 24 hours after a call,
+  2 days with a refund request. Once started, it takes what is ready then (a share that became ready at
+  4:05 AM goes with it; nobody is harmed by that).
+- **Two things the weekly send does not do that her press does** (both are the helper's rules of today):
+  it does not send money we hold for her while she owes Creator Blvd money that is not yet taken, called
+  off or settled (plan 79's check, kept: we do not send money by ourselves to someone who owes us); and it
+  starts nothing while an earlier collection of hers has no answer from Stripe yet.
 - **One send a week.** A host with money in two places (after a move, or US dollars beside her own money)
   gets the place with the oldest money this Tuesday and the other one the next Tuesday, the order
   `collect-place.ts` already uses. Or she presses.
-- **A short interruption does not use up her Tuesday.** While a bank's dispute message waits to be handled,
-  or a collection of hers has no answer yet, no weekly try is written, and the next look ten minutes later
-  tries again. A clear refusal (her payout account is not ready) ends that week's try; next Tuesday tries
-  again.
+- **When it cannot go on Tuesday, it is tried again once a day** until it goes or the next Tuesday comes:
+  her payout account is not ready, a bank's dispute message waits to be handled, Stripe does not answer.
+  She fixes her payout details on Wednesday and is paid on Thursday without pressing. The message of
+  decision 5 is written once, not each day.
 
 ## How it is built
 
@@ -164,56 +210,71 @@ Three parts, each its own pull request, so that no screen promises a Tuesday bef
 - `become-words.ts`: the later time is added to the /creators answer.
 
 **Part B: the weekly send, built and not yet started.**
-- `src/lib/payments/weekly-moment.ts` (new, no database): the latest Tuesday 4:00 AM in a time zone before
-  a given moment, and the start day before which there is none. Daylight saving time is the zone's own
-  matter: 4:00 AM stays 4:00 AM. Every line tested. While the start day is not set, nothing is sent.
+- `src/lib/payments/weekly-moment.ts` (new, no database): a host's latest Tuesday 4:00 AM in her time zone
+  before a given moment, the calendar date of that Tuesday, and the start day before which there is none.
+  Daylight saving time is the zone's own matter: 4:00 AM stays 4:00 AM. Every line tested. While the start
+  day is not set, nothing is sent.
 - `src/lib/payments/uncollected.ts`: a fourth reason beside "deleted", "silent" and "waited": "weekly".
   `claimTry`, `runTry` and `mayCollect` are reused: the try is written under her lock, the collection runs
-  under the try's own id, a try run again is the same collection.
-- `src/db/schema.ts` and one migration: one new column, `uncollected_tries.week_of` (the weekly moment a
-  try belongs to; empty for the other kinds), with a unique index on host and week. Two helpers at once
-  write one try.
+  under the try's own id, a try run again is the same collection. A weekly try is only written when a
+  share she can collect was ready by the weekly moment, and a day after her last one at the earliest (the
+  day between tries that exists today).
+- `src/db/schema.ts` and one migration: one new column, `uncollected_tries.week_of`: the calendar date of
+  the Tuesday a try belongs to (a date, not a moment, so a changed time zone cannot make a second week out
+  of the same Tuesday); empty for the other kinds. A unique index on host and week for tries that made a
+  collection: one weekly payment for one Tuesday, whatever else goes wrong.
 - `worker/closer.ts`: a weekly pass every ten minutes, in its own loop, so it never waits behind the daily
   round.
-- `tellOfTry` writes nothing for a weekly try (decision 4). A weekly try refused because her payout account
-  is not ready writes the "could not send" message that exists (`couldNotSendWords`), keyed by her last
-  collection that went through, so it is written once until a payment goes through (decision 5).
+- Telling: a weekly try that made its collection is marked as told at once and writes nothing
+  (decision 4). It must be marked: an account's deletion waits for every try that is not yet told
+  (`wiping.ts`). The "could not send" message of decision 5 gets words of its own (the ones that exist say
+  "90 days", "25 cents" and "once a month") and a sender that also covers a host paid from her own Stripe
+  account; keyed by her last collection that went through.
+- A press says which place it showed. Today a confirmation ("Collect €40.00?") is tied to the money and
+  the figures she saw, not to the account. With the helper sending by itself, a moved host who leaves the
+  question open over 4:00 AM could confirm one place and be paid from the other. The press carries the
+  place; if it is no longer the one the collection would take, she reads the new figures first
+  (`collect.ts`, the `seen` a press already carries).
 - A real check script, `scripts/weekly-payment-check.ts`.
 
 **Part C: switched on, and said everywhere.**
 - The start day is set.
-- Words: the line "Paid automatically every Tuesday." (earnings box, Home box, apps), the fold line with
-  the hour and her zone, "your weekly payment" beside a collection the weekly send made (read from the
-  try's `week_of`; it must never be described as 90 days of silence), the fee sentences in `fee-terms.ts`,
-  the /creators answers in `become-words.ts`.
+- Words: the line "Paid automatically every Tuesday at 4:00 AM." (earnings box, Home box, apps), "your
+  weekly payment" beside a collection the weekly send made (read from the try's `week_of`; it must never
+  be described as 90 days of silence), the fee sentences in `fee-terms.ts`, the /creators answers in
+  `become-words.ts`, the fold's "until you collect" lines, `country-words.ts`.
 - Phone apps: `src/lib/app-door/earnings.ts` sends the filled-in lines; `mobile/src/app/hosting/earnings.tsx`
   and `mobile/src/home/collect.tsx` draw them. New parts of the answer are optional for an older app.
 - Plan 79 taken out (decision 6): the 90-day send and the round of the two reminders in `worker/closer.ts`;
   reminders already queued are dropped; a collection already accepted under the old rule is finished and
   told as before. Kept: `hostLastActiveAt` (other rules use it), the founder's page "Earnings that still
   wait", the 75-day send.
-- New versions of the agreements, and `docs/for-the-lawyer.md` (section 160, written with this plan).
-- Languages: English only. The other 23 keep their old lines until the founder says "translate".
+- New versions of the agreements, and `docs/for-the-lawyer.md` (section 161, written with this plan).
+- Languages: the new sentences are English. In the other 23 languages a changed sentence shows in English
+  until it is translated (`words.ts`), so the founder is asked to say "translate" when part C is in.
 
 ## What can go wrong with money, and what holds
 
 - **Two helpers at once, or she presses at 4:00 AM.** Her lock, the one open try, the unique week, and the
   last question inside the step that accepts the collection. Whoever comes second finds what is left.
+- **She leaves "Collect $119.75?" open over 4:00 AM.** In US dollars her press takes what is ready when
+  she confirms, as it always did; after the weekly send that is usually nothing, and nothing is sent. For
+  another money, or another place, she reads the new figures first (part B).
 - **The helper stops halfway.** Before the collection is accepted, `rerunUnfinishedTries` runs the saved
   try again. After it, `reconcileOperations` finishes its written-down transfers under their own Stripe
   keys, as for a press today. No fresh payment is ever started to settle an unknown answer.
 - **Her payout account is missing or not ready.** Nothing is sent and nothing goes to another account. The
-  earnings box says why, as today; she gets the one message of decision 5.
+  earnings box says why, as today; she gets the one message of decision 5; the helper tries once a day.
 - **A dispute, a refund request, a hold.** That share stays back (`heldBackNow`, unchanged). The rest goes.
 - **The bank sends a payout back.** Plan 79's part 4, unchanged: she is told, Stripe pays again once her
   bank details are right, and no second fee is taken.
 - **75 days and Tuesday meet.** A 75-day send that took a share leaves nothing of it for Tuesday, and the
   other way round: one share is in one collection.
-- **Money leaves sooner.** A refund by the host is only possible until the money is sent (see above), and
-  after a bank dispute more hosts will owe money back than when their money sat with us (plans 47 and 50
+- **Money leaves sooner.** A refund on the host's own idea is only possible until the money is sent (see
+  "Refunds stay with the host" and decision 8), and after a bank dispute more hosts will owe money back than when their money sat with us (plans 47 and 50
   handle that as today).
-- **The clocks change, or she changes her time zone.** The moment is worked out in her zone each time. A
-  new zone moves her next moment; the unique week still allows one send for one week.
+- **The clocks change, or she changes her time zone.** The moment is worked out in her zone each time. The
+  week is the Tuesday's date, so one Tuesday is one week in any zone.
 - **A bank holiday.** Stripe pays on the next business day. We promise the day we send, not the day her
   bank shows it.
 
@@ -223,15 +284,17 @@ New versions, made from those of 31 December 2026, in part C:
 
 - **Host Agreement:** 6.4 (the payout fee is taken from the weekly payment too, and no longer "after 90
   days without a sign of life"), 7.2 and 7.7 (we send what is ready once a week, on Tuesday at 4:00 AM in
-  the time zone of your account; you can collect sooner; what happens when it cannot be sent), and the
-  short version. The other sections that name the 90 days or "until you collect" are brought into line.
+  the time zone of your account; you can collect sooner; what happens when it cannot be sent), 21.8b (the
+  payout fee of a host paid in her own money: today it names only the 75-day send as automatic, and
+  section 21 goes before the general rules), and the short version. The other sections that name the 90
+  days or "until you collect" are brought into line.
 - **Terms of Service 9.3a** and **Privacy Policy 2.2, 3 and the part on earnings not collected** name the
   90-day send and its reminders: corrected.
 - No email about the changed agreement; it is accepted when she next opens the app (plan 91). There are no
   real hosts yet. Before launch, the Host Agreement's own rule on changed fees (30 days' notice, sections
   6.7 and 19.2) has to be looked at for hosts who joined under the old text.
 
-The lawyer's points are in `docs/for-the-lawyer.md`, section 160.
+The lawyer's points are in `docs/for-the-lawyer.md`, section 161.
 
 ## What is not built, and why (kept up to date)
 
@@ -244,6 +307,7 @@ The lawyer's points are in `docs/for-the-lawyer.md`, section 160.
   pages do not say; they say to go by the dates Stripe shows for each account. The line keeps "typically".
 - **Both places of a moved host on the same Tuesday**: one send a week; the other place follows a week later.
 - **A weekly statement**: plan 207, decision 4. Each payment is marked as hers or automatic instead.
+- **A host's own refund after she was paid**: decision 8. A plan of its own; part C waits for it.
 
 ## How it is checked
 
@@ -252,15 +316,18 @@ The lawyer's points are in `docs/for-the-lawyer.md`, section 160.
   a helper back on Wednesday; two missed Tuesdays; a Tuesday before the start day. And for every new
   sentence.
 - `scripts/weekly-payment-check.ts --payouts`, on a `_check` database with Stripe's test area and pretended
-  days: a Tuesday send; no second send that week; a press on Saturday, then a smaller Tuesday; 25 and 26
-  cents; payout account not ready (one message, not two, over three Tuesdays); a host who owes money; a
-  dispute message waiting, then gone; two helpers and a press together; a stop after the try was written
-  and after the collection was accepted; a host in Sydney (own account, own money) and one in Los Angeles
-  at their own 4:00 AM; a moved host over two Tuesdays; the 75-day send beside it. Every share goes once,
-  and the amounts add up to the cent.
-- The older scripts that read these lines or the 90-day send are changed and run again:
+  days: a Tuesday send; no second send that week; an empty Tuesday and a call ready on Wednesday (nothing
+  until the next Tuesday); a press on Saturday, then a smaller Tuesday; 25 and 26 cents; payout account not
+  ready, then ready on Thursday (one message, one payment); a host who owes money; a dispute message
+  waiting, then gone; a time zone changed after Tuesday's send; a question left open over 4:00 AM; two
+  helpers and a press together; a stop after the try was written and after the collection was accepted; a
+  deleted account is not held up by a weekly try; a host in Sydney (own account, own money) and one in Los
+  Angeles at their own 4:00 AM; a moved host over two Tuesdays; the 75-day send beside it. Every share goes
+  once, and the amounts add up to the cent.
+- The older scripts and tests that read these lines or the 90-day send are changed and run again:
   `home-collect-check.ts`, `app-earnings-check.ts`, `payments-check.ts`, `host-way-call-check.ts`,
-  `app-delete-check.ts`.
+  `app-delete-check.ts`, `creators-by-country-check.ts`, `tip-check.ts`, `earnings-reminder-check.ts`,
+  and `src/legal/registry.test.ts`.
 - In a browser and on the phones: a host before her first payment, after it, and after day 14; Home,
   Earnings, the fold, /creators.
 - What no check can show: the day a real bank credits a real host.
@@ -270,7 +337,7 @@ The lawyer's points are in `docs/for-the-lawyer.md`, section 160.
 **Taken from Astra's plan** (each checked against the code first):
 
 1. The refund consequence: after a collection only Creator Blvd can give a refund (`COLLECTED_WORDS` in
-   `rules.ts`), so a weekly payment ends the host's own chance within a week. Told to the founder above.
+   `rules.ts`), so a weekly payment ends the host's own chance within about a week. Told to the founder above.
 2. Who is paid which way: since plan 189 only the United States and Hungary are paid through our account;
    every other host from her own Stripe account. The builder's plan had the bank-time lines the wrong way
    round in weight.
@@ -278,16 +345,16 @@ The lawyer's points are in `docs/for-the-lawyer.md`, section 160.
 4. Plan 79's 90-day send and two reminders go (decision 6), with the Terms of Service and the Privacy
    Policy corrected. The builder's plan kept them as a safety net; together with decision 5 that would have
    been up to four emails about the same problem.
-5. The line "Paid automatically every Tuesday." stands also when nothing is ready, and the hour is in the
-   fold.
+5. The line about Tuesday stands also when nothing is ready.
 6. No send for a Tuesday before the rule started, and a short interruption does not use up a Tuesday.
 7. Three lawyer points (existing hosts and notice, the refund chance ending, when our duty to pay is met).
 
 **Not taken from Astra's plan, and why:**
 
 - A 4:00 AM limit inside the collection itself, so that a helper running at 6:00 AM leaves a share ready
-  at 5:00 AM for next week. Nobody is harmed when it is sent a week early, and it would put a new condition
-  into the step that moves money.
+  at 5:00 AM for next week. Nobody is harmed when it goes a week early, and it would put a new condition
+  into the step that moves money. (The 4:00 AM moment does decide whether a payment is started at all: see
+  Astra's check, point 1.)
 - Both places of a moved host on the same Tuesday, with a place written on each try. Three new columns
   where one does; the case is rare and passes by itself.
 - A dated line "My next automatic payment: Tuesday, January 5 at 4 AM" and three lines above the button.
@@ -297,3 +364,26 @@ The lawyer's points are in `docs/for-the-lawyer.md`, section 160.
 - The first-payment line only with the very first result. With weekly payments the second one falls inside
   Stripe's first wait.
 - New lines under "Earnings" for a failed try. The earnings box already says why she cannot collect.
+
+## Astra's check of this plan (GPT-6.3 Astra, 1 January 2027)
+
+It found no way for the same share to be sent twice, and twelve points. All were checked in the code and
+taken, in this form:
+
+1. **An empty Tuesday could become a Wednesday payment.** The plan looked for "the latest Tuesday with no
+   send"; with nothing ready on Tuesday, Wednesday's first ready call would have been paid at once, with a
+   fee, and again the next Tuesday. Now a payment is only started when something was ready by the Tuesday
+   moment.
+2. **A changed time zone could make two weeks of one Tuesday.** The week is now the Tuesday's date.
+3. **A question left open could pay another account.** The press now carries the place it showed (part B).
+4. The "could not send" words that exist are false for a weekly payment: words and sender of their own.
+5. A weekly try that is never "told" would hold up an account's deletion: it is marked as told at once.
+6. A passing refusal after the try was written used up the week: now tried again once a day.
+7. "sent this one by itself" can be untrue for a payment Stripe refused: "started".
+8. The fold line promised "everything ready ... is sent that day" (untrue with two places or a debt), and
+   other sentences still said "until you collect": one line with the hour, and those sentences reworded.
+9. Host Agreement 21.8b was missing from the list.
+10. Three check scripts and the legal registry test were missing from the list.
+11. Two descriptions of today's code were not exact (what stops a helper's send and not a press; a changed
+    sentence shows in English in the other languages until translated).
+12. The examples: a call ending Monday 5:00 AM waits almost eight days; a year can have 53 Tuesdays.

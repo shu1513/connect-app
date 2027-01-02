@@ -83,7 +83,7 @@ describe("the three areas of piece 3a, as the app carries them", () => {
     expect(wordsIn("en", "person")).toBe(PERSON_WORDS);
     expect(wordsIn("de", "time").midnight).toBe("midnight");
     expect(wordsIn("fr", "time").weeks).toBe("{weeks, plural:en, one {# week} other {# weeks}}");
-    expect(wordsIn("de", "person").thisCustomer).toBe("this customer");
+    expect(wordsIn("de", "person").thisCustomer).toBe("this guest");
   });
 
   it("a list of names, and the heading of her notes", () => {

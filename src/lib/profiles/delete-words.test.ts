@@ -165,7 +165,7 @@ describe("deleting an account: the sentences as areas, to the letter", () => {
       back: "Back to my account",
       logIn: "Sign in to delete my account",
       cannotLogIn: "If you cannot sign in, write to {supportEmail} from the account's email address.",
-      yourCustomer: "your customer",
+      yourCustomer: "your guest",
     });
     expect([said.title, said.link, said.toMembership, said.codeLabel, said.back, said.logIn]).toEqual(["Delete my account", "Delete my account", "Open the membership's page", "A code from my authenticator app", "Back to my account", "Sign in to delete my account"]);
     expect(said.cannotLogIn("support@connect.example")).toBe("If you cannot sign in, write to support@connect.example from the account's email address.");
@@ -240,7 +240,7 @@ describe("deleting an account: the sentences as areas, to the letter", () => {
       ["You are in a call right now. Deleting takes you out of it at once."],
       ["Your call with Maya on ", { time: "2026-12-04T18:00:00.000Z" }, " is cancelled. Nobody is charged for it."],
       ["Your call with your host on ", { time: "2026-12-04T18:00:00.000Z" }, " is cancelled. Nobody is charged for it."],
-      ["Your call with your customer on ", { time: "2026-12-04T18:00:00.000Z" }, " is cancelled. Nobody is charged for it."],
+      ["Your call with your guest on ", { time: "2026-12-04T18:00:00.000Z" }, " is cancelled. Nobody is charged for it."],
       ["2 requests that are waiting are ended."],
       ["Your membership with Maya ends now. Membership time you had paid for and not used is paid back to your card."],
       ["Your membership with your host ends now. Membership time you had paid for and not used is paid back to your card."],
@@ -266,7 +266,7 @@ describe("deleting an account: the sentences as areas, to the letter", () => {
     // US dollars alone, one side empty: as it always was.
     expect(earningsSentence({ ...nothing, host: { members: 0, ready: [{ currency: "usd", cents: 2936 }], waiting: [], payoutReady: true } }, said)).toBe(DELETE_WORDS.earnings("$29.36", "$0.00", true));
     expect(generalSentences(nothing, said)).toEqual([
-      "Deleting your account cancels no money you owe and stops no bank dispute. A payment made in the past can still be disputed by a customer's bank.",
+      "Deleting your account cancels no money you owe and stops no bank dispute. A payment made in the past can still be disputed by a guest's bank.",
       `If ${APP_NAME} has asked you to choose or answer something by a deadline, do it on the website first. A choice you already made stands. Where you do not choose in time, ${APP_NAME} answers for you.`,
     ]);
     expect(generalSentences(everything, said)[2]).toBe(`After deleting you can still tell us that you think a take-back is wrong: write to ${SUPPORT_EMAIL} from the account's email address.`);
@@ -325,7 +325,7 @@ describe("deleting an account: the sentences as areas, to the letter", () => {
     ]);
     // A test server marks what waits: the stand-in inside a marked sentence is the English one.
     const marked = deleteSaid({ ...ENGLISH_DELETE, words: translated(DELETE_ACCOUNT_WORDS, {}, true), terms: translated(DELETE_ACCOUNT_TERMS, {}, true), yourHost: "‹your host›" }, "de");
-    expect([marked.callOther("host"), marked.callOther("customer"), marked.membershipHost]).toEqual(["your host", "your customer", "your host"]);
+    expect([marked.callOther("host"), marked.callOther("customer"), marked.membershipHost]).toEqual(["your host", "your guest", "your host"]);
     expect(marked.membership(marked.membershipHost)).toBe("‹Your membership with your host ends now. Membership time you had paid for and not used is paid back to your card.›");
   });
 
@@ -437,9 +437,9 @@ describe("the two emails of a deleted account, for the person who receives them"
     expect(sentencesOf(DELETING_EMAILS).map((one) => one.english)).not.toContain(ENGLISH_DELETING.cards);
   });
 
-  it("English, to the letter: the email at the lock for a customer with a photo, and for a host without", () => {
+  it("English, to the letter: the email at the lock for a guest with a photo, and for a host without", () => {
     const ended = "Requests that were waiting are ended, and calls that had not started are cancelled at no charge to anyone. Memberships you were part of have ended.";
-    const money = "Deleting your account cancelled no money you owe and stopped no bank dispute. A payment made in the past can still be disputed by a customer's bank.";
+    const money = "Deleting your account cancelled no money you owe and stopped no bank dispute. A payment made in the past can still be disputed by a guest's bank.";
     const details = "Your details are removed within 30 days. If a payment you were part of still has something open then (money on its way, a bank dispute, or money owed back after a refund), your name, your email address and the records of that payment are kept until it is closed. The same goes for a call with a refund request that still needs an answer or a report we have not closed. A refund request or a report that is needed for a legal claim, a complaint or a request from an authority is kept, with its emails, until that is over. A second email tells you when we have finished removing your details.";
     const end = `Your saved cards are removed at Stripe. A payout account at Stripe stays open, so that money can still reach you.\n\nIf you write to us about this account, name this reference: account-123\n\n${FOOTER}`;
     expect(deletedEmail({ name: "Ben", reference: "account-123", supportEmail: SUPPORT, photoDeleted: true })).toEqual({

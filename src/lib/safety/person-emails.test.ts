@@ -146,10 +146,10 @@ describe("a paused account", () => {
     expect(english(AUTO_PAUSE_WORDS.reports.because).text).toBe(`Hi Sam,\n\nYour account has been paused automatically, because several different people who had paid calls with you reported you to us within a short time. ${itself}\n\n${means}`);
     for (const as of ["host", "customer"] as const) {
       expect(english(AUTO_PAUSE_WORDS.ratings.because(as)).text).toBe(
-        `Hi Sam,\n\nYour account has been paused automatically, because your average rating as a ${as}, counting paid calls only, is 2.0 or lower from 11 or more people. We wrote to you about your ratings before. ${itself}\n\n${means}`,
+        `Hi Sam,\n\nYour account has been paused automatically, because your average rating as a ${as === "customer" ? "guest" : as}, counting paid calls only, is 2.0 or lower from 11 or more people. We wrote to you about your ratings before. ${itself}\n\n${means}`,
       );
     }
-    expect(english(AUTO_PAUSE_WORDS.standIn.because).text).toBe(`Hi Sam,\n\nYour account has been paused automatically, because customers told us that someone other than you took their calls. ${itself}\n\n${means}`);
+    expect(english(AUTO_PAUSE_WORDS.standIn.because).text).toBe(`Hi Sam,\n\nYour account has been paused automatically, because guests told us that someone other than you took their calls. ${itself}\n\n${means}`);
   });
 
   it("a German person, paused by an English admin or by the app: the rule's title as their paused page names it, the note as typed, the numbers where the translator put them", () => {
@@ -163,7 +163,7 @@ describe("a paused account", () => {
     expect(german({ kind: "underage" }).text).toBe(`Hallo Hana,\n\n${APP_NAME} ist nur für Erwachsene, und die Prüfung ergab ein Alter unter 18. Dein Konto ist pausiert.\n\n${meansSaid}`);
     expect(german({ kind: "ratings", as: "host" }).text).toBe(`Hallo Hana,\n\nVon 11 oder mehr Leuten hast du als Gastgeber im Schnitt 2.0 oder weniger. ${APP_NAME} hat dein Konto deshalb von selbst pausiert.\n\n${meansSaid}`);
     // A cause whose sentence waits is English.
-    expect(german({ kind: "standIn" }).text).toContain("\n\nYour account has been paused automatically, because customers told us that someone other than you took their calls.");
+    expect(german({ kind: "standIn" }).text).toContain("\n\nYour account has been paused automatically, because guests told us that someone other than you took their calls.");
   });
 });
 
@@ -173,7 +173,7 @@ describe("the one warning about low ratings", () => {
       const email = ratingsWarning(ENGLISH_SAFETY_EMAIL, { name: "Sam", as, supportEmail: SUPPORT });
       expect(email).toEqual({
         subject: `Your ratings on ${APP_NAME} are low`,
-        text: `Hi Sam,\n\nYour average rating as a ${as} on ${APP_NAME}, counting paid calls only, is 2.5 or lower.\n\nWe are telling you because an account whose average is 2.0 or lower from 11 or more people is paused automatically, no sooner than 14 days from now. A paused account cannot book, host or join calls, and its memberships and running monthly contributions are paused.\n\nA rating starts to count a week after the call, and each person counts once. Your account page shows your average from the most recent people who rated you, after paid and free calls alike, so it can be a different number. If you have a question, write to ${SUPPORT}.`,
+        text: `Hi Sam,\n\nYour average rating as a ${as === "customer" ? "guest" : as} on ${APP_NAME}, counting paid calls only, is 2.5 or lower.\n\nWe are telling you because an account whose average is 2.0 or lower from 11 or more people is paused automatically, no sooner than 14 days from now. A paused account cannot book, host or join calls, and its memberships and running monthly contributions are paused.\n\nA rating starts to count a week after the call, and each person counts once. Your account page shows your average from the most recent people who rated you, after paid and free calls alike, so it can be a different number. If you have a question, write to ${SUPPORT}.`,
       });
       expect([AUTO_PAUSE_WORDS.ratings.warnSubject, AUTO_PAUSE_WORDS.ratings.warnText("Sam", as, SUPPORT)]).toEqual([email.subject, email.text]);
     }
@@ -186,7 +186,7 @@ describe("the one warning about low ratings", () => {
     });
     // As a customer the first sentence waits: English, the rest German.
     expect(ratingsWarning(GERMAN, { name: "Hana", as: "customer", supportEmail: SUPPORT }).text.split("\n\n").slice(1, 3)).toEqual([
-      `Your average rating as a customer on ${APP_NAME}, counting paid calls only, is 2.5 or lower.`,
+      `Your average rating as a guest on ${APP_NAME}, counting paid calls only, is 2.5 or lower.`,
       "Frühestens in 14 Tagen wird ein Konto pausiert, das von 11 oder mehr Leuten 2.0 oder weniger hat.",
     ]);
   });
@@ -197,16 +197,16 @@ describe("the face check before a host's calls", () => {
     const email = faceHostEmail(ENGLISH_SAFETY_EMAIL, { name: "Maya", appUrl: "https://app.example.test", supportEmail: SUPPORT });
     expect(email).toEqual({
       subject: "A face check before your next call",
-      text: `Hi Maya,\n\nA customer told ${APP_NAME} that someone else took one of your calls.\n\nYou are asked for one quick face check before you enter your next call. You look into your camera for a few seconds, and the picture is compared with the one from your identity check. Nothing of it is kept. Please come two minutes early. Once it passes, you are not asked again because of this report.\n\nBefore the check you are shown a short notice and, if you have not agreed to it before, asked whether you agree. The notice says what happens if you do not: https://app.example.test/face-check-notice\n\nIf you think this is a mistake, write to ${SUPPORT}.`,
+      text: `Hi Maya,\n\nA guest told ${APP_NAME} that someone else took one of your calls.\n\nYou are asked for one quick face check before you enter your next call. You look into your camera for a few seconds, and the picture is compared with the one from your identity check. Nothing of it is kept. Please come two minutes early. Once it passes, you are not asked again because of this report.\n\nBefore the check you are shown a short notice and, if you have not agreed to it before, asked whether you agree. The notice says what happens if you do not: https://app.example.test/face-check-notice\n\nIf you think this is a mistake, write to ${SUPPORT}.`,
     });
     // Stripe no longer has the picture of her face: the ID check again, in the place of the face check and its notice.
     expect(faceHostEmail(ENGLISH_SAFETY_EMAIL, { name: "Maya", appUrl: "https://app.example.test", supportEmail: SUPPORT, newId: true }).text).toBe(
-      `Hi Maya,\n\nA customer told ${APP_NAME} that someone else took one of your calls.\n\nThe picture from your identity check is no longer there to compare with. Please do the identity check again before your next call: https://app.example.test/identity\n\nIf you think this is a mistake, write to ${SUPPORT}.`,
+      `Hi Maya,\n\nA guest told ${APP_NAME} that someone else took one of your calls.\n\nThe picture from your identity check is no longer there to compare with. Please do the identity check again before your next call: https://app.example.test/identity\n\nIf you think this is a mistake, write to ${SUPPORT}.`,
     );
     expect([FACE_WORDS.hostSubject, FACE_WORDS.hostText("Maya", "https://app.example.test", SUPPORT)]).toEqual([email.subject, email.text]);
   });
 
-  it("a German host, reported by an English customer: her words, the link where the translator put it", () => {
+  it("a German host, reported by an English guest: her words, the link where the translator put it", () => {
     const { subject, text } = faceHostEmail(GERMAN, { name: "Hana", appUrl: "https://app.example.test", supportEmail: SUPPORT });
     expect(subject).toBe("Ein Gesichtscheck vor deinen Anrufen");
     const paragraphs = text.split("\n\n");
@@ -223,7 +223,7 @@ describe("a host on hold (plans/179, part 3): the one email she gets", () => {
     const email = holdHostEmail(ENGLISH_SAFETY_EMAIL, { name: "Maya", appUrl: "https://app.example.test", supportEmail: SUPPORT });
     expect(email).toEqual({
       subject: "A face check before you can be booked again",
-      text: `Hi Maya,\n\nCustomers told ${APP_NAME} that someone other than you took their calls.\n\nUntil you pass one quick face check, nobody can book you, send you a request or become a member. The calls you have booked and your members stay as they are.\n\nYou can do the check now: https://app.example.test/face-check\n\nIf you think this is a mistake, write to ${SUPPORT}.`,
+      text: `Hi Maya,\n\nGuests told ${APP_NAME} that someone other than you took their calls.\n\nUntil you pass one quick face check, nobody can book you, send you a request or become a member. The calls you have booked and your members stay as they are.\n\nYou can do the check now: https://app.example.test/face-check\n\nIf you think this is a mistake, write to ${SUPPORT}.`,
     });
     expect([FACE_WORDS.holdSubject, FACE_WORDS.holdText("Maya", "https://app.example.test", SUPPORT)]).toEqual([email.subject, email.text]);
     // Never who, and never how many.

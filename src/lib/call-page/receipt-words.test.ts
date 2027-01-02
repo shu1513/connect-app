@@ -158,16 +158,16 @@ describe("the words of a receipt (plans/171, piece 2o)", () => {
       titleNextPart: "Payment for the next part of the call",
       titleMore: "{minutes, plural, one {Payment for # more minute} other {Payment for # more minutes}}",
       owedYou: "You owe {amount} for this part of the call: the card payment did not go through. You can pay it on the call's page.",
-      owedHost: "The customer's payment of {amount} for this part of the call did not go through. You are paid for it when they pay.",
+      owedHost: "The guest's payment of {amount} for this part of the call did not go through. You are paid for it when they pay.",
       partNotChargedYou: "Not charged yet. Your card is charged for the time you were both in this part of the call.",
-      partNotChargedHost: "Not charged yet. The customer's card is charged for the time you were both in this part of the call.",
+      partNotChargedHost: "Not charged yet. The guest's card is charged for the time you were both in this part of the call.",
       cardCheckedYou: "Your card is being checked.",
-      cardCheckedHost: "The customer's card is being checked.",
+      cardCheckedHost: "The guest's card is being checked.",
       confirmYou: "Waiting for you to confirm your card.",
-      confirmHost: "Waiting for the customer to confirm their card.",
+      confirmHost: "Waiting for the guest to confirm their card.",
       heldReview: "{amount} is held. This call's record needs review, so nothing is charged until the review is decided.",
       heldYou: "{amount} is held on your card. The charge is worked out after the call.",
-      heldHost: "{amount} is held on the customer's card. The charge is worked out after the call.",
+      heldHost: "{amount} is held on the guest's card. The charge is worked out after the call.",
       nothingCall: "Nothing was charged for this call.",
       nothingExtra: "Nothing was charged for this extra time.",
       nothingPart: "Nothing was charged for this part of the call.",
@@ -194,7 +194,7 @@ describe("the words of a receipt (plans/171, piece 2o)", () => {
       refundedLabel: "Refunded",
       total: "Total",
       recordChanged: "The call's record changed after it was charged. The charge was not changed; it has been flagged for a check.",
-      bankDispute: "The customer's bank is disputing this charge.",
+      bankDispute: "The guest's bank is disputing this charge.",
       refundByAppSent: "Refund of {amount} by {app}: sent",
       refundByAppFailed: "Refund of {amount} by {app}: did not go through",
       refundByAppProgress: "Refund of {amount} by {app}: in progress",
@@ -243,10 +243,10 @@ describe("a receipt in English, sentence by sentence (plans/171, piece 2o)", () 
 
   it("what waits: a card still to confirm, a card being checked, a call under review", () => {
     expect(headline({}, awaiting)).toBe("Waiting for you to confirm your card.");
-    expect(headline({ role: "host" }, awaiting)).toBe("Waiting for the customer to confirm their card.");
+    expect(headline({ role: "host" }, awaiting)).toBe("Waiting for the guest to confirm their card.");
     expect(headline({ addedMinutes: 10 }, awaiting)).toBe("Your card is being checked.");
-    expect(headline({ addedMinutes: 10, role: "host" }, awaiting)).toBe("The customer's card is being checked.");
-    expect(headline({ role: "host" }, { ...awaiting, payAfter: true })).toBe("Not charged yet. The customer's card is charged for the time you were both in this part of the call.");
+    expect(headline({ addedMinutes: 10, role: "host" }, awaiting)).toBe("The guest's card is being checked.");
+    expect(headline({ role: "host" }, { ...awaiting, payAfter: true })).toBe("Not charged yet. The guest's card is charged for the time you were both in this part of the call.");
     expect(headline({}, { ...held, needsReview: true })).toBe("$40.00 is held. This call's record needs review, so nothing is charged until the review is decided.");
   });
 
@@ -272,7 +272,7 @@ describe("a receipt in English, sentence by sentence (plans/171, piece 2o)", () 
   });
 
   it("the warnings under the rows, and each way a refund can stand", () => {
-    expect(receiptWords(input({}, { flaggedAfterCharge: true, disputeOpen: true })).warnings).toEqual(["The call's record changed after it was charged. The charge was not changed; it has been flagged for a check.", "The customer's bank is disputing this charge."]);
+    expect(receiptWords(input({}, { flaggedAfterCharge: true, disputeOpen: true })).warnings).toEqual(["The call's record changed after it was charged. The charge was not changed; it has been flagged for a check.", "The guest's bank is disputing this charge."]);
     const refund = (decidedAs: string, status: string) => receiptWords(input({ refunds: [{ id: "r1", amountCents: 500, status, decidedAs }] }, { refundedCents: 500 })).refunds[0].words;
     expect(refund("admin", "done")).toBe(`Refund of $5.00 by ${APP_NAME}: sent`);
     expect(refund("admin", "failed")).toBe(`Refund of $5.00 by ${APP_NAME}: did not go through`);

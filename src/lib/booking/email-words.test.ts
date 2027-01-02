@@ -58,13 +58,13 @@ describe("the sentences of the emails about bookings, requests and reminders", (
   it("what already stood in another area is read from there: \"your host\", \"your customer\" and the sentence that joins two", () => {
     expect(ENGLISH_BOOKING_EMAIL.two).toBe("{first} {second}");
     expect(ENGLISH_BOOKING_EMAIL.two).toBe(AREAS["member-time"].two);
-    expect([AREAS.membership.yourHost, AREAS["delete-account"].yourCustomer]).toEqual(["your host", "your customer"]);
+    expect([AREAS.membership.yourHost, AREAS["delete-account"].yourCustomer]).toEqual(["your host", "your guest"]);
     // No sentence of these two areas stands in another area as well.
     const mine = new Set([...sentencesOf(BOOKING_EMAIL), ...sentencesOf(BOOKING_EMAIL_TERMS)].map((one) => one.english));
     const twice = Object.entries(AREAS).flatMap(([area, sentences]) => (area.startsWith("booking-email") ? [] : sentencesOf(sentences).filter((one) => mine.has(one.english)).map((one) => `${area}.${one.name}`)));
     expect(twice).toEqual([]);
     expect(sentencesOf(BOOKING_EMAIL).filter((one) => sentencesOf(BOOKING_EMAIL_TERMS).some((term) => term.english === one.english))).toEqual([]);
-    expect([YOUR_HOST, YOUR_CUSTOMER].map((standIn) => (typeof standIn === "function" ? standIn("en") : standIn))).toEqual(["your host", "your customer"]);
+    expect([YOUR_HOST, YOUR_CUSTOMER].map((standIn) => (typeof standIn === "function" ? standIn("en") : standIn))).toEqual(["your host", "your guest"]);
     expect(otherNamedInside("Maya Lopez", "host")).toBe("Maya Lopez");
     expect(otherNamedInside("maya@example.test", "host")).toBe(YOUR_HOST);
     expect(otherNamedInside("", "customer")).toBe(YOUR_CUSTOMER);
@@ -79,7 +79,7 @@ describe("a sentence filled for the one who receives the email", () => {
     expect(english.say("bookedFor", (inside) => ({ minutes: 30, name: "Maya Lopez", when: inside.when(AT) }))).toBe("Your 30-minute call with Maya Lopez is booked for Monday, December 21 at 2:00 PM EST.");
     expect(bookingEmailTo({ timeZone: null }, ENGLISH_BOOKING_EMAIL).say("hostCancelled", (inside) => ({ when: inside.when(AT), host: "Maya Lopez" }))).toBe("Your call on Monday, December 21 at 2:00 PM EST was cancelled by Maya Lopez.");
     expect(bookingEmailTo({ timeZone: "Asia/Kolkata" }, ENGLISH_BOOKING_EMAIL).term("unpaidHost", (inside) => ({ when: inside.when(AT) }))).toBe(
-      "The price of the call on Tuesday, December 22 at 12:30 AM GMT+5:30 could not be held on the customer's card in time, so the call was cancelled.",
+      "The price of the call on Tuesday, December 22 at 12:30 AM GMT+5:30 could not be held on the guest's card in time, so the call was cancelled.",
     );
     expect(english.say("timeOpenAgain")).toBe("That time is open again.");
     expect(english.term("memberUses", () => ({ minutes: 1 }))).toBe("It uses 1 minute of your membership. Nothing more is charged for it.");

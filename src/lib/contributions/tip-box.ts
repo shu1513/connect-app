@@ -61,7 +61,7 @@ export function choiceWords(said: TipSaid, choice: TipChoice, currency: string =
  */
 export const TIP_FOUNDER_WORDS = {
   hostTitle: "A tip of {amount}",
-  hostHeld: "It is held on the customer's card and taken on <when></when>. Until then they can cancel it. A payment fee of {fee} comes out of it, and {reaches} is the host's.",
+  hostHeld: "It is held on the guest's card and taken on <when></when>. Until then they can cancel it. A payment fee of {fee} comes out of it, and {reaches} is the host's.",
   hostShare: "The host's share: {amount}.",
   sent: "{amount} was sent to her.",
   sentAfter: "{amount} was sent to her, after {charge} of the payout fee.",

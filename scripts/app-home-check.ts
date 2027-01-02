@@ -404,7 +404,7 @@ async function main() {
     await db.insert(schema.payments).values({ callId: past.id, coversFrom: past.startsAt, coversUntil: past.endsAt, pricePer15Cents: 2000, bookedCents: 4000, feePercentBps: 490, feeFixedCents: 30, feeForeignCardBps: 150, status: "charged", chargedCents: 4000, chargedAt: past.endsAt, originalFeeCents: fee, originalHostShareCents: 4000 - fee });
     // Her own note about this customer, and another host's note about the same customer, which she must never be handed.
     await db.insert(schema.hostNotes).values([
-      { hostId: hostC.id, customerId: cust.id, text: "My own note about this customer" },
+      { hostId: hostC.id, customerId: cust.id, text: "My own note about this guest" },
       { hostId: hostA.id, customerId: cust.id, text: "Another host's private note" },
     ]);
     // The one green button for what she still needs before she can accept a call (plans/176-two-steps-to-start.md, part 3),
@@ -538,7 +538,7 @@ async function main() {
       check('the line over the calendar (plans/95): her share of money held for a call she hosts is handed over as "scheduled", $18.72 of $20.00, and nothing for a free call', withHeld?.scheduled?.cents === 1872 && hosted !== undefined && !("scheduled" in hosted), JSON.stringify(withHeld?.scheduled ?? null));
       check("the all-time total is her share of the one charge for a call she hosted, $37.74; that call has nothing scheduled any more", body?.calendar.allTimeCents === 3774 && finished !== undefined && !("scheduled" in finished), `${body?.calendar.allTimeCents}`);
       check("rule 2: no customer's email anywhere in the answer", !text.includes(cust.email) && !text.includes(other.email));
-      check("rule 2 and rule 5: her own note comes with the call (the app folds it in lists); another host's note never does", hosted?.about?.note === "My own note about this customer" && !text.includes("Another host's private note"), String(hosted?.about?.note));
+      check("rule 2 and rule 5: her own note comes with the call (the app folds it in lists); another host's note never does", hosted?.about?.note === "My own note about this guest" && !text.includes("Another host's private note"), String(hosted?.about?.note));
       check("rule 2: no part named for an email, an ID's name, a card, or an account's id", ![...namesIn(body)].some((name) => /email|card|idName|legalName|customerId|hostId|userId/i.test(name)), [...namesIn(body)].filter((name) => /email|card|idName|legalName|customerId|hostId|userId/i.test(name)).join(","));
       check("rule 3: a finished call she hosted says what it earned, by the one rule", finished?.finished === true && finished.earned?.cents === 4000 - fee && finished.earned.soFar === false, JSON.stringify(finished?.earned));
       check("rule 3: a call that is not over has earned nothing yet", hosted !== undefined && !("earned" in hosted));

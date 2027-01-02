@@ -36,15 +36,15 @@ import { followingFor, inSentences, memberSinceFor, named, namedInside, readChoi
 
 describe("a name with an email address in it is never sent to the app", () => {
   it("a person who saved their address as their name is called by what they are to the reader", () => {
-    expect(named("cory@example.test", "customer")).toEqual({ name: "A customer", inWords: "this customer", nameless: true });
+    expect(named("cory@example.test", "customer")).toEqual({ name: "A guest", inWords: "this guest", nameless: true });
     expect(named("Write me: hana@example.test", "host")).toEqual({ name: "A host", inWords: "this host", nameless: true });
     expect(named("  ", "customer").nameless).toBe(true);
-    expect(named("Cory Customer", "customer")).toEqual({ name: "Cory Customer", inWords: "Cory Customer", nameless: false });
+    expect(named("Cory Guest", "customer")).toEqual({ name: "Cory Guest", inWords: "Cory Guest", nameless: false });
     // Handed the asker's language, the stand-ins are that language's (plans/171, part 3, piece 3a): nothing of them is
     // translated yet, so German still reads the English; and a real name is the name in every language.
     expect(named("cory@example.test", "customer", "de")).toEqual(named("cory@example.test", "customer"));
     expect(named("hana@example.test", "host", "de")).toEqual(named("hana@example.test", "host", "en"));
-    expect(named("Cory Customer", "customer", "ja")).toEqual({ name: "Cory Customer", inWords: "Cory Customer", nameless: false });
+    expect(named("Cory Guest", "customer", "ja")).toEqual({ name: "Cory Guest", inWords: "Cory Guest", nameless: false });
   });
 
   it("the sentences of a conversation made with it read as sentences, and hold no address", () => {
@@ -55,10 +55,10 @@ describe("a name with an email address in it is never sent to the app", () => {
       inSentences(limitWords(MESSAGE_REFUSALS, "in_a_row", cory.inWords, "en"), cory),
       inSentences(END_WORDS.blockWhat(cory.inWords, { memberships: true }, "customer", { calls: true, theirMembership: true }), cory),
     ];
-    expect(said[0]).toBe("This customer is not taking messages right now.");
-    expect(said[1]).toBe("Your page is not public right now, so you can write to this customer only around a call.");
-    expect(said[2]).toBe("You have sent 5 messages in a row. You can write again when this customer has answered.");
-    expect(said[3]).toBe("This customer can no longer request calls from you or write to you. Your booked calls with this customer are cancelled. This customer's membership with you ends. This customer is not told that you blocked them.");
+    expect(said[0]).toBe("This guest is not taking messages right now.");
+    expect(said[1]).toBe("Your page is not public right now, so you can write to this guest only around a call.");
+    expect(said[2]).toBe("You have sent 5 messages in a row. You can write again when this guest has answered.");
+    expect(said[3]).toBe("This guest can no longer request calls from you or write to you. Your booked calls with this guest are cancelled. This guest's membership with you ends. This guest is not told that you blocked them.");
     expect(said.join(" ")).not.toContain("@");
   });
 
@@ -69,14 +69,14 @@ describe("a name with an email address in it is never sent to the app", () => {
       expect(named("cory@example.test", "customer", "de")).toEqual({ name: "Ein Kunde", inWords: "diesen Kunden", nameless: true });
       const cory = namedInside("cory@example.test", "customer");
       // "Message {name}" still waits for its translation: the sentence comes out wholly English.
-      expect(messageToSaid(translated(HOME_HOST_WORDS, {}), cory, "de")).toBe("Message this customer");
-      expect(messageToSaid(translated(HOME_HOST_WORDS, {}, true), cory, "de")).toBe("‹Message this customer›");
+      expect(messageToSaid(translated(HOME_HOST_WORDS, {}), cory, "de")).toBe("Message this guest");
+      expect(messageToSaid(translated(HOME_HOST_WORDS, {}, true), cory, "de")).toBe("‹Message this guest›");
       // Once it is translated, the stand-in is the reader's.
       expect(messageToSaid(translated(HOME_HOST_WORDS, { messageTo: [HOME_HOST_WORDS.messageTo, "Nachricht an {name}"] }), cory, "de")).toBe("Nachricht an diesen Kunden");
-      expect(messageToSaid(HOME_HOST_WORDS, cory, "en")).toBe("Message this customer");
+      expect(messageToSaid(HOME_HOST_WORDS, cory, "en")).toBe("Message this guest");
       // A real name is the name, whatever waits.
-      expect(namedInside("Cory Customer", "customer")).toBe("Cory Customer");
-      expect(messageToSaid(translated(HOME_HOST_WORDS, {}), namedInside("Cory Customer", "customer"), "de")).toBe("Message Cory Customer");
+      expect(namedInside("Cory Guest", "customer")).toBe("Cory Guest");
+      expect(messageToSaid(translated(HOME_HOST_WORDS, {}), namedInside("Cory Guest", "customer"), "de")).toBe("Message Cory Guest");
     } finally {
       german.on = false;
     }

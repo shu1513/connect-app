@@ -75,9 +75,9 @@ export const AVAILABLE_NOW_WORDS = {
   nameAndLength: "{name} — {minutes, plural, one {# minute} other {# minutes}}, free",
   // (The same line in the phone apps, which draw the name themselves, is the line of the list "Requests for calls": the area "host-requests".)
   /** How other hosts rated the person. `{rating}`: "New", or a star and "4.9 from 12 ratings" (the area "small"). */
-  asCustomer: "As a customer: {rating}",
+  asCustomer: "As a guest: {rating}",
   /** The same for someone whose identity is confirmed. "<good>…</good>": drawn in green. */
-  asCustomerId: "As a customer: {rating}<good> · ID confirmed</good>",
+  asCustomerId: "As a guest: {rating}<good> · ID confirmed</good>",
   /** The countdown of one request. Only the clock: nothing to read while it rings (the founder, 19 December 2026). */
   answerWithin: "Answer within {clock}.",
   timeUp: "Time is up; this request is ending.",
@@ -195,7 +195,7 @@ export function answerWithinCut(words: Pick<AvailableNowWords, "answerWithin">):
 export type GoodPart = string | { good: string };
 
 /**
- * "As a customer: ★ 4.9 from 12 ratings · ID confirmed", in the parts the box draws. `rating`: the person's
+ * "As a guest: ★ 4.9 from 12 ratings · ID confirmed", in the parts the box draws. `rating`: the person's
  * average as it is written for this reader, or the word for someone with too few ratings.
  */
 export function asCustomerParts(words: Pick<AvailableNowWords, "asCustomer" | "asCustomerId">, rating: string, idConfirmed: boolean, language: string): GoodPart[] {

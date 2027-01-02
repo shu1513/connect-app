@@ -66,7 +66,7 @@ export const HOST_TERMS = {
     /** Only the Identity Check Notice is owed: she passed the identity check under an earlier one (plans/62-stand-in-hosts.md, decision 19). */
     notice: {
       title: "The Identity Check Notice has a new version",
-      text: "It says that our team may look at your ID picture at Stripe when a customer reports that someone else took one of your calls. Please read the new version and accept it below. Your answer about how you offer calls is kept; you can change it here.",
+      text: "It says that our team may look at your ID picture at Stripe when a guest reports that someone else took one of your calls. Please read the new version and accept it below. Your answer about how you offer calls is kept; you can change it here.",
     },
     // (No sentence about the notice when it is owed beside something else, the founder, 28 December 2026: the line
     // by the button names both documents, each a link. What the notice changed is said in the notice itself, and in

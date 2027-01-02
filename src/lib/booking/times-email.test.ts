@@ -92,7 +92,7 @@ describe("the messages about kept, proposed and moved times, for an English rece
     });
     // Whoever proposes cannot be named: what they are in the call, at the start of the subject.
     expect(said.sentForCall({ from: undefined, role: "host", minutes: 45, until: UNTIL, callStartsAt: START }).subject).toBe("Your host proposes another time for your 45-minute call");
-    expect(said.sentForCall({ from: null, role: "customer", minutes: 45, until: UNTIL, callStartsAt: START }).subject).toBe("Your customer proposes another time for your 45-minute call");
+    expect(said.sentForCall({ from: null, role: "customer", minutes: 45, until: UNTIL, callStartsAt: START }).subject).toBe("Your guest proposes another time for your 45-minute call");
   });
 
   it("a proposal that ended without a time, for a request and for a booked call", () => {
@@ -111,10 +111,10 @@ describe("the messages about kept, proposed and moved times, for an English rece
     expect(said.moved({ other: "Maya", movedTo: START, movedFrom: OLD, heldAmount: null }).text.endsWith(` ${MOVE_TERMS_WORDS.same}`)).toBe(true);
     // The other person cannot be named: "your host" and "your customer", each from the area that first wrote it.
     expect(said.moved({ other: namelessOther("host", "en"), movedTo: START, movedFrom: OLD, heldAmount: null }).subject).toBe("Your call with your host moved to Thursday, December 3 at 8:00 PM EST");
-    expect(said.moved({ other: namelessOther("customer", "en"), movedTo: START, movedFrom: OLD, heldAmount: null }).subject).toBe("Your call with your customer moved to Thursday, December 3 at 8:00 PM EST");
+    expect(said.moved({ other: namelessOther("customer", "en"), movedTo: START, movedFrom: OLD, heldAmount: null }).subject).toBe("Your call with your guest moved to Thursday, December 3 at 8:00 PM EST");
     expect([namelessOther("host", "en"), namelessOther("customer", "en")]).toEqual([
       { said: AREAS.membership.yourHost, english: "your host" },
-      { said: AREAS["delete-account"].yourCustomer, english: "your customer" },
+      { said: AREAS["delete-account"].yourCustomer, english: "your guest" },
     ]);
     expect(said.ranOut({ other: "Sam", callStartsAt: START })).toEqual({ subject: "Sam did not choose another time", text: "Sam did not choose one of the times you proposed. Your call stays at Thursday, December 3 at 8:00 PM EST." });
   });
@@ -144,7 +144,7 @@ describe("the messages about kept, proposed and moved times, for an English rece
             same(now.sent({ host: name, minutes, until, invitation: true }), BEFORE.inviteSubject(name, minutes), BEFORE.sentText(untilWhen), what);
             for (const role of ["host", "customer"] as const) {
               same(now.sentForCall({ from: name, role, minutes, until, callStartsAt: start }), BEFORE.sentSubject(name, minutes), BEFORE.callSentText(untilWhen, when), what);
-              same(now.sentForCall({ from: undefined, role, minutes, until, callStartsAt: start }), BEFORE.sentSubject(role === "host" ? "Your host" : "Your customer", minutes), BEFORE.callSentText(untilWhen, when), what);
+              same(now.sentForCall({ from: undefined, role, minutes, until, callStartsAt: start }), BEFORE.sentSubject(role === "host" ? "Your host" : "Your guest", minutes), BEFORE.callSentText(untilWhen, when), what);
             }
           }
           same(now.ended({ other: name, how: "none", about: "request" }), BEFORE.noneSubject(name), BEFORE.noneText(name), what);
@@ -153,7 +153,7 @@ describe("the messages about kept, proposed and moved times, for an English rece
           same(now.ended({ other: name, how: "taken_back", about: "call" }), BEFORE.takenBackSubject(name), BEFORE.callTakenBackText(name), what);
           for (const amount of [null, "$20.00", "$1,250.50"]) {
             same(now.moved({ other: name, movedTo: start, movedFrom: from, heldAmount: amount }), BEFORE.movedSubject(name, when), BEFORE.movedText(fromWhen, amount), what);
-            for (const other of ["host", "customer"] as const) same(now.moved({ other: namelessOther(other, "en"), movedTo: start, movedFrom: from, heldAmount: amount }), BEFORE.movedSubject(`your ${other}`, when), BEFORE.movedText(fromWhen, amount), what);
+            for (const other of ["host", "customer"] as const) same(now.moved({ other: namelessOther(other, "en"), movedTo: start, movedFrom: from, heldAmount: amount }), BEFORE.movedSubject(`your ${other === "customer" ? "guest" : other}`, when), BEFORE.movedText(fromWhen, amount), what);
           }
           same(now.ranOut({ other: name, callStartsAt: start }), BEFORE.ranOutSubject(name), BEFORE.ranOutText(name, when), what);
         }

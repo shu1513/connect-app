@@ -26,7 +26,7 @@ describe("the line under the clock of a call that is paid for afterwards, for th
     expect(ben.line).toEqual(["This call ends at ", { clock: endsAt }, ": your card payment did not go through. You can pay after the call."]);
     expect(ben.countdown).toEqual(["Your card payment did not go through. You can pay after the call."]);
     const anna = payAfterLineFor({ ...base, other: "Ben", role: "host", about: { ends: { why: "bank_no", nextAt: null }, ahead: null } }, ENGLISH_ROOM);
-    expect(anna.countdown).toEqual(["The customer's payment did not go through."]);
+    expect(anna.countdown).toEqual(["The guest's payment did not go through."]);
   });
 
   it("the call ends because a booked call is next: the countdown's reason names its time", () => {

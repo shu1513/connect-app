@@ -82,9 +82,9 @@ export const SAFETY_EMAIL_TERMS = {
   pausedRatingsHost:
     "Your account has been paused automatically, because your average rating as a host, counting paid calls only, is {average} or lower from {raters} or more people. We wrote to you about your ratings before. The app made this pause by itself, without a person at {app} deciding it; a person will look at it if you write to us.",
   pausedRatingsCustomer:
-    "Your account has been paused automatically, because your average rating as a customer, counting paid calls only, is {average} or lower from {raters} or more people. We wrote to you about your ratings before. The app made this pause by itself, without a person at {app} deciding it; a person will look at it if you write to us.",
+    "Your account has been paused automatically, because your average rating as a guest, counting paid calls only, is {average} or lower from {raters} or more people. We wrote to you about your ratings before. The app made this pause by itself, without a person at {app} deciding it; a person will look at it if you write to us.",
   pausedStandIn:
-    "Your account has been paused automatically, because customers told us that someone other than you took their calls. The app made this pause by itself, without a person at {app} deciding it; a person will look at it if you write to us.",
+    "Your account has been paused automatically, because guests told us that someone other than you took their calls. The app made this pause by itself, without a person at {app} deciding it; a person will look at it if you write to us.",
   pausedMeans:
     "You can still sign in and see your past calls and receipts, but you cannot book, host or join calls until the pause is lifted. We are ending your requests that were waiting and cancelling your calls that have not started, at no charge to anyone. If you think this is a mistake, write to {supportEmail}.",
 
@@ -92,7 +92,7 @@ export const SAFETY_EMAIL_TERMS = {
   // `{days}`: the numbers of the rule.
   ratingsSubject: "Your ratings on {app} are low",
   ratingsHost: "Your average rating as a host on {app}, counting paid calls only, is {warnAverage} or lower.",
-  ratingsCustomer: "Your average rating as a customer on {app}, counting paid calls only, is {warnAverage} or lower.",
+  ratingsCustomer: "Your average rating as a guest on {app}, counting paid calls only, is {warnAverage} or lower.",
   ratingsLine:
     "We are telling you because an account whose average is {lowAverage} or lower from {raters} or more people is paused automatically, no sooner than {days, plural, one {# day} other {# days}} from now. A paused account cannot book, host or join calls, and its memberships and running monthly contributions are paused.",
   ratingsCounted:
@@ -101,7 +101,7 @@ export const SAFETY_EMAIL_TERMS = {
   // ---- The one face check before a host's next call, when a report "Someone else took my call" about her opens. She is
   // not told who reported, or about which call.
   faceSubject: "A face check before your next call",
-  faceReported: "A customer told {app} that someone else took one of your calls.",
+  faceReported: "A guest told {app} that someone else took one of your calls.",
   faceCheck:
     "You are asked for one quick face check before you enter your next call. You look into your camera for a few seconds, and the picture is compared with the one from your identity check. Nothing of it is kept. Please come two minutes early. Once it passes, you are not asked again because of this report.",
   /** `{url}`: the Face Check Notice. */
@@ -111,7 +111,7 @@ export const SAFETY_EMAIL_TERMS = {
 
   // ---- A host on hold (plans/179, part 3): a second customer reported the same. In general words: never who, never how many.
   holdSubject: "A face check before you can be booked again",
-  holdReported: "Customers told {app} that someone other than you took their calls.",
+  holdReported: "Guests told {app} that someone other than you took their calls.",
   holdWhat: "Until you pass one quick face check, nobody can book you, send you a request or become a member. The calls you have booked and your members stay as they are.",
   /** `{url}`: the page of the check. */
   holdCheck: "You can do the check now: {url}",

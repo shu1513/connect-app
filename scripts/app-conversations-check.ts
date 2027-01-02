@@ -894,18 +894,18 @@ async function main() {
       const withEve = await conversation(hana.id, eve.id);
       await raw(withEve, eve.id, 1);
       const page = await pageOf(hana, withEve);
-      check("a customer whose name is her email address is \"A customer\" in the heading and \"this customer\" in every sentence", page.name === "A customer" && page.box?.label === "Message this customer" && page.block?.label === "Block this customer" && (page.block?.sure ?? "").startsWith("This customer can no longer request calls from you or write to you.") && (page.block?.sure ?? "").endsWith(" This customer is not told that you blocked them."));
-      check("...and in her list", (await listOf(hana)).list.find((one) => one.id === withEve)?.name === "A customer");
+      check("a customer whose name is her email address is \"A customer\" in the heading and \"this customer\" in every sentence", page.name === "A guest" && page.box?.label === "Message this guest" && page.block?.label === "Block this guest" && (page.block?.sure ?? "").startsWith("This guest can no longer request calls from you or write to you.") && (page.block?.sure ?? "").endsWith(" This guest is not told that you blocked them."));
+      check("...and in her list", (await listOf(hana)).list.find((one) => one.id === withEve)?.name === "A guest");
       await raw(withEve, hana.id, 5);
       const limit = await send(hana, withEve, "One more");
-      check("...and in a refusal by a limit", limit.status === 400 && sentence(limit) === "You have sent 5 messages in a row. You can write again when this customer has answered.");
+      check("...and in a refusal by a limit", limit.status === 400 && sentence(limit) === "You have sent 5 messages in a row. You can write again when this guest has answered.");
       await db.update(conversations).set({ customerMutedAt: new Date() }).where(eq(conversations.id, withEve));
       const closedPage = await pageOf(hana, withEve);
       const late = await send(hana, withEve, "Are you there?");
-      check("...and in the sentence why she cannot write, on the screen and for a message sent too late", closedPage.closed === "This customer is not taking messages right now." && late.status === 400 && sentence(late) === closedPage.closed);
+      check("...and in the sentence why she cannot write, on the screen and for a message sent too late", closedPage.closed === "This guest is not taking messages right now." && late.status === 400 && sentence(late) === closedPage.closed);
       await db.update(conversations).set({ customerMutedAt: null }).where(eq(conversations.id, withEve));
       const evesResults = (await asApp(`/api/app/calls/${evesCall.callId}/results`, { jar: hana.jar })).json as AppResults;
-      check("...and in \"Write to\" on the page after a call", evesResults.write === "Message this customer");
+      check("...and in \"Write to\" on the page after a call", evesResults.write === "Message this guest");
 
       // Contacts: "Write to" beside someone who was her customer, named by the mark her own list sent.
       const kit = await known("kit"); // a past customer she has no conversation with yet
@@ -914,7 +914,7 @@ async function main() {
       const contactsReply = await asApp("/api/app/contacts", { jar: hana.jar });
       const contacts = contactsReply.json as AppContacts;
       const entry = (name: string) => contacts.people.find((one) => one.name === name);
-      check("her Contacts list offers \"Write to\" beside each past customer, and not beside someone who was only her host", contactsReply.status === 200 && isContacts(contacts) && entry(kit.name)?.write === `Message ${kit.name}` && entry(carl.name)?.write === `Message ${carl.name}` && entry("A customer")?.write === "Message this customer" && entry(ava.displayName)?.write === null && contacts.people.every((one) => keysOf(one) === "accounts,calls,checkIn,datedNotes,invite,inviteAsk,inviteHours,key,manage,memberSince,membership,message,name,note,page,pastCalls,photoId,row,talked,write"), isContacts(contacts) ? [...new Set(contacts.people.map((one) => `${keysOf(one)} ${one.write}`))].join(" | ") : "not a list");
+      check("her Contacts list offers \"Write to\" beside each past customer, and not beside someone who was only her host", contactsReply.status === 200 && isContacts(contacts) && entry(kit.name)?.write === `Message ${kit.name}` && entry(carl.name)?.write === `Message ${carl.name}` && entry("A guest")?.write === "Message this guest" && entry(ava.displayName)?.write === null && contacts.people.every((one) => keysOf(one) === "accounts,calls,checkIn,datedNotes,invite,inviteAsk,inviteHours,key,manage,memberSince,membership,message,name,note,page,pastCalls,photoId,row,talked,write"), isContacts(contacts) ? [...new Set(contacts.people.map((one) => `${keysOf(one)} ${one.write}`))].join(" | ") : "not a list");
       check("a customer's own list has none", ((await asApp("/api/app/contacts", { jar: cory.jar })).json as AppContacts).people.every((one) => one.write === null));
       const between = async (hostId: string, customerId: string) => db.select({ id: conversations.id }).from(conversations).where(and(eq(conversations.hostId, hostId), eq(conversations.customerId, customerId)));
       const fromContact = await post(hana, "", { contact: entry(kit.name)?.key });

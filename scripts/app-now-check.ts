@@ -656,7 +656,7 @@ async function main() {
       const open = (await requestPage(booked.id, hana.jar)).body;
       const web = await asBrowser(`/bookings/${booked.id}`, { jar: hana.jar });
       // (The website's own page of a request is only a way on since plans/141, part 2: it shows nothing of the customer itself.)
-      const onward = (reply: Reply) => reply.status >= 300 && reply.status < 400 && !reply.text.includes("Their ID") && !reply.text.includes("Their rating as a customer");
+      const onward = (reply: Reply) => reply.status >= 300 && reply.status < 400 && !reply.text.includes("Their ID") && !reply.text.includes("Their rating as a guest");
       check("before the pause, one request's own screen has the customer's ID mark and rating line in the app; the website's old page only sends her on", open?.host?.idConfirmed === true && open.host.ratingWords === "Rating: New" && onward(web), `website ${web.status}`);
       await db.update(schema.user).set({ pausedAt: new Date() }).where(eq(schema.user.id, hana.id));
       const hersList = await asApp("/api/app/requests", { jar: hana.jar });

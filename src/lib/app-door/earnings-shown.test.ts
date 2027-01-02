@@ -154,9 +154,9 @@ describe("what of a host's earnings the app is shown", () => {
     const month = share({ kind: "member_expired", heldBack: "dispute" });
     expect(disputedShown([disputed, month, share({ heldBack: "refund" }), share()])).toEqual([disputed.payment, month.payment]);
     const words = (disputes: Map<string, DisputeOfShare>) => sharesShown([disputed], disputes, money, when).lines[0];
-    expect(words(none).words.at(-1)).toBe("the customer's bank is disputing this charge");
-    expect(words(new Map([[disputed.payment.id, { lost: false }]])).words.at(-1)).toBe("the customer's bank is disputing this charge");
-    expect(words(new Map([[disputed.payment.id, { lost: true }]])).words.at(-1)).toBe("the customer's bank decided for the customer on this charge");
+    expect(words(none).words.at(-1)).toBe("the guest's bank is disputing this charge");
+    expect(words(new Map([[disputed.payment.id, { lost: false }]])).words.at(-1)).toBe("the guest's bank is disputing this charge");
+    expect(words(new Map([[disputed.payment.id, { lost: true }]])).words.at(-1)).toBe("the guest's bank decided for the guest on this charge");
     expect(text(words(new Map([[disputed.payment.id, { lost: true }]])))).not.toContain("/disputes");
   });
 
@@ -177,7 +177,7 @@ describe("what of a host's earnings the app is shown", () => {
     const lines = sharesShown([toms, month, other, waiting], disputes, money, when).lines;
     expect(lines.map((line) => line.dispute)).toEqual([LINK, null, null, null]);
     expect(lines[0].callId).toBe("toms-call");
-    expect(lines[0].words.at(-1)).toBe("the customer's bank decided for the customer on this charge");
+    expect(lines[0].words.at(-1)).toBe("the guest's bank decided for the guest on this charge");
     expect(lines.at(-1)).toEqual({ words: ["Other earnings, $5.00: not ready yet"], callId: null, dispute: null });
     expect(text(lines)).not.toContain("du_hidden");
     expect(text(lines)).not.toContain("du_not_holding");
