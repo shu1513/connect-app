@@ -139,6 +139,7 @@ export async function earningsFor(person: { id: string; timeZone: string | null 
       rulesFold: paid.feesFold,
       ready: said.ready(sharesText(ready, priceMoney), shown.from),
       readyFrom: readyLinked(said.ready, sharesText(ready, priceMoney), shown.from),
+      ...(ready.length > 0 ? { readyAmount: sharesText(ready, priceMoney) } : {}),
       // What is ready, line by line, for the screen her home screen's box leads to (plans/186).
       readyLines: readyShown(ready, when, said),
       why,

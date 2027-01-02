@@ -4,6 +4,7 @@ import type { useHomeCollect } from "@/home/use-collect";
 import { CollectButtons } from "@/hosting/collect-buttons";
 import { useWords } from "@/lib/language";
 import { Card, Notice, TextLink, Words } from "@/ui/pieces";
+import { Stressed } from "@/ui/sentence";
 import { useColors } from "@/ui/theme";
 
 /**
@@ -33,7 +34,10 @@ export function HomeCollect({ offer, said, sending, off, collect }: Pick<ReturnT
       {offer ? (
         <Card>
           <Words>
-            <Text style={{ fontWeight: "700" }}>{offer.from.stressed}</Text>
+            <Text style={{ fontWeight: "700" }}>
+              {/* The amount alone is green (the founder, 1 January 2027), as on the website. */}
+              <Stressed words={offer.from.stressed} green={offer.amount} color={colors.goDeep} />
+            </Text>
             {offer.from.before}
             {offer.from.things ? (
               <Text accessibilityRole="link" style={{ color: colors.accent, textDecorationLine: "underline" }} onPress={() => router.push("/hosting/ready")}>

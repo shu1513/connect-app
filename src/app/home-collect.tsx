@@ -1,3 +1,4 @@
+import { amountCut } from "@/lib/home/ready-amount";
 import Link from "next/link";
 import { eq } from "drizzle-orm";
 import { warm } from "@/components/warm-ui";
@@ -54,6 +55,8 @@ export async function HomeCollect({ hostId, now, collectedId, language }: { host
   const { would, shares: taken, payoutsReady, abroad, onePlace } = await previewOfCollection(hostId, ready, { payoutsReady: settings.payoutsReady, abroad: country !== HOME_COUNTRY, ownAccount: payWayOf(country) === "host" }, language);
   const offered = would !== null && payoutsReady && !(await disputeMessageWaiting());
   const line = offered ? readyLinked(said.ready, sharesText(ready, priceCurrency), readyFrom(said, ready)) : null;
+  // The amount alone is green (the founder, 1 January 2027), as in the earnings box on her Hosting page.
+  const amount = line ? amountCut(line.stressed, sharesText(ready, priceCurrency)) : null;
 
   return (
     <>
@@ -97,7 +100,19 @@ export async function HomeCollect({ hostId, now, collectedId, language }: { host
             home
             lead={
               <p>
-                <span className="text-lg font-bold">{line.stressed}</span>
+                <span className="text-lg font-bold">
+                  {amount ? (
+                    <>
+                      {amount.before}
+                      <span className="text-[#166534]" data-ready-amount>
+                        {amount.amount}
+                      </span>
+                      {amount.after}
+                    </>
+                  ) : (
+                    line.stressed
+                  )}
+                </span>
                 {line.before}
                 {line.things && (
                   <Link href="/host/ready" className="underline underline-offset-2" data-home-collect-from>

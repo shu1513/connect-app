@@ -33,6 +33,8 @@ export function isEarnings(value: unknown): value is AppEarnings {
   if (!isTexts(box.rules) || !(box.rulesFold === undefined || isText(box.rulesFold)) || !isSentence(box.ready) || box.ready.length === 0 || !(box.why === null || isSentence(box.why)) || !(box.last === null || isSentence(box.last)) || !(box.owed === null || isOwedList(box.owed)) || !(box.disputes === null || isDisputeList(box.disputes)) || !isText(box.after)) return false;
   // The ready amount cut around what it is from, and the lines of what is ready (plans/186). A server from before sends neither.
   if (!(box.readyFrom === undefined || isReadyFrom(box.readyFrom)) || !(box.readyLines === undefined || (Array.isArray(box.readyLines) && box.readyLines.every(isReadyLine)))) return false;
+  // The ready amount by itself, drawn green (1 January 2027). A server from before sends none.
+  if (!(box.readyAmount === undefined || (isText(box.readyAmount) && box.readyAmount !== ""))) return false;
   const { collect, waiting } = box;
   // A button is only drawn with everything it needs: its number, its sentence, both answers' words, and what to say when no answer comes.
   if (collect !== null && !(isThing(collect) && isText(collect.id) && collect.id !== "" && isText(collect.words) && collect.words !== "" && isText(collect.button) && isText(collect.no) && isText(collect.notKnown) && collect.notKnown !== "")) return false;
@@ -81,7 +83,7 @@ type Box = NonNullable<AppEarnings["box"]>;
  * what it is from, and the button. Only while a press would be taken (the server then sends the button), and only
  * from a server that sends the cut sentence. In every other case the home screen has no box.
  */
-export function homeCollectOf(answer: AppEarnings | null): { from: NonNullable<Box["readyFrom"]>; collect: NonNullable<Box["collect"]> } | null {
+export function homeCollectOf(answer: AppEarnings | null): { from: NonNullable<Box["readyFrom"]>; collect: NonNullable<Box["collect"]>; /** The ready amount, drawn green; none from a server from before it. */ amount: string | null } | null {
   const box = answer?.box;
-  return box?.collect && box.readyFrom ? { from: box.readyFrom, collect: box.collect } : null;
+  return box?.collect && box.readyFrom ? { from: box.readyFrom, collect: box.collect, amount: box.readyAmount ?? null } : null;
 }
