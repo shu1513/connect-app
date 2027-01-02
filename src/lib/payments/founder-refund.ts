@@ -28,7 +28,7 @@ export const REFUND_GROUNDS = {
   required: "The law or the rules of the card companies require this refund.",
   mistake: "The charge was made by mistake, by fraud, or for a call that broke the Community Rules.",
   unreachable: "The host's account is paused or closed, or the host cannot be reached.",
-  legal_right: "The customer, in the United Kingdom or Europe, used a legal right to cancel or to a remedy.",
+  legal_right: "The guest, in the United Kingdom or Europe, used a legal right to cancel or to a remedy.",
 } as const;
 export type RefundGround = keyof typeof REFUND_GROUNDS;
 export const isRefundGround = (value: string): value is RefundGround => Object.hasOwn(REFUND_GROUNDS, value);

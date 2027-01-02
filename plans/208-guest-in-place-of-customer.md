@@ -59,6 +59,11 @@ role `"customer"`, `customerId`, the blank `{customer}` inside a sentence) stay:
    require a business to give customers its real name and a contact address" (any business and its customers).
 6. **Lines only a developer reads** (the server's log), Stripe's own "customer record", web addresses such as
    `/api/customer-videos`.
+7. **A pause saved before this change keeps its old sentence.** The reason of an automatic pause is saved in
+   English when the pause is made and looked up when it is shown. A pause made before this change was saved
+   with "as a customer" or "customers told us", which the look-up no longer knows: its reader sees that old
+   English sentence, untranslated. No code was added for it, because there are no real accounts yet (Astra
+   found this; not taken, for that reason).
 
 ## How it was checked
 
@@ -66,3 +71,9 @@ role `"customer"`, `customerId`, the blank `{customer}` inside a sentence) stay:
 - The sentences pinned in the check scripts (`scripts/*-check.ts`) were brought in step by hand. The check scripts
   themselves were not run: they need the shared test database.
 - `npm run words:waiting` still runs.
+- The real Account page was opened on the test website, signed in as the test host: it reads "As a host:" and
+  "As a guest:".
+- Astra (gpt-6.3-astra, effort high) read the change and found three points. Taken: the refund reason "The
+  guest, in the United Kingdom or Europe, used a legal right to cancel or to a remedy." still said "customer",
+  and a guest and a host read it. Not taken: the two about pauses saved before this change (point 7 above).
+- The shared local test database was brought up to date with the migrations on main, to open the page.
