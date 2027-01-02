@@ -63,7 +63,9 @@ Only the places where a person comes across a host they did not look for by addr
   search for my handle does not find me." / "Nobody can find my page. Calls already booked still happen." (The
   second sentence for "Unlisted" is the founder's wish, "People cannot find me by searching my handles in search.
   (something like that"; the wording is mine. The line for "Hidden" names no member: these words go to the phone
-  apps, which never name a membership.)
+  apps, which never name a membership. Since 1 January 2027 the website says its own line under "Hidden": "Only my
+  members can open my page and book me. Calls already booked still happen." The founder read "Nobody can find my
+  page" and asked whether it is true; her members do open her page. The phone apps keep the old line.)
 - at the top of her Hosting page, before her address: "Your page is unlisted:" (a public page shows the address
   alone, as before);
 - after "Save": "Your page is now unlisted. It opens with its link and is not in the search.", "Your page is now
