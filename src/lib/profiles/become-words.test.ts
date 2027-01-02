@@ -118,7 +118,7 @@ describe("the answers that follow the reader's country (plans/187)", () => {
     }
     // She is paid in her own name: Stripe makes new money wait some days, and pays her bank in her own money.
     expect(there("DE").money).toContain("For a host in Germany, Stripe itself makes new money available only after some days.");
-    expect(there("DE").money).toContain("Then Stripe pays your bank in your own money; a payment usually arrives within a few working days, and your first one can take longer.");
+    expect(there("DE").money).toContain("Stripe then pays your bank in your own money, typically in 1 to 4 business days; your very first payment typically takes 7 to 14 days.");
   });
 
   it("with the founder's switch for own money closed, and in Japan: the country's rate for a price in US dollars, with the exchange in it", () => {
@@ -133,7 +133,7 @@ describe("the answers that follow the reader's country (plans/187)", () => {
     // Hungary is still paid through the site's own account, in US dollars (plans/189, "What is not built"): every
     // card from outside the United States costs the extra 1.5%, and Stripe exchanges her earnings.
     expect(there("HU").cost).toContain("a payment processing fee of 4.4% plus 30 cents for a host and a card in Hungary.");
-    expect(there("HU").money).toContain("for a host in Hungary it first turns your earnings from US dollars into your own money.");
+    expect(there("HU").money).toContain("For a host in Hungary, Stripe then turns your earnings from US dollars into your own money and pays your bank, typically in 1 to 4 business days; your very first payment typically takes 7 to 14 days.");
   });
 
   it("every country says the same of our own fee and of the payout fee, and never a total", () => {
@@ -238,7 +238,7 @@ describe('the page in a reader\'s language (the area "become", plans/171, piece 
       {
         by: "money",
         q: "When do I get the money?",
-        a: "The money for a call is ready 24 hours after the call ends at the earliest: later if the follower has not paid yet, asks for a refund, or his bank disputes the payment. In some countries Stripe itself makes new money available only after some days. You can collect whenever money is ready. Then Stripe pays your bank on its own schedule; for a host in the United States a first payout typically takes 7 to 14 days.",
+        a: "The money for a call is ready 24 hours after the call ends at the earliest: later if the follower has not paid yet, asks for a refund, or his bank disputes the payment. In some countries Stripe itself makes new money available only after some days. You can collect whenever money is ready. Stripe then pays your bank, typically in 1 to 4 business days; your very first payment typically takes 7 to 14 days.",
       },
       {
         q: "Who can book me?",

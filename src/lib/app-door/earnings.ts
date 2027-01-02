@@ -18,7 +18,7 @@ import { isRefusal } from "@/lib/home/refusal";
 import { say } from "@/lib/home/say";
 import { sentenceParts } from "@/lib/home/sentence-parts";
 import { formatMoney } from "@/lib/payments/access";
-import { collectEarnings, disputeMessageWaiting, lastCollectionOf, NOT_VALID, seenOf, unsentEarnings } from "@/lib/payments/collect";
+import { collectEarnings, disputeMessageWaiting, firstPaymentStill, lastCollectionOf, NOT_VALID, seenOf, unsentEarnings } from "@/lib/payments/collect";
 import { getsExactly, previewOfCollection } from "@/lib/payments/collect-preview";
 import { EARNINGS_BOX_WORDS } from "@/lib/payments/earnings-box-words";
 import { moneysShown } from "@/lib/payments/earnings-lines";
@@ -84,7 +84,12 @@ export async function earningsFor(person: { id: string; timeZone: string | null 
   const collection = await lastCollectionOf(userId);
   // The charge and what is sent count every share that is ready in the place a press takes (plan 83, part 3, piece
   // 3b). A host who never changed her country has one place: one collection sends them all, to the account linked to her.
-  const { would, shares: taken, payoutsReady, abroad, ownAccount, onePlace } = await previewOfCollection(userId, ready, { payoutsReady: linkedReady, abroad: linkedAbroad, ownAccount: linkedOwnAccount }, language);
+  const { would, shares: taken, payoutsReady, abroad, ownAccount, onePlace, accountId: placeAccount } = await previewOfCollection(userId, ready, { payoutsReady: linkedReady, abroad: linkedAbroad, ownAccount: linkedOwnAccount }, language);
+  // How long until the money is in her bank (plans/209, part A): until the first payment to a payout account is 14
+  // days old, the sentence names the 7 to 14 days of a very first payment. With the rules: the account linked to
+  // her. Under the box: the account of the place a press takes.
+  const firstToLinked = await firstPaymentStill(userId, settings.accountId, now);
+  const firstToPlace = placeAccount === null || placeAccount === settings.accountId ? firstToLinked : await firstPaymentStill(userId, placeAccount, now);
   // A press would be refused for this reason, so the button is not offered while it lasts (minutes).
   const waitForStripe = would !== null && payoutsReady && (await disputeMessageWaiting());
   // The dispute that holds a named share back, as the website's box finds it. The way to its screen is handed on
@@ -137,7 +142,7 @@ export async function earningsFor(person: { id: string; timeZone: string | null 
     box: {
       // Folded behind one button in the apps (the founder, 21 December 2026: less to read). For a host in the United
       // States the line about Stripe's own schedule stands with them, no longer under the box.
-      rules: profile && linkedReady ? [...said.rules(feeWordsViewFor(profile.country, asPriceCurrency(profile.priceCurrency))), ...(secondRule ? [secondRule] : linkedAbroad || linkedOwnAccount ? [] : [terms.afterHome])] : [],
+      rules: profile && linkedReady ? [...said.rules(feeWordsViewFor(profile.country, asPriceCurrency(profile.priceCurrency))), ...(secondRule ? [secondRule] : linkedAbroad || linkedOwnAccount ? [] : [said.afterHome(firstToLinked)])] : [],
       rulesFold: paid.feesFold,
       ready: said.ready(sharesText(ready, priceMoney), shown.from),
       readyFrom: readyLinked(said.ready, sharesText(ready, priceMoney), shown.from),
@@ -189,7 +194,7 @@ export async function earningsFor(person: { id: string; timeZone: string | null 
       disputes: await disputeListFor(person, language),
       // (By the place a press takes; with nothing ready, by where she is today. Her own Stripe account: plans/78.)
       // (And only above amounts it is true for: plans/182, part 14.)
-      after: said.after(abroad, ownAccount, moneysShown(earnings, collection?.last)) ?? "",
+      after: said.after(abroad, ownAccount, moneysShown(earnings, collection?.last), firstToPlace) ?? "",
     },
     statement: profile ? W.statement : null,
   };

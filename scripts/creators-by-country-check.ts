@@ -82,7 +82,7 @@ async function main() {
     check("three places follow a country, and the server names none for a visitor", seen.marks.length === 3 && seen.marks.every((mark) => mark === ""), seen.marks);
     check("the row of countries begins with the United States", seen.row.startsWith("United States, Australia, Austria, "), seen.row.slice(0, 60));
     check("the cost is the United States' rate", seen.cost.includes("a payment processing fee of 2.9% plus 30 cents for a host and a card in the United States."), seen.cost);
-    check("the money answer is the one the page always had", seen.money.endsWith("for a host in the United States a first payout typically takes 7 to 14 days."), seen.money.slice(-120));
+    check("the money answer ends with Stripe's two times: 1 to 4 business days, and 7 to 14 days for a very first payment (plans/209, part A)", seen.money.endsWith("Stripe then pays your bank, typically in 1 to 4 business days; your very first payment typically takes 7 to 14 days."), seen.money.slice(-160));
     check("the browser is handed the sentences of the other countries", visitor.text.includes("for a host and a card in Germany") && visitor.text.includes("for a host and a card in Japan") && visitor.text.includes("Germany, United States, Australia"));
 
     // A person signs up the way the form does and opens the link of the confirmation email.
@@ -108,7 +108,7 @@ async function main() {
     check("Paris: France stands first among the countries", lea.row.startsWith("France, United States, Australia, "), lea.row.slice(0, 60));
     // (plans/189: France is paid in her own name and in euros, so her fee is France's own, in euros.)
     check("Paris: a card from France costs France's own rate, in euros, with the payout fee in euros", lea.cost.includes("a payment processing fee of 1.5% plus €0.25 for a host and a card in France. In addition, a payout fee of 0.25% plus €0.10 is taken"), lea.cost);
-    check("Paris: her bank is paid in her own money, nothing is turned from dollars", lea.money.endsWith("Then Stripe pays your bank in your own money; a payment usually arrives within a few working days, and your first one can take longer.") && !lea.money.includes("from US dollars"), lea.money.slice(-140));
+    check("Paris: her bank is paid in her own money, nothing is turned from dollars", lea.money.endsWith("Stripe then pays your bank in your own money, typically in 1 to 4 business days; your very first payment typically takes 7 to 14 days.") && !lea.money.includes("from US dollars"), lea.money.slice(-140));
     await zone("Asia/Kolkata");
     lea = await page();
     check("a time zone of a country hosts cannot apply from: the United States, as for a visitor", lea.marks.join() === ",," && lea.cost.includes("in the United States."), lea);

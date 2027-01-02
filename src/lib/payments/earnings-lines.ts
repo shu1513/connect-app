@@ -260,8 +260,16 @@ export function earningsLines(words: EarningsWords, language: Language) {
      *
      * `shown` (plans/182, part 14): the money of each amount in the box. "The amounts here are in US dollars" is
      * said only while they all are; over an amount in another money nothing is said in its place.
+     *
+     * `first` (plans/209, part A): the first payment to her payout account is not 14 days old yet, so the sentence
+     * names the 7 to 14 days of a very first payment (`firstPaymentStill`, ./collect.ts).
      */
-    after: (abroad: boolean, ownAccount: boolean, shown: readonly string[] = []): string | null => (ownAccount ? terms.afterOwnAccount : abroad && shown.every(inDollars) ? terms.afterAbroad : null),
+    after: (abroad: boolean, ownAccount: boolean, shown: readonly string[] = [], first = true): string | null => {
+      const two = ownAccount ? terms.afterOwnAccount : abroad && shown.every(inDollars) ? terms.afterAbroad : null;
+      return two === null ? null : first ? two.first : two.later;
+    },
+    /** The same for a host in the United States, where the line stands with the rules. */
+    afterHome: (first: boolean): string => (first ? terms.afterHome.first : terms.afterHome.later),
 
     /** What a refused press answers: the refusal's own sentence, and that nothing was sent. */
     refused: (refusal: string): string => say(terms.refused, { refusal }, language),

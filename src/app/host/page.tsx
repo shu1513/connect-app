@@ -6,7 +6,7 @@ import { db, schema } from "@/db";
 import { hasHours } from "@/lib/booking/calendar";
 import { readNotice, withNotice } from "@/lib/notice";
 import { formatMoney } from "@/lib/payments/access";
-import { unsentEarnings } from "@/lib/payments/collect";
+import { firstPaymentStill, unsentEarnings } from "@/lib/payments/collect";
 import { moneysShown } from "@/lib/payments/earnings-lines";
 import { earningsSaidIn } from "@/lib/payments/earnings-said";
 import { feeSaidIn } from "@/lib/payments/fee-said";
@@ -675,7 +675,10 @@ export default async function HostPage(props: PageProps<"/host">) {
                   </p>
                 )
               ) : (
-                <p className="mt-1 opacity-70">{earned.terms.afterHome}</p>
+                // (Her very first payment takes Stripe longer, and the line says so until that one is 14 days old: plans/209, part A.)
+                <p className="mt-1 opacity-70" data-paid-bank-time>
+                  {earned.afterHome(await firstPaymentStill(user.id, settings.stripeAccountId, now))}
+                </p>
               )}
             </details>
             <form action={startPayoutSetup} className="mt-3">
@@ -709,7 +712,7 @@ export default async function HostPage(props: PageProps<"/host">) {
           </form>
         ))}
         {/* Also shown while the payout account is not ready: money already earned is still theirs to see. */}
-        {stripeConfigured() && settings.stripeAccountId && <Earnings hostId={user.id} earnings={uncollected} payoutsReady={settings.payoutsReady} abroad={abroad} ownAccount={profile ? payWayOf(profile.country) === "host" : false} currency={profile?.priceCurrency ?? "usd"} />}
+        {stripeConfigured() && settings.stripeAccountId && <Earnings hostId={user.id} earnings={uncollected} accountId={settings.stripeAccountId} payoutsReady={settings.payoutsReady} abroad={abroad} ownAccount={profile ? payWayOf(profile.country) === "host" : false} currency={profile?.priceCurrency ?? "usd"} />}
         {/* Every host has it, whatever she earned and whether or not payouts are set up (plans/46, part 5). */}
         {profile && (
           <p className="mt-4 text-sm">

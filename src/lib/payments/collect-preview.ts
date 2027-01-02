@@ -37,6 +37,8 @@ export type CollectPreview = {
   abroad: boolean;
   /** For a host with ready earnings in more than one place: the sentence that says which place this collection takes. */
   onePlace: string | null;
+  /** The payout account of this place, where it is known; null with nothing ready: then it is the account linked to her (plans/209, part A). */
+  accountId: string | null;
 };
 
 /**
@@ -56,7 +58,7 @@ export function getsExactly(would: NonNullable<CollectPreview["would"]>): string
 
 export async function previewOfCollection(hostId: string, ready: Earning[], linked: { payoutsReady: boolean; abroad: boolean; ownAccount: boolean }, language: Language = ENGLISH): Promise<CollectPreview> {
   const first = placeToCollect(ready);
-  if (!first) return { shares: ready, would: wouldCollect(ready), ...linked, onePlace: null };
+  if (!first) return { shares: ready, would: wouldCollect(ready), ...linked, onePlace: null, accountId: null };
   // As a press does: a place whose account is not ready is passed over for the next one. When none is ready, it is
   // the first one, so that she reads why that one cannot be collected.
   const notReady: string[] = [];
@@ -78,6 +80,7 @@ export async function previewOfCollection(hostId: string, ready: Earning[], link
       ownAccount,
       abroad: account ? account.country !== HOME_COUNTRY : linked.abroad,
       onePlace: choice.places > 1 ? onePlaceSaid(words(language, "earnings-terms"), ownAccount && account ? { code: account.country, name: hostCountryName(account.country) } : null, language) : null,
+      accountId: account?.accountId ?? null,
     };
     // Her payments in her own money: what her bank is paid is said exactly. Money that is missing in her Stripe
     // account after a take-back is filled first out of these earnings (own-account-collect.ts), so it is taken
