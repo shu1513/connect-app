@@ -72,6 +72,9 @@ the fee is the same everywhere, and every payment goes to Connect first.
 **Mei** lives in Toronto. On the sign-up form she picks "United States" by mistake. She notices
 when Stripe's form asks her for a US bank account. Nobody has booked her yet.
 
+(Since 1 January 2027 the line reads "Country: United States": the founder chose "Country" over "Based in". This
+plan still writes "Based in" where it was written then. The yearly statement's sentence keeps "Based in".)
+
 On the Hosting page, next to "Based in: United States", Mei sees a link "Change my country".
 It is there only while nothing has happened with money. She picks Canada and confirms. Then:
 

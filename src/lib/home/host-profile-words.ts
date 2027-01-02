@@ -43,9 +43,10 @@ export const HOST_PROFILE_WORDS = {
   addressFixed: "My {app} address: /@{handle}. It cannot be changed.",
   /** The one line under "My host profile" on the apps' Hosting screen: her name, her address, her country. */
   summary: "{name} · My {app} address: /@{handle} · {country}",
-  basedIn: "Based in: {country}",
+  // ("Country", not "Based in": the founder, 1 January 2027. The names of the two sentences stayed.)
+  basedIn: "Country: {country}",
   /** For a host who can neither change her country at once nor start a move. */
-  basedInFixed: "Based in: {country} (to change it, write to support)",
+  basedInFixed: "Country: {country} (to change it, write to support)",
 
   // The form.
   /** The label of her name on the form she applies with. */
