@@ -16,7 +16,10 @@
  * Sentences only. In this folder, importing nothing, because the phone app reads it too.
  */
 export const ACCOUNTS_WORDS = {
-  title: "My social media accounts",
+  /** The part's name (the founder, 1 January 2027, asked for something shorter than "My social media accounts"; "My socials" is the builder's proposal, shown to him in a picture). */
+  title: "My socials",
+  /** The one line under the name, for a host only (the founder's wording, 1 January 2027): why she links one. Search finds a host by a linked account's name. */
+  whyLink: "Link my socials so followers can find me by my handles.",
   /** Said in place of the buttons while none of the three sign-ins is set up. */
   none: "Connecting an account is not possible at the moment. Please try again later, or write to us.",
   /**

@@ -41,7 +41,18 @@ Three messages, the same day:
    (`mobile/src/app/accounts.tsx`) with their accounts, "Unlink" and the switch. The Hosting screen has no
    accounts row; the photo screen has no accounts list. Connecting stays on the website (plan 137).
 
+7. **The part's name is "My socials"**, and a host has one line under it: "Link my socials so followers can find
+   me by my handles." The founder, the same day, while this was being built: "instead of 'My social media
+   accounts', can we rename it to 'My linked social' something like that?" and "for hosts, should we have a one
+   sentence description saying 'followers find me by my linked socials handles'?", then his wording: "link my
+   socials so followers can find me by (or should it be with) my handles." The line is true: search finds a host
+   by a linked account's name (`src/lib/profiles/search.ts`). Someone who does not host is not shown it. In the
+   apps it stands on a host's accounts screen.
+
 ## The builder's choices (not the founder's words)
+
+- **"My socials", not "My linked socials".** The part also shows the "Connect" buttons to someone who has linked
+  nothing, where "linked" reads wrong. He was told so and shown a picture; "by", not "with", and a capital "L".
 
 - **A small "in" after the colon.** He wrote "... in about a minute: In Instagram's settings, ...". It is built
   with "in", as one sentence. He was told, and did not answer that one point.
@@ -66,6 +77,30 @@ Three messages, the same day:
   account"."
 - **The photo screen of a locked photo** is no longer opened from the apps' Account screen: the only thing left
   to do there was unlinking, which has its own screen now.
+
+## After Astra's read (commit e057135af)
+
+Taken:
+
+- **Someone who does not host, whose photo was removed and locked, is offered nothing to connect**, as before the
+  move (their account is for their photo and its name).
+- **A sentence a step left is still said** when the part would otherwise not be drawn for such a person (the last
+  account was just unlinked and nothing can be connected, or a sign-in could not start).
+- **Host-only sentences are no longer said to someone who does not host:** "People can no longer find you by
+  your YouTube handle." in the box before unlinking, and "Your page now shows this letter instead of your photo."
+- **An old link `/host?at=social`** leads to the part for someone with no host profile too (it was sent to the
+  sign-up steps first).
+- **The email after our people take an account off a host's profile** said "you can confirm it again on your
+  Hosting page:" with a link to `/host`. It now says "on your Account page:" and links to `/account#social`.
+  (An existing email, corrected; none added.)
+
+Not taken:
+
+- **A paused person who does not host cannot switch the videos off in the phone app** (the server sends a paused
+  person no accounts there). It was so before this plan, when the list was on the photo screen; on the website a
+  paused person can. Left for a change of its own.
+- **An installed app from before this plan**, with a locked photo, no longer finds its way to "Unlink". Nobody
+  real has one installed.
 
 ## Not built, and why
 

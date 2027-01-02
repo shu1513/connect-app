@@ -28670,3 +28670,13 @@ Instagram's paragraph stays, in his wording. Plan: `plans/206-accounts-in-my-acc
   for everyone; no accounts row on the Hosting screen, and a row "My intro video" in its place, which opens the
   accounts screen showing only that part; no accounts list on the photo screen. The server's answers are
   unchanged but for one thing: the Account answer no longer leads to the photo screen of a locked photo.
+- **Name and one line** (the founder, the same day): the part is named "My socials", and a host has one line
+  under it, "Link my socials so followers can find me by my handles." (`ACCOUNTS_WORDS.title`, `whyLink`).
+- **After Astra's read**: no "Connect" for someone who does not host with a locked photo; a step's sentence is
+  said even where the part would not be drawn; two host-only sentences are kept from someone who does not host;
+  `/host?at=social` leads on for everyone; the email about an account taken off a host's profile names the
+  Account page. Not taken: a paused non-host in the phone app (as before), an installed older app.
+- **Checked**, on a private database (`influencer_app_accounts206_check`) with a server of my own: the check
+  scripts named in the pull request, the unit tests, both type checks, lint, and the phone app's tests. Real
+  pictures of a host's and a customer's Account page and of the Hosting page were shown to the founder. Not
+  checked: a phone or simulator walk of the app's screens; a real sign-in at Instagram, TikTok or Google.

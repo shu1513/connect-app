@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { ACCOUNTS_WORDS } from "@/lib/home/accounts-words";
 import { APP_NAME } from "@/lib/home/app-name";
@@ -20,7 +21,10 @@ import { ACCOUNT_WORDS } from "./hosting-words";
  */
 describe("her accounts, in English as before (the area \"accounts\")", () => {
   it("the list and its buttons, to the letter", () => {
-    expect(ACCOUNT_WORDS.title).toBe("My social media accounts");
+    expect(ACCOUNT_WORDS.title).toBe("My socials");
+    // One line under the name, for a host only (the founder's wording, 1 January 2027).
+    expect(ACCOUNTS_WORDS.whyLink).toBe("Link my socials so followers can find me by my handles.");
+    expect(readFileSync("src/components/accounts-part.tsx", "utf8")).toContain("{host && (\n        <p className=\"mt-1 text-sm opacity-70\" data-why-link>\n          {mine.accounts.whyLink}");
     expect(ACCOUNT_WORDS.none).toBe("Connecting an account is not possible at the moment. Please try again later, or write to us.");
     expect(ACCOUNT_WORDS.introApp).toBe(`You connect an account on ${APP_NAME}'s website, under "My account".`);
     expect(ACCOUNT_WORDS.confirmed).toBe("Confirmed. It is shown on your page.");

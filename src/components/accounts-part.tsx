@@ -46,6 +46,9 @@ export async function AccountsPart({ userId, host, said, language, now }: { user
   const own = await db.select().from(schema.socialAccounts).where(eq(schema.socialAccounts.userId, userId)).orderBy(schema.socialAccounts.network);
   const connected = own.filter((social) => social.confirmedAt && isNetwork(social.network));
   const has = (network: string) => connected.some((social) => social.network === network);
+  // The photo that came from an account goes with it; and someone who does not host, whose photo was removed and
+  // locked, is offered no account to connect (as before the move: their account is for their photo and its name).
+  const photoState = await ownPhotoState(userId);
   // A network that can give a photo right now: Connect's own key for Instagram and for YouTube, TikTok's sign-in.
   const buttons = (
     host
@@ -59,8 +62,9 @@ export async function AccountsPart({ userId, host, said, language, now }: { user
           { network: "tiktok" as const, on: tiktokSignInOn() && !has("tiktok"), action: connectTikTok },
           { network: "youtube" as const, on: youtubePhotoOn() && !has("youtube"), action: connectYouTube },
         ]
-  ).filter((one) => one.on);
-  if (!host && buttons.length === 0 && connected.length === 0) return null;
+  ).filter((one) => one.on && (host || !photoState.locked));
+  // (A sentence a step left is still said: the last account was just unlinked, or a sign-in could not start.)
+  if (!host && buttons.length === 0 && connected.length === 0 && !said) return null;
 
   const networkName = (network: string) => (isNetwork(network) ? NETWORKS[network].label : network);
   const postsOn = host ? (await switches()).postsNetworks : [];
@@ -70,12 +74,18 @@ export async function AccountsPart({ userId, host, said, language, now }: { user
   // choice"; a YouTube channel whose name is not shown cannot be it: plans/136, rule 12).
   const heading = host ? headingChoice(connected.filter(isShownToOthers)) : null;
   // What goes with an account, said in the little box before it is unlinked: the photo that came from it, her posts.
-  const ownPhoto = (await ownPhotoState(userId)).photo;
+  const ownPhoto = photoState.photo;
   const hasPosts = host ? await networksWithPosts(userId) : new Set<string>();
 
   return (
     <section id="social" className="mt-10 scroll-mt-4" data-accounts-part={host ? "host" : "person"}>
       <h2 className="text-lg font-semibold">{mine.accounts.title}</h2>
+      {/* Why she links one, in one line, for a host only (the founder's wording, 1 January 2027). */}
+      {host && (
+        <p className="mt-1 text-sm opacity-70" data-why-link>
+          {mine.accounts.whyLink}
+        </p>
+      )}
       {said ? (
         <p role="status" className="mt-3 rounded border border-neutral-400 p-3 text-sm" data-part-said>
           {said}
@@ -152,7 +162,7 @@ export async function AccountsPart({ userId, host, said, language, now }: { user
                       says={mine.unlinkSays(`${networkName(social.network)} @${social.nameKey}`)}
                       sure={{
                         title: mine.unlinkAsk(networkName(social.network)),
-                        lines: mine.unlinkLines(networkName(social.network), { photo: ownPhoto?.network === social.network, posts: hasPosts.has(social.network) }),
+                        lines: mine.unlinkLines(networkName(social.network), { found: host, photo: ownPhoto?.network === social.network, posts: hasPosts.has(social.network) }),
                         yes: mine.unlink,
                         no: mine.notNow,
                       }}

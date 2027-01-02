@@ -83,7 +83,7 @@ export async function PhotoPart({ userId, said, host, justRemoved = false }: { u
       {/* The photo itself, or the letter, stands right above, at the top of the page (./top-photo.tsx). No date
           (the founder, 16 December 2026): a picture from an account names the account, an uploaded one needs no words. */}
       {photo?.network === "upload" ? null : (
-        <p className="mt-3 text-sm">{photo ? own.from(isNetwork(photo.network) ? NETWORKS[photo.network].label : photo.network, String(photo.sourceNameKey)) : justRemoved ? own.photo.letterInstead : host ? own.photo.noneLetter : own.photo.noneLetterForHosts}</p>
+        <p className="mt-3 text-sm">{photo ? own.from(isNetwork(photo.network) ? NETWORKS[photo.network].label : photo.network, String(photo.sourceNameKey)) : justRemoved && host ? own.photo.letterInstead : host ? own.photo.noneLetter : own.photo.noneLetterForHosts}</p>
       )}
       <div className="mt-3 flex flex-wrap items-center gap-4">
         {/* One button for each confirmed account that can give a photo. The one the photo came from reads "Update". */}

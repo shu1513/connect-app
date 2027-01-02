@@ -167,6 +167,8 @@ export default function HostAccountsScreen() {
       <BackLink onBack={back} />
       <Title>{introOnly && introVideo ? introVideo.title : asked ? screens.account : accounts.title}</Title>
       {asked ? <Words>{screens.accountWhy}</Words> : null}
+      {/* Why she links one, in one line (the founder's wording, 1 January 2027): as under the name on the website. The guided way has its own line. */}
+      {!asked && !introOnly ? <Words soft>{own.whyLink}</Words> : null}
       {page.paused ? <Notice>{page.paused}</Notice> : null}
       {said ? <Notice>{said}</Notice> : null}
       {problem ? <Problem words={problem} onRetry={() => void read()} /> : null}

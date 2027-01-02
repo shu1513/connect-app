@@ -245,7 +245,7 @@ async function main() {
       const hostingBefore = hostingPage.words;
       // Her accounts are on her Account page, as everyone's (plans/206).
       const accountsPage = await page("/account", host.jar);
-      check("\"My social media accounts\", on her Account page, asks for no code and has no field for an account's name", /data-connect-(none|instagram|tiktok|youtube)/.test(accountsPage.text) && !/<input[^>]*type="text"[^>]*name="(name|account|username|handle)"/.test(accountsPage.text.match(/<section id="social"[\s\S]*?<\/section>/)?.[0] ?? "") && !accountsPage.words.includes("Account name") && !/connect-[a-z0-9]{10}/.test(accountsPage.words) && !hostingBefore.includes("My social media accounts"));
+      check("\"My social media accounts\", on her Account page, asks for no code and has no field for an account's name", /data-connect-(none|instagram|tiktok|youtube)/.test(accountsPage.text) && !/<input[^>]*type="text"[^>]*name="(name|account|username|handle)"/.test(accountsPage.text.match(/<section id="social"[\s\S]*?<\/section>/)?.[0] ?? "") && !accountsPage.words.includes("Account name") && !/connect-[a-z0-9]{10}/.test(accountsPage.words) && !hostingBefore.includes("My socials"));
       await profiles.confirmSocialByLogin({ userId: host.id, network: "tiktok", accountId: `open-jrn-${RUN}`, username: `jrn.${RUN}` });
       const [live] = await db.select().from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, host.id));
       const identity = await import("../src/lib/safety/identity");

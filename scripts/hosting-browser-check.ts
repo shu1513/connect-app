@@ -189,7 +189,7 @@ async function main() {
       check("at the foot stand the three links that lead to other pages, and nothing else", top.links.join(" | ") === "Requests for calls | Available hours | Test my connection", top.links.join(" | "));
       // plans/183-hosting-rows-open-in-place.md: each part is a row; a press opens it where it stands, and a second press closes it.
       const rows = () => inPage<string[]>(`[...document.querySelectorAll("[data-part]")].map((part) => part.id + (part.querySelector("details").open ? " open" : ""))`);
-      check("opened plainly, every part is a closed row", (await rows()).length >= 6 && !(await rows()).some((row) => row.endsWith(" open")), (await rows()).join());
+      check("opened plainly, every part is a closed row", (await rows()).length >= 5 && !(await rows()).some((row) => row.endsWith(" open")), (await rows()).join());
       // A real press of the mouse on the row, as she does it.
       const rowAt = await inPage<{ x: number; y: number }>(`(() => { const row = document.querySelector("#cancelling summary"); row.scrollIntoView({ block: "center" }); const box = row.getBoundingClientRect(); return { x: box.left + 40, y: box.top + box.height / 2 }; })()`);
       for (const type of ["mousePressed", "mouseReleased"]) await chromeDo("Input.dispatchMouseEvent", { type, x: rowAt.x, y: rowAt.y, button: "left", clickCount: 1 });

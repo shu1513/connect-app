@@ -123,14 +123,15 @@ export default async function HostPage(props: PageProps<"/host">) {
   // form she applied with stood on this page until then. (Not a paused account, which `/start` would send to the page
   // about the pause: this page says that she is paused, and nobody is sent back and forth. For the same reason not
   // someone whose ID check gave an age under 18: `/start` has no screen for them, and would send them back here.)
+  // A link from before the accounts moved to the Account page ("/host?at=social#social") still leads to them, for
+  // someone with no host profile too (plans/206-accounts-in-my-account.md).
+  if (query.at === "social") redirect(accountsAddress(sentence ?? ""));
   if (!profile && !user.paused && !identity.underage) redirect("/start");
   // The money of her price (plans/182, part 4): she is never asked for one.
   const priceField = profile ? priceFieldOf(profile) : null;
   // The part a step was just done in is drawn open, with what the step has to say at its top, where she is looking
   // (plans/183-hosting-rows-open-in-place.md; `saidIn`, further down). Everything else is said at the top of the page.
   const at = hostPartAt(query);
-  // A link from before her accounts moved to her Account page ("/host?at=social#social") still leads to them.
-  if (query.at === "social") redirect(accountsAddress(readNotice("/host", query) ?? ""));
   // The Host Agreement in effect, as the forms below show and send it (plans/46, part 1).
   const hostAgreements = agreementsToAccept("hosting", new Date());
   const sellerKind = profile ? sellerKindOf(profile) : null;

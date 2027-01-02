@@ -10209,6 +10209,10 @@ wording is the builder's):
   once one is connected. Nothing beside the buttons says it before connecting. The Privacy Policy says it
   (section 4.1).
 
+- **One line for a host, under the part's name** ("My socials"): "Link my socials so followers can find me by my
+  handles." (the founder's wording, 1 January 2027). It is true of hosts: search finds a host by the name of a
+  linked account that is shown on her page. Someone who does not host is not shown the line.
+
 **Questions for the lawyer:**
 
 1. **No sentence beside "Connect my YouTube".** Is the Privacy Policy (sections 2.3 and 4.1) enough for Google's

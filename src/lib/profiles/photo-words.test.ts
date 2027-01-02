@@ -142,7 +142,8 @@ describe("a host's photo, as the website and the app both say it", () => {
     // It names the accounts too once the person has connected one (plans/132; plans/206: the accounts themselves stand further down the page).
     expect(page).toContain("{!host && <p className=\"mt-2 text-sm opacity-70\">{connectedCount > 0 ? own.photo.whoSeesWithAccounts : own.photo.whoSees}</p>}");
     expect(page).toContain("{connectedCount > 0 && <p className=\"mt-2 text-sm opacity-70\">{own.photo.whoSeesAccounts}</p>}");
-    expect(page).toContain("justRemoved ? own.photo.letterInstead : host ? own.photo.noneLetter : own.photo.noneLetterForHosts");
+    // ("Your page now shows this letter" is a host's sentence: someone with no host profile has no page.)
+    expect(page).toContain("justRemoved && host ? own.photo.letterInstead : host ? own.photo.noneLetter : own.photo.noneLetterForHosts");
     const actions = readFileSync("src/app/account/actions.ts", "utf8");
     for (const piece of ["said.removed : said.noneToRemove", "notice = said.wentWrong;"]) expect(actions).toContain(piece);
     // What only the app says, where the website shows a letter beside its own sentence.
@@ -156,8 +157,10 @@ describe("a host's photo, as the website and the app both say it", () => {
     expect(part).toContain('{ network: "instagram" as const, on: Boolean(bioSettings().instagram) && instagramSignInOn() && !has("instagram"), action: connectInstagram },');
     expect(part).toContain('{ network: "tiktok" as const, on: tiktokSignInOn() && !has("tiktok"), action: connectTikTok },');
     expect(part).toContain('{ network: "youtube" as const, on: youtubePhotoOn() && !has("youtube"), action: connectYouTube },');
-    // With nothing to connect and nothing connected they have no such part at all.
-    expect(part).toContain("if (!host && buttons.length === 0 && connected.length === 0) return null;");
+    // None of them while their photo is removed and locked, as before the move.
+    expect(part).toContain(").filter((one) => one.on && (host || !photoState.locked));");
+    // With nothing to connect and nothing connected they have no such part at all, unless a step left a sentence to say there.
+    expect(part).toContain("if (!host && buttons.length === 0 && connected.length === 0 && !said) return null;");
     // The Account page draws it for everyone, and the Hosting page has none.
     expect(readFileSync("src/app/account/page.tsx", "utf8")).toContain("<AccountsPart userId={user.id} host={Boolean(hostProfile)} said={accountsSaidHere} language={language} now={new Date()} />");
     expect(readFileSync("src/app/host/page.tsx", "utf8")).not.toMatch(/AccountsPart|id="social"|connectInstagram|connectTikTok|removeSocial|pickHeading/);
