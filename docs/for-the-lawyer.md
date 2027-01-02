@@ -3992,6 +3992,9 @@ No amount, no rate and no rule changed. Only the page's words and one picture di
   time you collect to cover Stripe's charges to send money to your bank." It is the sentence of
   her fee list, word for word (section 136, question 0), and no longer says Stripe "has" a
   fee each time she collects.
+  **Shortened on 1 January 2027 (the founder's wording),** with her fee list: "... In addition, a
+  25¢ payout fee is taken each time you collect, to cover Stripe's transfer to your bank."
+  (section 136, question 3).
   The same day "Stripe, the card payment company" became "Stripe, the payment company" here
   and in her fee list (the founder's wish); the Host Agreement still says "the card payment
   company" in section 6. Is the shorter name on screens fine beside the agreement's?
@@ -9038,6 +9041,20 @@ paid. A host in the United States is paid by Stripe once a business day however 
 the 0.25% and the $2 itself. I proposed "to help cover", because 25 cents is not always what Stripe charges; the
 founder kept "to cover", as section 6.4 says "covers".
 
+**Shortened on 1 January 2027 (the founder's wording).** He found the ending too long. The sentence now reads:
+"In addition, a 25¢ payout fee is taken each time you collect, to cover Stripe's transfer to your bank." (In
+other money: "a payout fee of 0.25% plus 25¢ is taken each time you collect, to cover Stripe's transfer to
+your bank.") It stands where the longer one stood: her fee list, under a country on the sign-up form, and in
+the answer under "What does it cost?" on the page for creators (section 61). What it claims is what the longer
+one claimed: what the fee is for, and not that the 25 cents is Stripe's price. Two wordings of his own were set
+aside on my advice: "for Stripe's transfer fee" and "Stripe's transfer fee to your bank", because each names
+the 25 cents as one fee of Stripe's, which it is not for a host who collects twice in a day. He asked whether
+the $2 that Stripe charges for each month in which an account is paid should be named in the sentence. My
+answer, which he took: no, because the host does not pay it; the app does. The newest Host Agreement (31
+December 2026), section 6.4, already says the payout fee is "a fixed fee of ours for each collection, not
+Stripe's bill for your collection passed on", and that what Stripe charges us "can be more or less than the
+fee". It does not name the $2 a month or the 0.25%. Nothing in the agreement was changed on this day.
+
 Questions:
 
 0. Is "to cover Stripe's charges" fair where a host collects twice in one day (50 cents, one bank payment), and
@@ -9049,6 +9066,11 @@ Questions:
 2. Sections 6.4 and 21.8b now say "the payout fee" where they said "the charge" for short. Does any other
    sentence of the agreement still read as if "fee" there meant only our fee for hosting and payment
    processing (section 6.1), for example "No other fees" in section 6.6?
+3. (1 January 2027) Is "to cover Stripe's transfer to your bank" on the screens fine beside section 6.4, which
+   says the fee is ours and not Stripe's bill passed on? And should section 6.4 name what Stripe charges us
+   beyond the payment itself (today 0.25% of each payment to a bank, and $2 for each month in which an
+   account is paid), so that "covers what sending the money costs" is seen to include them, or is it better
+   left as it is, so that the agreement does not repeat a price list Stripe can change?
 
 ## 137. A host is not asked which currency: it is her country's (new, 28 December 2026; the founder's decision; built on the website and in the phone apps; the switch was off until section 138)
 

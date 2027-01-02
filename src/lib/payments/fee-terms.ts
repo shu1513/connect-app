@@ -53,11 +53,11 @@ export const FEE_TERMS = {
     // The founder's sentence of 28 December 2026. It names the "payout fee", as her earnings box does just below this list, and says what it is
     // for. It does not say that Stripe charges 25 cents for each collection: Stripe charges for each payment to her bank ("0.25% + 25¢ per
     // payout sent"), a host in the United States is paid by Stripe once a business day however often she collects, and the app pays the 0.25%.
-    collection: "In addition, a {cents}¢ payout fee is taken each time you collect to cover Stripe's charges to send money to your bank.",
+    collection: "In addition, a {cents}¢ payout fee is taken each time you collect, to cover Stripe's transfer to your bank.",
     /** Where Stripe's charge for a payment to a bank grows with the amount (plans/182, decision 9): `{percent}` of what is collected, and the fixed amount. */
-    collectionWithPercent: "In addition, a payout fee of {percent}% plus {cents}¢ is taken each time you collect to cover Stripe's charges to send money to your bank.",
+    collectionWithPercent: "In addition, a payout fee of {percent}% plus {cents}¢ is taken each time you collect, to cover Stripe's transfer to your bank.",
     /** The same in a money whose fixed amount is not counted in cents (plans/189): `{amount}` is "€0.10", "SEK 5.00". */
-    collectionAmount: "In addition, a payout fee of {percent}% plus {amount} is taken each time you collect to cover Stripe's charges to send money to your bank.",
+    collectionAmount: "In addition, a payout fee of {percent}% plus {amount} is taken each time you collect, to cover Stripe's transfer to your bank.",
   },
 
   /**

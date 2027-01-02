@@ -854,6 +854,8 @@ The founder read the live page and went through its words one by one.
   States. In addition, a 25¢ payout fee is taken each time you collect to cover Stripe's
   charges to send money to your bank." Stripe charges for each payment to a bank, not for
   each collection, so the answer no longer says Stripe "has" that fee each time she collects.
+  **Shortened on 1 January 2027 (the founder's wording),** with her fee list: "... In addition,
+  a 25¢ payout fee is taken each time you collect, to cover Stripe's transfer to your bank."
 - **"Do followers get my phone number?"** is off the page, with its answer. Five questions
   are left.
 
