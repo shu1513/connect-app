@@ -5,7 +5,7 @@ import { APP_NAME } from "../../../src/lib/home/app-name";
 const NOT_KNOWN = 'We could not confirm what happened. Look at the time of "My last collection" below.';
 type Box = NonNullable<AppEarnings["box"]>;
 const box = (over: Partial<Box> = {}): Box => ({
-  rules: ["The money for a call is ready 24 hours after it ends, or later if the guest has not paid yet or asks for a refund."],
+  rules: ["The money for a call is ready 24 hours after it ends, or later if the guest has not paid yet or until you have answered a refund request."],
   ready: [{ bold: "Ready to collect: $29.36" }, " (from 2 calls and other earnings)"],
   why: null,
   collect: { id: "0b7e1d0e-6f6f-4b0e-9d2c-3a1f5c7e9a11", words: "$29.36, less the $0.25 payout fee: $29.11 will be sent to your Stripe payout account. Stripe then pays your bank.", button: "Collect earnings", no: "Not now", notKnown: NOT_KNOWN },

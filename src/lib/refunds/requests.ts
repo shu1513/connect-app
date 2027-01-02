@@ -20,7 +20,7 @@ import { db, schema } from "@/db";
 import type { Call, Payment, RefundRequest } from "@/db/schema";
 import { lockPayment, type Tx } from "@/lib/payments/operations";
 import { owedFor } from "@/lib/payments/owed";
-import { ASK_WINDOW_MS, COLLECT_AFTER_REQUEST_MS, DEADLINE_CUSHION_MS } from "@/lib/payments/rules";
+import { ASK_WINDOW_MS, DEADLINE_CUSHION_MS } from "@/lib/payments/rules";
 import { heldOrdinary, isDecided, ordinaryPayments, settleOrdinaryCharges, timingOfCall } from "@/lib/payments/take";
 import { lockMonthsOfCall } from "@/lib/membership/locks";
 import { oneOf } from "@/lib/one-of";
@@ -365,15 +365,10 @@ export async function askForRefund(input: { callId: string; customerId: string; 
       await queueAutoAnswer(tx, call, request, auto);
       return "answered";
     }
-    // Money of this call that was already taken (a charge the founder made after a review) had been given the
-    // date of a call nobody asked about. Now somebody has asked: it waits the 2 days of a call with a request,
-    // like a charge taken after the request. The date only ever moves later, and nothing of this call can have
+    // Money of this call that was already taken (a charge the founder made after a review) keeps its date, 24
+    // hours after the call's end (plans/209, part A2: until 1 January 2027 asking moved it to 2 days). The request
+    // itself holds it from now until the host has answered (`requestHolds`), and nothing of this call can have
     // been collected yet: that is not possible before asking is over.
-    const withRequest = new Date(call.endsAt.getTime() + COLLECT_AFTER_REQUEST_MS);
-    await tx
-      .update(schema.payments)
-      .set({ transferDueAt: withRequest })
-      .where(and(eq(schema.payments.callId, call.id), eq(schema.payments.status, "charged"), inArray(schema.payments.transferStatus, ["not_due", "due"]), lt(schema.payments.transferDueAt, withRequest)));
     const answerBy = open.length > 0 ? ((await timingOfCall(tx, call, now))?.answerBy ?? null) : null;
     await queueRequestEmail(tx, call, request, answerBy ? { answerBy } : (await anyOnHold(tx, call.id)) ? "being_decided" : "taken");
     return "sent";

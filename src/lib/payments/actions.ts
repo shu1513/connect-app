@@ -83,7 +83,7 @@ export async function applyCaptured(
   tx: Tx,
 ): Promise<void> {
   // Only ever a card payment: a membership's payment is "used" by its month, never charged here.
-  const card = cardPayment(payment);
+  cardPayment(payment);
   // The terms written on the payment, for the card that paid: from home or not is judged by the payment's own way (plans/78, piece 2a).
   const onCard = feeTermsOnCard(payment);
   const worked = splitCharge(amountCents, onCard.terms, onCard.foreignCard);
@@ -93,8 +93,8 @@ export async function applyCaptured(
   const hostShareCents = amountCents - feeCents;
   // One moment for "charged at" and for the date the host's share becomes ready.
   const chargedAt = new Date();
-  // Without a refund request the host's share is ready a day after the call; with one, two days (rules.ts).
-  const [asked] = hostShareCents > 0 ? await tx.select({ id: schema.refundRequests.id }).from(schema.refundRequests).where(eq(schema.refundRequests.callId, card.callId)).limit(1) : [];
+  // (The host's share is ready a day after the call, with a refund request too: plans/209, part A2. A request
+  // that is open holds the charge by itself, rules.ts.)
   await tx
     .update(schema.payments)
     .set({
@@ -113,7 +113,7 @@ export async function applyCaptured(
       recordCents: params.lowered?.recordCents ?? null,
       loweredBy: params.lowered?.by ?? null,
       transferStatus: hostShareCents > 0 ? "not_due" : "not_owed",
-      transferDueAt: hostShareCents > 0 ? readyToCollectAt({ callEndsAt: new Date(params.callEndsAt), chargedAt, refundAsked: Boolean(asked) }) : null,
+      transferDueAt: hostShareCents > 0 ? readyToCollectAt({ callEndsAt: new Date(params.callEndsAt), chargedAt }) : null,
       updatedAt: chargedAt,
     })
     .where(eq(schema.payments.id, payment.id));

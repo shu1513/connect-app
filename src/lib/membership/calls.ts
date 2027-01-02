@@ -87,7 +87,6 @@ export async function closeMemberPayment(tx: Tx, call: Pick<Call, "id" | "endsAt
     // writeOwnPayment). Its calls are a record of the time used: no fee and no share of their own.
     const ownMonth = month.sellerCountry !== null;
     const split = ownMonth ? { feeCents: 0, hostShareCents: 0 } : splitCharge(usedCents, terms, payment.cardCountry !== null && payment.cardCountry !== "US");
-    const [asked] = split.hostShareCents > 0 ? await tx.select({ id: schema.refundRequests.id }).from(schema.refundRequests).where(eq(schema.refundRequests.callId, call.id)).limit(1) : [];
     await tx
       .update(schema.payments)
       .set({
@@ -108,7 +107,7 @@ export async function closeMemberPayment(tx: Tx, call: Pick<Call, "id" | "endsAt
         recordCents: how.lowered?.recordCents ?? null,
         loweredBy: how.lowered?.by ?? null,
         transferStatus: split.hostShareCents > 0 ? "not_due" : "not_owed",
-        transferDueAt: split.hostShareCents > 0 ? readyToCollectAt({ callEndsAt: call.endsAt, chargedAt: now, refundAsked: Boolean(asked) }) : null,
+        transferDueAt: split.hostShareCents > 0 ? readyToCollectAt({ callEndsAt: call.endsAt, chargedAt: now }) : null,
         updatedAt: now,
       })
       .where(eq(schema.payments.id, payment.id));

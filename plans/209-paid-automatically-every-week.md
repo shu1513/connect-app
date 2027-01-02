@@ -1,6 +1,6 @@
 # Plan 209: hosts are paid automatically every week
 
-1 January 2027. **Built so far: part A** (the bank-time lines; see "What was built" at the end). This was the plan for the founder's yes. It changes plan 59 (earnings wait until
+1 January 2027. **Built so far: parts A and A2** (the bank-time lines; a call with a refund request is ready once she has answered; see "What was built" at the end). This was the plan for the founder's yes. It changes plan 59 (earnings wait until
 the host collects) and plan 79 (a silent host is sent her earnings after 90 days), and keeps the button of
 plans 185 and 186.
 
@@ -561,4 +561,24 @@ apps' door all ask the same function; the phone apps needed no change (they draw
   `creators-by-country-check`, `own-currency-check` (its four lines about agreement versions of December
   fail on main already and are not this change); in a browser, the Hosting page before a first payment, 3
   days after it and 15 days after it. Not checked: the screens on a phone (the apps were not changed).
+
+**Part A2, a call with a refund request is ready once she has answered (2 January 2027).** As planned.
+`readyToCollectAt` (`rules.ts`) no longer asks whether there is a request: 24 hours after the call's end, never
+before the charge is recorded. `COLLECT_AFTER_REQUEST_MS` is gone. Asking no longer moves the date of money
+that was already taken (`refunds/requests.ts`). `payments/actions.ts`, `membership/calls.ts` and
+`membership/months.ts` follow. Migration `0180_ready_after_request.sql` sets the stored date again for every
+share not yet sent whose call has a request, only ever to an earlier moment. The two screen sentences say
+"... or until you have answered a refund request".
+
+- **Not built in this part, on purpose:** the new Host Agreement 7.2. It comes with part C, with the other
+  agreement changes (the founder's order of the parts). Until then the agreement in force names 2 days and the
+  app pays sooner; `docs/for-the-lawyer.md`, section 161, says so.
+- **Not changed:** a membership month paid in the host's own name has one payment for the whole month, whose
+  date is the latest of its calls' dates. A month already written under the old rule keeps its date (a day
+  later at most, and only when a call with a request ended in the month's last day). There are no real hosts.
+- **Checked:** unit tests (Sam's Sunday call: ready Monday 10:30 PM, before Tuesday 4:00 AM). The migration
+  tried for real on a private database: five payments written as the old rule left them; after it, the one
+  with an answered request read 24 hours, one answered 30 hours after the call read 30 hours, and a payment
+  with no request, one already sent and one charged after the 2 days were untouched. `refunds-check` and
+  `member-calls-check` with Stripe's test area, changed where they expected 2 days.
 

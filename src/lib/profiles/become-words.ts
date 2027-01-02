@@ -125,17 +125,17 @@ export const BECOME = {
     },
     {
       q: "When do I get the money?",
-      a: "The money for a call is ready 24 hours after the call ends at the earliest: later if the follower has not paid yet, asks for a refund, or his bank disputes the payment. In some countries Stripe itself makes new money available only after some days. You can collect whenever money is ready. Stripe then pays your bank, typically in 1 to 4 business days; your very first payment typically takes 7 to 14 days.",
+      a: "The money for a call is ready 24 hours after the call ends at the earliest: later if the follower has not paid yet or his bank disputes the payment, or until you have answered a refund request. In some countries Stripe itself makes new money available only after some days. You can collect whenever money is ready. Stripe then pays your bank, typically in 1 to 4 business days; your very first payment typically takes 7 to 14 days.",
       /**
        * The same for a reader in another country (the founder, 28 December 2026), by how a host there is paid. Neither says "in some countries":
        * the reader's own is named. What each says of Stripe is what her Hosting page says after she collects (src/lib/payments/earnings-box-words.ts).
        * `aAbroad`: paid through the site's own account, in US dollars (plans/27). The days are Stripe's own, the same in every answer since plans/209, part A.
        */
       aAbroad:
-        "The money for a call is ready 24 hours after the call ends at the earliest: later if the follower has not paid yet, asks for a refund, or his bank disputes the payment. You can collect whenever money is ready. For a host in {country}, Stripe then turns your earnings from US dollars into your own money and pays your bank, typically in 1 to 4 business days; your very first payment typically takes 7 to 14 days.",
+        "The money for a call is ready 24 hours after the call ends at the earliest: later if the follower has not paid yet or his bank disputes the payment, or until you have answered a refund request. You can collect whenever money is ready. For a host in {country}, Stripe then turns your earnings from US dollars into your own money and pays your bank, typically in 1 to 4 business days; your very first payment typically takes 7 to 14 days.",
       /** `aOwnAccount`: one of the six countries where the card is charged in her own name (plans/78): there Stripe itself makes new money wait some days. */
       aOwnAccount:
-        "The money for a call is ready 24 hours after the call ends at the earliest: later if the follower has not paid yet, asks for a refund, or his bank disputes the payment. For a host in {country}, Stripe itself makes new money available only after some days. You can collect whenever money is ready. Stripe then pays your bank in your own money, typically in 1 to 4 business days; your very first payment typically takes 7 to 14 days.",
+        "The money for a call is ready 24 hours after the call ends at the earliest: later if the follower has not paid yet or his bank disputes the payment, or until you have answered a refund request. For a host in {country}, Stripe itself makes new money available only after some days. You can collect whenever money is ready. Stripe then pays your bank in your own money, typically in 1 to 4 business days; your very first payment typically takes 7 to 14 days.",
     },
     {
       q: "Who can book me?",

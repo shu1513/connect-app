@@ -96,9 +96,9 @@ describe("\"Earnings\", said for one reader (plans/171, piece 3i)", () => {
     expect(ENGLISH_SAID.rulesAbroad(true, false)).toBe(EARNINGS_TERMS.rulesAbroad);
     expect(ENGLISH_SAID.rulesAbroad(true, true)).toBe(EARNINGS_TERMS.rulesOwnAccount);
     // The rules as lines: when her money is ready first, then the fee's own sentences (the area "fee-terms").
-    expect(ENGLISH_SAID.rules().slice(0, 1)).toEqual(["The money for a call is ready 24 hours after it ends, or later if the guest has not paid yet or asks for a refund."]);
+    expect(ENGLISH_SAID.rules().slice(0, 1)).toEqual(["The money for a call is ready 24 hours after it ends, or later if the guest has not paid yet or until you have answered a refund request."]);
     expect(ENGLISH_SAID.rules(feeWordsViewFor("AU")).slice(0, 3)).toEqual([
-      "The money for a call is ready 24 hours after it ends, or later if the guest has not paid yet or asks for a refund, and not before Stripe has made it available in your Stripe account.",
+      "The money for a call is ready 24 hours after it ends, or later if the guest has not paid yet or until you have answered a refund request, and not before Stripe has made it available in your Stripe account.",
       "That takes Stripe some days; the day is shown beside each payment that waits for it.",
       "The money for a member's month is ready one day after the month ends at the earliest; its fee is taken once, on the month's payment.",
     ]);

@@ -893,7 +893,7 @@ async function main() {
     await answerRequest({ callId: b.call.id, by: host.id, as: "host", answers: [{ paymentId: (await pay(b.call)).id, choice: "less", refundCents: 900 }], message: null, now: new Date(afterEnd.getTime() + 2 * HOUR) });
     const less = await pay(b.call);
     check("answered with a partial refund of $9.00: $6.00 is used and $9.00 goes to the card", less.chargedCents === 600 && less.recordCents === 1500 && less.loweredBy === "host" && (await places(m.monthId)) === "0/1500/1600/1500/1400/0", `${less.chargedCents} ${await places(m.monthId)}`);
-    check("its share waits the 2 days of a call with a request", less.transferDueAt?.getTime() === Math.max(b.call.endsAt.getTime() + 2 * DAY, less.chargedAt!.getTime()));
+    check("its share is ready 24 hours after the call ended, or when she answered if that is later (plans/209, part A2: no longer 2 days)", less.transferDueAt?.getTime() === Math.max(b.call.endsAt.getTime() + DAY, less.chargedAt!.getTime()));
 
     // The third comes under review, and nobody decides.
     await db.update(schema.payments).set({ needsReview: true, reviewReason: "check" }).where(eq(schema.payments.id, (await pay(c.call)).id));
@@ -1782,7 +1782,7 @@ async function main() {
     const beforeAsk = (await pay(c.call)).transferDueAt!;
     await askForRefund({ callId: c.call.id, customerId: m.member.id, reason: "other", note: "Please look.", seen: null, now: new Date(c.call.endsAt.getTime() + HOUR) });
     const afterAsk = await pay(c.call);
-    check("asking for a refund moves the day of a member payment that was already used, as for a card payment", afterAsk.transferDueAt!.getTime() === c.call.endsAt.getTime() + 2 * DAY && afterAsk.transferDueAt! > beforeAsk);
+    check("asking for a refund leaves the day of a member payment that was already used where it was, as for a card payment (plans/209, part A2)", afterAsk.transferDueAt!.getTime() === c.call.endsAt.getTime() + DAY && afterAsk.transferDueAt!.getTime() === beforeAsk.getTime());
     const held = (await unsentEarnings(new Date(c.call.endsAt.getTime() + 3 * DAY), host.id)).find((row) => row.payment?.id === afterAsk.id);
     check("and its share is held back until the host has answered", held?.heldBack === "request", held?.heldBack);
     await audit("at the end", m);
