@@ -769,7 +769,7 @@ export async function wipe(userId: string, now: Date, outside: Outside = atStrip
     // is free text about the person. Until here staff still have it, for the case that kept the name.
     await tx.delete(schema.adminNotes).where(eq(schema.adminNotes.userId, userId));
     // A made-up address that no email can reach, different each time: the real one can sign up again one day.
-    await tx.update(schema.user).set({ name: DELETED_NAME, email: `deleted-${randomUUID()}@deleted.invalid`, wipeFinishedAt: now, updatedAt: now }).where(eq(schema.user.id, userId));
+    await tx.update(schema.user).set({ name: DELETED_NAME, signupName: null, email: `deleted-${randomUUID()}@deleted.invalid`, wipeFinishedAt: now, updatedAt: now }).where(eq(schema.user.id, userId));
     await queueEmail(tx, { to: fresh.email, ...removedEmail({ reference: userId, supportEmail: SUPPORT_EMAIL }, deletingEmailSaid(language)), key: `${LAST_EMAIL_KEY}${userId}` });
     return true;
   });

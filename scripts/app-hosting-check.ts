@@ -269,6 +269,10 @@ async function main() {
     check("her call lengths are saved with her profile, as the app sent them", (await lengthsOf(hana)) === "20,45", await lengthsOf(hana));
     const written = await profileOf(hana);
     const [accepted] = await db.select().from(schema.agreementAcceptances).where(and(eq(schema.agreementAcceptances.userId, hana.id), eq(schema.agreementAcceptances.document, "host-agreement")));
+    // One display name (plans/204-one-display-name.md): the name she gave when applying is her account's name too,
+    // and the name she signed up with is kept beside it.
+    const [named] = await db.select({ name: schema.user.name, signupName: schema.user.signupName }).from(schema.user).where(eq(schema.user.id, hana.id));
+    check("the display name she applied with is her one name: her account carries it too, and the name she signed up with is kept", written?.displayName === form.displayName && named?.name === form.displayName && named.signupName === hana.name, `${named?.name} | ${named?.signupName}`);
     check("applied: the short sentence, a profile that is not live yet, the handle in small letters", said(applied) === HOSTING_WORDS.appliedLive && written?.status === "pending" && written.handle === handle.toLowerCase() && written.pricePer15Cents === 2000 && written.country === "US" && written.sellerKind === "private");
     check("the Host Agreement is recorded as accepted, in the version the app was shown", accepted?.version === today && accepted.occasion === "host_application");
     const after = await read(hana);
@@ -345,18 +349,27 @@ async function main() {
     check("a change with a value of the wrong kind is refused, and wipes nothing", said(await step(hana, "profile", { ...change, about: 7 })) === `refused: ${HOST_PROFILE_REFUSALS.somethingMissing}` && said(await step(hana, "profile", { ...change, languages: "en" })) === `refused: ${HOST_PROFILE_REFUSALS.somethingMissing}` && (await profileOf(hana)).about === "Only the text changed." && (await profileOf(hana)).languages.join(",") === "en,fr");
     check("a price that is no plain amount is refused, never read as another number", said(await step(hana, "profile", { ...change, price: "0x20" })) === "refused: The price must be a whole number of cents." && said(await step(hana, "profile", { ...change, price: "20.000000001" })) === "refused: The price must be a whole number of cents." && (await profileOf(hana)).pricePer15Cents === 2550);
     // plans/62-stand-in-hosts.md, decision 26: an edit never changes where a page stands.
-    await step(hana, "profile", { ...change, displayName: `Hana Renamed ${RUN}` });
-    check("a new display name changes nothing: an approved profile stays approved, and its page stays named", (await profileOf(hana)).status === "approved" && (await profileOf(hana)).displayName === `Hana Renamed ${RUN}` && (await read(hana)).profile?.page === `/@${handle.toLowerCase()}`);
+    // Her name is not changed by "Save profile" any more (plans/204-one-display-name.md): it is changed on her
+    // Account screen. A copy of the app from before still sends one; it is not taken.
+    const nameBefore = (await profileOf(hana)).displayName;
+    const staleSave = await step(hana, "profile", { ...change, displayName: `Hana Renamed ${RUN}`, about: "Saved with an older name." });
+    check("a display name sent with a change is not taken, and the rest of the change is saved: her name stays, her new text is kept, an approved profile stays approved, and its page stays named", said(staleSave) === HOST_PROFILE_WORDS.saved && (await profileOf(hana)).about === "Saved with an older name." && (await profileOf(hana)).status === "approved" && (await profileOf(hana)).displayName === nameBefore && (await read(hana)).profile?.page === `/@${handle.toLowerCase()}`, said(staleSave));
+    // A name from before a rule (an "@" in it) must not stop a save on a form that has no name field (CodeRabbit's read).
+    await db.update(schema.hostProfiles).set({ displayName: "@older_name" }).where(eq(schema.hostProfiles.userId, hana.id));
+    const olderName = await step(hana, "profile", { ...change, displayName: undefined, about: "Saved under a name from before." });
+    check("a host whose name is from before a rule still saves her text and price: the name is left as it is and is not looked at", said(olderName) === HOST_PROFILE_WORDS.saved && (await profileOf(hana)).about === "Saved under a name from before." && (await profileOf(hana)).displayName === "@older_name", said(olderName));
+    await db.update(schema.hostProfiles).set({ displayName: nameBefore }).where(eq(schema.hostProfiles.userId, hana.id));
+    check("a change that sends no name at all is saved too", said(await step(hana, "profile", { ...change, displayName: undefined })) === HOST_PROFILE_WORDS.saved && (await profileOf(hana)).displayName === nameBefore);
     check("the name's hint no longer says that a rename is sent for approval", (await read(hana)).form.name.hint === "");
     const TYPED = `typed-by-the-team-${RUN}`;
     await db.update(schema.hostProfiles).set({ status: "declined", decidedReason: TYPED }).where(eq(schema.hostProfiles.userId, hana.id));
     const declined = await asApp("/api/app/hosting", { jar: hana.jar });
     check("declined with a reason: the app is told where the reason can be read, never the reason itself", (declined.json as AppHosting).profile?.reason === HOST_PROFILE_WORDS.reasonElsewhere && (declined.json as AppHosting).profile?.words === HOST_PROFILE_WORDS.declined && !declined.text.includes(TYPED));
-    await step(hana, "profile", { ...change, displayName: `Hana Renamed Again ${RUN}` });
+    const declinedSave = await step(hana, "profile", { ...change, displayName: `Hana Renamed Again ${RUN}`, about: "Saved after a decline." });
     const stillDeclined = await read(hana);
     check(
       "an edit after a decline is saved and changes nothing else: the page stays declined with its reason, and she is told to contact support, not that it will be looked at again",
-      (await profileOf(hana)).status === "declined" && (await profileOf(hana)).decidedReason === TYPED && (await profileOf(hana)).displayName === `Hana Renamed Again ${RUN}` && stillDeclined.profile?.words === HOST_PROFILE_WORDS.declined && stillDeclined.profile.reason === HOST_PROFILE_WORDS.reasonElsewhere && /Contact support/.test(HOST_PROFILE_WORDS.declined) && stillDeclined.start?.steps.find((one) => one.key === "approval")?.note === "Your page was not approved. Contact support if you think this is a mistake.",
+      (await profileOf(hana)).status === "declined" && said(declinedSave) === HOST_PROFILE_WORDS.saved && (await profileOf(hana)).about === "Saved after a decline." && (await profileOf(hana)).decidedReason === TYPED && (await profileOf(hana)).displayName === nameBefore && stillDeclined.profile?.words === HOST_PROFILE_WORDS.declined && stillDeclined.profile.reason === HOST_PROFILE_WORDS.reasonElsewhere && /Contact support/.test(HOST_PROFILE_WORDS.declined) && stillDeclined.start?.steps.find((one) => one.key === "approval")?.note === "Your page was not approved. Contact support if you think this is a mistake.",
     );
 
     // ----------------------------------------------------------------------

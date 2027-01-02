@@ -44,7 +44,11 @@ export async function POST(request: Request, context: { params: Promise<{ step: 
       if (typeof sent.timeZone !== "string") return no("not_valid", said.zoneWrong);
       const outcome = await saveDetails(me.id, { name: sent.name, timeZone: sent.timeZone });
       if (outcome === "name") return no("not_valid", said.nameWrong);
+      // A host's display name with an "@" in it: her page's rule, said as her host profile says it.
+      if (outcome === "at") return no("not_valid", words(asked.language, "host-profile-refusals").nameNoAt);
       if (outcome === "zone") return no("not_valid", said.zoneWrong);
+      // (An account closed a moment ago: nothing was saved, and the next thing the app asks signs it out.)
+      if (outcome === "closed") return no("not_valid");
       return done(said.saved);
     }
     if (step === "reminders") {

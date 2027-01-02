@@ -352,7 +352,7 @@ async function main() {
 
       check("she finishes the step, with what the page carried", (await welcome(petra, got.html)) === "done");
       got = await page(petras, "/account");
-      check("the account page in German: its title, its parts, the password form, \"Sign out\"", got.status === 200 && ["Mein Konto", "Meine Angaben", "Name", "Zeitzone", "Speichern", "Meine Bewertungen", "Mein Ausweis", "Passwort ändern", "Aktuelles Passwort", "Benachrichtigungen", "Abmelden"].every((piece) => got.said.includes(piece)), `${got.status} ${got.to}`);
+      check("the account page in German: its title, its parts, the password form, \"Sign out\"", got.status === 200 && ["Mein Konto", "Meine Angaben", /* "Display name": its German waits for the founder's word "translate" (plans/204) */ "Display name", "Zeitzone", "Speichern", "Meine Bewertungen", "Mein Ausweis", "Passwort ändern", "Aktuelles Passwort", "Benachrichtigungen", "Abmelden"].every((piece) => got.said.includes(piece)), `${got.status} ${got.to}`);
       // (From the page's own title on: the bar on top moves in part 4 of the plan. The photo part and the names of the time zones move with the pages that share them.)
       const own = got.said.slice(got.said.indexOf("Mein Konto Meine Angaben"));
       const left = ["My account", "My details", "Change password", "Notifications", "My ratings", "My ID", "Save", "Time zone", "Sign out", "Hosting", "Password"].filter((piece) => own.includes(piece));

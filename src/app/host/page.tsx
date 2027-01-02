@@ -34,7 +34,7 @@ import { countryWayOf, earlierAccountsOf, lastSwitchOf, moveCountries, projectNo
 import { headingChoice } from "@/lib/profiles/heading";
 import { hostPageAddress } from "@/lib/profiles/host-page";
 import { hostProfileSaidIn } from "@/lib/profiles/host-profile-said";
-import { ABOUT_MAX, countsForLive, isShownToOthers, NAME_MAX, NAME_MIN, pageVisibilityOf, sellerKindOf } from "@/lib/profiles/profiles";
+import { ABOUT_MAX, countsForLive, isShownToOthers, pageVisibilityOf, sellerKindOf } from "@/lib/profiles/profiles";
 import { acceptedHostAgreementBefore, holdsHostAgreement, hostBoxAgreements, shownValue } from "@/legal/accept";
 import { agreementsToAccept } from "@/legal/versions";
 import { isNetwork, NETWORKS } from "@/lib/profiles/social";
@@ -504,10 +504,7 @@ export default async function HostPage(props: PageProps<"/host">) {
               )}
             </div>
             <form action={saveProfile} className="mt-3 max-w-md space-y-3">
-              <label className="block text-sm">
-                {mine.said.name}
-                <input dir="auto" name="displayName" type="text" defaultValue={profile.displayName} required minLength={NAME_MIN} maxLength={NAME_MAX} className={field} />
-              </label>
+              {/* No name field (plans/204-one-display-name.md): her display name is changed on her Account page. */}
               <label className="block text-sm">
                 {mine.about(ABOUT_MAX)}
                 <textarea dir="auto" name="about" rows={3} maxLength={ABOUT_MAX} defaultValue={profile.about} className={field} />

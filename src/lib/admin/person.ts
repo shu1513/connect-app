@@ -18,6 +18,8 @@ import { PERSON_LIST_PAGE, PERSON_LIST_SHORT, type PersonList } from "./search-r
 export type PersonFacts = {
   id: string;
   name: string;
+  /** The name they signed up with, where their display name is another one by now (plans/204-one-display-name.md). */
+  signedUpAs: string | null;
   email: string;
   emailConfirmed: boolean;
   /** The ways this account signs in, by the login tool's names: "credential" (a password), "google", "facebook". */
@@ -108,6 +110,7 @@ export async function personFacts(id: string, now: Date): Promise<PersonFacts | 
   return {
     id: person.id,
     name: person.name,
+    signedUpAs: person.signupName !== null && person.signupName !== person.name ? person.signupName : null,
     email: person.email,
     emailConfirmed: person.emailVerified,
     signInWays,

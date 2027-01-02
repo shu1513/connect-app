@@ -320,6 +320,16 @@ async function main() {
     const opening = (await asApp("/api/app/start", { jar: hana.jar })).json as AppStart;
     check("(the server's side) the app's opening answer has the new name and time zone the next time the app opens", opening.me?.name === NEW_NAME && opening.me.timeZone === "Europe/Berlin");
     check("nobody else was renamed", (await rowOf(ben)).name === ben.name && (await rowOf(maya)).name === maya.name);
+    // One display name, and the name she signed up with kept beside it (plans/204-one-display-name.md).
+    check("the name she signed up with is kept the first time her display name changes, and is never sent to the app", renamed.signupName === hana.name && (await rowOf(ben)).signupName === null && !JSON.stringify(readBack).includes("signupName") && !JSON.stringify(opening).includes("signupName"));
+    await details(hana, { name: `Hana Again ${RUN}`, timeZone: "Europe/Berlin" });
+    check("a second change keeps the first name she had, not the one in between", (await rowOf(hana)).signupName === hana.name && (await rowOf(hana)).name === `Hana Again ${RUN}`);
+    await details(hana, { name: NEW_NAME, timeZone: "Europe/Berlin" });
+    const nina = await newPerson("nina"); // a host: her profile carries the same name
+    await db.insert(schema.hostProfiles).values({ userId: nina.id, handle: `aa${RUN}nina`, handleKey: `aa${RUN}nina`, displayName: nina.name, pricePer15Cents: 2000, status: "approved", usConfirmedAt: now });
+    const ninaProfile = async () => (await db.select().from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, nina.id)))[0];
+    check("a host's display name with an \"@\": refused with her host profile's sentence, and nothing is changed", said(await details(nina, { name: "@nina", timeZone: "Europe/Berlin" })) === 'refused: Your display name cannot contain "@". Your social media accounts are shown with it once you connect them.' && (await rowOf(nina)).name === nina.name && (await ninaProfile()).displayName === nina.name);
+    check("a host's new display name is written to her account and to her profile in one step, with the name she signed up with kept", said(await details(nina, { name: `Nina Page ${RUN}`, timeZone: "Europe/Berlin" })) === "Your details were saved." && (await rowOf(nina)).name === `Nina Page ${RUN}` && (await ninaProfile()).displayName === `Nina Page ${RUN}` && (await rowOf(nina)).signupName === nina.name);
 
     // ----------------------------------------------------------------------
     console.log("\n4. Reminders");

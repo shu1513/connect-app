@@ -71,6 +71,11 @@ export default async function AdminPersonPage(props: PageProps<"/admin/people/[i
       </p>
       <div className="mt-2 flex flex-wrap items-baseline gap-x-3" data-person={person.id}>
         <h1 className="text-2xl font-semibold">{person.name}</h1>
+        {person.signedUpAs ? (
+          <p className="text-sm" data-person-signed-up-as>
+            Signed up as {person.signedUpAs}
+          </p>
+        ) : null}
         <p className="text-sm opacity-80" data-person-standing>
           {standingWords({ handle: host?.handle ?? null, paused: person.pausedAt !== null, closed: !open })}
           {person.admin ? " · Admin" : ""}

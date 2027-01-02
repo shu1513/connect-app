@@ -18,6 +18,7 @@ import { connectWayAccountOf, placeOf, type PlaceAccount } from "./place";
 import { stripe } from "./stripe";
 
 import type { HostUser } from "./host-account";
+import { signupNameById } from "@/lib/account/display-name";
 
 type AccountView = {
   id: string;
@@ -99,7 +100,8 @@ export async function ensurePayoutAccount(user: HostUser): Promise<string> {
   // (How often she has changed her country: it goes into the label, so that an account closed after a change is
   // never the one Stripe answers with. plans/83-a-host-changes-her-country.md)
   const [changes] = await db.select({ made: count() }).from(schema.hostCountryChanges).where(eq(schema.hostCountryChanges.userId, user.id));
-  const request = payoutAccountRequest(user, country, publicSiteAddress(), changes?.made ?? 0);
+  // (Stripe is told the name she signed up with, not her display name: plans/204-one-display-name.md.)
+  const request = payoutAccountRequest({ ...user, name: await signupNameById(user.id, user.name) }, country, publicSiteAddress(), changes?.made ?? 0);
   const account = (await stripe().v2.core.accounts.create(request.params as never, { idempotencyKey: request.idempotencyKey })) as unknown as AccountView;
   // (Asked again, not read from the answer above: the request for a US host is kept exactly as it always was,
   // and that request does not ask for the country to be sent back.)
@@ -142,7 +144,7 @@ export async function ensurePayoutAccount(user: HostUser): Promise<string> {
  * ID the moment Stripe gives it, before the country is asked: an account whose ID was lost could never be closed.
  */
 export async function openAccountIn(user: HostUser, country: string, label: string, opened?: (accountId: string) => Promise<unknown>): Promise<string> {
-  const request = payoutAccountRequest(user, country, publicSiteAddress());
+  const request = payoutAccountRequest({ ...user, name: await signupNameById(user.id, user.name) }, country, publicSiteAddress());
   const account = (await stripe().v2.core.accounts.create(request.params as never, { idempotencyKey: label })) as unknown as AccountView;
   await opened?.(account.id);
   if ((await accountCountry(account.id)) !== country) {

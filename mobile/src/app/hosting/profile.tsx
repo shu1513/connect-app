@@ -328,8 +328,9 @@ export default function HostProfileScreen() {
       {/* A new host's form carries no explaining sentences, as the website's screens (the founder, 27 December 2026): none above it, none under her handle, her languages, her price or her country. Only what someone who connected accounts as a customer must read stands above it. */}
       {applying && rules.intro.trim() !== "" ? <Words soft>{rules.intro}</Words> : null}
 
-      <Field label={own.nameApply} value={form.displayName} onChangeText={(displayName) => change({ displayName })} editable={!sending} maxLength={rules.name.max} />
-      {applying ? null : <Words soft>{rules.name.hint}</Words>}
+      {/* Her display name is asked only of someone applying (plans/204-one-display-name.md). Afterwards it is changed
+          on her Account screen, like her photo. */}
+      {applying ? <Field label={own.nameApply} value={form.displayName} onChangeText={(displayName) => change({ displayName })} editable={!sending} maxLength={rules.name.max} /> : null}
 
       {applying ? (
         <>
