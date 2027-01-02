@@ -8,6 +8,7 @@ import { db, schema } from "@/db";
 import { memberPartOf } from "@/lib/membership/part-call";
 import { DOCUMENTS, isDocumentName } from "@/legal/versions";
 import { DELETED_NAME, DELETED_PROJECT } from "@/lib/profiles/wiped-names";
+import { cameBackCents } from "@/lib/payments/set-aside";
 import { isAnswered } from "@/lib/refunds/requests";
 import type { Owner } from "./record";
 import type { ProofFacts, Visit } from "./proof";
@@ -104,7 +105,9 @@ export async function gatherFacts(reader: Reader, dispute: { stage: string; reas
       // The money of the payment itself (plans/182, part 10): every amount of the proof is written in it.
       currency: payment.currency,
       chargedCents: payment.chargedCents,
-      refundedCents: payment.refundedCents,
+      // What really went back to the card: a refund the host gave out of her earnings that Stripe confirmed and
+      // then reported as failed stands in the books, and is not said to a bank as refunded (plans/210).
+      refundedCents: payment.refundedCents - (await cameBackCents(reader, payment.id)),
       chargedAt: payment.chargedAt,
       earlierPayments: await earlierPaymentsOf(reader, dispute.customerId, payment.chargedAt, payment.id),
       accepted: await acceptedBefore(reader, dispute.customerId, payment.chargedAt),

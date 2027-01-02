@@ -10451,6 +10451,20 @@ Three things the lawyer may want to know from the building:
 - **Nothing is taken without her press.** An amount is set aside only in the step that records her
   confirmation of the two amounts, and is let go in the step that records Stripe's no.
 
+**Built on 2 January 2027 (piece 2a; still nothing a host or guest can see).**
+
+- **Point 4 as built.** When the guest's bank sends such a refund back days later, the app changes nothing:
+  the refund stands in its record, the guest is put on the founders' list "Owed by hand" for the whole
+  amount, and the host's earnings stay used for it. One exception: when Stripe says the refund failed
+  because the guest disputed the payment at the bank, the guest is not put on that list, because the bank
+  then decides who gets the money. If it turns out that the guest is not owed it after
+  all, the founders give the host's amount back to her by hand. Nothing tells the host or the guest by
+  itself; the founders get an email. Is that enough under Host Agreement 8.5, and should the host be told?
+- **Rule 6 as built.** A host with an amount set aside can be refused a refund of her own free will on a
+  later call she was not paid for yet ("You need $40.00 in earnings that are ready. You have $0.00."). Her
+  answer to a guest's refund request is never refused. Does the Host Agreement need to say that her own
+  refunds can be limited in this way (8.2)?
+
 Added to section 161 the same day (plan 209, decision 9): a call with a refund request is ready once the
 host has answered, and no longer "2 days after the call ends" (Host Agreement 7.2). Does the shorter wait
 need anything said to guests, who can ask only once and only within 24 hours of the call's start?

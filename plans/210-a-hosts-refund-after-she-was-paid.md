@@ -501,3 +501,102 @@ press sends $54.75).
 - Her account's deletion, the earnings pages and the statement.
 - The screens on the website and both phone apps, and the new agreements.
 
+### Piece 2a (2 January 2027): money set aside cannot be spent twice; a refund that fails days later. On no screen yet.
+
+Still nothing a host or a guest can see: no screen calls the refund from earnings, so nothing is ever set
+aside and both rules below never bite until the last piece.
+
+- **Rule 6** (`src/lib/payments/not-spent-twice.ts`). A refund a host gives of her own free will on a
+  payment she was not paid for yet is refused when what her share of it loses is more than what is ready
+  and not set aside. Hana has $40.00 set aside for Sam and only Amy's $40.00 ready: refunding Amy is
+  refused. With $70.00 more ready it goes through. A payment that is not counted as ready just now (held by
+  a refund request, not due yet, in her own Stripe account) takes nothing away and can always be given
+  back. While money is moving on the payment itself (an earlier refund of it on its way) she is asked to
+  look again in a minute. Her collection row is held first, before the payment, as a collection holds it. Wired into every
+  way a host gives money back before she was paid: a card call (`refundPayment`), member time
+  (`giveTimeBack`), thank-yous and project contributions (`refundContribution`). **Her answer to a guest's
+  refund request is never refused by it**, also for the second payment of a call with two payments: the
+  step that carries her answer out says so itself, after it has checked the request.
+- **The refusal she reads** is the founder's sentence for too little, with the two numbers of this case:
+  "You need $40.00 in earnings that are ready. You have $0.00." (what Amy's refund takes from her share,
+  and what is ready and not set aside). The plan gave no sentence of its own for this case; **the builder
+  reused this one, and the founder is told.**
+- **A refund out of her earnings that fails days later** (`undoFailedRefund` in `disputes/takeback.ts`).
+  It is not undone. The refund stays in the books as done, marked as failed late; the payment still counts
+  as refunded, so no second refund of that money can be started; her $40.00 stays used; Sam goes on the
+  list "Owed by hand" for his $42.38, once, however often Stripe's message comes; and the founders get an
+  email that says exactly this (a new wording for them: the one that exists says "the app has undone its
+  record", which would be wrong here). When Stripe says it failed because of a bank dispute, nothing is
+  owed to Sam by hand while the bank decides.
+- **Two totals kept apart.** The books say Sam was refunded $42.38; Stripe then says nothing was. Wherever
+  the app's total of refunds is held against Stripe's (`refundTotalsApart`, `writeDebt`, `writeRefundDebt`),
+  and in the proof written for a bank (`disputes/evidence.ts`), such a refund is taken off first
+  (`cameBackCents` in `set-aside.ts`).
+
+- **On the call's page**, Sam and Hana read the line that exists for a refund that failed: "Refund of
+  $42.38 by the host: did not go through". (The row "Refunded $42.38" above it stays: that is the books.
+  What else the two should read there belongs to the screens, the last piece.)
+
+**Astra read the code twice (2 January 2027).**
+
+*First read, six points.*
+
+1. *Two refunds one after the other got past the rule*: a first refund of $1.00 on its way made Amy's call
+   "not ready", so a second one of the rest was not looked at. Taken: while money is moving on the payment
+   (or on another payment of the same contributor) and something is set aside, her own refund is answered
+   with the sentence that exists for that, "A refund for this call is on its way. Look again in a minute."
+   (for a contribution: "Please open the page again. Nothing was refunded.").
+2. *Another refund of hers that finishes in the same moment could be counted although its money had just
+   gone.* Taken: her earnings are looked at twice, and a payment counts only if it is ready both times, at
+   the smaller amount.
+3. *Her answer to a request with two payments*: after the first payment is refunded the second is "ready"
+   for an instant, and a refund after she was paid, confirmed in another window in that instant, could be
+   backed by it. **Not taken**: it needs two presses of hers in the same second, and what comes of it is
+   the case the plan accepts (she has less ready than is set aside; her next payments fill it first).
+4. *One cent*: when an earlier refund of the same payment failed late, the amounts of her refund from
+   earnings were worked out again, and could differ by a cent from what was set aside. Taken: they stay.
+5. *An old deadlock*, not of this plan: giving member time back and closing an account took a person's row
+   and a membership in opposite orders. Taken: the two people's rows come first there now.
+6. *A refund that came back still read as sent.* Taken for the call's page (above). The founders' pages
+   ("All of it has been refunded", the answer after a refund form) are left for the last piece, with the
+   screens: no refund from earnings exists until then.
+
+*Second read, seven points.* Four were about the fixes and are taken: the first fix of point 2 read her
+earnings over a second database connection, which could have made the whole app wait when ten hosts did
+this at once (now the two looks above, on the step's own connection); two contributions of one person
+refunded one right after the other (point 1's answer now covers it); a refund refused with the wrong
+sentence when the payment was not ready anyway (it now reads "look again in a minute"); and the refunds
+after a refund from earnings were a cent too high when reworked (point 4). The member's row in the old
+deadlock (point 5) is taken too. **Two not taken:** *a share that carried part of a refund counts as sent
+when an ordinary refund of it fails late* is the next piece, as planned (nothing carries anything until a
+screen exists); and *a cent between what was set aside and what is written as her loss, when an earlier
+refund of the same payment fails in the seconds her own refund is on its way* moves no money.
+
+**CodeRabbit's review (2 January 2027, pull request 841): five small points, all taken.** Nothing is read
+of her earnings when nothing is set aside; a call that is held for another reason than a refund on its way
+(a call reported with "Someone else took my call") follows the "not ready" rule and is not answered with
+"look again in a minute"; in giving member time back, the people's rows are held before her collection row;
+the check script proves one email for each founder; and the lawyer's note names the bank-dispute exception.
+
+**Checked (2 January 2027), on a private database with Stripe's test area.** Unit tests (366 files, 5276
+tests), types and lint clean. `scripts/refund-from-earnings-check.ts --payouts`: 91 checks pass (parts 10
+and 11 are this piece: Hana refused for Amy's refund, also for a small part, also while an earlier refund
+of Amy's call is on its way; let through with $70.00 more ready; a call that is not ready yet can be
+refunded; a refund that fails late stands, Sam is owed by hand once although Stripe's message came twice,
+her next press still sends $54.75; failed because of a bank dispute, nothing is owed by hand). The older
+scripts of what this touches pass whole: `refunds-check` (117), `tip-check --payouts` with the website
+(156), `dispute-takeback-check` (124), `owed-check` (158), `payments-check --payouts` (172),
+`disputes-check` (72). Two scripts have checks that fail on main already and are not of this plan:
+`contribution-check` (two checks that read the source do not know the address plan 182 added, 328 others
+pass) and `member-calls-check` (journey 16, 381 others pass).
+
+**Not built in this piece, and why.**
+
+- *Her $40.00 going back to her when it turns out Sam is not owed after all.* The plan: "This one rare
+  case is not automatic today either." The founders' email says it is theirs to do by hand.
+- *A hand payment that starts by itself once a bank dispute is decided against the guest.* Today's late
+  failure of an ordinary refund does not do that either; the founders are told that the dispute decides.
+- *Member time and contributions are not played by the new script* (they need a membership and a project;
+  the scripts that own those, `member-calls-check`, `tip-check`, `contribution-check`, were run again with
+  the rule in place, and the rule itself is played with card calls).
+

@@ -1,5 +1,6 @@
 "use server";
 
+import { notSpentTwiceFor } from "@/lib/payments/not-spent-twice";
 import { redirect } from "next/navigation";
 import { CONTRIBUTION_REFUSALS } from "@/lib/contributions/contribution-refusals";
 import { letPaymentGo } from "@/lib/contributions/monthly";
@@ -80,7 +81,7 @@ export async function refundAsHostAction(formData: FormData) {
     // A contribution's refusal, which a tip's own step throws too (the area "contribution-refusals").
     if (!ID.test(request)) throw new ContributionError(CONTRIBUTION_REFUSALS.openAgainRefund);
     const amountCents = readSum(String(formData.get("amount") ?? ""));
-    const refund = await refundContribution({ paymentId: String(formData.get("payment") ?? ""), amountCents, by: "host", deciderId: user.id, reason: String(formData.get("reason") ?? "").replace(/\s+/g, " ").trim().slice(0, 300), requestKey: request.toLowerCase() });
+    const refund = await refundContribution({ paymentId: String(formData.get("payment") ?? ""), amountCents, by: "host", deciderId: user.id, reason: String(formData.get("reason") ?? "").replace(/\s+/g, " ").trim().slice(0, 300), requestKey: request.toLowerCase(), notSpentTwice: await notSpentTwiceFor(user.id) });
     // The amount that is really owed: a form sent a second time gets the refund its first sending made.
     notice = say(terms.refunded, { amount: formatMoney(refund.amountCents) }, language);
   } catch (error) {

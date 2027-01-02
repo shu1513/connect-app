@@ -482,6 +482,90 @@ async function main() {
       check("Tuesday: the 50 cents are not sent on the strength of the old share's 29 days", untouched(await sent(fresh)) && (await transfersFor(fresh)).length === 0, await sent(fresh));
     }
 
+    console.log("\n10. Money set aside cannot be spent twice: a refund of a call she was not paid for yet");
+    {
+      const { giveMoneyBack } = await import("../src/lib/refunds/give-back");
+      /** Her own refund of a call she was NOT paid for yet, as its page makes it. Gives back what was said. */
+      const ordinary = (c: Made, hostId: string, cents: number) => giveMoneyBack({ callId: c.call.id, paymentId: c.payment.id, userId: hostId, adminLogin: false, amount: (cents / 100).toFixed(2), reason: "", requestId: randomUUID(), now: T });
+      const h = await freshHost();
+      const a = await paidCall(h);
+      const amy = await callWorth(h, 4000);
+      const charged = (await reload(a)).chargedCents!;
+      check("Hana refunds Sam out of Amy's call: $40.00 is set aside, and Amy's $40.00 is all that is ready", (await refund(a, h, charged, await ask(a, h, charged))) === null && (await stillSetAside(h)) === 4000);
+      const amyCharged = (await reload(amy)).chargedCents!;
+      const second = await ordinary(amy, h, amyCharged);
+      check('then she refunds Amy too: refused, "You need $40.00 in earnings that are ready. You have $0.00."', second.is === "refused" && second.words === "You need $40.00 in earnings that are ready. You have $0.00." && (await refundsOf(amy)).length === 0 && (await stripeRefunds(amy)).length === 0, second);
+      const little = await ordinary(amy, h, 100);
+      check("nor a part of it, however small", little.is === "refused" && (await refundsOf(amy)).length === 0, little);
+      // A first refund of $1.00 that is still on its way (written by hand) does not let a second one through unseen.
+      const onItsWay = randomUUID();
+      await db.insert(schema.refunds).values({ id: onItsWay, paymentId: amy.payment.id, amountCents: 100, decidedBy: h, decidedAs: "host", status: "in_progress" });
+      const behind = await ordinary(amy, h, 500);
+      await db.delete(schema.refunds).where(eq(schema.refunds.id, onItsWay));
+      check('nor while an earlier refund of Amy\'s call is still on its way: "A refund for this call is on its way. Look again in a minute."', behind.is === "refused" && behind.words === REFUND_REFUSALS.onItsWay && (await refundsOf(amy)).length === 0, behind);
+      // Another $70.00 becomes ready: now Amy's refund leaves enough behind the $40.00.
+      const c = await callWorth(h, 7000);
+      const third = await ordinary(amy, h, amyCharged);
+      check("with $70.00 more ready she can: Amy is refunded, and the $40.00 is still set aside", third.is === "said" && (await refundsOf(amy))[0]?.status === "done" && !(await refundsOf(amy))[0]?.fromEarnings && (await stillSetAside(h)) === 4000, third);
+      check("her next press sends $29.75: the $70.00, less the $40.00 and the payout fee", (await press(h, T)) === null && (await reload(c)).transferCents === 2975 && (await stillSetAside(h)) === 0);
+    }
+    {
+      // A call that is not counted as ready takes nothing away: she can always give that money back.
+      const { giveMoneyBack } = await import("../src/lib/refunds/give-back");
+      const h = await freshHost();
+      const a = await paidCall(h);
+      const b = await callWorth(h, 4000);
+      const later = await callWorth(h, 4000);
+      await readyOn(plus(T, 2 * DAY), later);
+      const charged = (await reload(a)).chargedCents!;
+      check("the refund is given", (await refund(a, h, charged, await ask(a, h, charged))) === null && (await stillSetAside(h)) === 4000);
+      const done = await giveMoneyBack({ callId: later.call.id, paymentId: later.payment.id, userId: h, adminLogin: false, amount: ((await reload(later)).chargedCents! / 100).toFixed(2), reason: "", requestId: randomUUID(), now: T });
+      check("a call whose share is not ready yet can be refunded: it backs nothing", done.is === "said" && (await refundsOf(later))[0]?.status === "done" && (await stillSetAside(h)) === 4000 && untouched(await sent(b)), done);
+    }
+
+    console.log("\n11. The refund fails days later: it stands, her earnings stay used, and Sam is owed by hand");
+    {
+      const { refundFailedAtStripe } = await import("../src/lib/disputes/takeback");
+      const { FAILED_BY_DISPUTE } = await import("../src/lib/payments/refund-tries");
+      const { cameBackCents } = await import("../src/lib/payments/set-aside");
+      const owedFor = (refundId: string) => db.select().from(schema.owedByHand).where(eq(schema.owedByHand.refundId, refundId));
+      const founderMails = (refundId: string) => db.select({ to: schema.emailOutbox.to, key: schema.emailOutbox.dedupeKey }).from(schema.emailOutbox).where(sql`${schema.emailOutbox.dedupeKey} like ${`refund-failed-late:${refundId}:founder:%`}`);
+      const admins = await db.select({ id: schema.user.id, email: schema.user.email }).from(schema.admins).innerJoin(schema.user, eq(schema.user.id, schema.admins.userId));
+      const h = await freshHost();
+      const a = await paidCall(h);
+      const b = await callWorth(h, 9500);
+      const charged = (await reload(a)).chargedCents!;
+      const requestId = randomUUID();
+      check("the refund is given", (await refund(a, h, charged, await ask(a, h, charged), { requestId })) === null && (await refundsOf(a))[0]?.status === "done");
+      const atStripe = (await refundsOf(a))[0].stripeRefundId!;
+      // Stripe's message, played: the refund that had gone through has failed (the card no longer exists).
+      await refundFailedAtStripe(requestId, "expired_or_canceled_card", new Date(), atStripe);
+      const afterFirst = await founderMails(requestId);
+      await refundFailedAtStripe(requestId, "expired_or_canceled_card", new Date(), atStripe);
+      const [line] = await refundsOf(a);
+      const pa = await reload(a);
+      check("the refund stands in the books: still done, marked as failed late, the payment still counts as refunded", line.status === "done" && line.failedLateAt !== null && line.failure === "expired_or_canceled_card" && pa.refundedCents === charged && pa.transferStatus === "sent", [line.status, line.failedLateAt, pa.refundedCents]);
+      const owed = await owedFor(requestId);
+      check("Sam is on the list \"Owed by hand\" for his $" + (charged / 100).toFixed(2) + ", once, although the message came twice", owed.length === 1 && owed[0].reason === "refund_failed" && owed[0].amountCents === charged && owed[0].personId === a.call.customerId && owed[0].closedAt === null, owed.map((one) => [one.reason, one.amountCents]));
+      const mails = await founderMails(requestId);
+      check("each founder is told once, and the second message adds no email", admins.length > 0 && afterFirst.length === admins.length && mails.length === admins.length && admins.every((one) => mails.filter((mail) => mail.to === one.email && mail.key === `refund-failed-late:${requestId}:founder:${one.id}`).length === 1), mails);
+      check("her $40.00 stays used: still set aside, and no take-back is written", (await stillSetAside(h)) === 4000 && (await db.select().from(schema.hostDebts).where(eq(schema.hostDebts.paymentId, a.payment.id))).length === 0);
+      check("what stands in the app and not at Stripe is known: the whole refund", (await cameBackCents(db, a.payment.id)) === charged);
+      const again = await ask(a, h, 100).then(() => null, said);
+      check("no second refund of that money can be started", again === REFUND_REFUSALS.moreThanLeftRefund, again);
+      check("her next press sends $54.75, as if nothing had happened", (await press(h, T)) === null && (await reload(b)).transferCents === 5475 && (await carried(b)) === 4000 && (await stillSetAside(h)) === 0);
+
+      // Failed because the guest disputed the payment at the bank: the dispute decides, nobody is paid by hand.
+      const h2 = await freshHost();
+      const a2 = await paidCall(h2);
+      await callWorth(h2, 9500);
+      const charged2 = (await reload(a2)).chargedCents!;
+      const id2 = randomUUID();
+      check("a second host's refund is given", (await refund(a2, h2, charged2, await ask(a2, h2, charged2), { requestId: id2 })) === null);
+      await refundFailedAtStripe(id2, FAILED_BY_DISPUTE, new Date(), (await refundsOf(a2))[0].stripeRefundId!);
+      check("failed because of a bank dispute: marked, nothing owed by hand while the bank decides, her earnings stay used", (await refundsOf(a2))[0].failedLateAt !== null && (await owedFor(id2)).length === 0 && (await stillSetAside(h2)) === 4000);
+    }
+
     // Every share of every host here: what was sent, the payout fee and what went to a refund are the share.
     const everything = await db.select().from(schema.payments).innerJoin(schema.calls, eq(schema.calls.id, schema.payments.callId)).where(inArray(schema.calls.hostId, hostIds));
     let wrong = 0;

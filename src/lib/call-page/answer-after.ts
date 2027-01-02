@@ -90,7 +90,7 @@ export async function answerAfterCharge(input: { callId: string; userId: string;
   const said: string[] = [];
   for (const line of back) {
     // The first refund that goes through is the answer to the request (`isAnswered`); a payment answered with "No refund" is left as it is.
-    const done = await giveMoneyBack({ callId: input.callId, paymentId: line.paymentId, userId: input.userId, adminLogin: false, amount: (line.cents / 100).toFixed(2), reason: input.message, requestId: line.requestId, language });
+    const done = await giveMoneyBack({ callId: input.callId, paymentId: line.paymentId, userId: input.userId, adminLogin: false, amount: (line.cents / 100).toFixed(2), reason: input.message, requestId: line.requestId, language, answersRequest: true });
     // With several payments, each sentence names its own. The label stands before a colon like a row's label, so it
     // is the reader's as it is: "{label}: {said}" holds no word, a translation of it reads the same as the English,
     // and asking whether it still waits would keep the label English for good.

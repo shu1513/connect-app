@@ -49,7 +49,7 @@ import { inTime } from "@/lib/payments/disputes";
 import { addLedgerEntry, failOwnedOperation, finishOperation, lockPayment, MoneyError, NotSentError, OutcomeUnknownError, runMoneyOperation, type OperationPlan, type Tx } from "@/lib/payments/operations";
 import { shortInOwnAccountCents, splitAfterRefunds } from "@/lib/payments/pricing";
 import { FAILED_BY_DISPUTE } from "@/lib/payments/refund-tries";
-import { letSetAsideGo } from "@/lib/payments/set-aside";
+import { cameBackCents, letSetAsideGo } from "@/lib/payments/set-aside";
 import { stripe } from "@/lib/payments/stripe";
 import { receiverLanguages } from "@/lib/receiver-language";
 import { SUPPORT_EMAIL } from "@/lib/terms";
@@ -73,6 +73,7 @@ import {
   objectedWordsForFounder,
   objectionInTimeWordsForFounder,
   owedWordsForFounder,
+  earningsRefundCameBackWordsForFounder,
   refundFellAwayWordsForFounder,
   refundNeverArrivedWordsForFounder,
   refundStoppedWordsForFounder,
@@ -377,7 +378,9 @@ async function refundTotalsApart(paymentId: string): Promise<{ atStripeCents: nu
     });
   const intentOf = charge ? (typeof charge.payment_intent === "string" ? charge.payment_intent : (charge.payment_intent?.id ?? null)) : null;
   if (!charge || intentOf === null || intentOf !== own.intentId) return null;
-  return charge.amount_refunded === own.refundedCents ? null : { atStripeCents: charge.amount_refunded, inAppCents: own.refundedCents };
+  // (A refund she gave out of her earnings that came back stands in the app and not at Stripe: plans/210.)
+  const inAppCents = own.refundedCents - (parent ? 0 : await cameBackCents(db, paymentId));
+  return charge.amount_refunded === inAppCents ? null : { atStripeCents: charge.amount_refunded, inAppCents };
 }
 
 /**
@@ -510,8 +513,10 @@ async function writeDebt(dispute: Dispute, paymentId: string, now: Date): Promis
     }
     // For a call's own payment: Stripe's total of refunds on the charge has to be the app's. If Stripe knows of a
     // refund the app has not confirmed yet, the look waits for the app's record to catch up.
-    if (dispute.paymentId === paymentId && charge.amount_refunded !== share.refundedCents) {
-      await tellOfRefundTotals(tx, paymentId, share.currency, charge.amount_refunded, share.refundedCents);
+    // (Less a refund she gave out of her earnings that came back: it stands in the app and not at Stripe, plans/210.)
+    const inAppCents = share.refundedCents - (await cameBackCents(tx, paymentId));
+    if (dispute.paymentId === paymentId && charge.amount_refunded !== inAppCents) {
+      await tellOfRefundTotals(tx, paymentId, share.currency, charge.amount_refunded, inAppCents);
       return false;
     }
     // The same for the share of a contribution or a tip: the charge is the contribution payment's, and so is the
@@ -802,7 +807,8 @@ async function writeRefundDebt(refundId: string, now: Date): Promise<void> {
     // (The same for the one payment of a month charged in the host's name: the month keeps its PaymentIntent.)
     const [month] = (share.kind === "member_call" || share.kind === "member_month") && share.monthId ? await tx.select({ intentId: schema.membershipMonths.stripePaymentIntentId }).from(schema.membershipMonths).where(eq(schema.membershipMonths.id, share.monthId)) : [];
     const ownIntentId = parent ? parent.intentId : month ? month.intentId : share.stripePaymentIntentId;
-    const ownRefundedCents = parent ? parent.refundedCents : share.refundedCents;
+    // (Less a refund she gave out of her earnings that came back: it stands in the app and not at Stripe, plans/210.)
+    const ownRefundedCents = parent ? parent.refundedCents : share.refundedCents - (await cameBackCents(tx, share.id));
     // Both reads at once, one try each, under one limit of time: the share's payment is held meanwhile. A failure
     // here throws, and nothing is written.
     const [transfer, charge] = await inTime(
@@ -1948,6 +1954,29 @@ export async function undoFailedRefund(refundId: string, reason: string, now: Da
       console.error(`[disputes] refund ${refund.id} of a contribution's share failed at Stripe after all, and its contribution's line ${refund.contributionRefundId} is not the one that was confirmed: nothing was changed. Look at it.`);
       return false;
     }
+    // A refund the host gave out of her earnings after she was paid for the call (plans/210): it is NOT undone.
+    // The money is back at Creator Blvd and the guest is still owed it (Host Agreement 8.5), so the refund stands in
+    // the books, her earnings stay used for it, and the guest goes on the list "Owed by hand". Nothing of the
+    // payment, its share or the set-aside is touched; no second refund of that money can be started, because the
+    // payment still counts as refunded by it. Once only: the mark on the refund's line is the proof.
+    if (refund.fromEarnings) {
+      if (refund.failedLateAt !== null) return false;
+      await tx.update(schema.refunds).set({ failure: reason.slice(0, 500), failedLateAt: now, undoPendingAt: null }).where(eq(schema.refunds.id, refund.id));
+      // (Not the guest's when Stripe says it failed because of a bank dispute: the dispute decides who gets that.)
+      const byDispute = reason === FAILED_BY_DISPUTE;
+      const about = await aboutOwner(tx, await ownerOfShare(tx, payment.id));
+      if (about) await writeOwedByHand(tx, { event: `refund:${refund.id}`, paymentId: payment.id, refundId: refund.id, currency: payment.currency, personId: about.customerId, reason: "refund_failed", amountCents: byDispute ? 0 : refund.amountCents });
+      const people = about ? await peopleFor(tx, about) : null;
+      if (about && people) {
+        const [aside] = await tx.select({ amountCents: schema.earningsSetAsides.amountCents }).from(schema.earningsSetAsides).where(eq(schema.earningsSetAsides.id, refund.id));
+        const names = { host: people.hostName, customer: people.customer.name };
+        for (const founder of people.founders) {
+          const told = earningsRefundCameBackWordsForFounder({ what: about.what("founder", founder, names), customerName: people.customer.name, hostName: people.hostName, refunded: formatMoney(refund.amountCents, payment.currency), fromEarnings: aside ? formatMoney(aside.amountCents, payment.currency) : null, reason, byDispute });
+          await queueEmail(tx, { to: founder.email, key: `refund-failed-late:${refund.id}:founder:${founder.id}`, subject: told.subject, text: `${told.text}\n\nThe list "Owed by hand" (admin login):\n${appUrl()}/admin/debts\n` });
+        }
+      }
+      return true;
+    }
     const rows = await tx.select().from(debts).where(eq(debts.paymentId, payment.id));
     // Not while money is moving on this payment (a taking, a sending of the share, another refund): what comes of
     // that is found out first. The failure is kept on the refund's line, and the helper comes back to it on every
@@ -2086,12 +2115,24 @@ async function reworkRefundsLeft(tx: Tx, payment: { id: string; chargedCents: nu
   const split = (refunded: number) => splitAfterRefunds({ chargeCents: payment.chargedCents!, refundedCents: refunded, originalHostShareCents: payment.originalHostShareCents! });
   // Everything refunded that is not one of these (before the sending) comes first.
   let running = Math.max(0, refundedCents - left.reduce((sum, one) => sum + one.amountCents, 0));
+  // (Her share as it was sent: what every refund after the sending took from it is measured from here.)
+  const sentShare = split(running).hostShareCents;
   let reductions = 0;
   let excess = 0;
   for (const one of left) {
+    // A refund she gave out of her earnings (plans/210): what her share lost by it was set aside at that moment, to
+    // the cent, and stays what it was. It has no take-back to work out again.
+    if (one.fromEarnings) {
+      running += one.amountCents;
+      reductions += one.hostOwesCents;
+      continue;
+    }
     const [before, after] = [split(running), split(running + one.amountCents)];
     running += one.amountCents;
-    const owes = Math.max(0, before.hostShareCents - after.hostShareCents);
+    // What this refund takes from her share: all that was taken from it up to here, less what the refunds before
+    // this one took. (The same as the share before less the share after, except after a refund out of her earnings,
+    // whose amount stays as it was set aside: a cent of rounding must not be asked of her a second time.)
+    const owes = Math.max(0, sentShare - after.hostShareCents - reductions);
     // The most this refund's take-back may ask now: what it adds to the reductions, never counted beyond what was sent.
     const most = refundOwes({ sentCents: payment.transferCents ?? 0, reductionsBeforeCents: reductions, reductionCents: owes, roomCents: Number.MAX_SAFE_INTEGER });
     reductions += owes;
