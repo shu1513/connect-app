@@ -14,7 +14,7 @@ import { CallsPauseBox } from "@/hosting/calls-pause-box";
 import { HoldBox } from "@/hosting/hold-box";
 import { useOpening } from "@/lib/opening";
 import { BECOME_A_HOST_PAGE, openWebsite } from "@/lib/website";
-import { Photo } from "@/ui/photo";
+import { TopPhoto } from "@/ui/top-photo";
 import { BackLink, Button, Card, Heading, Loading, Notice, Page, Problem, TextLink, Tick, Title, Words } from "@/ui/pieces";
 import { Row, Rows } from "@/ui/rows";
 import { APP_NAME } from "../../../../src/lib/home/app-name";
@@ -151,6 +151,10 @@ export default function HostingScreen() {
       }}
     >
       <BackLink onBack={back} />
+      {/* Her photo, or her letters, as customers see it on her page, above the heading as on the website. It is changed
+          from her Account screen (the founder, 1 January 2027: "My account only"), so here it has no camera; pressing
+          it opens the photo screen. */}
+      {profile && page.photo ? <TopPhoto photoId={page.photo.locked ? null : page.photo.id} name={profile.displayName} label={page.photo.locked ? own.aboutPhoto : page.photo.id ? own.changePhoto : own.choosePhoto} camera={false} onPress={() => router.push("/photo")} /> : null}
       <Title>{title}</Title>
       {/* Where her page stands, at the top and not inside a row that may be closed. A page anyone can open: its address, and "Share my link" into the phone's own share sheet ("Copy", Instagram, Messages and the rest). */}
       {profile?.shareUrl ? (
@@ -216,7 +220,7 @@ export default function HostingScreen() {
 
       {profile ? (
         <>
-          {/* Her page: her profile, her accounts, her photo. */}
+          {/* Her page: her profile and her accounts. */}
           <Rows>
             <Row name={profileSaid.title}>
               <Words soft>{profile.summary ?? say(profileSaid.summary, { name: profile.displayName, app: APP_NAME, handle: profile.handle, country: profile.country }, language)}</Words>
@@ -260,12 +264,6 @@ export default function HostingScreen() {
               <Row name={page.accounts.title} value={page.accounts.list.map((one) => one.name).join(", ")}>
                 {page.accounts.list.length > 0 ? page.accounts.list.map((one) => <Words key={one.id}>{one.name}</Words>) : <Words soft>{accountsSaid.noneYet}</Words>}
                 <Button label={page.accounts.list.length > 0 ? accountsSaid.myAccounts : accountsSaid.howToConnect} kind="plain" onPress={() => router.push("/hosting/accounts")} />
-              </Row>
-            ) : null}
-            {page.photo ? (
-              <Row name={page.photo.title}>
-                <Photo photoId={page.photo.id} name={profile.displayName} />
-                <Button label={page.photo.locked ? own.aboutPhoto : page.photo.id ? own.changePhoto : own.choosePhoto} kind="plain" onPress={() => router.push("/hosting/photo")} />
               </Row>
             ) : null}
           </Rows>

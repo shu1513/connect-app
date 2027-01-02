@@ -1718,21 +1718,21 @@ async function main() {
     const stranger = await send(await form(), { jar: null });
     check("someone who is not logged in is sent to the login page", stranger.status === 303 && stranger.to === "/login", stranger);
     const plain = await send("just words", { headers: { "content-type": "text/plain" } });
-    check("what is not a file form at all: sent back to the photo part of the Hosting page with a sentence", plain.status === 303 && plain.to === "/host" && plain.mark === "#photo" && /choose a picture/.test(plain.says), plain);
+    check("what is not a file form at all: sent back to the photo part of the Account page with a sentence (the Hosting page has no photo part since 1 January 2027)", plain.status === 303 && plain.to === "/account" && plain.mark === "#photo" && /choose a picture/.test(plain.says), plain);
     const boundary = "check-boundary";
     const tooBig = Buffer.concat([Buffer.from(`--${boundary}\r\nContent-Disposition: form-data; name="picture"; filename="big.jpg"\r\nContent-Type: image/jpeg\r\n\r\n`), Buffer.alloc(REQUEST_MAX + 1024, 7), Buffer.from(`\r\n--${boundary}--\r\n`)]);
     const statedBig = await send(tooBig, { headers: { "content-type": `multipart/form-data; boundary=${boundary}` } }).catch((error) => ({ status: 0, to: "", mark: "", says: String(error) }));
     check("a request that says it is over the limit is refused before anything is read or written down", statedBig.status === 303 && /up to 10 MB/.test(statedBig.says) && (await linesOf()) === 0, statedBig);
-    const page = await fetch(`${BASE}/host`, { headers: { cookie: cookieOf(who.jar) }, redirect: "manual" });
+    const page = await fetch(`${BASE}/account`, { headers: { cookie: cookieOf(who.jar) }, redirect: "manual" });
     const html = await page.text();
-    check("the Hosting page has the upload form, for a host with no social media account, and no longer asks for an account first", page.status === 200 && html.includes("data-photo-upload") && html.includes('action="/photo"') && html.includes("Upload a photo") && !html.includes("account above first"), page.status);
+    check("a host's Account page has the upload form, for a host with no social media account, and does not ask for an account first", page.status === 200 && html.includes("data-photo-upload") && html.includes('action="/photo"') && html.includes("Upload a photo") && !html.includes("account above first"), page.status);
     // A real picture would go to a real checking service from here, which this script never does. With no service set
     // up on this computer the start says so, before the file is read.
     if ([process.env.OPENAI_API_KEY, process.env.AZURE_CONTENT_SAFETY_KEY, process.env.SIGHTENGINE_SECRET].some(Boolean)) {
       console.log("  --   a checking service is set up on this computer, so no picture is sent through the address from here");
     } else {
       const good = await send(await form());
-      check("a picture sent through the address, with no checking service set up here: the host is told photos cannot be checked, and nothing is written", good.status === 303 && good.to === "/host" && good.mark === "#photo" && /cannot be checked right now/.test(good.says) && (await linesOf()) === 0 && (await db.select({ id: photos.id }).from(photos).where(eq(photos.userId, row.id))).length === 0, good);
+      check("a picture sent through the address, with no checking service set up here: the host is told photos cannot be checked, and nothing is written", good.status === 303 && good.to === "/account" && good.mark === "#photo" && /cannot be checked right now/.test(good.says) && (await linesOf()) === 0 && (await db.select({ id: photos.id }).from(photos).where(eq(photos.userId, row.id))).length === 0, good);
     }
 
     // Part two: a person who is not a host, and what a host's pages show of a customer.
@@ -1743,10 +1743,10 @@ async function main() {
     };
     const account = await page2("/account", visitor.jar);
     const photoPart = account.html.slice(account.html.indexOf("data-account-photo"));
-    check("the Account page of a person who is not a host has \"My photo\", with the upload form and who will see the photo", account.status === 200 && account.html.includes("data-account-photo") && photoPart.includes("data-photo-upload") && photoPart.includes('action="/photo?from=account"') && (photoPart.includes("Hosts you ask for a call see your photo beside your name") || photoPart.includes("Hosts you ask for a call see your photo and your connected accounts beside your name")) && photoPart.includes("Hosts see") && !photoPart.includes("data-connected-accounts") && !photoPart.includes("We make our own copy"), account.status);
+    check("the Account page of a person who is not a host has \"My photo\", with the upload form and who will see the photo", account.status === 200 && account.html.includes("data-account-photo") && photoPart.includes("data-photo-upload") && photoPart.includes('action="/photo"') && (photoPart.includes("Hosts you ask for a call see your photo beside your name") || photoPart.includes("Hosts you ask for a call see your photo and your connected accounts beside your name")) && photoPart.includes("Hosts see") && !photoPart.includes("data-connected-accounts") && !photoPart.includes("We make our own copy"), account.status);
     const hostAccount = await page2("/account", who.jar);
     const hostPhotoPart = hostAccount.html.slice(hostAccount.html.indexOf("data-account-photo"));
-    check("the Account page of a host has her photo part as the Hosting page has it, with an upload form that brings her back to the Account page", hostAccount.status === 200 && hostPhotoPart.includes("data-photo-upload") && hostPhotoPart.includes('action="/photo?from=account"') && !hostPhotoPart.includes("We make our own copy") && !hostPhotoPart.includes("Your photo stays as it is") && !hostAccount.html.includes("Your photo is on your"), hostAccount.status);
+    check("the Account page of a host has her photo part, with the upload form", hostAccount.status === 200 && hostPhotoPart.includes("data-photo-upload") && hostPhotoPart.includes('action="/photo"') && !hostPhotoPart.includes("We make our own copy") && !hostPhotoPart.includes("Your photo stays as it is") && !hostAccount.html.includes("Your photo is on your"), hostAccount.status);
     const fromAccount = await fetch(`${address}?from=account`, { method: "POST", headers: { origin: BASE, cookie: cookieOf(who.jar), "content-type": "text/plain" }, body: "just words", redirect: "manual" });
     const hostBack = new URL(fromAccount.headers.get("location") ?? "/", BASE);
     const customerSaysHost = await fetch(`${address}?from=host`, { method: "POST", headers: { origin: BASE, cookie: cookieOf(visitor.jar), "content-type": "text/plain" }, body: "just words", redirect: "manual" });
@@ -1758,7 +1758,7 @@ async function main() {
     const plainCustomer = await send("just words", { jar: visitor.jar, headers: { "content-type": "text/plain" } });
     check("a person who is not a host is sent back to the photo part of the Account page", plainCustomer.status === 303 && plainCustomer.to === "/account" && plainCustomer.mark === "#photo" && /choose a picture/.test(plainCustomer.says), plainCustomer);
     const hostPageNow = await page2("/host", who.jar);
-    check("the Hosting page's photo part has no words of explanation", hostPageNow.status === 200 && hostPageNow.html.includes("data-photo-upload") && !hostPageNow.html.includes("We make our own copy") && !hostPageNow.html.includes("Your photo stays as it is"));
+    check("the Hosting page shows her photo as a link to the Account page, and has no photo part of its own", hostPageNow.status === 200 && hostPageNow.html.includes("data-host-top-photo") && hostPageNow.html.includes('href="/account?at=photo#photo"') && !hostPageNow.html.includes("data-photo-upload") && !hostPageNow.html.includes("We make our own copy"));
     // A customer with a photo asks the host on the web for a call.
     const asker = await person("customer");
     await upload(asker);

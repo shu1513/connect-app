@@ -948,7 +948,8 @@ async function main() {
       const wes = await newHost("wes");
       const hosting = await send("/host", { jar: wes.jar });
       const button = /<button[^>]*type="submit"[^>]*>\s*Connect my Instagram\s*<\/button>/.test(hosting.text);
-      const section = hosting.text.slice(hosting.text.indexOf('id="social"'), hosting.text.indexOf('id="photo"'));
+      // (Up to the next part that is always drawn: "Getting paid". Her photo is no part of this page since 1 January 2027.)
+      const section = hosting.text.slice(hosting.text.indexOf('id="social"'), hosting.text.indexOf('id="paid"'));
       check(
         `the Hosting page has no code, no "Check now" and no field for an account's name; the Instagram button is ${on ? "there, as a real button, with the note about Creator accounts" : "not there"} (the sign-in is ${on ? "on" : "off"} for the app)`,
         hosting.status === 200 && section.length > 0 && !/connect-[a-z0-9]{10}|Check now|I(&#x27;|')ve done it|Account name|name="network"/.test(section) && button === on && section.includes("Instagram lets only Creator and Business accounts") === on,

@@ -19,14 +19,14 @@ export function initialsOf(name: string): string {
  * Each photo id gets a piece of its own: when the id changes, or goes and comes back, nothing of
  * the picture before is left to show.
  */
-export function Photo({ photoId, name, small = false, big = false }: { photoId: string | null; name: string; small?: boolean; /** At the top of a host's page. */ big?: boolean }) {
-  return <OnePhoto key={photoId ?? "none"} photoId={photoId} name={name} small={small} big={big} />;
+export function Photo({ photoId, name, small = false, big = false, top = false }: { photoId: string | null; name: string; small?: boolean; /** At the top of a host's page. */ big?: boolean; /** At the top of the person's own Account or Hosting screen (./top-photo.tsx). */ top?: boolean }) {
+  return <OnePhoto key={photoId ?? "none"} photoId={photoId} name={name} small={small} big={big} top={top} />;
 }
 
 /** How long a photo may stay on the screen past its end while the question is asked again: the time a question may take. */
 const GRACE_MS = 15_000;
 
-function OnePhoto({ photoId, name, small, big }: { photoId: string | null; name: string; small: boolean; big: boolean }) {
+function OnePhoto({ photoId, name, small, big, top }: { photoId: string | null; name: string; small: boolean; big: boolean; top: boolean }) {
   const colors = useColors();
   // What a screen reader says for the picture, in the language in effect (plans/171, part 4, piece 4a).
   const language = useLanguage();
@@ -79,12 +79,12 @@ function OnePhoto({ photoId, name, small, big }: { photoId: string | null; name:
       listener.remove();
     };
   }, [photoId]);
-  const size = small ? 44 : big ? 80 : 64;
+  const size = small ? 44 : top ? 96 : big ? 80 : 64;
   const round = { width: size, height: size, borderRadius: size / 2 };
   if (picture) return <Image source={{ uri: picture }} style={round} accessibilityIgnoresInvertColors accessibilityLabel={say(photoOf, { name }, language)} />;
   return (
     <View style={[round, styles.initials, { backgroundColor: colors.notice, borderColor: colors.noticeLine }]} accessibilityElementsHidden importantForAccessibility="no">
-      <Text allowFontScaling={false} style={[styles.letters, { color: colors.accentDeep, fontSize: small ? 15 : big ? 26 : 20 }]}>{initialsOf(name)}</Text>
+      <Text allowFontScaling={false} style={[styles.letters, { color: colors.accentDeep, fontSize: small ? 15 : top ? 32 : big ? 26 : 20 }]}>{initialsOf(name)}</Text>
     </View>
   );
 }

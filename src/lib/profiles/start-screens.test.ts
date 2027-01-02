@@ -90,7 +90,8 @@ describe("where a photo step comes back to", () => {
   it("is the page its button was pressed on: the Hosting page unless it names her Account page or `/start`", () => {
     expect(photoPageOf("account")).toBe("/account");
     expect(photoPageOf("start")).toBe("/start");
-    for (const back of ["host", "", null, undefined, "https://elsewhere.example"]) expect(photoPageOf(back)).toBe("/host");
+    // (Never the Hosting page: it has no photo part since 1 January 2027.)
+    for (const back of ["host", "", null, undefined, "https://elsewhere.example"]) expect(photoPageOf(back)).toBe("/account");
   });
   it("on `/start` that is \"Connect and verify my accounts\", with what the step has to say", () => {
     // What a step says travels signed (src/lib/notice.ts): a key of this test's own.
@@ -101,9 +102,8 @@ describe("where a photo step comes back to", () => {
     expect(told.searchParams.get("at")).toBe("account");
     // The sentence is signed for `/start`, so that page shows it.
     expect(readNotice("/start", Object.fromEntries(told.searchParams))).toBe("That picture cannot be used.");
-    // The other two pages open at their photo part, as before.
-    expect(photoAddress("/host", "")).toBe("/host#photo");
-    expect(photoAddress("/account", "")).toBe("/account#photo");
+    // The Account page opens at its photo part, as before.
+    expect(photoAddress("/account", "")).toBe("/account?at=photo#photo");
     vi.unstubAllEnvs();
   });
 });
