@@ -455,7 +455,7 @@ describe("the form", () => {
     expect(lengthsSent(["007"])).toEqual([7]);
   });
   it("a change never sends the handle, the country or anything about the agreement", () => {
-    expect(changeBody(typed)).toEqual({ displayName: " Hana ", about: "x", price: "20", languages: ["en"], sellerKind: "private" });
+    expect(changeBody(typed)).toEqual({ about: "x", price: "20", languages: ["en"], sellerKind: "private" });
   });
   it("the tick names each document by its title", () => {
     expect(tickWords("I have read and accept the", hosting().agreements)).toBe("I have read and accept the Host Agreement.");

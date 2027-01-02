@@ -544,14 +544,15 @@ export function profileFieldsFrom(sent: Record<string, unknown>, applying: boole
   // A value of the wrong kind is refused, never read as empty: a malformed change must not wipe what is saved.
   if ((sent.about !== undefined && typeof sent.about !== "string") || !Array.isArray(sent.languages) || !sent.languages.every((one) => typeof one === "string")) return { problem: refusals.somethingMissing };
   const about = text(sent.about) ?? "";
-  if (displayName === null || displayName.length < NAME_MIN || displayName.length > NAME_MAX) return { problem: say(refusals.nameLength, { min: NAME_MIN, max: NAME_MAX }, language) };
+  // Her name is asked only of someone applying (plans/204-one-display-name.md): "My host profile" has no name field.
+  if (applying && (displayName === null || displayName.length < NAME_MIN || displayName.length > NAME_MAX)) return { problem: say(refusals.nameLength, { min: NAME_MIN, max: NAME_MAX }, language) };
   if (about.length > ABOUT_MAX) return { problem: say(refusals.aboutLength, { max: ABOUT_MAX }, language) };
   if (sent.priceCurrency !== undefined && typeof sent.priceCurrency !== "string") return { problem: refusals.somethingMissing };
   const handle = text(sent.handle) ?? "";
   if (applying && !new RegExp(`^[A-Za-z0-9_]{${HANDLE_MIN},${HANDLE_MAX}}$`).test(handle)) return { problem: refusals.handleAsTyped };
   const languages = sent.languages as string[];
   return {
-    displayName,
+    displayName: displayName ?? "",
     about,
     price: typeof sent.price === "string" || typeof sent.price === "number" ? sent.price : "",
     // Only what an app that drew the choice sent: without it her price stays in the money it is in.

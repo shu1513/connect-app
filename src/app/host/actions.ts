@@ -324,8 +324,8 @@ export async function saveProfile(formData: FormData) {
   const mine = await hostProfileSaid();
   let notice: string;
   try {
+    // (No name: "My host profile" has no name field since plans/204. Her display name is changed on her Account page.)
     await updateHostProfile(user.id, {
-      displayName: String(formData.get("displayName") ?? ""),
       about: String(formData.get("about") ?? ""),
       pricePer15Cents: priceCents(formData.get("price")),
       // Sent only where the form drew the choice (plans/182, part 4).

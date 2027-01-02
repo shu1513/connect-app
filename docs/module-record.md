@@ -28623,7 +28623,7 @@ older check scripts did.
 ## One switch for a channel's videos (plan 205, 1 January 2027)
 
 The founder: one switch, "Show my YouTube videos", in place of the two beside a linked YouTube channel; it does
-both, and it is on by default. Plan: `plans/205-one-videos-slide.md`. Lawyer: section 157.
+both, and it is on by default. Plan: `plans/205-one-videos-slide.md`. Lawyer: section 158.
 
 - **One place decides** (`src/lib/profiles/videos-slide.ts`, new): whether an account has the switch, whether it
   stands on (either of the two is on), and the press, which moves both. The Hosting page, the Account page and

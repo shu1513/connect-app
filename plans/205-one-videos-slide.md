@@ -36,7 +36,7 @@ words:
   host's videos are no posts (the founder has posts switched off): "Hosts you book now see your newest YouTube
   videos. You can switch that off in Hosting, under the account." A customer is shown no sentence after linking
   (as before); he finds the switch on, under the account. Nothing on his screen says that the hosts he books see
-  the videos: only the Privacy Policy does (the founder was told this before he chose; lawyer file section 157).
+  the videos: only the Privacy Policy does (the founder was told this before he chose; lawyer file section 158).
 - **A channel linked in place of another one** is shown from that moment, like a new one. The same channel linked
   again keeps the person's own choice, on or off.
 - **A paused person can switch off, and can switch on only the videos for the hosts they book**; posts cannot be
@@ -59,7 +59,7 @@ The Privacy Policy's draft of 31 December 2026 said that a person's newest video
 this on", on the ground of "Your consent, given by switching it on". Both are no longer true. That draft was
 never online (creatorblvd.com/privacy?version=2026-12-31 answered 404 on 1 January 2027), so it is corrected in
 place, with its summary: sections 2.1, 2.3, 3 and 4.1. The ground is now our and the host's legitimate interest,
-with the switch and the right to object. Whether that ground holds is a question for the lawyer: section 157 of
+with the switch and the right to object. Whether that ground holds is a question for the lawyer: section 158 of
 `docs/for-the-lawyer.md`.
 
 The Host Agreement (section 13.5, posts are on from connecting) names no label and needs no change.

@@ -22,7 +22,8 @@ export const ACCOUNT_WORDS = {
   emailLead: "Email:",
   /** How an email address is changed: with the address to write to (`supportEmail`). */
   emailChange: "To change your email address, write to {supportEmail}.",
-  name: "Name",
+  // The one name the app shows for a person (plans/204-one-display-name.md): the word step 2 of hosting uses.
+  name: "Display name",
   zone: "Time zone",
   save: "Save",
   saved: "Your details were saved.",

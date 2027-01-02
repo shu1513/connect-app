@@ -368,9 +368,9 @@ export function applyBody(form: ProfileForm, agreements: readonly AppAgreement[]
   return { displayName: form.displayName, handle: form.handle, about: form.about, price: form.price, ...(form.priceCurrency ? { priceCurrency: form.priceCurrency } : {}), country: form.country, languages: form.languages, ...(form.lengths ? { lengths: lengthsSent(form.lengths) } : {}), sellerKind: form.sellerKind ?? undefined, agreed: form.agreed, agreements: form.agreed ? shownOf(agreements) : [] };
 }
 
-/** What "Save profile" sends: never the handle, which cannot be changed, or the country, which is changed on the website (plan 83). */
+/** What "Save profile" sends: never the handle, which cannot be changed, the country, which is changed on the website (plan 83), or her display name, which is changed on her Account screen (plans/204). */
 export function changeBody(form: ProfileForm): Record<string, unknown> {
-  return { displayName: form.displayName, about: form.about, price: form.price, ...(form.priceCurrency ? { priceCurrency: form.priceCurrency } : {}), languages: form.languages, sellerKind: form.sellerKind ?? undefined };
+  return { about: form.about, price: form.price, ...(form.priceCurrency ? { priceCurrency: form.priceCurrency } : {}), languages: form.languages, sellerKind: form.sellerKind ?? undefined };
 }
 
 /** The words beside the agreement's tick: the server's own start, then each document by its title. */
