@@ -10353,8 +10353,9 @@ payout account that went through is 14 days old (a host who was never paid reads
   United States only, and other countries read "on its own schedule" or "within a few working days".
 
 So the two times, which are Stripe's published ones for the United States, are now said to hosts in every
-country. **For the lawyer:** is "typically" enough in each of the 33 countries, and should the sentence name
-Stripe as the source of the times?
+country. **For the lawyer:** is "typically" enough in each of the 39 countries a host can be based in (the 33,
+and the six where the guest's card is charged in the host's own name, plan 78, also for the hosts who stay there
+when new applications from those six are closed), and should the sentence name Stripe as the source of the times?
 
 ## 162. A host gives a refund after she was paid, out of earnings not yet sent (a plan, 1 January 2027; plan 210; nothing is built)
 
