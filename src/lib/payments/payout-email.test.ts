@@ -16,7 +16,7 @@ import { emailOnlyText, PAYOUT_EMAIL_IN_ENGLISH, payoutEmailIn, type PayoutEmail
 import { payoutEmailSaid } from "./payout-email-said";
 import { PAYOUT_EMAIL, PAYOUT_EMAIL_TERMS } from "./payout-email-words";
 import { payoutsReadyWords } from "./payouts-ready-rules";
-import { couldNotSendWords, earningsReminderWords, uncollectedWords, type UncollectedFacts } from "./uncollected-words";
+import { couldNotSendWords, earningsReminderWords, uncollectedWords, weeklyCouldNotSendWords, type UncollectedFacts } from "./uncollected-words";
 
 // Plan 171, part 5, piece 5h: the emails about money that goes to a host are written for the host who RECEIVES
 // them, in her language; the English of each is to the letter what it was.
@@ -95,8 +95,8 @@ describe("the two areas", () => {
     expect(AREAS["payout-email"]).toBe(PAYOUT_EMAIL);
     expect(AREAS["payout-email-terms"]).toBe(PAYOUT_EMAIL_TERMS);
     expect(words("en", "payout-email")).toBe(PAYOUT_EMAIL);
-    expect(sentencesOf(PAYOUT_EMAIL)).toHaveLength(19);
-    expect(sentencesOf(PAYOUT_EMAIL_TERMS)).toHaveLength(37);
+    expect(sentencesOf(PAYOUT_EMAIL)).toHaveLength(20);
+    expect(sentencesOf(PAYOUT_EMAIL_TERMS)).toHaveLength(38);
     for (const { name, english } of [...sentencesOf(PAYOUT_EMAIL), ...sentencesOf(PAYOUT_EMAIL_TERMS)]) expect(faultsOfEnglish(english), name).toEqual([]);
   });
 
@@ -431,13 +431,14 @@ describe("no word of these emails is written outside a sentence of an area", () 
                     look(uncollectedWords(facts, WRAPPED), facts);
                   }
     for (const reason of ["no_account", "not_ready"] as const) look(couldNotSendWords({ amount: "$40.00", reason }, WRAPPED), reason);
+    look(weeklyCouldNotSendWords({ amount: "$94.50" }, WRAPPED), "weekly");
     look(earningsReminderWords({ name: "Tom", amount: "$40.00", link: "https://connect.test/host" }, WRAPPED), "reminder");
     for (const deleted of [false, true]) look(cameBackWords({ amount: "A$84.55", deleted, supportEmail: "help@example.com" }, WRAPPED), { deleted });
     for (const failureCode of [null, "no_account", "account_closed", "account_frozen", "invalid_account_number", "incorrect_account_holder_name", "could_not_process"])
       for (const cannotSignIn of [false, true]) for (const earlier of [false, true]) look(payoutCameBackWords({ amount: "£31.20", failureCode, cannotSignIn, earlier, supportEmail: "s@e.example" }, WRAPPED), { failureCode, cannotSignIn, earlier });
     look(payoutsReadyWords({ name: "Maya", link: "https://x.test/host" }, WRAPPED), "payouts ready");
     look(topPriceEmail({ name: "Hana" }, { topPricePer15Cents: 150_000, priceWas: 200_000 }, "https://connect.example", WRAPPED), "top price");
-    expect(readings).toBe(256 + 2 + 1 + 2 + 28 + 1 + 1);
+    expect(readings).toBe(256 + 2 + 1 + 1 + 2 + 28 + 1 + 1);
   });
 
   it("and every sentence of the two areas is written by some email", () => {
@@ -451,6 +452,7 @@ describe("no word of these emails is written outside a sentence of an area", () 
             for (const checkingCharge of either(null, "KC"))
               for (const abroad of either(false, true)) for (const deleted of either(false, true)) for (const ownAccount of either(false, true)) keep(uncollectedWords({ sent, charge, notSent, checking, checkingCharge, abroad, deleted, ownAccount }, WRAPPED));
     for (const reason of ["no_account", "not_ready"] as const) keep(couldNotSendWords({ amount: "A", reason }, WRAPPED));
+    keep(weeklyCouldNotSendWords({ amount: "A" }, WRAPPED));
     keep(earningsReminderWords({ name: "Tom", amount: "A", link: "https://connect.test/host" }, WRAPPED));
     for (const deleted of [false, true]) keep(cameBackWords({ amount: "A", deleted, supportEmail: "E" }, WRAPPED));
     for (const failureCode of [null, ...Object.keys(PAYOUT_EMAIL.reasons)]) for (const cannotSignIn of [false, true]) for (const earlier of [false, true]) keep(payoutCameBackWords({ amount: "A", failureCode, cannotSignIn, earlier, supportEmail: "E" }, WRAPPED));

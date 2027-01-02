@@ -8,7 +8,7 @@ vi.mock("@/lib/messages/messages", () => ({}));
 vi.mock("@/lib/email", () => ({}));
 
 import { nextTryAt, TELL_ANYWAY_AFTER_MS } from "./uncollected";
-import { couldNotSendWords, STARTED_BY_CONNECT, STARTED_BY_CONNECT_OWN_ACCOUNT, uncollectedWords } from "./uncollected-words";
+import { couldNotSendWords, STARTED_BY_CONNECT, STARTED_BY_CONNECT_OWN_ACCOUNT, uncollectedWords, weeklyCouldNotSendWords } from "./uncollected-words";
 import { APP_NAME } from "@/lib/home/app-name";
 
 const at = (iso: string) => new Date(iso);
@@ -156,5 +156,15 @@ describe("what the host is told", () => {
     expect(details.text).toContain("Your payout account at Stripe, the company that pays your bank, is not ready.");
     expect(details.text).not.toContain("You have not set up a payout account yet.");
     for (const told of [none, details]) expect(told.text).not.toMatch(/address/i);
+  });
+
+  // plans/209, decision 5: one message when a weekly payment cannot be sent. The sentence is the founder's, to the letter.
+  it("says that a weekly payment could not be sent, in the founder's sentence", () => {
+    const told = weeklyCouldNotSendWords({ amount: "$94.50" });
+    expect(told.subject).toBe("We could not send your weekly payment");
+    expect(told.text).toBe("We could not send your weekly payment of $94.50: your payout account at Stripe is not ready. Nothing was taken. Please check your payout details under Earnings. We try again once a day.");
+    expect(weeklyCouldNotSendWords({ amount: "A$76.33" }).text).toContain("your weekly payment of A$76.33:");
+    // None of the words of the 90-day send, which say "90 days", "25 cents" and "once a month".
+    expect(told.text).not.toMatch(/90 days|25 cents|once a month/);
   });
 });

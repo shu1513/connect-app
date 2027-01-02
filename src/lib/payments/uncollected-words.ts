@@ -125,6 +125,19 @@ export function couldNotSendWords(facts: { amount: string; reason: "no_account" 
 }
 
 /**
+ * What a host is told, once, when her weekly payment could not be sent because her payout account is not ready
+ * (plans/209-paid-automatically-every-week.md, decision 5; the sentence is the founder's). Not again until a
+ * payment of hers has gone through. `amount`: what was to be sent, in the money it is counted in.
+ */
+export function weeklyCouldNotSendWords(facts: { amount: string }, said: PayoutEmailSaid = PAYOUT_EMAIL_IN_ENGLISH): { subject: string; text: string } {
+  const { email, terms, language } = said;
+  return {
+    subject: say(email.weeklyCouldNotSendSubject, {}, language),
+    text: say(terms.weeklyCouldNotSend, { amount: facts.amount, earnings: quotedIn(said, said.names.earnings, terms.weeklyCouldNotSend, PAYOUT_EMAIL_TERMS.weeklyCouldNotSend) }, language),
+  };
+}
+
+/**
  * The reminder to a host who has earnings ready and has given no sign of life for 30 days, and once more after 60
  * (plans/79-silent-host-is-sent-her-earnings.md, decision 5). It asks for nothing but a sign-in, and never for an
  * address. The same words both times. It says what happens after 90 days, as the Host Agreement does (section 7.7).

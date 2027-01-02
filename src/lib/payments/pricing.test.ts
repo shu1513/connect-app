@@ -28,6 +28,8 @@ import {
   STRIPE_MAX_CHARGE_CENTS,
   topPriceOf,
   topPriceProblem,
+  weeklyAmounts,
+  WEEKLY_SMALL_WAITS_DAYS,
 } from "./pricing";
 
 // The founder's example: $20 per 15 minutes.
@@ -173,6 +175,47 @@ describe("the split after a refund", () => {
   });
   it("refuses a refund bigger than the charge", () => {
     expect(() => splitAfterRefunds({ ...original, refundedCents: 8001 })).toThrow();
+  });
+});
+
+// plans/209-paid-automatically-every-week.md, decision 2, and "What a host sees".
+describe("what a weekly payment sends", () => {
+  const now = new Date("2027-01-12T12:00:00Z");
+  const daysAgo = (days: number, extraMs = 0) => new Date(now.getTime() - days * 24 * 3_600_000 + extraMs);
+  it("sends every share whole, with no payout fee", () => {
+    expect(weeklyAmounts([{ id: "a", shareCents: 8000, readyAt: daysAgo(3) }, { id: "b", shareCents: 4000, readyAt: daysAgo(1) }], { now })).toEqual([
+      { id: "a", amountCents: 8000, payoutFeeCents: 0 },
+      { id: "b", amountCents: 4000, payoutFeeCents: 0 },
+    ]);
+  });
+  it("sends nothing for no shares, and nothing for shares that come to nothing", () => {
+    expect(weeklyAmounts([], { now })).toBeNull();
+    expect(weeklyAmounts([{ id: "a", shareCents: 0, readyAt: daysAgo(40) }], { now })).toBeNull();
+  });
+  it("less than $1.00 waits for the next payment; $1.00 is sent", () => {
+    expect(weeklyAmounts([{ id: "a", shareCents: 99, readyAt: daysAgo(2) }], { now })).toBeNull();
+    expect(weeklyAmounts([{ id: "a", shareCents: 60, readyAt: daysAgo(2) }, { id: "b", shareCents: 39, readyAt: daysAgo(1) }], { now })).toBeNull();
+    expect(weeklyAmounts([{ id: "a", shareCents: 100, readyAt: daysAgo(2) }], { now })).toEqual([{ id: "a", amountCents: 100, payoutFeeCents: 0 }]);
+    expect(weeklyAmounts([{ id: "a", shareCents: 60, readyAt: daysAgo(2) }, { id: "b", shareCents: 40, readyAt: daysAgo(1) }], { now })?.length).toBe(2);
+  });
+  it("but never for ever: once its oldest part has been ready for 28 days it is sent anyway", () => {
+    expect(WEEKLY_SMALL_WAITS_DAYS).toBe(28);
+    expect(weeklyAmounts([{ id: "a", shareCents: 50, readyAt: daysAgo(28, 1) }], { now })).toBeNull();
+    expect(weeklyAmounts([{ id: "a", shareCents: 50, readyAt: daysAgo(28) }], { now })).toEqual([{ id: "a", amountCents: 50, payoutFeeCents: 0 }]);
+    // The oldest part counts, and everything that is ready goes with it.
+    expect(weeklyAmounts([{ id: "a", shareCents: 30, readyAt: daysAgo(2) }, { id: "b", shareCents: 20, readyAt: daysAgo(30) }], { now })).toEqual([
+      { id: "a", amountCents: 30, payoutFeeCents: 0 },
+      { id: "b", amountCents: 20, payoutFeeCents: 0 },
+    ]);
+    // A share with no date in the books is never old enough by itself.
+    expect(weeklyAmounts([{ id: "a", shareCents: 50, readyAt: null }], { now })).toBeNull();
+  });
+  it("the small amount is the lowest price a call can have in that money", () => {
+    for (const money of PRICE_CURRENCIES) {
+      const lowest = priceLimitsOf(money).minPricePer15Cents;
+      expect(weeklyAmounts([{ id: "a", shareCents: lowest - 1, readyAt: daysAgo(2) }], { now, currency: money }), money).toBeNull();
+      expect(weeklyAmounts([{ id: "a", shareCents: lowest, readyAt: daysAgo(2) }], { now, currency: money }), money).toEqual([{ id: "a", amountCents: lowest, payoutFeeCents: 0 }]);
+    }
   });
 });
 

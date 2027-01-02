@@ -1,0 +1,5 @@
+ALTER TABLE "uncollected_tries" ADD COLUMN "week_of" date;--> statement-breakpoint
+ALTER TABLE "uncollected_tries" ADD COLUMN "week_ended" text;--> statement-breakpoint
+CREATE UNIQUE INDEX "uncollected_tries_week_idx" ON "uncollected_tries" USING btree ("host_id","week_of") WHERE "uncollected_tries"."outcome" = 'collected' and "uncollected_tries"."week_of" is not null and "uncollected_tries"."week_ended" is null;--> statement-breakpoint
+CREATE INDEX "uncollected_tries_host_week_idx" ON "uncollected_tries" USING btree ("host_id","week_of") WHERE "uncollected_tries"."week_of" is not null;--> statement-breakpoint
+ALTER TABLE "uncollected_tries" ADD CONSTRAINT "uncollected_tries_week_ended" CHECK ("uncollected_tries"."week_ended" is null or ("uncollected_tries"."week_of" is not null and (("uncollected_tries"."week_ended" = 'empty' and "uncollected_tries"."outcome" = 'nothing') or ("uncollected_tries"."week_ended" = 'refused' and "uncollected_tries"."outcome" = 'collected'))));

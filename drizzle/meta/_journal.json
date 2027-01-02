@@ -1268,6 +1268,13 @@
       "when": 1798876610127,
       "tag": "0180_ready_after_request",
       "breakpoints": true
+    },
+    {
+      "idx": 181,
+      "version": "7",
+      "when": 1798878572032,
+      "tag": "0181_weekly_try",
+      "breakpoints": true
     }
   ]
 }

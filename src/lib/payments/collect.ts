@@ -29,7 +29,7 @@ import { countPair, freshNow, syncPayment } from "@/lib/contributions/charge";
 import { lockContribution, lockContributionPayment, lockPair } from "@/lib/contributions/locks";
 import { applyTransferSent, currentSplit, transferSteps, type TransferParams } from "./actions";
 import { requestHolds } from "@/lib/refunds/requests";
-import { accountOfPlaceKey, AT_CONNECT, choosePlace, placeKeyOf, placesInOrder, stillThePlace, type PlaceOf } from "./collect-place";
+import { accountOfPlaceKey, AT_CONNECT, choosePlace, placeKeyOf, placeMarkOf, placesInOrder, readSeen, seenOf, stillThePlace, type PlaceOf } from "./collect-place";
 import { COLLECT_REFUSALS, EARNINGS_REFUSALS } from "./collect-refusals";
 import { noteHostActiveQuietly } from "@/lib/profiles/last-active";
 import { placeAccountReady, refreshPayoutsReady } from "./hosts";
@@ -48,7 +48,8 @@ import {
   type Tx,
 } from "./operations";
 import { inOwnMoney, ownMoneySum, ownMoneyText, type OwnMoney } from "./own-money";
-import { asPriceCurrency, collectionAmounts, type PriceCurrency } from "./pricing";
+import { asPriceCurrency, collectionAmounts, weeklyAmounts, type PriceCurrency } from "./pricing";
+import { RESERVED } from "@/lib/disputes/takeback-rules";
 import { heldBack, stillFirstPayment, type HeldBack } from "./rules";
 import { APP_NAME } from "@/lib/home/app-name";
 
@@ -65,6 +66,8 @@ export const CLOSED_ACCOUNT = EARNINGS_REFUSALS.closedAccount;
 export const DELETED_ACCOUNT = EARNINGS_REFUSALS.deletedAccount;
 // What only the helper or the founder is answered with stays English.
 export const NO_WAITED_SHARE = "None of the earnings that are ready has waited 75 days.";
+/** Only the helper and the founder read this (plans/209): what is ready is too little for a weekly payment by itself. */
+export const WEEKLY_TOO_LITTLE = "What is ready is too little for a weekly payment by itself. It joins the next payment.";
 export const HOST_COLLECTS = "This host's account is open, so they collect their earnings themselves.";
 /** A host reads this one: the area "earnings-refusals" has its sentence. */
 export const DISPUTE_MESSAGE_WAITING = EARNINGS_REFUSALS.disputeWaiting;
@@ -192,8 +195,8 @@ export async function disputeMessageWaiting(reader: Reader = db): Promise<boolea
 
 type StartedTransfer = StartedOperation<TransferParams> & { paymentId: string };
 
-/** The figures beside the button, as a press carries them back: what is sent and the charge, in the cents of the books. */
-export const seenOf = (figures: { sendCents: number; feeCents: number; currency?: string }): string => `${figures.currency ?? "usd"}:${figures.sendCents}:${figures.feeCents}`;
+// (What a press carries back of the page it was made on, `seenOf`, is in collect-place.ts: it needs no database.)
+export { seenOf };
 
 /** What starts a collection. */
 export type CollectionInput = {
@@ -209,6 +212,11 @@ export type CollectionInput = {
    * ones first. In US dollars the charge is the same 25 cents whatever is ready, and a press takes what is ready,
    * as it always did; but never US dollars for a press that showed another money, nor the other way round. A
    * phone app from before sends none: its press is taken as before.
+   *
+   * It also names the place it showed (plans/209, part B). Since the app sends money by itself on Tuesdays, a host
+   * with money in two places who leaves the question open over 4:00 AM could confirm one place and be paid from
+   * the other, also in US dollars. If the place this collection would take is another one, nothing is accepted
+   * and she reads the new figures first. A page or an app from before names no place: taken as before.
    */
   seen?: string | null;
   /**
@@ -228,6 +236,14 @@ export type CollectionInput = {
    * an own Stripe account of hers waits for her press, or for its own 75 days.
    */
   onlyConnectHeld?: boolean;
+  /**
+   * The weekly payment (plans/209-paid-automatically-every-week.md). Three things are its own: no payout fee is
+   * taken (decision 2); an amount under the lowest price a call can have waits for the next payment, 28 days at
+   * most (`weeklyAmounts`); and what Connect holds for her is not sent while she owes Connect money that is not yet
+   * taken, called off or settled (we do not send money by ourselves to someone who owes us). What is in an own
+   * Stripe account of hers is still paid from there.
+   */
+  weekly?: boolean;
   /** Only `collectEarnings` passes this: the place its look before the press chose (below). */
   place?: ChosenPlace | null;
   /** Only the check scripts pass this, to pretend it is another day. */
@@ -241,6 +257,39 @@ export type CollectionInput = {
  * places it passed over.
  */
 export type ChosenPlace = { key: string; destination: string | null; ready: boolean; passedOver: string[] };
+
+/**
+ * Whether this host owes Connect money that is not yet taken, called off or settled (plans/47 and 50). While she
+ * does, the helper sends her nothing of what Connect holds for her by itself (plans/79, and the weekly payment of
+ * plans/209). Her own press is not asked this.
+ */
+export async function owesConnect(reader: Reader, hostId: string): Promise<boolean> {
+  const [owed] = await reader.select({ id: schema.hostDebts.id }).from(schema.hostDebts).where(and(eq(schema.hostDebts.hostId, hostId), inArray(schema.hostDebts.status, [...RESERVED, "taking"]))).limit(1);
+  return Boolean(owed);
+}
+
+/**
+ * What a collection sends for each of these shares of one place, or null when it would send nothing: the usual
+ * payout fee for a press and for the helper's other sends, none for the weekly payment (plans/209, decision 2).
+ * `closed`: the account is closed, and 25 cents or less is sent whole.
+ */
+/**
+ * For the weekly payment only: a place that holds too little for one (less than the lowest call price, not yet 28
+ * days old) is left out when another place of hers holds enough. Otherwise a few cents in the account a host left
+ * would stand in front of the $100.00 Connect holds for her: chosen first, refused as too little, and the week
+ * over. When no place holds enough they all stay, and the refusal says so. A press is not touched.
+ */
+function enoughForWeekly<P extends { shares: readonly { payment: Payment; shareCents: number }[] }>(input: Pick<CollectionInput, "weekly">, places: P[], closed: boolean, now: Date): P[] {
+  if (!input.weekly) return places;
+  const enough = places.filter((place) => amountsFor(input, place.shares, closed, now) !== null);
+  return enough.length > 0 ? enough : places;
+}
+
+function amountsFor(input: Pick<CollectionInput, "weekly">, shares: readonly { payment: Payment; shareCents: number }[], closed: boolean, now: Date) {
+  const currency = moneyOfShares(shares);
+  if (input.weekly) return weeklyAmounts(shares.map((share) => ({ id: share.payment.id, shareCents: share.shareCents, readyAt: share.payment.transferDueAt })), { currency, now });
+  return collectionAmounts(shares.map((share) => ({ id: share.payment.id, shareCents: share.shareCents })), { wholeIfSmall: closed, currency });
+}
 
 /** The press found another place than the look before it had chosen: the look is taken again. Never shown to anyone. */
 class LookAgain extends Error {}
@@ -440,11 +489,19 @@ export async function acceptCollection(input: CollectionInput): Promise<{ existi
     // (For a closed account, 25 cents or less is sent whole, with a charge of zero. Nobody can sign in to it and no
     // new call adds to it, and a deleted account's wipe waits for every cent.)
     // (The charge is the one of the money the place's shares are counted in: plans/182, decision 9.)
-    const amountsOf = (shares: typeof ready) => collectionAmounts(shares.map((share) => ({ id: share.payment.id, shareCents: share.shareCents })), { wholeIfSmall: Boolean(person?.closedAt), currency: moneyOfShares(shares) });
+    // (The weekly payment takes no payout fee, and lets an amount under the lowest call price wait: plans/209.)
+    const amountsOf = (shares: typeof ready) => amountsFor(input, shares, Boolean(person?.closedAt), now);
+    // (The weekly payment sends nothing of what Connect holds for her while she owes Connect money.)
+    const owes = input.weekly ? await owesConnect(tx, input.hostId) : false;
 
     // One collection takes the ready shares of one place (collect-place.ts): what Connect holds for her, or what is
     // in one own Stripe account of hers. A host who never moved has one place, and it is all of them.
-    const places = placesInOrder(ready, (share) => placeKeyOf(share.payment, here), (share) => share.payment.chargedAt).filter((place) => !input.onlyConnectHeld || place.key === AT_CONNECT);
+    const places = enoughForWeekly(
+      input,
+      placesInOrder(ready, (share) => placeKeyOf(share.payment, here), (share) => share.payment.chargedAt).filter((place) => (!input.onlyConnectHeld || place.key === AT_CONNECT) && !(owes && place.key === AT_CONNECT)),
+      Boolean(person?.closedAt),
+      now,
+    );
     let key: string | null;
     if (chosen) {
       // The look before this press chose the place. Judged again on the shares as they are locked now: if another
@@ -459,7 +516,7 @@ export async function acceptCollection(input: CollectionInput): Promise<{ existi
     const amounts = amountsOf(mine);
     if (!amounts) {
       // (Only the US-dollar charge is the same 25 cents every time: for another money the sentence names no amount.)
-      throw new MoneyError(mine.length === 0 ? COLLECT_REFUSALS.nothing : moneyOfShares(mine) === "usd" ? COLLECT_REFUSALS.tooLittle : COLLECT_REFUSALS.tooLittleForCharge);
+      throw new MoneyError(mine.length === 0 ? COLLECT_REFUSALS.nothing : input.weekly ? WEEKLY_TOO_LITTLE : moneyOfShares(mine) === "usd" ? COLLECT_REFUSALS.tooLittle : COLLECT_REFUSALS.tooLittleForCharge);
     }
     // The figures she confirmed are the figures that are taken (see `seen` above). The money is part of them
     // (plans/182, part 11): after a move she can have Australian dollars ready in the account she left and US
@@ -467,7 +524,10 @@ export async function acceptCollection(input: CollectionInput): Promise<{ existi
     if (input.seen != null) {
       const money = moneyOfShares(mine);
       const now_ = { sendCents: amounts.reduce((sum, one) => sum + one.amountCents, 0), feeCents: amounts.reduce((sum, one) => sum + one.payoutFeeCents, 0), currency: money };
-      if ((money !== "usd" || !input.seen.startsWith("usd:")) && input.seen !== seenOf(now_)) throw new MoneyError(COLLECT_REFUSALS.changed);
+      const shown = readSeen(input.seen);
+      if ((money !== "usd" || !shown.figures.startsWith("usd:")) && shown.figures !== seenOf(now_)) throw new MoneyError(COLLECT_REFUSALS.changed);
+      // The place she confirmed is the place that is taken (plans/209, part B), in US dollars too.
+      if (shown.place !== null && key !== null && shown.place !== placeMarkOf(key)) throw new MoneyError(COLLECT_REFUSALS.changed);
     }
 
     // Where this place's money goes. What Connect holds goes to the account linked to her while she is in one of
@@ -598,10 +658,17 @@ export async function sendCollection(started: StartedTransfer[], collectionId?: 
  */
 async function lookForPlace(input: CollectionInput, now: Date): Promise<{ place: ChosenPlace | null; refusal: string | null }> {
   const ready = (await unsentEarnings(now, input.hostId)).filter((share) => share.heldBack === null);
-  const places = placesInOrder(ready, (share) => share.place, (share) => share.payment.chargedAt).filter((place) => !input.onlyConnectHeld || place.key === AT_CONNECT);
+  // (As the press itself: the weekly payment takes nothing of what Connect holds for her while she owes Connect money.)
+  const owes = input.weekly ? await owesConnect(db, input.hostId) : false;
+  const [person] = await db.select({ closedAt: schema.user.closedAt }).from(schema.user).where(eq(schema.user.id, input.hostId));
+  const places = enoughForWeekly(
+    input,
+    placesInOrder(ready, (share) => share.place, (share) => share.payment.chargedAt).filter((place) => (!input.onlyConnectHeld || place.key === AT_CONNECT) && !(owes && place.key === AT_CONNECT)),
+    Boolean(person?.closedAt),
+    now,
+  );
   if (places.length === 0) return { place: null, refusal: null };
   const here = await placeOf(db, input.hostId);
-  const [person] = await db.select({ closedAt: schema.user.closedAt }).from(schema.user).where(eq(schema.user.id, input.hostId));
   // Each place is looked at only until one can be paid: the places after it are not asked about.
   const seen = new Map<string, Awaited<ReturnType<typeof lookAtPlace>>>();
   for (const place of places) {
@@ -618,7 +685,7 @@ async function lookForPlace(input: CollectionInput, now: Date): Promise<{ place:
 async function lookAtPlace(input: CollectionInput, place: PlaceOf<Earning>, here: HostPlace, closed: boolean, now: Date): Promise<{ destination: string | null; ready: boolean; refusal: string | null; payable: boolean }> {
   const country = place.shares[0].payment.sellerCountry;
   const account = await accountOfPlace(db, input.hostId, place.key, country);
-  const more = collectionAmounts(place.shares.map((share) => ({ id: share.payment.id, shareCents: share.shareCents })), { wholeIfSmall: closed, currency: moneyOfShares(place.shares) }) !== null;
+  const more = amountsFor(input, place.shares, closed, now) !== null;
   const waited = !input.onlyWithWaited || place.shares.some((share) => share.payment.sellerCountry !== null && waitedLongEnough(share.payment.chargedAt, now));
   // An account she left when she moved (never the case for a host who has not moved): one that Stripe cannot be
   // asked about (closed since, say) is not ready. Then the place is passed over, and it does not stand in the way
@@ -636,7 +703,8 @@ async function lookAtPlace(input: CollectionInput, place: PlaceOf<Earning>, here
   if (inOwnAccount.length > 0) {
     // Money in an own Stripe account of hers (plans/78, piece 2d): Stripe must have made it available there.
     const total = inOwnAccount.reduce((sum, share) => sum + share.own!.amount, 0);
-    const paid = wouldCollect(inOwnAccount)?.own?.paid.amount ?? total;
+    // (The weekly payment takes no payout fee out of her account: all of it goes to her bank.)
+    const paid = input.weekly ? total : (wouldCollect(inOwnAccount)?.own?.paid.amount ?? total);
     // The same look the sending takes as its last (own-account-collect.ts), so both judge alike: also what is missing
     // in the account after a take-back, which these earnings fill first.
     const balance = await lookAtOwnAccount({ hostId: input.hostId, account: accountOfPlaceKey(place.key), currency: inOwnAccount[0].own!.currency, country, own: total, charge: total - paid }).catch((error) => {

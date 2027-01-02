@@ -63,7 +63,7 @@ async function main() {
   const { runMissedCalls, runAwayPauses } = await import("../src/lib/missed-calls/missed-calls");
   const { runPostRound } = await import("../src/lib/posts/jobs");
   const { runPublicVideoRound } = await import("../src/lib/profiles/public-video");
-  const { collectUncollected, rerunUnfinishedTries, tellOfCollections } = await import("../src/lib/payments/uncollected");
+  const { collectUncollected, collectWeekly, rerunUnfinishedTries, tellOfCollections } = await import("../src/lib/payments/uncollected");
   const { writeEarningsReminders } = await import("../src/lib/payments/earnings-reminders");
   const { fetchDayRates } = await import("../src/lib/rates/rates");
   const { writeQuietHostEmails } = await import("../src/lib/profiles/quiet-host-email");
@@ -378,6 +378,18 @@ async function main() {
       console.error("[quiet hosts] the daily round failed; it is tried again in ten minutes", error);
     }
   }
+  /**
+   * The weekly payment (plans/209-paid-automatically-every-week.md): every ten minutes, in a loop of its own, so it
+   * never waits behind the daily round. A host whose Tuesday 4:00 AM has come gets her payment at the next look.
+   * While no start day is set (src/lib/payments/weekly-moment.ts), a look does nothing.
+   */
+  const WEEKLY_LOOK_EVERY_MS = 10 * 60_000;
+  let nextWeeklyLookAt = 0;
+  async function weeklyPass() {
+    if (!stripeConfigured() || Date.now() < nextWeeklyLookAt) return;
+    nextWeeklyLookAt = Date.now() + WEEKLY_LOOK_EVERY_MS;
+    await collectWeekly().catch((error) => console.error("[weekly payment] the look failed; the next one comes in ten minutes", error));
+  }
   let uncollectedReruns = 0;
   async function uncollectedRerunPass() {
     if (!stripeConfigured()) return;
@@ -484,6 +496,7 @@ async function main() {
     await followPass();
     await disputePass();
     await uncollectedPass();
+    await weeklyPass();
     await earningsRemindersPass();
     await dayRatesPass();
     await quietHostEmailsPass();
@@ -514,7 +527,7 @@ async function main() {
       await sleep();
     }
   }
-  await Promise.all([loop("closer", tick), loop("jobs", pass), loop("reminders", remindPass), loop("email", sendPass), loop("phone notices", phonePass), loop("connection tests", testPass), loop("pictures", picturePass), loop("follows", followPass), loop("disputes", disputePass), loop("uncollected", uncollectedPass), loop("earnings reminders", earningsRemindersPass), loop("rates", dayRatesPass), loop("quiet hosts", quietHostEmailsPass), loop("payouts ready", payoutsReadyPass),loop("uncollected tries", uncollectedRerunPass), loop("uncollected notices", uncollectedTellPass), loop("wiping", wipePass), loop("calendars", calendarPass), loop("time waits", waitPass), loop("available now", nowPass)]);
+  await Promise.all([loop("closer", tick), loop("jobs", pass), loop("reminders", remindPass), loop("email", sendPass), loop("phone notices", phonePass), loop("connection tests", testPass), loop("pictures", picturePass), loop("follows", followPass), loop("disputes", disputePass), loop("uncollected", uncollectedPass), loop("weekly payment", weeklyPass), loop("earnings reminders", earningsRemindersPass), loop("rates", dayRatesPass), loop("quiet hosts", quietHostEmailsPass), loop("payouts ready", payoutsReadyPass),loop("uncollected tries", uncollectedRerunPass), loop("uncollected notices", uncollectedTellPass), loop("wiping", wipePass), loop("calendars", calendarPass), loop("time waits", waitPass), loop("available now", nowPass)]);
   // A round of pauses that is under way is finished before the helper exits.
   await autoPauseRound;
   process.exit(0);

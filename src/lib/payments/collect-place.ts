@@ -16,6 +16,7 @@
  *
  * No database and no network.
  */
+import { createHash } from "node:crypto";
 import { accountOf, type MadeFor } from "./pay-way";
 
 /** The place of every share Connect holds for a host. The place of a share in an own account is that account's ID ("acct_..."), see `placeKeyOf`. */
@@ -82,4 +83,21 @@ export function choosePlace<P extends { key: string }>(places: readonly P[], can
  */
 export function stillThePlace(places: readonly { key: string }[], chosen: { key: string; passedOver: readonly string[] }): boolean {
   return places.find((place) => !chosen.passedOver.includes(place.key))?.key === chosen.key;
+}
+
+/**
+ * What a press carries back of the page it was made on: the figures beside the button (what is sent and the charge,
+ * in the cents of the books) and, when the page names it, the place those figures were of (plans/209, part B). The
+ * place is carried as a short mark, never as the account's number.
+ */
+export const seenOf = (figures: { sendCents: number; feeCents: number; currency?: string }, place: string | null = null): string =>
+  `${figures.currency ?? "usd"}:${figures.sendCents}:${figures.feeCents}${place === null ? "" : `:${placeMarkOf(place)}`}`;
+
+/** A place of hers as a press names it. */
+export const placeMarkOf = (place: string): string => createHash("sha256").update(place).digest("hex").slice(0, 16);
+
+/** What a press carried, taken apart: its figures, and the mark of its place (null from a page or an app that names none). */
+export function readSeen(seen: string): { figures: string; place: string | null } {
+  const parts = seen.split(":");
+  return { figures: parts.slice(0, 3).join(":"), place: parts.length > 3 ? parts.slice(3).join(":") : null };
 }

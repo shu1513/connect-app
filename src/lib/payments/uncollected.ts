@@ -48,12 +48,15 @@
  *
  * A silent host whose payout account is not ready is told so once for each silence, by message and
  * email (decision 11). After that the helper tries again every 30 days without writing again.
+ *
+ * And a fourth kind of send, for every host with an open account: the weekly payment
+ * (plans/209-paid-automatically-every-week.md). It is at the end of this file, with its own rules. It is built
+ * and not switched on: while no start day is set (weekly-moment.ts), nothing is sent.
  */
-import { and, asc, desc, eq, inArray, isNotNull, isNull, lte, or } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, isNotNull, isNull, lte, ne, notExists, or } from "drizzle-orm";
 import { db, schema } from "@/db";
 import type { UncollectedTry } from "@/db/schema";
 import { errorSummary, queueEmail } from "@/lib/email";
-import { RESERVED } from "@/lib/disputes/takeback-rules";
 import { tell } from "@/lib/messages/messages";
 import { HOME_COUNTRY } from "@/lib/profiles/countries";
 import { formatMoney } from "./access";
@@ -67,6 +70,7 @@ import {
   lastCollectionThrough,
   oldestDatedShare,
   oldestOwnAccountShare,
+  owesConnect,
   unansweredCollectionsOf,
   unsentEarnings,
   viewOfCollection,
@@ -74,7 +78,8 @@ import {
 } from "./collect";
 import { SEND_AFTER_DAYS, silentLongEnough } from "./earnings-reminder-rules";
 import { COLLECT_REFUSALS } from "./earnings-words";
-import { isRefusal } from "@/lib/home/refusal";
+import { EARNINGS_REFUSALS } from "./collect-refusals";
+import { isRefusal, isRefusalOf } from "@/lib/home/refusal";
 import { mayWriteAboutCollection, queueConnectWrote } from "@/lib/notifications/phone-notices";
 import { getHostSettings } from "./hosts";
 import { MoneyError, type Tx } from "./operations";
@@ -82,7 +87,10 @@ import { OWN_ACCOUNT_SEND_AFTER_DAYS, payWayOf, waitedLongEnough } from "./pay-w
 import { connectWayAccountOf, countryOfAccount } from "./place";
 import { emailOnlyText } from "./payout-email-in";
 import { payoutEmailSaid } from "./payout-email-said";
-import { couldNotSendWords, uncollectedWords } from "./uncollected-words";
+import { couldNotSendWords, uncollectedWords, weeklyCouldNotSendWords } from "./uncollected-words";
+import { AT_CONNECT, placesInOrder } from "./collect-place";
+import { asPriceCurrency, weeklyAmounts } from "./pricing";
+import { latestWeeklyMoment, weekIsOver, WEEKLY_START_DAY } from "./weekly-moment";
 import { receiverLanguages } from "@/lib/receiver-language";
 import { APP_NAME } from "@/lib/home/app-name";
 
@@ -123,10 +131,26 @@ const unansweredStops = async (reader: Reader, hostId: string): Promise<boolean>
  * paid in her own name) a share has waited 75 days in her own Stripe account.
  */
 export type Why = "deleted" | "silent" | "waited";
+/** The same, with the weekly payment (plans/209): it is every open account's, and is not one of the three kinds `whySend` finds. */
+type WhyOrWeekly = Why | "weekly";
 
 /** When the next try of a host may be written down, given her latest one: a day later, or 30 days later for a silent host. */
 export function nextTryAt(lastClaimedAt: Date | null, why: Why = "deleted"): Date | null {
   return lastClaimedAt ? new Date(lastClaimedAt.getTime() + (why === "silent" ? SILENT_TRY_AGAIN_AFTER_MS : TRY_AGAIN_AFTER_MS)) : null;
+}
+
+/**
+ * Her latest try, for the time between two tries. A week of the weekly payment that was written down as empty
+ * (plans/209) is a note, not a try: it must not make Tuesday's payment, or any other send, wait a day.
+ */
+async function lastTryOf(reader: Reader, hostId: string): Promise<UncollectedTry | undefined> {
+  const [last] = await reader
+    .select()
+    .from(schema.uncollectedTries)
+    .where(and(eq(schema.uncollectedTries.hostId, hostId), or(isNull(schema.uncollectedTries.weekEnded), ne(schema.uncollectedTries.weekEnded, "empty"))))
+    .orderBy(desc(schema.uncollectedTries.claimedAt))
+    .limit(1);
+  return last;
 }
 
 /**
@@ -150,8 +174,7 @@ export async function whySend(reader: Reader, hostId: string, now: Date): Promis
   if (payWayOf(profile.country) === "host" && !(await hasShareAtConnect(reader, hostId))) return null;
   if (!silentLongEnough(person.lastActiveAt, now)) return null;
   // The send waits while she owes Connect money that is not yet taken, called off or settled (plans/79, the cases).
-  const [owed] = await reader.select({ id: schema.hostDebts.id }).from(schema.hostDebts).where(and(eq(schema.hostDebts.hostId, hostId), inArray(schema.hostDebts.status, [...RESERVED, "taking"]))).limit(1);
-  return owed ? null : "silent";
+  return (await owesConnect(reader, hostId)) ? null : "silent";
 }
 
 /**
@@ -172,16 +195,27 @@ export async function uncollectedSince(reader: Reader, hostId: string, now: Date
  * move under it), and no collection of hers is without its answer. Then the try is marked "collected" in that same
  * step. Gives back words of refusal, or null.
  */
-async function mayCollect(tx: Tx, tryId: string, hostId: string, why: Why, now: Date): Promise<string | null> {
+export async function mayCollect(tx: Tx, tryId: string, hostId: string, why: WhyOrWeekly, now: Date): Promise<string | null> {
   const [tried] = await tx.select().from(schema.uncollectedTries).where(eq(schema.uncollectedTries.id, tryId)).for("update");
   if (!tried || tried.hostId !== hostId || tried.outcome !== null) return TRY_OVER;
-  // Still the same kind as when the try was run: the kind decides whether the payout fee is taken, and the
-  // next try sends by her new kind's rules.
-  if ((await whySend(tx, hostId, now)) !== why) return NOT_SILENT;
+  if (why === "weekly") {
+    // The weekly payment: her account is still open, the try's week is not over, and no weekly payment was made
+    // for that Tuesday (or a later one) meanwhile.
+    const host = await weeklyHost(tx, hostId);
+    if (!host) return NOT_WEEKLY;
+    if (!tried.weekOf || weekIsOver(tried.weekOf, host.timeZone, now)) return WEEK_OVER;
+    if (await paidForWeek(tx, hostId, tried.weekOf)) return WEEK_PAID;
+  } else if ((await whySend(tx, hostId, now)) !== why) {
+    // Still the same kind as when the try was run: the kind decides whether the payout fee is taken, and the
+    // next try sends by her new kind's rules.
+    return NOT_SILENT;
+  }
   // A press of hers from before she deleted may have gone through at Stripe with its answer lost: no second
   // collection on top of one that is not answered.
   if (await unansweredStops(tx, hostId)) return NOT_ANSWERED;
-  await tx.update(schema.uncollectedTries).set({ outcome: "collected", reason: null, endedAt: now }).where(eq(schema.uncollectedTries.id, tryId));
+  // (A weekly payment writes nothing to her, plans/209, decision 4: its try is marked as told at once. It must be
+  // marked: an account's deletion waits for every try that is not yet told, src/lib/profiles/wiping.ts.)
+  await tx.update(schema.uncollectedTries).set({ outcome: "collected", reason: null, endedAt: now, ...(why === "weekly" ? { toldAt: now } : {}) }).where(eq(schema.uncollectedTries.id, tryId));
   return null;
 }
 
@@ -215,7 +249,7 @@ export async function claimTry(hostId: string, at?: Date): Promise<UncollectedTr
     // A collection without its answer: no try is written, and the next round looks again (by then the money
     // helper has usually found the answer).
     if (await unansweredStops(tx, hostId)) return null;
-    const [last] = await tx.select().from(schema.uncollectedTries).where(eq(schema.uncollectedTries.hostId, hostId)).orderBy(desc(schema.uncollectedTries.claimedAt)).limit(1);
+    const last = await lastTryOf(tx, hostId);
     if (last && (last.outcome === null || now < nextTryAt(last.claimedAt, why)!)) return null;
     const [made] = await tx.insert(schema.uncollectedTries).values({ hostId, claimedAt: now, uncollectedSince: since }).returning();
     return made;
@@ -227,14 +261,16 @@ export async function claimTry(hostId: string, at?: Date): Promise<UncollectedTr
  * looked for under that lock: if another runner of this same try got its collection accepted meanwhile, the try
  * says "collected", whatever this runner was refused.
  */
-async function endWithNothing(tryId: string, reason: string): Promise<void> {
+async function endWithNothing(tryId: string, reason: string, /** A weekly try (plans/209): with this refusal her week is over, and nothing more is tried for it. */ weekEmpty = false): Promise<void> {
   await db.transaction(async (tx) => {
     const [tried] = await tx.select().from(schema.uncollectedTries).where(eq(schema.uncollectedTries.id, tryId)).for("update");
     if (!tried || tried.outcome !== null) return;
     const [made] = await tx.select({ id: schema.collections.id }).from(schema.collections).where(eq(schema.collections.id, tryId));
+    const ended = new Date();
     await tx
       .update(schema.uncollectedTries)
-      .set(made ? { outcome: "collected", reason: null, endedAt: new Date() } : { outcome: "nothing", reason, endedAt: new Date() })
+      // (A weekly try that made its collection is told at once: it writes nothing to her.)
+      .set(made ? { outcome: "collected", reason: null, endedAt: ended, ...(tried.weekOf ? { toldAt: ended } : {}) } : { outcome: "nothing", reason, endedAt: ended, ...(tried.weekOf && weekEmpty ? { weekEnded: "empty" as const } : {}) })
       .where(eq(schema.uncollectedTries.id, tryId));
   });
 }
@@ -244,7 +280,9 @@ async function endWithNothing(tryId: string, reason: string): Promise<void> {
  * at the last moment. With the usual payout fee, also for money that waited 75 days in a host's own Stripe
  * account (the founder's decision of 4 December 2026).
  */
-export async function runTry(tried: Pick<UncollectedTry, "id" | "hostId" | "claimedAt">, at?: Date): Promise<void> {
+export async function runTry(tried: Pick<UncollectedTry, "id" | "hostId" | "claimedAt"> & { weekOf?: string | null }, at?: Date): Promise<void> {
+  // (A try of the weekly payment has its own run, at the end of this file.)
+  if (tried.weekOf) return runWeeklyTry({ ...tried, weekOf: tried.weekOf }, at);
   // She is no longer a host the helper sends to (a silent host signed in between the try and its run, say):
   // nothing is started. (If this try's collection was accepted before that, the try says "collected", and she is told.)
   const why = await whySend(db, tried.hostId, at ?? new Date());
@@ -442,4 +480,237 @@ export async function tellOfTry(tryId: string, now: Date = new Date()): Promise<
     await tx.update(schema.uncollectedTries).set({ toldAt: now }).where(eq(schema.uncollectedTries.id, tried.id));
     return true;
   });
+}
+
+// ---------------------------------------------------------------------------
+// The weekly payment (plans/209-paid-automatically-every-week.md)
+// ---------------------------------------------------------------------------
+//
+// Every host with an open account, paused or not, is paid what is ready every Tuesday at 4:00 AM on her own
+// clock (weekly-moment.ts), with no payout fee. Hana in Los Angeles has $120.00 ready on Tuesday at 4:00 AM:
+// $120.00 goes to her Stripe payout account, and she pressed nothing.
+//
+// The helper looks every ten minutes. For a host it starts a weekly payment only when something she can collect
+// was ready by her latest Tuesday 4:00 AM and no weekly payment was made for that Tuesday yet:
+//
+//   - The FIRST look of a week decides whether the week has a payment at all. With nothing that could be
+//     collected for that Tuesday (nothing ready, everything held, a small amount, she owes money), the week is
+//     written down as empty and is over: a hold that ends on Wednesday starts no Wednesday payment.
+//   - Otherwise a try is written, with the Tuesday's date as its week, and run: the collection her own press
+//     would make at that moment (so it takes what is ready when it starts, also a share that became ready after
+//     4:00 AM), with no payout fee.
+//   - A payment that could not go (her payout account is not ready, a bank's dispute message waits, an earlier
+//     collection has no answer, Stripe does not answer) is tried again once a day until it goes or her next
+//     Tuesday comes. Any other refusal ends the week.
+//   - A collection that was accepted and then refused whole by Stripe is not that week's payment: its try is
+//     marked "refused" before the next look, and the week's payment can still be made.
+//
+// One weekly payment for one Tuesday: her lock, the one open try, the unique week in the database, and the last
+// question inside the step that accepts the collection. Nothing is written to her when it goes (decision 4). When
+// it cannot go because her payout account is not ready she gets one message, and no second one until a payment
+// has gone through (decision 5).
+
+const NOT_WEEKLY = "Her account is not open (any more): the weekly payment is for open accounts only.";
+const WEEK_OVER = "Her next Tuesday has come: this week's try is ended without sending, and the new week has its own.";
+const WEEK_PAID = "A weekly payment was already made for this Tuesday.";
+/** Written on the try of a week that is over at its first look. */
+export const WEEK_EMPTY = "Nothing of hers could be collected for this Tuesday. The week is over.";
+
+/** The refusals after which the weekly payment is tried again the next day. Every other refusal ends the week. */
+const AGAIN_TOMORROW: readonly string[] = [COLLECT_REFUSALS.payout, EARNINGS_REFUSALS.disputeWaiting, COLLECT_REFUSALS.earlierUnfinished, COLLECT_REFUSALS.notSettled, COLLECT_REFUSALS.notAvailable, EARNINGS_REFUSALS.notNow, NOT_ANSWERED];
+
+/** A host the weekly payment is for: her account is open (not deleted by her, not closed by the founder). With her saved time zone. */
+async function weeklyHost(reader: Reader, hostId: string): Promise<{ timeZone: string | null } | null> {
+  const [person] = await reader.select({ deletedAt: schema.user.deletedByOwnerAt, closedAt: schema.user.closedAt, timeZone: schema.user.timeZone }).from(schema.user).where(eq(schema.user.id, hostId));
+  return person && !person.deletedAt && !person.closedAt ? { timeZone: person.timeZone } : null;
+}
+
+/** Whether a weekly payment was made for this Tuesday, or for a later one (she changed her time zone westwards after a send). One that Stripe refused whole is none. */
+async function paidForWeek(reader: Reader, hostId: string, weekOf: string): Promise<boolean> {
+  const [paid] = await reader
+    .select({ id: schema.uncollectedTries.id })
+    .from(schema.uncollectedTries)
+    .where(and(eq(schema.uncollectedTries.hostId, hostId), gte(schema.uncollectedTries.weekOf, weekOf), eq(schema.uncollectedTries.outcome, "collected"), isNull(schema.uncollectedTries.weekEnded)))
+    .limit(1);
+  return Boolean(paid);
+}
+
+/**
+ * A weekly collection that Stripe refused whole is not that week's payment: its try is marked "refused", which
+ * frees the week. "Refused whole": every share of it has its answer, and none went through. A collection with a
+ * share that has no answer yet, and one of which something went through, keep their week.
+ */
+/** How long a weekly try that could not be run (Stripe did not answer) is run again before it is ended until the next day. */
+const WEEKLY_GIVE_UP_AFTER_MS = 60 * 60_000;
+
+async function freeRefusedWeeks(tx: Tx, hostId: string): Promise<void> {
+  const answered = (status: "started" | "succeeded") =>
+    tx
+      .select({ one: schema.collectionItems.paymentId })
+      .from(schema.collectionItems)
+      .innerJoin(schema.moneyOperations, eq(schema.moneyOperations.id, schema.collectionItems.operationId))
+      .where(and(eq(schema.collectionItems.collectionId, schema.uncollectedTries.id), eq(schema.moneyOperations.status, status)));
+  await tx
+    .update(schema.uncollectedTries)
+    .set({ weekEnded: "refused" })
+    .where(and(eq(schema.uncollectedTries.hostId, hostId), isNotNull(schema.uncollectedTries.weekOf), eq(schema.uncollectedTries.outcome, "collected"), isNull(schema.uncollectedTries.weekEnded), notExists(answered("started")), notExists(answered("succeeded"))));
+}
+
+/**
+ * Whether something of hers could be collected for her Tuesday, as it stands at this look: a place with shares
+ * that were ready by that moment, are held back by nothing, and come to enough for a weekly payment
+ * (`weeklyAmounts`). What Connect holds for her does not count while she owes Connect money.
+ */
+async function couldCollectFor(reader: Reader, hostId: string, momentAt: Date, now: Date): Promise<boolean> {
+  const ready = (await unsentEarnings(now, hostId)).filter((earning) => earning.heldBack === null && earning.payment.transferDueAt !== null && earning.payment.transferDueAt.getTime() <= momentAt.getTime());
+  const owes = await owesConnect(reader, hostId);
+  return placesInOrder(ready, (share) => share.place, (share) => share.payment.chargedAt)
+    .filter((place) => !(owes && place.key === AT_CONNECT))
+    .some((place) => weeklyAmounts(place.shares.map((share) => ({ id: share.payment.id, shareCents: share.shareCents, readyAt: share.payment.transferDueAt })), { currency: asPriceCurrency(place.shares[0].payment.currency), now }) !== null);
+}
+
+/**
+ * Writes a weekly try down for this host, with her row locked, if one is due (see above). Gives back the try, or
+ * null: no weekly payment is started at this look. `startDay`: only the check scripts pass it; while none is set,
+ * nothing is ever written.
+ */
+export async function claimWeeklyTry(hostId: string, at?: Date, startDay: string | null = WEEKLY_START_DAY): Promise<UncollectedTry | null> {
+  if (startDay === null) return null;
+  // Her settings row is the lock every collection of hers takes. It is made on first use.
+  await getHostSettings(hostId);
+  const now = at ?? new Date();
+  return db.transaction(async (tx) => {
+    await tx.select({ userId: schema.hostSettings.userId }).from(schema.hostSettings).where(eq(schema.hostSettings.userId, hostId)).for("update");
+    const host = await weeklyHost(tx, hostId);
+    if (!host) return null;
+    const moment = latestWeeklyMoment(host.timeZone, now, startDay);
+    if (!moment) return null;
+    // A collection without its answer: nothing is started, and the next look comes in ten minutes.
+    if (await unansweredStops(tx, hostId)) return null;
+    await freeRefusedWeeks(tx, hostId);
+    if (await paidForWeek(tx, hostId, moment.weekOf)) return null;
+    const ofWeek = await tx.select({ weekEnded: schema.uncollectedTries.weekEnded }).from(schema.uncollectedTries).where(and(eq(schema.uncollectedTries.hostId, hostId), eq(schema.uncollectedTries.weekOf, moment.weekOf)));
+    if (ofWeek.some((one) => one.weekEnded === "empty")) return null;
+    // One try of hers at a time, of any kind. And a day between two weekly tries. (Only weekly ones: a host whose
+    // old share in an own account is stuck gets a try of the 75-day send every day, each ending with nothing, and
+    // those must not keep her weekly payment away.)
+    const last = await lastTryOf(tx, hostId);
+    if (last && last.outcome === null) return null;
+    const [lastWeekly] = await tx
+      .select({ claimedAt: schema.uncollectedTries.claimedAt })
+      .from(schema.uncollectedTries)
+      .where(and(eq(schema.uncollectedTries.hostId, hostId), isNotNull(schema.uncollectedTries.weekOf), or(isNull(schema.uncollectedTries.weekEnded), ne(schema.uncollectedTries.weekEnded, "empty"))))
+      .orderBy(desc(schema.uncollectedTries.claimedAt))
+      .limit(1);
+    if (lastWeekly && now < nextTryAt(lastWeekly.claimedAt)!) return null;
+    // Nothing of hers had its date by her Tuesday (her first call became ready on Wednesday): there is nothing to
+    // decide for this week, now or later in it, and nothing is written.
+    if (!(await oldestDatedShare(tx, hostId, moment.at))) return null;
+    const since = await uncollectedSince(tx, hostId, now);
+    if (!since) return null;
+    // The first look of her week decides whether it has a payment at all. (A week whose only try was refused whole
+    // by Stripe is looked at afresh: the shares it took are ready again.)
+    const first = !ofWeek.some((one) => one.weekEnded === null);
+    if (first && !(await couldCollectFor(tx, hostId, moment.at, now))) {
+      await tx.insert(schema.uncollectedTries).values({ hostId, claimedAt: now, uncollectedSince: since, weekOf: moment.weekOf, outcome: "nothing", reason: WEEK_EMPTY, endedAt: now, weekEnded: "empty" });
+      return null;
+    }
+    const [made] = await tx.insert(schema.uncollectedTries).values({ hostId, claimedAt: now, uncollectedSince: since, weekOf: moment.weekOf }).returning();
+    return made;
+  });
+}
+
+/**
+ * Runs a weekly try: the collection her own press would make at this moment, under the try's id, with no payout
+ * fee, and only if `mayCollect` says so at the last moment.
+ */
+async function runWeeklyTry(tried: Pick<UncollectedTry, "id" | "hostId" | "claimedAt"> & { weekOf: string }, at?: Date): Promise<void> {
+  const now = at ?? new Date();
+  const host = await weeklyHost(db, tried.hostId);
+  // Her account was deleted or closed meanwhile: those have their own sends. And a try that was written down and
+  // not run before her next Tuesday is ended without sending. (If this try's collection was accepted before
+  // that, the try says "collected".)
+  if (!host) return endWithNothing(tried.id, NOT_WEEKLY, true);
+  if (weekIsOver(tried.weekOf, host.timeZone, now)) return endWithNothing(tried.id, WEEK_OVER, true);
+  try {
+    await collectEarnings({ collectionId: tried.id, hostId: tried.hostId, startedBy: null, now: at, weekly: true, onlyIf: (tx, when) => mayCollect(tx, tried.id, tried.hostId, "weekly", when) });
+  } catch (error) {
+    if (error instanceof MoneyError) {
+      // Her payout account is not ready: she is told once, and not again until a payment has gone through
+      // (decision 5). Before the try is ended: if the helper stops in between, the try is run again and she is still told.
+      if (isRefusal(error, COLLECT_REFUSALS.payout)) {
+        await tellWeeklyCouldNotSend(tried.id, tried.hostId, now).catch((failed) => console.error(`[weekly payment] telling host ${tried.hostId} that her weekly payment could not be sent failed: ${errorSummary(failed)}`));
+      }
+      // Tried again tomorrow, or the week is over (a refusal that no day of waiting changes: nothing is ready, or too
+      // little). Not over while a collection of hers has no answer yet: her own press may have taken every share a
+      // moment ago, and if Stripe refuses it they are ready again.
+      const again = isRefusalOf(error, AGAIN_TOMORROW) || (await unansweredStops(db, tried.hostId));
+      await endWithNothing(tried.id, error.message, !again);
+      return;
+    }
+    // Anything else (Stripe did not answer, say): the try stays as it is and is run again, about once a minute, for
+    // an hour. Then it is ended, and the next day's look writes a new one ("tried again once a day").
+    console.error(`[weekly payment] the try ${tried.id} for host ${tried.hostId} could not be run; it will be run again`, error);
+    if (now.getTime() - tried.claimedAt.getTime() > WEEKLY_GIVE_UP_AFTER_MS) await endWithNothing(tried.id, `It could not be run for an hour: ${errorSummary(error)}`);
+    return;
+  }
+  // The collection is there. Its try was marked in the step that accepted it; a collection that was accepted
+  // without that step's question (only the check scripts do that) is marked here.
+  await endWithNothing(tried.id, "");
+}
+
+/**
+ * Her weekly payment could not be sent because her payout account is not ready: she is told once, by a message
+ * (with its email), with the amount. The key carries her last collection that went through, so the tries that
+ * follow once a day write nothing more, and after a payment has gone through a new failure is told again. Also for
+ * a host who is paid from her own Stripe account: the amount is the one of the place that was to be paid, in its
+ * own money. Nothing is written when the try has ended or made a collection after all (another runner's), or when
+ * nothing would have been sent with a working payout account either.
+ */
+async function tellWeeklyCouldNotSend(tryId: string, hostId: string, now: Date): Promise<void> {
+  const ready = (await unsentEarnings(now, hostId)).filter((earning) => earning.heldBack === null);
+  const owes = await owesConnect(db, hostId);
+  // The place the payment would have taken: the first, oldest money first, that holds enough for a weekly payment.
+  const place = placesInOrder(ready, (share) => share.place, (share) => share.payment.chargedAt)
+    .filter((one) => !(owes && one.key === AT_CONNECT))
+    .find((one) => weeklyAmounts(one.shares.map((share) => ({ id: share.payment.id, shareCents: share.shareCents, readyAt: share.payment.transferDueAt })), { currency: asPriceCurrency(one.shares[0].payment.currency), now }) !== null);
+  if (!place) return;
+  const currency = asPriceCurrency(place.shares[0].payment.currency);
+  const readyCents = place.shares.reduce((sum, share) => sum + share.shareCents, 0);
+  await db.transaction(async (tx) => {
+    const [tried] = await tx.select({ outcome: schema.uncollectedTries.outcome }).from(schema.uncollectedTries).where(eq(schema.uncollectedTries.id, tryId)).for("update");
+    if (!tried || tried.outcome !== null) return;
+    const [made] = await tx.select({ id: schema.collections.id }).from(schema.collections).where(eq(schema.collections.id, tryId));
+    if (made) return;
+    const [host] = await tx.select({ id: schema.user.id, email: schema.user.email, language: schema.user.language }).from(schema.user).where(eq(schema.user.id, hostId));
+    if (!host || !(await weeklyHost(tx, hostId))) return;
+    const through = await lastCollectionThrough(tx, hostId);
+    // Written in HER language (plans/171, piece 5h): the helper has no reader of its own.
+    const language = await receiverLanguages(tx).of(host);
+    const told = weeklyCouldNotSendWords({ amount: formatMoney(readyCents, currency) }, payoutEmailSaid(language));
+    // (Written once for this key: a second writing is left out by `tell` itself.)
+    await tell(tx, { to: host, key: `weekly-could-not-send:${hostId}:${through?.getTime() ?? "none"}`, subject: told.subject, text: told.text, path: "/host", language });
+  });
+}
+
+/**
+ * The look every ten minutes: every host with an open account who has a share whose date has come gets a weekly
+ * try if one is due, and it is run. One host's failure never stops the others. While no start day is set,
+ * nothing is looked at.
+ */
+export async function collectWeekly(at?: Date, only?: OnlyHosts, startDay: string | null = WEEKLY_START_DAY): Promise<void> {
+  if (startDay === null) return;
+  const now = at ?? new Date();
+  const withShares = (await hostsWithDatedShares(now)).filter((id) => !only || only.hostIds.includes(id));
+  if (withShares.length === 0) return;
+  // (Whether her account really is open, and everything else, is asked again under her lock, in claimWeeklyTry.)
+  const open = await db.select({ id: schema.user.id }).from(schema.user).where(and(inArray(schema.user.id, withShares), isNull(schema.user.deletedByOwnerAt), isNull(schema.user.closedAt)));
+  for (const { id: hostId } of open) {
+    try {
+      const tried = await claimWeeklyTry(hostId, at, startDay);
+      if (tried) await runTry(tried, at);
+    } catch (error) {
+      console.error(`[weekly payment] could not look at host ${hostId}; the next look comes in ten minutes`, error);
+    }
+  }
 }

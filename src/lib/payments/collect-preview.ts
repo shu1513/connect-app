@@ -39,6 +39,8 @@ export type CollectPreview = {
   onePlace: string | null;
   /** The payout account of this place, where it is known; null with nothing ready: then it is the account linked to her (plans/209, part A). */
   accountId: string | null;
+  /** Which place these figures are of (collect-place.ts), for the press to carry back (plans/209, part B); null with nothing ready. */
+  place: string | null;
 };
 
 /**
@@ -58,7 +60,7 @@ export function getsExactly(would: NonNullable<CollectPreview["would"]>): string
 
 export async function previewOfCollection(hostId: string, ready: Earning[], linked: { payoutsReady: boolean; abroad: boolean; ownAccount: boolean }, language: Language = ENGLISH): Promise<CollectPreview> {
   const first = placeToCollect(ready);
-  if (!first) return { shares: ready, would: wouldCollect(ready), ...linked, onePlace: null, accountId: null };
+  if (!first) return { shares: ready, would: wouldCollect(ready), ...linked, onePlace: null, accountId: null, place: null };
   // As a press does: a place whose account is not ready is passed over for the next one. When none is ready, it is
   // the first one, so that she reads why that one cannot be collected.
   const notReady: string[] = [];
@@ -81,6 +83,7 @@ export async function previewOfCollection(hostId: string, ready: Earning[], link
       abroad: account ? account.country !== HOME_COUNTRY : linked.abroad,
       onePlace: choice.places > 1 ? onePlaceSaid(words(language, "earnings-terms"), ownAccount && account ? { code: account.country, name: hostCountryName(account.country) } : null, language) : null,
       accountId: account?.accountId ?? null,
+      place: choice.key,
     };
     // Her payments in her own money: what her bank is paid is said exactly. Money that is missing in her Stripe
     // account after a take-back is filled first out of these earnings (own-account-collect.ts), so it is taken
@@ -93,6 +96,15 @@ export async function previewOfCollection(hostId: string, ready: Earning[], link
       });
       const kept = Math.min(seen?.missing ?? 0, own.paid.amount);
       if (kept > 0) preview.would = { ...preview.would!, own: { ...own, paid: { amount: own.paid.amount - kept, currency: own.paid.currency }, kept: { amount: kept, currency: own.paid.currency } } };
+      // A place Stripe's balance says cannot be paid now (not available yet, or less than the bank's smallest
+      // payment once what is missing is filled) is passed over by a press for her next place. The page does the
+      // same, so that it shows the place a press would take: a press carries its place (plans/209, part B), and
+      // one that showed another place than it takes is refused.
+      if (seen?.no && choice.places > 1) {
+        shown ??= preview;
+        notReady.push(choice.key);
+        continue;
+      }
     }
     if (payoutsReady || choice.places === 1) return preview;
     shown ??= preview;

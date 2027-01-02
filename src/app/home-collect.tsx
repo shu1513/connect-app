@@ -52,7 +52,7 @@ export async function HomeCollect({ hostId, now, collectedId, language }: { host
   const whole = last !== null && last.sentCents > 0 && last.checkingCents === 0 && last.checkingFeeCents === 0 && last.unanswered === 0 && last.refusedCents === 0 && !last.cameBack;
 
   const ready = (await unsentEarnings(now, hostId)).filter((one) => one.heldBack === null);
-  const { would, shares: taken, payoutsReady, abroad, onePlace } = await previewOfCollection(hostId, ready, { payoutsReady: settings.payoutsReady, abroad: country !== HOME_COUNTRY, ownAccount: payWayOf(country) === "host" }, language);
+  const { would, shares: taken, payoutsReady, abroad, onePlace, place } = await previewOfCollection(hostId, ready, { payoutsReady: settings.payoutsReady, abroad: country !== HOME_COUNTRY, ownAccount: payWayOf(country) === "host" }, language);
   const offered = would !== null && payoutsReady && !(await disputeMessageWaiting());
   const line = offered ? readyLinked(said.ready, sharesText(ready, priceCurrency), readyFrom(said, ready)) : null;
   // The amount alone is green (the founder, 1 January 2027), as in the earnings box on her Hosting page.
@@ -92,6 +92,7 @@ export async function HomeCollect({ hostId, now, collectedId, language }: { host
           <CollectForm
             hostId={hostId}
             would={would}
+            place={place}
             taken={taken}
             abroad={abroad}
             onePlace={onePlace}

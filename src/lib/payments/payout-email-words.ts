@@ -44,6 +44,8 @@ export const PAYOUT_EMAIL = {
 
   // A silent host's earnings could not be sent, because her payout account is not ready. One of the two reasons is said.
   couldNotSendSubject: "We could not send you your earnings",
+  /** The subject of the one message about a weekly payment that could not be sent (plans/209, decision 5). */
+  weeklyCouldNotSendSubject: "We could not send your weekly payment",
   noAccount: "You have not set up a payout account yet.",
   accountNotReady: "Your payout account at Stripe, the company that pays your bank, is not ready.",
 
@@ -121,6 +123,13 @@ export const PAYOUT_EMAIL_TERMS = {
   // A silent host's earnings could not be sent (plans/79, decision 11).
   couldNotSend: "You have {amount} waiting at {app}. You have not used your account for 90 days, so we tried to send it to your payout account ourselves, less the usual payout fee of 25 cents. It could not be sent, and nothing was taken.",
   staysYours: "The money stays yours. Sign in and look at your payout details on your Hosting page. While you do not use your account, we try again about once a month. We do not write to you about this again while nothing changes.",
+
+  /**
+   * A weekly payment could not be sent because her payout account is not ready (plans/209, decision 5; the
+   * founder's sentence). Written once, and not again until a payment has gone through. `{amount}`: what was to be
+   * sent, "$94.50". `{earnings}`: the part "Earnings" of her Hosting page, as that page names it.
+   */
+  weeklyCouldNotSend: "We could not send your weekly payment of {amount}: your payout account at Stripe is not ready. Nothing was taken. Please check your payout details under {earnings}. We try again once a day.",
 
   // The reminder: what happens after 90 days, as the Host Agreement says it (section 7.7).
   afterNinetyDays: "If you do not use your account for 90 days, we send what is ready to your payout account ourselves, less the usual payout fee of 25 cents.",

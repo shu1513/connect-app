@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { accountOfPlaceKey, AT_CONNECT, choosePlace, placeKeyOf, placesInOrder, stillThePlace } from "./collect-place";
+import { accountOfPlaceKey, AT_CONNECT, choosePlace, placeKeyOf, placeMarkOf, placesInOrder, readSeen, seenOf, stillThePlace } from "./collect-place";
 
 const day = (n: number) => new Date(Date.UTC(2026, 10, n));
 type Share = { id: string; place: string | null; paidAt: Date | null };
@@ -138,5 +138,32 @@ describe("one collection is counted in one money (plans/182, part 9)", () => {
       ["acct_sydney", ["b"]],
       ["acct_sydney|aud", ["a", "c"]],
     ]);
+  });
+});
+
+describe("what a press carries back of its page (plans/209, part B)", () => {
+  it("is the figures alone for a page that names no place, as before", () => {
+    expect(seenOf({ sendCents: 5475, feeCents: 25 })).toBe("usd:5475:25");
+    expect(seenOf({ sendCents: 13_142, feeCents: 58, currency: "aud" })).toBe("aud:13142:58");
+    expect(readSeen("usd:5475:25")).toEqual({ figures: "usd:5475:25", place: null });
+  });
+
+  it("carries the place as a mark after the figures, and never the account's number", () => {
+    const carried = seenOf({ sendCents: 5475, feeCents: 25 }, "acct_sydney|aud");
+    expect(carried).toBe(`usd:5475:25:${placeMarkOf("acct_sydney|aud")}`);
+    expect(carried).not.toContain("acct_");
+    expect(readSeen(carried)).toEqual({ figures: "usd:5475:25", place: placeMarkOf("acct_sydney|aud") });
+  });
+
+  it("gives two places two marks, and one place the same mark every time", () => {
+    expect(placeMarkOf(AT_CONNECT)).toBe(placeMarkOf("connect"));
+    expect(placeMarkOf(AT_CONNECT)).not.toBe(placeMarkOf("acct_sydney"));
+    expect(placeMarkOf("acct_sydney")).not.toBe(placeMarkOf("acct_sydney|aud"));
+    expect(placeMarkOf("acct_sydney")).toMatch(/^[0-9a-f]{16}$/);
+  });
+
+  it("reads the figures of a press that is not in this form as they came, so that they match nothing", () => {
+    expect(readSeen("")).toEqual({ figures: "", place: null });
+    expect(readSeen("usd:1")).toEqual({ figures: "usd:1", place: null });
   });
 });
