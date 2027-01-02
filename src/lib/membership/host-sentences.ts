@@ -279,6 +279,12 @@ export type HostMembershipTerms = typeof HOST_MEMBERSHIP_TERMS;
 export const HOST_MEMBERSHIP_WEB_WORDS = {
   /** Under her offer, while it is on: the way to her list of people. */
   inviteSomeone: "Invite someone I have had a call with",
+  /**
+   * Under the choice "Hidden" of "My page", on the website only (the founder, 1 January 2027: "Nobody can find my
+   * page" is not the whole truth, her members still open it and book her). The phone apps keep the line of the
+   * area "host-profile", which names no membership.
+   */
+  hiddenPageLine: "Only my members can open my page and book me. Calls already booked still happen.",
 } as const;
 export type HostMembershipWebWords = typeof HOST_MEMBERSHIP_WEB_WORDS;
 

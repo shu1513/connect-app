@@ -127,7 +127,8 @@ export const HOST_PROFILE_WORDS = {
   visPublicLine: "Anyone can find me in search.",
   // (The second sentence is the founder's wish, 28 December 2026: say that a search for her handle does not find her.)
   visUnlistedLine: "Only people with my link can find me. A search for my handle does not find me.",
-  // (No word about who can still open it: the phone apps are sent these words, and they never name a membership.)
+  // (No word about who can still open it: the phone apps are sent these words, and they never name a membership.
+  // The website says its own line here, `hiddenPageLine` of the area "host-membership-web": the founder, 1 January 2027.)
   visHiddenLine: "Nobody can find my page. Calls already booked still happen.",
   /** The button under the three, shown only while her choice is another than the saved one. Not "Save profile": that button stands right above. */
   visSave: "Save",

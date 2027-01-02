@@ -556,7 +556,9 @@ export default async function HostPage(props: PageProps<"/host">) {
                         <input type="radio" name="to" value={one.value} defaultChecked={saved} data-saved={saved ? "" : undefined} className="mt-1" />
                         <span>
                           <span className="block font-medium">{one.label}</span>
-                          <span className="block opacity-70">{one.line}</span>
+                          {/* "Hidden" says on the website who still opens her page: her members (the founder, 1 January 2027).
+                              The phone apps keep the shorter line, which names no membership. */}
+                          <span className="block opacity-70" data-visibility-line>{one.value === "hidden" ? words(language, "host-membership-web").hiddenPageLine : one.line}</span>
                         </span>
                       </label>
                     );
