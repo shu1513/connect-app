@@ -42,6 +42,14 @@ own clock; nobody uses UTC. The weekly payment is free there and only money soon
 
 Each needs a yes or a no. My recommendation is "yes" to each.
 
+**Where they stand (1 January 2027, late).** Yes from the founder: 1 (Tuesday at 4:00 AM), 3 (every host,
+every country), 4 (nothing written when a payment goes out), 7 (the sentences), 8 and 9: "the rest I go
+with your recommendation of 'Yes'". **Open:** 2, the fee. The founder: "i thought that we decided The
+weekly payment has no payout fee (Uber, lyft, doordash, and instcart don't have that payout fee right?)".
+That was not decided; this plan proposed the fee because he had said of the 25 cents "we shouldn't lose
+that money". Put to him again with what it costs. Also open: 5 and 6, which he asked to have explained
+again.
+
 1. **Every Tuesday at 4:00 AM in the host's own time zone**, what is ready at that moment is sent. Money
    from a call is ready 24 hours after the call, so this pays the calls that ended before Monday 4:00 AM:
    Uber's week, with our 24 hours included.
