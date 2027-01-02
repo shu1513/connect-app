@@ -20,6 +20,11 @@ the third, made from both; the last section says what came from where.
   build it safely."
 - On hosts outside the United States: "investigate deeply and throughly. if it truly doesn't work in other
   countries. then we don't give hosts the options to do it in those countries."
+- Later the same day, on what a host sees when she can no longer refund: "wouldn't it be easier to not even
+  show the refund button after that window?"
+- "I think there should be a window where the host from USA and Hungary also shouldn't be able to refund
+  any longer. what do you and astra think the window should be? 14 days? 30 days?" The builder and Astra
+  both answered 30 days; the founder: "also the 30 days thing or whatever else that we have decided"."
 
 ## The answer
 
@@ -43,9 +48,11 @@ takes the host's part out of his account in one step, and the app uses it today 
 paid. But:
 
 - **Stripe does not refuse when the money is not there.** It pays the guest anyway, Tom's account goes
-  below zero, and in the end Creator Blvd carries it. This was seen three times in Stripe's test area
-  (plan 47 on 20 November, plan 78 on 3 December, plan 182 on 27 December 2026: "A$20 was refunded after
-  Tom had collected. His empty Stripe account became A$18.82 negative").
+  below zero, and in the end Creator Blvd carries it. This was seen twice in Stripe's test area: plan 78
+  on 3 December 2026, in six countries, and plan 182 on 27 December 2026 ("A$20 was refunded after Tom had
+  collected. His empty Stripe account became A$18.82 negative"). Plan 47 had seen the same kind of request
+  accepted on 20 November while the account's money was still "pending". Stripe's own page says such a
+  request is refused when the account is short, which is why the tries below are still worth making.
 - So the only guard would be the app's own look at his balance just before. That look is not a guarantee:
   the balance also holds money that is not free (calls whose guest may still ask for a refund, a payment
   to his bank that was accepted and not yet made), and the app cannot hold Stripe's balance still between
@@ -63,8 +70,10 @@ proportion, and Stripe keeps the card fee of the first payment (about $1.53 on $
 ## The rule
 
 1. A guest's 24 hours to ask and a host's 24 hours to answer stay as they are.
-2. A host can refund a call paid by card **after she was paid for it**, when that payment was made
-   through Creator Blvd's account (the United States, Hungary). It follows the payment, not where she
+2. A host can refund a call paid by card **after she was paid for it, until 30 days after the call
+   ended**, when that payment was made through Creator Blvd's account (the United States, Hungary). Sam's
+   call ended on 3 March at 10:30 PM: Hana can refund it until 2 April at 10:30 PM. The 30 days are the
+   founder's; that they count from the call's end is the builder's and Astra's. It follows the payment, not where she
    lives today: a host who moved keeps it for her older payments.
 3. **She needs what her share of that call loses**, in earnings that are ready and not already set aside.
    The whole of it, also when the earlier payment carried the 25-cent payout fee (otherwise Creator Blvd
@@ -74,20 +83,22 @@ proportion, and Stripe keeps the card fee of the first payment (about $1.53 on $
 4. **Set aside first, then Stripe.** The amount is set aside in the same step that writes the refund down,
    with her account locked the way a collection locks it. It stays set aside while Stripe's answer is not
    known, and is let go only when Stripe has clearly said no.
-5. **Her next payment takes it first**, whether she presses "Collect earnings" or the weekly payment runs.
-   If that payment is smaller than what is set aside, all of it goes there, nothing is sent, no payout fee
-   is taken, and the rest waits for the payment after. The refund itself costs no payout fee.
-6. **Money set aside cannot be spent twice.** A refund of a call she was not paid for yet is refused when
-   it would leave her less than what is set aside. (Hana refunds Sam out of Amy's call, then refunds Amy
-   too: the second is refused, or lowered.)
-7. "Ready" here means what a collection would take at that moment, in the same money, and whose card
-   money has arrived at Stripe.
+5. **Her next payments take it first**, whether she presses "Collect earnings" or the weekly payment runs.
+   A payment can take a part: with $40.00 set aside and $25.00 ready, all $25.00 goes there, nothing is
+   sent, no payout fee is taken, and $15.00 waits for the payment after. With $95.00 ready, $54.75 is sent
+   ($55.00 less the payout fee). The refund itself costs no payout fee.
+6. **Money set aside cannot be spent twice.** A refund she gives of her own free will on a call she was
+   not paid for yet is refused when it would leave her less ready than is set aside, or, when she is short
+   already, when it would make her shorter. (Hana refunds Sam out of Amy's call, then refunds Amy too: the
+   second is refused, or lowered.) **Her answer to a guest's refund request is never refused by this:** a
+   call with an open request is held and never counted as ready, so answering it takes nothing away.
+7. "Ready" here means what a collection would take at that moment, in the same place and money.
 
 ## What the host sees
 
-No new page and no new button. The folded line "Refund" on the call's page stays after she was paid.
-Today it disappears on the website, and the apps say "The host has already been paid for this call. A
-refund now has to go through support."
+No new page and no new button. The folded line "Refund" on the call's page stays after she was paid,
+until the 30 days are over. Today it disappears on the website when she is paid, and the apps say "The host
+has already been paid for this call. A refund now has to go through support."
 
 She opens it, types the amount, presses "Refund". In the same place, never in the middle of the screen:
 
@@ -96,12 +107,14 @@ She opens it, types the amount, presses "Refund". In the same place, never in th
 > **Yes, refund** · **Cancel**
 
 - With too little: **"You need $40.00 in earnings that are ready. You have $30.00."**
-- After it: the amount beside "Collect earnings" is $55.00, so she never reads a number she will not get.
-  On the payment that follows, under Earnings: **"$40.00 went to a refund you gave."**
+- After it: her ready earnings read $55.00, and the line beside "Collect earnings" says what she will be
+  sent, $54.75, so she never reads a number she will not get. On the payment that follows, under Earnings:
+  **"$40.00 went to a refund you gave."**
 - For a call she was not paid for yet, the hint loses its first sentence ("You can refund until your share
   is sent to you."), which is no longer true.
-- **In every other country**, on a call she was paid for: **"You have already been paid for this call."**
-  The words "has to go through support" go.
+- **When she can no longer refund, the line "Refund" is simply not shown**, on the website and in both
+  apps, and the server refuses it too: after the 30 days for Hana; once she was paid for Tom, in every
+  other country. No sentence takes its place. The words "has to go through support" go.
 - The guest gets the refund email that exists. No new email to anyone.
 
 The same in the phone apps. An app too old to show the question gets no late-refund form, and the server
@@ -114,8 +127,9 @@ refuses a confirmation without the two amounts.
 **Part B: the books** (`src/db/schema.ts`).
 
 - One small table, one row for each such refund: the refund, the host, the place and money of her earnings
-  (`collect-place.ts`), the amount, and whether it is set aside, taken (with the collection that took it)
-  or let go. One row at most for a refund.
+  (`collect-place.ts`), the amount, and whether it is set aside, taken or let go. One row at most for a
+  refund. And under it, one line for each collection that took a part of it, with how much: a refund can
+  be paid for by several collections.
 - One field on `refunds` that marks it "by the host, from her earnings", apart from a refund by Creator
   Blvd after collection. `writeRefundDebt` (`disputes/takeback.ts`) leaves these alone: no row in
   `host_debts`, no notice, no 14 days, no reversal at Stripe. She asked for it herself.
@@ -125,8 +139,8 @@ refuses a confirmation without the two amounts.
 - One step, in the order of locks a collection uses (`collect.ts`: the host's row first; today's
   `refundPlan` takes the payment first, which would risk two steps waiting on each other for ever). In it:
   is the payment one of hers, paid through our account, charged, not disputed, with no other refund of it
-  under way; what her share loses (`pricing.ts`, `splitAfterRefunds`, from the totals, so a cent of
-  rounding is never taken beyond what she saw); what is ready (the judgement `collect.ts` makes) less what
+  under way, no more than 30 days after the call's end; what her share loses (`pricing.ts`,
+  `splitAfterRefunds`, from the totals, so a cent of rounding is never taken beyond what she saw); what is ready (the judgement `collect.ts` makes) less what
   is set aside; the row written; the refund's money action written (`operations.ts`).
 - Only then is Stripe asked, with the request that exists for a refund by Creator Blvd after collection.
 - The confirmation carries the two amounts she saw. If either has changed, she is asked again.
@@ -135,7 +149,10 @@ refuses a confirmation without the two amounts.
 **Part D: every other money step knows about it.**
 
 - `collect.ts`: a collection takes what is set aside first, carried by its shares the way the payout fee
-  is (one new field beside `payoutFeeCents`, one new kind of line in the books).
+  is (one new field beside `payoutFeeCents`, one new kind of line in the books). What counts as taken is
+  what really was: if Stripe refuses the transfer of a $70 share that carried $40, that share is ready
+  again and the $40 is still set aside. A share that went whole to a refund has no transfer to wait for,
+  so it is finished in the books at once.
 - **The part a share carried counts as sent to her.** Amy's $25 share went whole to Sam's refund, so
   Stripe transferred nothing for Amy's call. If Amy's bank later disputes her payment and wins, today's
   code would find nothing sent and ask nothing back (`disputes/takeback.ts`, `sharesWithoutRow`: only a
@@ -143,10 +160,16 @@ refuses a confirmation without the two amounts.
   a host was sent for a call (a lost dispute, a refund by Creator Blvd after collection), the carried part
   is added. What she then owes follows the take-back that exists, with its notice and 14 days. It cannot
   all be taken from Amy's own transfer; the transfer of the call she refunded (Sam's) was left whole and
-  has that room. The exact steps are settled with Astra on the day this part is built. `collect-preview.ts`, the
+  has room, though not always all of it: if Sam's $40.00 share carried the payout fee, $39.75 was
+  transferred, and the last 25 cents have to be got back another way, with the same notice. The exact
+  steps are settled with Astra on the day this part is built. `collect-preview.ts`, the
   sending to a deleted or silent host (`uncollected.ts`) and the weekly payment of plan 209 read the same
   number. The weekly payment does not "wait while she owes money" for this: it is what pays it.
-- A refund by the host of a payment not yet sent: the check of rule 6.
+- A refund by the host of a payment not yet sent, of any kind (a card call, member time, a thank-you, a
+  contribution): the check of rule 6.
+- `disputes/takeback.ts`: these refunds are left out of the search for refunds that still need a take-back
+  (`refundsWithoutRow`), or a deleted account would wait for ever; they stay in the count of what a
+  share already lost (`reductionsOn`).
 - A refund that Stripe reports as failed later (`stripe-events.ts`, `undoFailedRefund`): see "What can go
   wrong".
 - `profiles/wiping.ts`, the earnings pages and the statement count what is left after the set-aside, and
@@ -162,9 +185,11 @@ refuses a confirmation without the two amounts.
 - **Stripe's answer is lost:** the set-aside stays; the helper asks Stripe what became of the refund, as
   it does for every refund today (`jobs.ts`, `refund-tries.ts`).
 - **The refund fails days later** (the guest's card no longer exists). The money comes back to Creator
-  Blvd, and the guest is still owed it (Host Agreement 8.5). It goes on the list "Owed by hand", as such a
-  refund does today. Hana's set-aside stays used: the guest is still to be paid from it. This one rare
-  case is not automatic today either, and this plan does not change that.
+  Blvd, and the guest is still owed it (Host Agreement 8.5). Today's code would then undo the refund in
+  the books and give Hana her $40.00 share back (`undoFailedRefund`). For these refunds it must not: the
+  refund stands in the books, Sam goes on the list "Owed by hand" for his $42.38, Hana's $40.00 stays
+  used, and no second refund of it can be started. Her $40.00 goes back to her only if it turns out that
+  Sam is not owed after all. This one rare case is not automatic today either.
 - **Two presses, or a press while a collection runs:** her lock. Whoever is first wins; the other sees
   the smaller number.
 - **A bank dispute, or a refund by Creator Blvd, on a call whose share already went to a set-aside**
@@ -173,8 +198,10 @@ refuses a confirmation without the two amounts.
   her next payment. She then has less ready than is set aside. Her next payments fill it first. If she
   never earns again, Creator Blvd carries it, exactly as it does today when a call is disputed after she
   was paid for it. A host cannot start this herself (rule 6).
-- **The dispute is on the refunded call itself:** a refunded amount cannot be disputed again, and the
-  refund she gave counts in what her share already lost, so nothing is taken from her twice.
+- **A bank dispute on the refunded call itself.** Stripe lets a guest's bank dispute the whole payment
+  even after a part of it was refunded, and a refund that is still on its way can fail because of the
+  dispute. The rule of today stays: a guest is never paid twice (`refund-tries.ts`), and the refund she
+  gave counts in what her share already lost, so nothing is taken from her twice.
 - **She deletes her account:** what is set aside is taken by the sending of what is left to her.
 
 ## What is not built, and why
@@ -219,8 +246,11 @@ that watch today's rules are run again (`owed-check`, `payments-check`, `host-wa
 
 ## For the founder to decide
 
-1. **United States and Hungary now; every other country without it**, as you said for a country where it
-   does not work. The tries at Stripe decide whether a second piece can add them.
+Already yours: hosts decide refunds; she earns it first; 30 days; no "Refund" line once it is over; no
+country where it is not safe. Still open:
+
+1. **United States and Hungary now; every other country without it.** The tries at Stripe decide whether
+   a second piece can add them.
 2. **The weekly payment in those other countries.** There a host's own refund still ends when she is paid,
    now about a week after the call. Refunds a guest asks for are not touched: she decides those before she
    is paid, in every country. Recommended: the weekly payment goes ahead there too.
@@ -232,8 +262,7 @@ that watch today's rules are run again (`owed-check`, `payments-check`, `host-wa
 **Taken from Astra's plan:** that the builder's draft was not safe outside the United States and Hungary,
 and why (above); set aside **before** Stripe is asked, and kept through an unknown answer; not a row of
 `host_debts`; the whole loss of her share and not the take-back's cap; the second case (refunding the
-call whose earnings were just used); the order of locks; only earnings whose card money has arrived; the
-question with both amounts, and the server refusing an old app; the refund that fails later stays owed to
+call whose earnings were just used); the order of locks; the question with both amounts, and the server refusing an old app; the refund that fails later stays owed to
 the guest; that "we never pay" has two honest limits; the tries at Stripe; the agreement sections.
 
 **Taken from the builder's plan:** the set-aside is **one amount for the host**, taken by her next payment
@@ -247,3 +276,30 @@ not only card calls; and the short screen lines.
 **Not taken from the builder's plan:** offering it to hosts with their own Stripe account on the strength
 of a look at the balance; the amount capped at what was sent; writing the set-aside only when Stripe
 confirms.
+
+## Astra's check of this plan (GPT-6.3 Astra, 1 January 2027)
+
+A first run was stopped by the provider's filter after it had named one gap (a share that went to a refund
+has no transfer, so a later lost dispute on it would ask nothing back: now "counts as sent to her" in part
+D). The second run finished: "Keep the one amount per host, place and currency. It can balance without a
+list of which earning paid which refund." It walked a collection accepted before the refund, two places, and
+a ready share that is held again, and found the totals right. Five points to add, all taken:
+
+1. A collection can take only a part, or its transfer can be refused: what each collection really took is
+   written down (part B, rule 5, part D).
+2. A refund that fails days later needs its own bookkeeping; today's would hand her share back ("What can
+   go wrong").
+3. The refunded call's transfer does not always have room for all of it (part D).
+4. Rule 6 could have refused her answer to a guest's request: it now refuses only a refund that leaves her
+   shorter, and never an answer.
+5. A bank dispute can meet a refund on the same payment ("What can go wrong").
+
+And smaller ones: "card money has arrived at Stripe" is not something the code knows today and not needed
+for the books, so rule 7 lost it; the exact order of locks (the person, her host settings, months,
+contributions, calls, payments) is for the day it is built; two earlier tries showed an account below zero,
+not three; she is sent $54.75, not $55.00.
+
+On the 30 days Astra was asked separately and answered 30 days from the end of the call: with 14 she would
+have about one week after her payment to earn the money, with 30 about three. It also found that the limit
+removes nothing from the build; it makes the rare cases rarer.
+

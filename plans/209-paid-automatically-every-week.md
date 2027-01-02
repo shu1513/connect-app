@@ -65,8 +65,12 @@ Each needs a yes or a no. My recommendation is "yes" to each.
 7. **The sentences below**, and the new ending of your fee sentence.
 8. **A host can still give a refund after she was paid for a call**, by herself. This does not exist today
    (see "Refunds stay with the host", just below). It is `plans/210-a-hosts-refund-after-she-was-paid.md`:
-   safe for hosts in the United States and Hungary, not offered elsewhere. The weekly payment is switched
-   on (part C) only when that is in.
+   safe for hosts in the United States and Hungary, for 30 days after the call, not offered elsewhere. The
+   weekly payment is switched on (part C) only when that is in.
+9. **A call with a refund request is ready once she has answered.** Yours, 1 January 2027: "since the host
+   already answered, shouldn't that end the case and the host gets paid on Tuesday?" Today such a call
+   always waits 2 days after it ended, also when she answered after an hour. New: ready 24 hours after the
+   call ended, or when she has answered, whichever is later (part A2).
 
 ## Refunds stay with the host
 
@@ -83,7 +87,8 @@ Monday morning a few hours after the Sunday call ... hosts must be the ones to d
   earliest weekly payment that can hold it is Tuesday 4:00 AM. It is never paid on Monday morning.
 - If he asks, Hana has 24 hours to answer: charge in full, charge less, or charge nothing. If she does not
   answer in that time, Sam's card is charged as usual (Host Agreement 8.2). But her money for that call
-  **stays held until she has answered**, and at least 2 days after the call. No payment, by her press or by
+  **stays held until she has answered**, and today at least 2 days after the call (decision 9 takes the
+  2 days away: once she has answered, it is ready like any other call). No payment, by her press or by
   itself, takes it while the request is open.
 - The app never says no to a request by itself. Two others can answer one in her place, both as today:
   the app gives a full refund by itself when Sam's reason is the connection and "Call connection" clearly
@@ -105,7 +110,10 @@ the normal state of every call that is about a week old.
 made safe.
 
 **What decision 8 means.** The way plan 50 named for later: she gives the refund out of earnings of hers
-that have not been sent yet, so that we never pay for it. Hana's share of Sam's call, $40, was paid to her
+that have not been sent yet, so that we never pay her part of it. (Our own fee goes back to the guest in
+proportion and Stripe keeps its card fee, as with every refund today; and if a later call whose earnings
+covered the refund is lost to a bank dispute and she never earns again, that part is ours, as it is today
+for any call she was paid for.) Hana's share of Sam's call, $40, was paid to her
 last Tuesday; this week she has $95 waiting; she refunds Sam, and her next payment is smaller by what her
 share of that call loses. If she has less waiting than that, she cannot yet, and the screen says so.
 
@@ -115,7 +123,8 @@ is with us, and the amount is set aside before Stripe is asked. For every other 
 safe: her money is in her own Stripe account, and Stripe pays the guest back even when that account is
 empty, which would leave the loss with us. By the founder's rule those hosts do not get it. For them a
 refund of her own free will still ends when she is paid; a refund a guest asks for is not touched, in any
-country.
+country. In the United States and Hungary it ends 30 days after the call. Once it has ended, the line
+"Refund" is simply not shown.
 
 ## What a host sees (website and phone apps)
 
@@ -195,8 +204,8 @@ submission".
     of what has gathered;
   - no send for a Tuesday before the day this rule starts.
 - **What.** The collection her own press would make at that moment (`collectEarnings`): the same shares,
-  the same payout fee, every hold of today. What counts as "ready" does not change: 24 hours after a call,
-  2 days with a refund request. Once started, it takes what is ready then (a share that became ready at
+  the same payout fee, every hold of today. What counts as "ready" is her press's rule: 24 hours after a
+  call, and with a refund request not before she has answered (decision 9). Once started, it takes what is ready then (a share that became ready at
   4:05 AM goes with it; nobody is harmed by that).
 - **Two things the weekly send does not do that her press does** (both are the helper's rules of today):
   it does not send money we hold for her while she owes Creator Blvd money that is not yet taken, called
@@ -273,6 +282,23 @@ Three parts, each its own pull request, so that no screen promises a Tuesday bef
 - New versions of the agreements, and `docs/for-the-lawyer.md` (section 161, written with this plan).
 - Languages: the new sentences are English. In the other 23 languages a changed sentence shows in English
   until it is translated (`words.ts`), so the founder is asked to say "translate" when part C is in.
+
+### Part A2: a call with a refund request is ready once she has answered (decision 9)
+
+Sam's call with Hana ends on Sunday at 10:30 PM. He asks on Monday at 3 PM. She answers "charge in full" on
+Monday at 6 PM. Today her money for that call is ready on Tuesday at 10:30 PM, so it misses Tuesday's
+4:00 AM payment and waits a week. New: it is ready on Monday at 10:30 PM and goes out on Tuesday.
+
+- `rules.ts`: `readyToCollectAt` loses the longer wait (`COLLECT_AFTER_REQUEST_MS`): 24 hours after the
+  call's end, never before the charge is recorded. Nothing else changes: an open request still holds every
+  charge of the call (`heldBack`, "request"), and so does an answer that is still being carried out
+  ("answer_applying").
+- `refunds/requests.ts`: asking no longer moves the ready date of money that was already taken to 2 days.
+- `membership/calls.ts` and `membership/months.ts` use the same function and follow.
+- Host Agreement 7.2 ("2 days after the call ends and not before you have answered the request") becomes
+  "not before you have answered the request". No screen names the 2 days.
+- Checked by Astra before it is built: that nothing else relied on the second day (the automatic connection
+  refund, the founder's answer, a request on a call paid afterwards).
 
 ## What can go wrong with money, and what holds
 

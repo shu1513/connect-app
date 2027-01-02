@@ -10346,11 +10346,19 @@ her next payment. Hosts paid from their own Stripe account (every other country)
    6.5 and 8.2 say so in words?
 4. **When the bank returns the refund** (8.5: the guest is still owed it). Her earnings stay used while the
    guest is still to be paid. When, if ever, do they go back to her?
-5. **A bank dispute on a later call whose earnings covered the refund.** She then owes the difference out
-   of her next payments, with no notice procedure. Is that covered, or does it need the take-back's notice?
+5. **A bank dispute on a later call whose earnings covered the refund.** Before her next payment has taken
+   the amount, she simply has less ready than is set aside, and her next payments make it up, with no
+   notice. After it was taken, what she owes for the lost call follows the take-back with its notice and
+   14 days. Is the first of the two covered by her own confirmation?
 6. **Two kinds of host.** A host in Australia cannot do what a host in the United States can (section 21
    for payments made in her own name). Anything to say to her, or to a guest, about that difference?
-7. **Other questions the plan raises:** earnings made under an earlier version of the agreement, a host
+7. **The 30 days.** She can give this refund until 30 days after the call ended (the founder, 1 January
+   2027); after that the app offers no refund of her own free will. Anything to say to guests about that?
+8. **Other questions the plan raises:** earnings made under an earlier version of the agreement, a host
    who closes her account or moves country with an amount set aside, insolvency, tax reporting of an amount
    that was earned and then given back, and the payment-services rules in Hungary and the United States.
+
+Added to section 161 the same day (plan 209, decision 9): a call with a refund request is ready once the
+host has answered, and no longer "2 days after the call ends" (Host Agreement 7.2). Does the shorter wait
+need anything said to guests, who can ask only once and only within 24 hours of the call's start?
 
