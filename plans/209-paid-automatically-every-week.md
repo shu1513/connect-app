@@ -64,8 +64,9 @@ Each needs a yes or a no. My recommendation is "yes" to each.
    Stripe account stays: it guards a time limit of Stripe's.
 7. **The sentences below**, and the new ending of your fee sentence.
 8. **A host can still give a refund after she was paid for a call**, by herself. This does not exist today
-   (see "Refunds stay with the host", just below). It gets a plan of its own, and the weekly payment is
-   switched on (part C) only when that is in.
+   (see "Refunds stay with the host", just below). It is `plans/210-a-hosts-refund-after-she-was-paid.md`:
+   safe for hosts in the United States and Hungary, not offered elsewhere. The weekly payment is switched
+   on (part C) only when that is in.
 
 ## Refunds stay with the host
 
@@ -108,16 +109,13 @@ that have not been sent yet, so that we never pay for it. Hana's share of Sam's 
 last Tuesday; this week she has $95 waiting; she refunds Sam, and her next payment is smaller by what her
 share of that call loses. If she has less waiting than that, she cannot yet, and the screen says so.
 
-Two things are not solved, and the founder should know them before saying yes:
-
-- This is simple only for a host paid through our account (the United States and Hungary), whose waiting
-  money is with us. Every other host's money is in her own Stripe account from the moment the guest pays,
-  so "a smaller next payment" gives nothing back to us by itself. Today a refund after payment makes such a
-  host owe us, and the amount is taken back from her Stripe account in a step of its own.
-- The first try at a host's refund after payment (plan 50) was stopped by Astra's check.
-
-So this needs a plan of its own and Astra's check before anything is promised. If that check shows it
-cannot be made safe, the founder is asked again whether the weekly payment waits for it.
+**What the investigation found (plan 210, 1 January 2027).** Two investigations, the builder's and
+Astra's. For a host paid through our account (the United States and Hungary) it is safe: her waiting money
+is with us, and the amount is set aside before Stripe is asked. For every other host it is not shown to be
+safe: her money is in her own Stripe account, and Stripe pays the guest back even when that account is
+empty, which would leave the loss with us. By the founder's rule those hosts do not get it. For them a
+refund of her own free will still ends when she is paid; a refund a guest asks for is not touched, in any
+country.
 
 ## What a host sees (website and phone apps)
 
