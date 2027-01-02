@@ -48,7 +48,8 @@ import {
   type Tx,
 } from "./operations";
 import { inOwnMoney, ownMoneySum, ownMoneyText, type OwnMoney } from "./own-money";
-import { asPriceCurrency, collectionAmounts, weeklyAmounts, type PriceCurrency } from "./pricing";
+import { asPriceCurrency, carriedBy, collectionAmounts, weeklyAmounts, type PriceCurrency } from "./pricing";
+import { openSetAsides, setAsideAnswerUnknown, setAsideIn, takesOf, type OpenSetAside } from "./set-aside";
 import { RESERVED } from "@/lib/disputes/takeback-rules";
 import { heldBack, stillFirstPayment, type HeldBack } from "./rules";
 import { APP_NAME } from "@/lib/home/app-name";
@@ -279,16 +280,43 @@ export async function owesConnect(reader: Reader, hostId: string): Promise<boole
  * would stand in front of the $100.00 Connect holds for her: chosen first, refused as too little, and the week
  * over. When no place holds enough they all stay, and the refusal says so. A press is not touched.
  */
-function enoughForWeekly<P extends { shares: readonly { payment: Payment; shareCents: number }[] }>(input: Pick<CollectionInput, "weekly">, places: P[], closed: boolean, now: Date): P[] {
+function enoughForWeekly<P extends { key: string; shares: readonly { payment: Payment; shareCents: number }[] }>(input: WhoCollects, places: P[], closed: boolean, now: Date, open: readonly OpenSetAside[]): P[] {
   if (!input.weekly) return places;
-  const enough = places.filter((place) => amountsFor(input, place.shares, closed, now) !== null);
+  const enough = places.filter((place) => amountsFor(input, place.shares, closed, now, setAsideOf(open, place)) !== null);
   return enough.length > 0 ? enough : places;
 }
 
-function amountsFor(input: Pick<CollectionInput, "weekly">, shares: readonly { payment: Payment; shareCents: number }[], closed: boolean, now: Date) {
+type WhoCollects = Pick<CollectionInput, "weekly" | "startedBy" | "hostId">;
+
+/** What is still set aside, for a refund she gave after she was paid, in this place and the money of its shares. */
+const setAsideOf = (open: readonly OpenSetAside[], place: { key: string; shares: readonly { payment: Payment }[] }): number => (place.shares.length === 0 ? 0 : setAsideIn(open, place.key, moneyOfShares(place.shares)));
+
+/**
+ * What a collection of these shares sends, share by share, or null when it sends nothing.
+ *
+ * What is set aside for a refund she gave after she was paid is taken first (plans/210, rule 5): each share
+ * carries its part (`refundCarriedCents`), and the payout fee and what is sent are counted on what is left. With
+ * $40.00 set aside and $95.00 ready, her press sends $54.75 and the weekly payment $55.00. When everything ready
+ * goes to the refund ($25.00 ready), nothing is sent and no payout fee is taken: the weekly payment, and every
+ * other send the app starts by itself, still takes it, so that it is paid down; her own press is not a payment
+ * then, and takes nothing.
+ */
+export function amountsFor(
+  input: WhoCollects,
+  shares: readonly { payment: Payment; shareCents: number }[],
+  closed: boolean,
+  now: Date,
+  setAsideCents = 0,
+): Array<{ id: string; amountCents: number; payoutFeeCents: number; refundCarriedCents: number }> | null {
   const currency = moneyOfShares(shares);
-  if (input.weekly) return weeklyAmounts(shares.map((share) => ({ id: share.payment.id, shareCents: share.shareCents, readyAt: share.payment.transferDueAt })), { currency, now });
-  return collectionAmounts(shares.map((share) => ({ id: share.payment.id, shareCents: share.shareCents })), { wholeIfSmall: closed, currency });
+  const carried = carriedBy(shares.map((share) => ({ id: share.payment.id, shareCents: share.shareCents })), setAsideCents);
+  const left = shares.map((share, at) => ({ id: share.payment.id, shareCents: share.shareCents - carried[at], readyAt: share.payment.transferDueAt }));
+  if (carried.some((cents) => cents > 0) && left.every((share) => share.shareCents === 0)) {
+    if (input.startedBy === input.hostId) return null;
+    return left.map((share, at) => ({ id: share.id, amountCents: 0, payoutFeeCents: 0, refundCarriedCents: carried[at] }));
+  }
+  const amounts = input.weekly ? weeklyAmounts(left, { currency, now }) : collectionAmounts(left, { wholeIfSmall: closed, currency });
+  return amounts && amounts.map((one, at) => ({ ...one, refundCarriedCents: carried[at] }));
 }
 
 /** The press found another place than the look before it had chosen: the look is taken again. Never shown to anyone. */
@@ -339,7 +367,7 @@ async function pairOutcomeUnknown(reader: Reader, contributorId: string, hostId:
  * pair with an outcome that is not known is left for now: its shares wait anyway. Returns the
  * contributors with a payment Stripe could not be asked about: their shares wait too.
  */
-async function countPairsOf(hostId: string, now: Date): Promise<Set<string>> {
+export async function countPairsOf(hostId: string, now: Date): Promise<Set<string>> {
   const givers = await db
     .selectDistinct({ contributorId: schema.contributions.contributorId })
     .from(schema.payments)
@@ -373,6 +401,66 @@ async function countPairsOf(hostId: string, now: Date): Promise<Set<string>> {
     });
   }
   return notAsked;
+}
+
+/**
+ * Every share of hers that might be taken, locked in the one order of locks, and judged as it stands at this moment:
+ * the shares that are ready, with what each comes to. The step of a collection, and the step of a refund she gives
+ * after she was paid (plans/210), which counts the same earnings: both hold her collection row when they call this.
+ * `notAsked`: the contributors Stripe could not be asked about just before (`countPairsOf`).
+ */
+export async function lockReadyShares(tx: Tx, hostId: string, now: Date, notAsked: ReadonlySet<string>): Promise<Array<{ payment: Payment; shareCents: number }>> {
+  // Lock every share that might be taken, always in the same order, then judge each as it stands now.
+  const candidates = await tx
+    .select({ id: schema.payments.id, callId: schema.payments.callId, monthId: schema.payments.monthId, contributionPaymentId: schema.payments.contributionPaymentId, contributionId: schema.contributions.id, contributorId: schema.contributions.contributorId })
+    .from(schema.payments)
+    .leftJoin(schema.calls, eq(schema.calls.id, schema.payments.callId))
+    .leftJoin(schema.membershipMonths, eq(schema.membershipMonths.id, schema.payments.monthId))
+    .leftJoin(schema.memberships, eq(schema.memberships.id, schema.membershipMonths.membershipId))
+    .leftJoin(schema.contributionPayments, eq(schema.contributionPayments.id, schema.payments.contributionPaymentId))
+    .leftJoin(schema.contributions, eq(schema.contributions.id, schema.contributionPayments.contributionId))
+    .where(and(sql`${hostOfPayment} = ${hostId}`, UNSENT, lte(schema.payments.transferDueAt, now)))
+    .orderBy(schema.payments.id);
+  // The order of locks is the same everywhere: this host's collection, then membership months, then the
+  // calls, then their payments, then request and refund records. So whether a month is under a bank dispute,
+  // and whether a call has an unanswered refund request, is read with that month and that call locked, in
+  // the same step that starts the transfer.
+  const monthIds = [...new Set(candidates.flatMap((c) => (c.monthId ? [c.monthId] : [])))];
+  if (monthIds.length > 0) await tx.select({ id: schema.membershipMonths.id }).from(schema.membershipMonths).where(inArray(schema.membershipMonths.id, monthIds)).orderBy(asc(schema.membershipMonths.id)).for("update");
+  // Then, for her contribution shares: the pairs (contributor and host), the contributions and their payments,
+  // each kind sorted (src/lib/contributions/locks.ts).
+  const contributorIds = [...new Set(candidates.flatMap((c) => (c.contributorId ? [c.contributorId] : [])))].sort();
+  for (const contributorId of contributorIds) await lockPair(tx, contributorId, hostId);
+  for (const id of [...new Set(candidates.flatMap((c) => (c.contributionId ? [c.contributionId] : [])))].sort()) await lockContribution(tx, id);
+  for (const id of [...new Set(candidates.flatMap((c) => (c.contributionPaymentId ? [c.contributionPaymentId] : [])))].sort()) await lockContributionPayment(tx, id);
+  const callIds = [...new Set(candidates.flatMap((c) => (c.callId ? [c.callId] : [])))];
+  if (callIds.length > 0) await tx.select({ id: schema.calls.id }).from(schema.calls).where(inArray(schema.calls.id, callIds)).orderBy(asc(schema.calls.id)).for("update");
+  let locked: Payment[] = [];
+  for (const { id } of candidates) locked.push(await lockPayment(tx, id));
+  // Looked at again now that the locks are held: a dispute message may have come in while we waited for them.
+  if (await disputeMessageWaiting(tx)) throw new MoneyError(DISPUTE_MESSAGE_WAITING);
+  // The third of the $1,000 rule's three moments: the host collects. For each pair whose shares are here: if any
+  // payment of the pair has an outcome that is not known yet, that pair's shares wait; otherwise the pair is
+  // counted again and any 30 days that are due are written. Only then is anything judged.
+  const waitingPairs = new Set<string>();
+  for (const contributorId of contributorIds) {
+    // (Also a pair with a payment Stripe could not be asked about just now: its total is not known.)
+    if (notAsked.has(contributorId) || (await pairOutcomeUnknown(tx, contributorId, hostId))) {
+      for (const c of candidates) if (c.contributorId === contributorId) waitingPairs.add(c.id);
+    } else {
+      // Counted at this moment, with every lock held, not at the one this step began: a taking that left the 30
+      // days while this step waited no longer counts.
+      await countPair(tx, contributorId, hostId, freshNow(now));
+    }
+  }
+  // Read again: the count may have moved a share's date later.
+  if (contributorIds.length > 0) locked = await tx.select().from(schema.payments).where(inArray(schema.payments.id, locked.map((p) => p.id))).orderBy(schema.payments.id);
+  const judged = await heldBackNow(tx, locked, now, waitingPairs);
+  return locked
+    .filter((p) => p.status === "charged" && (p.transferStatus === "not_due" || p.transferStatus === "due") && p.stripeChargeId)
+    .filter((p) => judged.get(p.id) === null)
+    .map((payment) => ({ payment, shareCents: currentSplit(payment).hostShareCents }))
+    .filter((share) => share.shareCents > 0);
 }
 
 /**
@@ -433,64 +521,25 @@ export async function acceptCollection(input: CollectionInput): Promise<{ existi
     }
 
     if (await disputeMessageWaiting(tx)) throw new MoneyError(DISPUTE_MESSAGE_WAITING);
+    // A refund she gave out of her earnings whose answer from Stripe is not known yet (plans/210, rule 4): no
+    // collection of hers is made until it is. Otherwise this collection could take the amount that is set aside,
+    // Stripe could then say no to the refund, and she would have paid for a refund that never happened.
+    if (await setAsideAnswerUnknown(tx, input.hostId)) throw new MoneyError(COLLECT_REFUSALS.earlierUnfinished);
 
-    // Lock every share that might be taken, always in the same order, then judge each as it stands now.
-    const candidates = await tx
-      .select({ id: schema.payments.id, callId: schema.payments.callId, monthId: schema.payments.monthId, contributionPaymentId: schema.payments.contributionPaymentId, contributionId: schema.contributions.id, contributorId: schema.contributions.contributorId })
-      .from(schema.payments)
-      .leftJoin(schema.calls, eq(schema.calls.id, schema.payments.callId))
-      .leftJoin(schema.membershipMonths, eq(schema.membershipMonths.id, schema.payments.monthId))
-      .leftJoin(schema.memberships, eq(schema.memberships.id, schema.membershipMonths.membershipId))
-      .leftJoin(schema.contributionPayments, eq(schema.contributionPayments.id, schema.payments.contributionPaymentId))
-      .leftJoin(schema.contributions, eq(schema.contributions.id, schema.contributionPayments.contributionId))
-      .where(and(sql`${hostOfPayment} = ${input.hostId}`, UNSENT, lte(schema.payments.transferDueAt, now)))
-      .orderBy(schema.payments.id);
-    // The order of locks is the same everywhere: this host's collection, then membership months, then the
-    // calls, then their payments, then request and refund records. So whether a month is under a bank dispute,
-    // and whether a call has an unanswered refund request, is read with that month and that call locked, in
-    // the same step that starts the transfer.
-    const monthIds = [...new Set(candidates.flatMap((c) => (c.monthId ? [c.monthId] : [])))];
-    if (monthIds.length > 0) await tx.select({ id: schema.membershipMonths.id }).from(schema.membershipMonths).where(inArray(schema.membershipMonths.id, monthIds)).orderBy(asc(schema.membershipMonths.id)).for("update");
-    // Then, for her contribution shares: the pairs (contributor and host), the contributions and their payments,
-    // each kind sorted (src/lib/contributions/locks.ts).
-    const contributorIds = [...new Set(candidates.flatMap((c) => (c.contributorId ? [c.contributorId] : [])))].sort();
-    for (const contributorId of contributorIds) await lockPair(tx, contributorId, input.hostId);
-    for (const id of [...new Set(candidates.flatMap((c) => (c.contributionId ? [c.contributionId] : [])))].sort()) await lockContribution(tx, id);
-    for (const id of [...new Set(candidates.flatMap((c) => (c.contributionPaymentId ? [c.contributionPaymentId] : [])))].sort()) await lockContributionPayment(tx, id);
-    const callIds = [...new Set(candidates.flatMap((c) => (c.callId ? [c.callId] : [])))];
-    if (callIds.length > 0) await tx.select({ id: schema.calls.id }).from(schema.calls).where(inArray(schema.calls.id, callIds)).orderBy(asc(schema.calls.id)).for("update");
-    let locked: Payment[] = [];
-    for (const { id } of candidates) locked.push(await lockPayment(tx, id));
-    // Looked at again now that the locks are held: a dispute message may have come in while we waited for them.
-    if (await disputeMessageWaiting(tx)) throw new MoneyError(DISPUTE_MESSAGE_WAITING);
-    // The third of the $1,000 rule's three moments: the host collects. For each pair whose shares are here: if any
-    // payment of the pair has an outcome that is not known yet, that pair's shares wait; otherwise the pair is
-    // counted again and any 30 days that are due are written. Only then is anything judged.
-    const waitingPairs = new Set<string>();
-    for (const contributorId of contributorIds) {
-      // (Also a pair with a payment Stripe could not be asked about just now: its total is not known.)
-      if (notAsked.has(contributorId) || (await pairOutcomeUnknown(tx, contributorId, input.hostId))) {
-        for (const c of candidates) if (c.contributorId === contributorId) waitingPairs.add(c.id);
-      } else {
-        // Counted at this moment, with every lock held, not at the one this step began: a taking that left the 30
-        // days while this step waited no longer counts.
-        await countPair(tx, contributorId, input.hostId, freshNow(now));
-      }
-    }
-    // Read again: the count may have moved a share's date later.
-    if (contributorIds.length > 0) locked = await tx.select().from(schema.payments).where(inArray(schema.payments.id, locked.map((p) => p.id))).orderBy(schema.payments.id);
-    const judged = await heldBackNow(tx, locked, now, waitingPairs);
-    const ready = locked
-      .filter((p) => p.status === "charged" && (p.transferStatus === "not_due" || p.transferStatus === "due") && p.stripeChargeId)
-      .filter((p) => judged.get(p.id) === null)
-      .map((payment) => ({ payment, shareCents: currentSplit(payment).hostShareCents }))
-      .filter((share) => share.shareCents > 0);
+    const ready = await lockReadyShares(tx, input.hostId, now, notAsked);
+    // What is set aside for refunds she gave after she was paid (plans/210), less what her payments took of it and
+    // what is on its way. Read here, with her row held (the refund's own step holds the same row when it sets an
+    // amount aside) AND every share held: a transfer of an earlier collection that Stripe refuses in this very
+    // moment either has its share held here already, and then what it carried no longer counts as on its way, or
+    // it has not, and then its share is not ready yet. Never the one without the other.
+    const open = await openSetAsides(tx, input.hostId);
 
     // (For a closed account, 25 cents or less is sent whole, with a charge of zero. Nobody can sign in to it and no
     // new call adds to it, and a deleted account's wipe waits for every cent.)
     // (The charge is the one of the money the place's shares are counted in: plans/182, decision 9.)
     // (The weekly payment takes no payout fee, and lets an amount under the lowest call price wait: plans/209.)
-    const amountsOf = (shares: typeof ready) => amountsFor(input, shares, Boolean(person?.closedAt), now);
+    // (What is set aside for a refund she gave after she was paid is taken first: plans/210, rule 5.)
+    const amountsOf = (shares: typeof ready, place: string | null) => amountsFor(input, shares, Boolean(person?.closedAt), now, place === null ? 0 : setAsideOf(open, { key: place, shares }));
     // (The weekly payment sends nothing of what Connect holds for her while she owes Connect money.)
     const owes = input.weekly ? await owesConnect(tx, input.hostId) : false;
 
@@ -501,6 +550,7 @@ export async function acceptCollection(input: CollectionInput): Promise<{ existi
       placesInOrder(ready, (share) => placeKeyOf(share.payment, here), (share) => share.payment.chargedAt).filter((place) => (!input.onlyConnectHeld || place.key === AT_CONNECT) && !(owes && place.key === AT_CONNECT)),
       Boolean(person?.closedAt),
       now,
+      open,
     );
     let key: string | null;
     if (chosen) {
@@ -510,13 +560,16 @@ export async function acceptCollection(input: CollectionInput): Promise<{ existi
       key = chosen.key;
     } else {
       // (A collection that was accepted without that look: only the check scripts do that.)
-      key = choosePlace(places, (place) => amountsOf(place.shares) !== null)?.place.key ?? null;
+      key = choosePlace(places, (place) => amountsOf(place.shares, place.key) !== null)?.place.key ?? null;
     }
     const mine = places.find((place) => place.key === key)?.shares ?? [];
-    const amounts = amountsOf(mine);
+    const amounts = amountsOf(mine, key);
     if (!amounts) {
       // (Only the US-dollar charge is the same 25 cents every time: for another money the sentence names no amount.)
-      throw new MoneyError(mine.length === 0 ? COLLECT_REFUSALS.nothing : input.weekly ? WEEKLY_TOO_LITTLE : moneyOfShares(mine) === "usd" ? COLLECT_REFUSALS.tooLittle : COLLECT_REFUSALS.tooLittleForCharge);
+      // (Everything that is ready goes to a refund she gave after she was paid, plans/210: nothing of it is hers to
+      // collect by a press.)
+      const allSetAside = key !== null && mine.length > 0 && mine.reduce((sum, share) => sum + share.shareCents, 0) <= setAsideOf(open, { key, shares: mine });
+      throw new MoneyError(mine.length === 0 || allSetAside ? COLLECT_REFUSALS.nothing : input.weekly ? WEEKLY_TOO_LITTLE : moneyOfShares(mine) === "usd" ? COLLECT_REFUSALS.tooLittle : COLLECT_REFUSALS.tooLittleForCharge);
     }
     // The figures she confirmed are the figures that are taken (see `seen` above). The money is part of them
     // (plans/182, part 11): after a move she can have Australian dollars ready in the account she left and US
@@ -525,7 +578,10 @@ export async function acceptCollection(input: CollectionInput): Promise<{ existi
       const money = moneyOfShares(mine);
       const now_ = { sendCents: amounts.reduce((sum, one) => sum + one.amountCents, 0), feeCents: amounts.reduce((sum, one) => sum + one.payoutFeeCents, 0), currency: money };
       const shown = readSeen(input.seen);
-      if ((money !== "usd" || !shown.figures.startsWith("usd:")) && shown.figures !== seenOf(now_)) throw new MoneyError(COLLECT_REFUSALS.changed);
+      // (And in US dollars when something of it goes to a refund she gave after she was paid, plans/210: she
+      // gave that refund after this page was drawn, and reads the smaller amount first.)
+      const carries = amounts.some((one) => one.refundCarriedCents > 0);
+      if ((money !== "usd" || !shown.figures.startsWith("usd:") || carries) && shown.figures !== seenOf(now_)) throw new MoneyError(COLLECT_REFUSALS.changed);
       // The place she confirmed is the place that is taken (plans/209, part B), in US dollars too.
       if (shown.place !== null && key !== null && shown.place !== placeMarkOf(key)) throw new MoneyError(COLLECT_REFUSALS.changed);
     }
@@ -559,13 +615,15 @@ export async function acceptCollection(input: CollectionInput): Promise<{ existi
     // (Who started it is worked out by the database from who pressed: nobody is the helper.)
     await tx.insert(schema.collections).values({ id: input.collectionId, hostId: input.hostId, startedBy: input.startedBy, acceptedAt: now });
     const started: StartedTransfer[] = [];
+    // Which set-aside each carried cent goes to: the oldest first.
+    const takes = key === null ? [] : takesOf(open, key, moneyOfShares(mine), amounts.map((one) => one.refundCarriedCents));
     for (const [index, { payment }] of mine.entries()) {
-      const { amountCents, payoutFeeCents } = amounts[index];
+      const { amountCents, payoutFeeCents, refundCarriedCents } = amounts[index];
       // Money of a membership's month is grouped under the month, as its charge is; a contribution's share under
       // its contribution's payment; a card payment under its call.
       // (A payment made in the host's name is already in the host's own Stripe account: its share is paid from there
       // to the host's bank, not sent from Connect. Written down with the action, so every later step knows.)
-      const params: TransferParams = { amountCents, payoutFeeCents, destination, group: payment.monthId ?? payment.contributionPaymentId ?? payment.callId!, ...(payment.sellerCountry !== null ? { fromOwnAccount: true as const } : {}) };
+      const params: TransferParams = { amountCents, payoutFeeCents, ...(refundCarriedCents > 0 ? { refundCarriedCents } : {}), destination, group: payment.monthId ?? payment.contributionPaymentId ?? payment.callId!, ...(payment.sellerCountry !== null ? { fromOwnAccount: true as const } : {}) };
       const operation = await startMoneyOperation(tx, {
         paymentId: payment.id,
         kind: "transfer",
@@ -576,7 +634,10 @@ export async function acceptCollection(input: CollectionInput): Promise<{ existi
       if (operation === "already_done") throw new Error(`Payment ${payment.id} has a finished transfer but is not marked as sent.`);
       await tx
         .insert(schema.collectionItems)
-        .values({ collectionId: input.collectionId, paymentId: payment.id, operationId: operation.operationId, amountCents, payoutFeeCents });
+        .values({ collectionId: input.collectionId, paymentId: payment.id, operationId: operation.operationId, amountCents, payoutFeeCents, refundCarriedCents });
+      // What this share carries of a set-aside is written down with its transfer. It counts as taken once the
+      // transfer has gone through (set-aside.ts): a transfer Stripe refuses takes nothing.
+      for (const take of takes[index] ?? []) await tx.insert(schema.setAsideTakes).values({ setAsideId: take.setAsideId, operationId: operation.operationId, collectionId: input.collectionId, paymentId: payment.id, cents: take.cents });
       started.push({ ...operation, paymentId: payment.id });
     }
     return { existing: false, started };
@@ -594,6 +655,12 @@ export async function acceptCollection(input: CollectionInput): Promise<{ existi
  * no charge. Returns false while that cannot be known yet.
  */
 export async function settleEmptyShare(operation: { id: string; paymentId: string }, params: TransferParams): Promise<boolean> {
+  // A share that went whole to a refund she gave (plans/210, rule 5): it has no transfer to wait for and carries
+  // no payout fee, so it is finished in the books at once, whatever becomes of the collection's other shares.
+  if ((params.refundCarriedCents ?? 0) > 0 && params.payoutFeeCents === 0) {
+    await finishOperation(operation.id, operation.paymentId, "nothing-to-send", (payment, tx) => applyTransferSent(payment, params, null, tx));
+    return true;
+  }
   const [item] = await db.select().from(schema.collectionItems).where(eq(schema.collectionItems.operationId, operation.id));
   // A transfer written down under the old weekly payday has no collection. There, an empty share was simply recorded.
   let others = ["succeeded"];
@@ -602,7 +669,9 @@ export async function settleEmptyShare(operation: { id: string; paymentId: strin
       .select({ status: schema.moneyOperations.status })
       .from(schema.collectionItems)
       .innerJoin(schema.moneyOperations, eq(schema.moneyOperations.id, schema.collectionItems.operationId))
-      .where(and(eq(schema.collectionItems.collectionId, item.collectionId), ne(schema.collectionItems.operationId, operation.id)));
+      // (Only a share that really sends something. A share that went whole to a refund she gave, plans/210, is
+      // finished at once with nothing sent: it must not make the payout fee due when every transfer was refused.)
+      .where(and(eq(schema.collectionItems.collectionId, item.collectionId), ne(schema.collectionItems.operationId, operation.id), gt(schema.collectionItems.amountCents, 0)));
     others = rows.map((row) => row.status);
   }
   if (others.includes("succeeded")) {
@@ -661,18 +730,21 @@ async function lookForPlace(input: CollectionInput, now: Date): Promise<{ place:
   // (As the press itself: the weekly payment takes nothing of what Connect holds for her while she owes Connect money.)
   const owes = input.weekly ? await owesConnect(db, input.hostId) : false;
   const [person] = await db.select({ closedAt: schema.user.closedAt }).from(schema.user).where(eq(schema.user.id, input.hostId));
+  // (As the press itself: what is set aside for a refund she gave after she was paid is taken first.)
+  const open = await openSetAsides(db, input.hostId);
   const places = enoughForWeekly(
     input,
     placesInOrder(ready, (share) => share.place, (share) => share.payment.chargedAt).filter((place) => (!input.onlyConnectHeld || place.key === AT_CONNECT) && !(owes && place.key === AT_CONNECT)),
     Boolean(person?.closedAt),
     now,
+    open,
   );
   if (places.length === 0) return { place: null, refusal: null };
   const here = await placeOf(db, input.hostId);
   // Each place is looked at only until one can be paid: the places after it are not asked about.
   const seen = new Map<string, Awaited<ReturnType<typeof lookAtPlace>>>();
   for (const place of places) {
-    const look = await lookAtPlace(input, place, here, Boolean(person?.closedAt), now);
+    const look = await lookAtPlace(input, place, here, Boolean(person?.closedAt), now, setAsideOf(open, place));
     seen.set(place.key, look);
     if (look.payable) break;
   }
@@ -682,10 +754,10 @@ async function lookForPlace(input: CollectionInput, now: Date): Promise<{ place:
 }
 
 /** One place, for that look: where its money goes, whether that account is ready, what Stripe's balance says, and whether it can be paid now. */
-async function lookAtPlace(input: CollectionInput, place: PlaceOf<Earning>, here: HostPlace, closed: boolean, now: Date): Promise<{ destination: string | null; ready: boolean; refusal: string | null; payable: boolean }> {
+async function lookAtPlace(input: CollectionInput, place: PlaceOf<Earning>, here: HostPlace, closed: boolean, now: Date, setAsideCents: number): Promise<{ destination: string | null; ready: boolean; refusal: string | null; payable: boolean }> {
   const country = place.shares[0].payment.sellerCountry;
   const account = await accountOfPlace(db, input.hostId, place.key, country);
-  const more = amountsFor(input, place.shares, closed, now) !== null;
+  const more = amountsFor(input, place.shares, closed, now, setAsideCents) !== null;
   const waited = !input.onlyWithWaited || place.shares.some((share) => share.payment.sellerCountry !== null && waitedLongEnough(share.payment.chargedAt, now));
   // An account she left when she moved (never the case for a host who has not moved): one that Stripe cannot be
   // asked about (closed since, say) is not ready. Then the place is passed over, and it does not stand in the way
@@ -811,8 +883,12 @@ export async function everPaidInOtherMoney(hostId: string): Promise<boolean> {
   return Boolean(one);
 }
 
-export async function unsentEarnings(now: Date, hostId?: string): Promise<Earning[]> {
-  const rows = await db
+export async function unsentEarnings(now: Date, hostId?: string, within: { reader?: Reader; notAsked?: ReadonlySet<string> } = {}): Promise<Earning[]> {
+  // (`within.reader`: a step that already holds locks reads with its own connection, and never waits for a second
+  // one. `within.notAsked`: contributors Stripe could not be asked about just now, whose shares wait, as for a
+  // collection.)
+  const reader: Reader = within.reader ?? db;
+  const rows = await reader
     .select({ payment: schema.payments, call: schema.calls, month: schema.membershipMonths, project: schema.projects.name, contributorId: schema.contributions.contributorId, hostId: hostOfPayment, kind: schema.contributions.kind, tipCallId: schema.contributions.callId, tipCallStartsAt: tipCalls.startsAt })
     .from(schema.payments)
     .leftJoin(schema.calls, eq(schema.calls.id, schema.payments.callId))
@@ -830,10 +906,10 @@ export async function unsentEarnings(now: Date, hostId?: string): Promise<Earnin
   for (const row of rows) {
     if (!row.contributorId) continue;
     const pair = `${row.contributorId}:${row.hostId}`;
-    if (!unknownFor.has(pair)) unknownFor.set(pair, await pairOutcomeUnknown(db, row.contributorId, row.hostId));
-    if (unknownFor.get(pair)) waitingPairs.add(row.payment.id);
+    if (!unknownFor.has(pair)) unknownFor.set(pair, await pairOutcomeUnknown(reader, row.contributorId, row.hostId));
+    if (unknownFor.get(pair) || within.notAsked?.has(row.contributorId)) waitingPairs.add(row.payment.id);
   }
-  const judged = await heldBackNow(db, rows.map((row) => row.payment), now, waitingPairs);
+  const judged = await heldBackNow(reader, rows.map((row) => row.payment), now, waitingPairs);
   // A payment made in the host's name whose whole part was taken back out of the host's own Stripe account after a
   // lost dispute (plans/78, parts 3b and 4c): nothing of it is left to wait for, so it is not listed as waiting.
   const stillThere = rows.filter(({ payment }) => !(payment.sellerCountry !== null && payment.hostNetAmount === 0));
@@ -841,9 +917,9 @@ export async function unsentEarnings(now: Date, hostId?: string): Promise<Earnin
   // to know where that host is today.
   const linked = new Map<string, HostPlace>();
   for (const { payment, hostId: owner } of stillThere) {
-    if (payment.sellerCountry !== null && payment.sellerAccountId === null && owner && !linked.has(owner)) linked.set(owner, await placeOf(db, owner));
+    if (payment.sellerCountry !== null && payment.sellerAccountId === null && owner && !linked.has(owner)) linked.set(owner, await placeOf(reader, owner));
   }
-  const memberParts = await memberPartPaymentIds(db, stillThere.map((row) => row.payment));
+  const memberParts = await memberPartPaymentIds(reader, stillThere.map((row) => row.payment));
   return stillThere.map(({ payment, call, month, project, hostId: owner, kind, tipCallId, tipCallStartsAt }) => ({
     payment,
     call,
@@ -871,12 +947,16 @@ function moneyOfShares(shares: readonly { payment: { currency: string } }[]): Pr
 /**
  * What pressing the button now would send, after the payout fee. Null when there would be no collection.
  * `ready`: the shares of one place, so all in one money (`currency`), in which `sendCents` and `feeCents` are counted.
+ * `setAsideCents`: what is set aside in that place and money for a refund she gave after she was paid: it is taken
+ * first, and the payout fee and what is sent are counted on what is left. (With nothing left there is no
+ * collection by her press.)
  */
-export function wouldCollect(ready: Earning[]): { sendCents: number; feeCents: number; /** The money these shares, and so both amounts, are counted in. */ currency: PriceCurrency; /** For a host who is paid in the host's own name: what the charge comes to in her own money, and what her bank is paid ("about" both, while her price is in US dollars: `exact` says which). */ own: { fee: OwnMoney; paid: OwnMoney; /** Her payments are in her own money (plans/182): the charge is counted in it, so nothing here is "about". */ exact: boolean; /** Only the Earnings page fills this in (collect-preview.ts): what of these earnings stays in her Stripe account for money that was taken back from it. `paid` is then less by it. */ kept?: OwnMoney } | null } | null {
+export function wouldCollect(ready: Earning[], setAsideCents = 0): { sendCents: number; feeCents: number; /** What of these shares goes to a refund she gave after she was paid, before anything is sent (plans/210, rule 5). */ refundCents: number; /** The money these shares, and so both amounts, are counted in. */ currency: PriceCurrency; /** For a host who is paid in the host's own name: what the charge comes to in her own money, and what her bank is paid ("about" both, while her price is in US dollars: `exact` says which). */ own: { fee: OwnMoney; paid: OwnMoney; /** Her payments are in her own money (plans/182): the charge is counted in it, so nothing here is "about". */ exact: boolean; /** Only the Earnings page fills this in (collect-preview.ts): what of these earnings stays in her Stripe account for money that was taken back from it. `paid` is then less by it. */ kept?: OwnMoney } | null } | null {
   const currency = moneyOfShares(ready);
   // (Shares in two moneys are never one collection. Nobody hands such a list: each caller hands one place's shares.)
   if (ready.some((e) => e.payment.currency !== currency)) return null;
-  const amounts = collectionAmounts(ready.map((e) => ({ id: e.payment.id, shareCents: e.shareCents })), { currency });
+  const carried = carriedBy(ready.map((e) => ({ id: e.payment.id, shareCents: e.shareCents })), setAsideCents);
+  const amounts = collectionAmounts(ready.map((e, at) => ({ id: e.payment.id, shareCents: e.shareCents - carried[at] })), { currency });
   if (!amounts) return null;
   const feeCents = amounts.reduce((sum, a) => sum + a.payoutFeeCents, 0);
   const total = ownMoneySum(ready);
@@ -888,6 +968,7 @@ export function wouldCollect(ready: Earning[]): { sendCents: number; feeCents: n
   return {
     sendCents: amounts.reduce((sum, a) => sum + a.amountCents, 0),
     feeCents,
+    refundCents: carried.reduce((sum, cents) => sum + cents, 0),
     currency,
     own: total && fee !== null ? { fee: { amount: fee, currency: total.currency }, paid: { amount: total.amount - fee, currency: total.currency }, exact } : null,
   };
@@ -899,7 +980,7 @@ export function wouldCollect(ready: Earning[]): { sendCents: number; feeCents: n
  * charge, or with less than the smallest amount Stripe pays to a bank in its country, is passed over, as a press
  * passes it over. (A press also asks Stripe; the page only reads.) Null with nothing ready.
  */
-export function placeToCollect(ready: Earning[], notReady: readonly string[] = []): { key: string; shares: Earning[]; places: number; /** False when no place can be paid: this is then only the first one. */ canBePaid: boolean } | null {
+export function placeToCollect(ready: Earning[], notReady: readonly string[] = [], open: readonly OpenSetAside[] = []): { key: string; shares: Earning[]; places: number; /** False when no place can be paid: this is then only the first one. */ canBePaid: boolean } | null {
   const places = placesInOrder(ready, (share) => share.place, (share) => share.payment.chargedAt);
   const canBePaid = (place: (typeof places)[number]) => {
     // (A place whose account the page has found not ready: a press passes it over too.)
@@ -909,7 +990,7 @@ export function placeToCollect(ready: Earning[], notReady: readonly string[] = [
     // bank at all. The page asks Stripe as a press does, `previewOfCollection`, and passes the place over then.
     // Judged here by the plain amount, the page showed another place than a press took, and a press that names
     // its place, plans/209 part B, was refused every time. CodeRabbit.)
-    return wouldCollect(place.shares) !== null;
+    return wouldCollect(place.shares, setAsideOf(open, place)) !== null;
   };
   const chosen = choosePlace(places, canBePaid);
   return chosen ? { key: chosen.place.key, shares: chosen.place.shares, places: places.length, canBePaid: canBePaid(chosen.place) } : null;

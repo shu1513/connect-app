@@ -10403,7 +10403,7 @@ What is now in the code, so that the lawyer reads what will run:
 - **For the lawyer:** nothing new beyond the questions of this section. The one email above is new, and is
   about her own money; no email goes out while the weekly payment is not switched on.
 
-## 162. A host gives a refund after she was paid, out of earnings not yet sent (a plan, 1 January 2027; plan 210; nothing is built)
+## 162. A host gives a refund after she was paid, out of earnings not yet sent (a plan, 1 January 2027; plan 210; built so far: piece 1, the books and the refund's step, which no screen can reach yet)
 
 Today a host can refund a call of her own free will only until her share of it was sent to her; after that
 only Creator Blvd can (Host Agreement 8.2, Payment Terms 9.4 to 9.6). The founder wants hosts to stay the
@@ -10436,6 +10436,20 @@ her next payment. Hosts paid from their own Stripe account (every other country)
 8. **Other questions the plan raises:** earnings made under an earlier version of the agreement, a host
    who closes her account or moves country with an amount set aside, insolvency, tax reporting of an amount
    that was earned and then given back, and the payment-services rules in Hungary and the United States.
+
+**Built on 2 January 2027 (piece 1; nothing a host or guest can see).** The books for an amount set aside,
+the refund's own step and collections that take the amount first are in the code, and no screen calls them.
+Three things the lawyer may want to know from the building:
+
+- **The tries at Stripe.** In Stripe's test area a refund with no take-back from the host's account was
+  accepted for a United States and a Hungarian host, also while Creator Blvd's own balance was too low
+  (the balance went below zero). For hosts paid from their own Stripe account (Australia and Belgium were
+  tried) a refund that takes the host's part back was accepted with the host's account going below zero,
+  in every case tried. So those hosts do not get this refund (point 6).
+- **The 30 days (point 7)** are counted from the call's real end: its booked end with any added time, or
+  the moment one of the two ended it early.
+- **Nothing is taken without her press.** An amount is set aside only in the step that records her
+  confirmation of the two amounts, and is let go in the step that records Stripe's no.
 
 Added to section 161 the same day (plan 209, decision 9): a call with a refund request is ready once the
 host has answered, and no longer "2 days after the call ends" (Host Agreement 7.2). Does the shorter wait

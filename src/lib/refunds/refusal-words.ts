@@ -54,6 +54,12 @@ export const REFUND_REFUSALS = {
   enterAmount: "Enter an amount to refund.",
   formStale: "That form is no longer valid. Reload the page and try again.",
   /**
+   * A refund after she was paid for the call comes out of her earnings that are ready
+   * (plans/210-a-hosts-refund-after-she-was-paid.md): she has less than her share of the call loses. The founder's
+   * sentence, 1 January 2027.
+   */
+  needEarnings: "You need {need} in earnings that are ready. You have {have}.",
+  /**
    * After the host has collected her share she cannot give it back herself (plans/46-part-3-money-owed.md): a call
    * paid by card, and a member's call. Said by the step that refuses, and by the phone app in the place where the
    * form to give back would otherwise be.

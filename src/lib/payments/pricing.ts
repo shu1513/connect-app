@@ -396,6 +396,25 @@ export function collectionAmounts(
 export const WEEKLY_SMALL_WAITS_DAYS = 28;
 
 /**
+ * What each share carries of an amount that is set aside for a refund the host gave after she had been paid
+ * (plans/210-a-hosts-refund-after-she-was-paid.md, rule 5): her payment takes it first. Filled share after share,
+ * the smallest id first, so that a page and the press after it name the same shares whatever order they come in.
+ * With $40.00 set aside and shares of $25.00 and $70.00: $25.00 and $15.00. The answer is in the order of `shares`.
+ */
+export function carriedBy(shares: ReadonlyArray<{ id: string; shareCents: number }>, setAsideCents: number): number[] {
+  assertWholeNonNegative("setAsideCents", setAsideCents);
+  const carried = new Array<number>(shares.length).fill(0);
+  let left = setAsideCents;
+  for (const { share, at } of shares.map((share, at) => ({ share, at })).sort((a, b) => (a.share.id < b.share.id ? -1 : a.share.id > b.share.id ? 1 : a.at - b.at))) {
+    if (left === 0) break;
+    assertWholeNonNegative("shareCents", share.shareCents);
+    carried[at] = Math.min(left, share.shareCents);
+    left -= carried[at];
+  }
+  return carried;
+}
+
+/**
  * What the weekly payment sends for each share of one place (plans/209-paid-automatically-every-week.md,
  * decision 2): every share whole, with no payout fee. Null when there is nothing, or too little to send by
  * itself: less than the lowest price a call can have in that money ($1.00, A$1.00, 25 Kč: the number the app keeps
@@ -414,7 +433,8 @@ export function weeklyAmounts(
   for (const share of shares) {
     assertWholeNonNegative("shareCents", share.shareCents);
     total += share.shareCents;
-    if (share.readyAt && (oldest === null || share.readyAt.getTime() < oldest)) oldest = share.readyAt.getTime();
+    // (A share of which nothing is left, because it went whole to a refund she gave, plans/210, is not waiting.)
+    if (share.shareCents > 0 && share.readyAt && (oldest === null || share.readyAt.getTime() < oldest)) oldest = share.readyAt.getTime();
   }
   if (total <= 0) return null;
   const small = total < priceLimitsOf(options.currency).minPricePer15Cents;

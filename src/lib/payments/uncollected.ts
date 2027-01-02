@@ -53,7 +53,7 @@
  * (plans/209-paid-automatically-every-week.md). It is at the end of this file, with its own rules. It is built
  * and not switched on: while no start day is set (weekly-moment.ts), nothing is sent.
  */
-import { and, asc, desc, eq, gte, inArray, isNotNull, isNull, lte, ne, notExists, or } from "drizzle-orm";
+import { and, asc, desc, eq, exists, gt, gte, inArray, isNotNull, isNull, lte, ne, notExists, or } from "drizzle-orm";
 import { db, schema } from "@/db";
 import type { UncollectedTry } from "@/db/schema";
 import { errorSummary, queueEmail } from "@/lib/email";
@@ -62,6 +62,7 @@ import { HOME_COUNTRY } from "@/lib/profiles/countries";
 import { formatMoney } from "./access";
 import {
   accountOfCollection,
+  amountsFor,
   collectEarnings,
   disputeMessageWaiting,
   hasShareAtConnect,
@@ -90,7 +91,8 @@ import { payoutEmailSaid } from "./payout-email-said";
 import { couldNotSendWords, uncollectedWords, weeklyCouldNotSendWords } from "./uncollected-words";
 import { AT_CONNECT, placesInOrder } from "./collect-place";
 import { ownMoneyText } from "./own-money";
-import { asPriceCurrency, weeklyAmounts } from "./pricing";
+import { asPriceCurrency } from "./pricing";
+import { openSetAsides, setAsideAnswerUnknown, setAsideIn } from "./set-aside";
 import { latestWeeklyMoment, weekIsOver, WEEKLY_START_DAY } from "./weekly-moment";
 import { receiverLanguages } from "@/lib/receiver-language";
 import { APP_NAME } from "@/lib/home/app-name";
@@ -232,7 +234,11 @@ export async function claimTry(hostId: string, at?: Date): Promise<UncollectedTr
   // A first look at what is ready, before her lock is taken. (Only a first look: the collection judges every
   // share again when it is accepted.)
   // (Asked only for a silent host, and her send takes only what Connect holds for her.)
-  const worthATry = wouldCollect((await unsentEarnings(now, hostId)).filter((earning) => earning.heldBack === null && earning.payment.sellerCountry === null)) !== null;
+  // (What is set aside for a refund she gave after she was paid is taken first, plans/210: a send that only pays
+  // that down is worth a try too, so that a deleted account can be emptied.)
+  const atConnect = (await unsentEarnings(now, hostId)).filter((earning) => earning.heldBack === null && earning.payment.sellerCountry === null);
+  const setAside = atConnect.length === 0 ? 0 : setAsideIn(await openSetAsides(db, hostId), AT_CONNECT, atConnect[0].payment.currency);
+  const worthATry = wouldCollect(atConnect, setAside) !== null || (atConnect.length > 0 && setAside >= atConnect.reduce((sum, earning) => sum + earning.shareCents, 0));
   return db.transaction(async (tx) => {
     await tx.select({ userId: schema.hostSettings.userId }).from(schema.hostSettings).where(eq(schema.hostSettings.userId, hostId)).for("update");
     // Only for an account its owner deleted, and for a host who has been silent for 90 days. Any other open
@@ -330,8 +336,11 @@ export async function runTry(tried: Pick<UncollectedTry, "id" | "hostId" | "clai
 async function tellCouldNotSend(tryId: string, hostId: string, now: Date): Promise<void> {
   // (What Connect holds for her: only that was to be sent.)
   const ready = (await unsentEarnings(now, hostId)).filter((earning) => earning.heldBack === null && earning.payment.sellerCountry === null);
-  if (!wouldCollect(ready)) return;
-  const readyCents = ready.reduce((sum, earning) => sum + earning.shareCents, 0);
+  // (Less what is set aside for a refund she gave after she was paid, plans/210: that part is not waiting for her.)
+  const setAside = ready.length === 0 ? 0 : setAsideIn(await openSetAsides(db, hostId), AT_CONNECT, ready[0].payment.currency);
+  if (!wouldCollect(ready, setAside)) return;
+  const allCents = ready.reduce((sum, earning) => sum + earning.shareCents, 0);
+  const readyCents = allCents - Math.min(setAside, allCents);
   await db.transaction(async (tx) => {
     const [tried] = await tx.select({ outcome: schema.uncollectedTries.outcome }).from(schema.uncollectedTries).where(eq(schema.uncollectedTries.id, tryId)).for("update");
     if (!tried || tried.outcome !== null) return;
@@ -539,22 +548,24 @@ async function paidForWeek(reader: Reader, hostId: string, weekOf: string): Prom
 /**
  * A weekly collection that Stripe refused whole is not that week's payment: its try is marked "refused", which
  * frees the week. "Refused whole": every share of it has its answer, and none went through. A collection with a
- * share that has no answer yet, and one of which something went through, keep their week.
+ * share that has no answer yet, and one of which something went through, keep their week. A share that went
+ * whole to a refund she gave (plans/210) sends nothing and is finished at once: it does not count as "went
+ * through" beside a transfer Stripe refused, but a collection that was to send nothing at all keeps its week.
  */
 /** How long a weekly try that could not be run (Stripe did not answer) is run again before it is ended until the next day. */
 const WEEKLY_GIVE_UP_AFTER_MS = 60 * 60_000;
 
 async function freeRefusedWeeks(tx: Tx, hostId: string): Promise<void> {
-  const answered = (status: "started" | "succeeded") =>
+  const answered = (status: "started" | "succeeded" | "failed") =>
     tx
       .select({ one: schema.collectionItems.paymentId })
       .from(schema.collectionItems)
       .innerJoin(schema.moneyOperations, eq(schema.moneyOperations.id, schema.collectionItems.operationId))
-      .where(and(eq(schema.collectionItems.collectionId, schema.uncollectedTries.id), eq(schema.moneyOperations.status, status)));
+      .where(and(eq(schema.collectionItems.collectionId, schema.uncollectedTries.id), eq(schema.moneyOperations.status, status), status === "started" ? undefined : gt(schema.collectionItems.amountCents, 0)));
   await tx
     .update(schema.uncollectedTries)
     .set({ weekEnded: "refused" })
-    .where(and(eq(schema.uncollectedTries.hostId, hostId), isNotNull(schema.uncollectedTries.weekOf), eq(schema.uncollectedTries.outcome, "collected"), isNull(schema.uncollectedTries.weekEnded), notExists(answered("started")), notExists(answered("succeeded"))));
+    .where(and(eq(schema.uncollectedTries.hostId, hostId), isNotNull(schema.uncollectedTries.weekOf), eq(schema.uncollectedTries.outcome, "collected"), isNull(schema.uncollectedTries.weekEnded), notExists(answered("started")), notExists(answered("succeeded")), exists(answered("failed"))));
 }
 
 /**
@@ -563,11 +574,15 @@ async function freeRefusedWeeks(tx: Tx, hostId: string): Promise<void> {
  * (`weeklyAmounts`). What Connect holds for her does not count while she owes Connect money.
  */
 async function couldCollectFor(reader: Reader, hostId: string, momentAt: Date, now: Date): Promise<boolean> {
-  const ready = (await unsentEarnings(now, hostId)).filter((earning) => earning.heldBack === null && earning.payment.transferDueAt !== null && earning.payment.transferDueAt.getTime() <= momentAt.getTime());
+  // (Read with the step's own connection: it holds her row, and must not wait for a second connection.)
+  const ready = (await unsentEarnings(now, hostId, { reader })).filter((earning) => earning.heldBack === null && earning.payment.transferDueAt !== null && earning.payment.transferDueAt.getTime() <= momentAt.getTime());
   const owes = await owesConnect(reader, hostId);
+  // (What is set aside for a refund she gave after she was paid is taken first, and a week in which everything
+  // ready goes to it has a payment too, one that sends nothing: plans/210, rule 5.)
+  const open = await openSetAsides(reader, hostId);
   return placesInOrder(ready, (share) => share.place, (share) => share.payment.chargedAt)
     .filter((place) => !(owes && place.key === AT_CONNECT))
-    .some((place) => weeklyAmounts(place.shares.map((share) => ({ id: share.payment.id, shareCents: share.shareCents, readyAt: share.payment.transferDueAt })), { currency: asPriceCurrency(place.shares[0].payment.currency), now }) !== null);
+    .some((place) => amountsFor({ weekly: true, startedBy: null, hostId }, place.shares, false, now, setAsideIn(open, place.key, asPriceCurrency(place.shares[0].payment.currency))) !== null);
 }
 
 /**
@@ -586,8 +601,9 @@ export async function claimWeeklyTry(hostId: string, at?: Date, startDay: string
     if (!host) return null;
     const moment = latestWeeklyMoment(host.timeZone, now, startDay);
     if (!moment) return null;
-    // A collection without its answer: nothing is started, and the next look comes in ten minutes.
-    if (await unansweredStops(tx, hostId)) return null;
+    // A collection without its answer: nothing is started, and the next look comes in ten minutes. The same while
+    // a refund she gave out of her earnings has no answer from Stripe (plans/210, rule 4).
+    if ((await unansweredStops(tx, hostId)) || (await setAsideAnswerUnknown(tx, hostId))) return null;
     await freeRefusedWeeks(tx, hostId);
     if (await paidForWeek(tx, hostId, moment.weekOf)) return null;
     const ofWeek = await tx.select({ weekEnded: schema.uncollectedTries.weekEnded }).from(schema.uncollectedTries).where(and(eq(schema.uncollectedTries.hostId, hostId), eq(schema.uncollectedTries.weekOf, moment.weekOf)));
@@ -677,19 +693,26 @@ async function runWeeklyTry(tried: Pick<UncollectedTry, "id" | "hostId" | "claim
 async function tellWeeklyCouldNotSend(tryId: string, hostId: string, now: Date): Promise<void> {
   const ready = (await unsentEarnings(now, hostId)).filter((earning) => earning.heldBack === null);
   const owes = await owesConnect(db, hostId);
+  const open = await openSetAsides(db, hostId);
   // The place the payment would have taken: the first, oldest money first, that holds enough for a weekly payment.
   const place = placesInOrder(ready, (share) => share.place, (share) => share.payment.chargedAt)
     .filter((one) => !(owes && one.key === AT_CONNECT))
-    .find((one) => weeklyAmounts(one.shares.map((share) => ({ id: share.payment.id, shareCents: share.shareCents, readyAt: share.payment.transferDueAt })), { currency: asPriceCurrency(one.shares[0].payment.currency), now }) !== null);
+    .map((one) => ({ one, amounts: amountsFor({ weekly: true, startedBy: null, hostId }, one.shares, false, now, setAsideIn(open, one.key, asPriceCurrency(one.shares[0].payment.currency))) }))
+    .find(({ amounts }) => amounts !== null);
   if (!place) return;
-  // What would have gone to her bank. Money in an own Stripe account of hers: what is there, in that account's
-  // money, whole (the weekly payment takes no fee out of it). A call priced in US dollars with a host in
-  // Australia is A$15.00 there, not $10.00. Money Creator Blvd holds: her shares, in the money of the books.
-  const inOwnAccount = place.key === AT_CONNECT ? [] : place.shares.filter((share) => share.own !== null);
+  // What would have gone to her bank. Money Creator Blvd holds: what is ready, less what goes to a refund she gave
+  // after she was paid (plans/210), in the money of the books. A week in which everything goes to such a refund
+  // sends nothing, so there is nothing to tell.
+  const sendCents = place.amounts!.reduce((sum, amount) => sum + amount.amountCents, 0);
+  if (sendCents === 0) return;
+  // Money in an own Stripe account of hers: what is there, in that account's money, whole (the weekly payment takes
+  // no fee out of it, and nothing is ever set aside there). A call priced in US dollars with a host in Australia is
+  // A$15.00 there, not $10.00.
+  const inOwnAccount = place.one.key === AT_CONNECT ? [] : place.one.shares.filter((share) => share.own !== null);
   const amount =
     inOwnAccount.length > 0
       ? ownMoneyText({ amount: inOwnAccount.reduce((sum, share) => sum + share.own!.amount, 0), currency: inOwnAccount[0].own!.currency })
-      : formatMoney(place.shares.reduce((sum, share) => sum + share.shareCents, 0), asPriceCurrency(place.shares[0].payment.currency));
+      : formatMoney(sendCents, asPriceCurrency(place.one.shares[0].payment.currency));
   await db.transaction(async (tx) => {
     const [tried] = await tx.select({ outcome: schema.uncollectedTries.outcome }).from(schema.uncollectedTries).where(eq(schema.uncollectedTries.id, tryId)).for("update");
     if (!tried || tried.outcome !== null) return;
