@@ -34,7 +34,7 @@ import { COLLECT_REFUSALS, EARNINGS_REFUSALS } from "./collect-refusals";
 import { noteHostActiveQuietly } from "@/lib/profiles/last-active";
 import { placeAccountReady, refreshPayoutsReady } from "./hosts";
 import { lookAtOwnAccount, sendFromOwnAccount } from "./own-account-collect";
-import { smallestPayoutOf, waitedLongEnough } from "./pay-way";
+import { waitedLongEnough } from "./pay-way";
 import { accountOfPlace, connectWayAccountOf, placeOf, type HostPlace } from "./place";
 import {
   completeMoneyOperation,
@@ -904,9 +904,12 @@ export function placeToCollect(ready: Earning[], notReady: readonly string[] = [
   const canBePaid = (place: (typeof places)[number]) => {
     // (A place whose account the page has found not ready: a press passes it over too.)
     if (notReady.includes(place.key)) return false;
-    const would = wouldCollect(place.shares);
-    const country = place.shares[0].payment.sellerCountry;
-    return would !== null && !(would.own !== null && country !== null && would.own.paid.amount < smallestPayoutOf(country));
+    // (Whether the bank's smallest payment is reached is not judged here: that needs the balance of her own
+    // Stripe account, since money missing there after a take-back is filled first and then nothing may go to the
+    // bank at all. The page asks Stripe as a press does, `previewOfCollection`, and passes the place over then.
+    // Judged here by the plain amount, the page showed another place than a press took, and a press that names
+    // its place, plans/209 part B, was refused every time. CodeRabbit.)
+    return wouldCollect(place.shares) !== null;
   };
   const chosen = choosePlace(places, canBePaid);
   return chosen ? { key: chosen.place.key, shares: chosen.place.shares, places: places.length, canBePaid: canBePaid(chosen.place) } : null;

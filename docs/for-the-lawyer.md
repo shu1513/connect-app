@@ -10397,7 +10397,9 @@ What is now in the code, so that the lawyer reads what will run:
   not give, is the builder's: "We could not send your weekly payment".
 - A press on "Collect earnings" now also says which of her places it showed (a host who moved can have money
   in two). If another place would be paid than the one she read, nothing is collected and she reads the new
-  amounts first. This part is in use at once, also before the weekly payment is switched on.
+  amounts first. This part is in use at once, also before the weekly payment is switched on. It holds for a
+  press that names its place: a page or a phone app from before this change names none, and its press is
+  taken as it was before (in US dollars, what is ready in the first place that can be paid).
 - **For the lawyer:** nothing new beyond the questions of this section. The one email above is new, and is
   about her own money; no email goes out while the weekly payment is not switched on.
 

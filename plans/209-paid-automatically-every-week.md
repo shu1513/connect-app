@@ -592,7 +592,8 @@ share not yet sent whose call has a request, only ever to an earlier moment. The
 - `uncollected.ts`: `collectWeekly` (the look), `claimWeeklyTry`, and a weekly try's own run. `mayCollect`,
   the try's id as the collection's id, and the recovery of a try that stopped are the ones every send of the
   helper uses. `collect.ts`: a collection marked `weekly` takes no payout fee, lets a small amount wait
-  (`weeklyAmounts` in `pricing.ts`: under the lowest call price of her money, 28 days at most), and leaves
+  (`weeklyAmounts` in `pricing.ts`: under the lowest call price of her money; once its oldest part has
+  been ready for 28 days, the next Tuesday sends it, so 28 days and up to a week more), and leaves
   what Creator Blvd holds alone while she owes money (`owesConnect`). For a host paid from her own Stripe
   account nothing had to be left out by hand: with no share carrying a fee, the step that takes the fee out
   of her account has nothing to take.
@@ -653,8 +654,24 @@ share not yet sent whose call has a request, only ever to an earlier moment. The
   look afterwards judges "could something be collected for that Tuesday" by the holds of that look, not of
   Tuesday 4:00 AM: a share whose refund request she answered on Tuesday evening is then paid on Wednesday.
   Judging by Tuesday's holds would need a history of every hold (requests, disputes, debts, Stripe's days).
-  The look comes every ten minutes, so the two moments differ only after an outage; what is paid is her own
-  money that is ready; and she is paid some days earlier than the rule says, never twice.
+  The look comes every ten minutes and is not set to the minute of 4:00 AM, so on an ordinary Tuesday the
+  two moments differ by up to ten minutes (a hold that ends at 4:05 is seen as ended by a look at 4:10),
+  and by more only after an outage; what is paid is her own money that is ready; and she is paid some days
+  earlier than the rule says, never twice. (CodeRabbit: the ten minutes belong here too.)
+- **CodeRabbit's review of this part (2 January 2027, pull request 839): nine points, all taken.** The one
+  that mattered: the Earnings page left out a place whose amount is under the bank's smallest payment by
+  the plain amount, while a press asks Stripe for the balance of that account first (money missing there
+  after a take-back is filled first, and then nothing goes to the bank at all). In that rare state the page
+  showed another place than a press took, and since a press now names its place, every press was refused.
+  The page no longer judges that by itself; it asks Stripe as a press does (`placeToCollect` in
+  `collect.ts`). The others: the "could not send" message names the amount in the money of an own Stripe
+  account (A$15.00, not $10.00); the weekly check script starts on a Tuesday with no change of the clocks
+  in the ten weeks after it; `own-currency-check` compares the whole mark of a press and presses with it;
+  and five sentences in this plan, the lawyer's file and the module record say exactly what is so (a page
+  or app from before names no place; 28 days and up to a week more; the ten minutes between two looks;
+  which part of `own-currency-check` was run). Run again afterwards, all passed: unit tests,
+  `weekly-payment-check` (63), `own-currency-check` (312), `host-way-call-check` (272),
+  `app-earnings-check` (74), `home-collect-check` (20), `payments-check` (172).
 - **Not played by a script:** the place with too little beside a place with enough (it needs a host with two
   places and a payout account that is not ready). Read in the code by the builder and by Astra.
 - **Not built in this part, on purpose:** the start day, every screen line, "your weekly payment" beside a
@@ -682,3 +699,6 @@ share not yet sent whose call has a request, only ever to an earlier moment. The
   `home-collect-check --payouts`, `tip-check --payouts`, `app-delete-check --payouts`, `own-currency-check`.
   After Astra's points were fixed, the weekly script (now 63 checks), `host-way-call-check` (272 checks),
   `own-currency-check`, `app-earnings-check` and `home-collect-check` were run once more: all passed.
+  (`own-currency-check` was run without its part that reads the running website, `--app=`. That part has
+  four lines about the agreement versions of December which fail on main already, see part A; they are
+  not this change and were not run here.)

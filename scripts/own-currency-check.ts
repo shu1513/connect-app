@@ -536,10 +536,11 @@ async function main() {
             () => null,
             (error: unknown) => String((error as Error).message),
           );
-          check("a press with the figures of an older page is refused, and nothing is collected: he reads the new amounts first", stale === COLLECT_REFUSALS.changed && (await db.select({ id: schema.collections.id }).from(schema.collections).where(eq(schema.collections.hostId, tom))).length === 0 && (screen.box?.collect?.seen ?? "").startsWith(`${seenOf(would!)}:`), stale);
+          check("a press with the figures of an older page is refused, and nothing is collected: he reads the new amounts first", stale === COLLECT_REFUSALS.changed && (await db.select({ id: schema.collections.id }).from(schema.collections).where(eq(schema.collections.hostId, tom))).length === 0 && screen.box?.collect?.seen === seenOf(would!, `${account.id}|aud`), [stale, screen.box?.collect?.seen]);
           // He presses, with the figures he read.
           const collectionId = randomUUID();
-          const pressed = await collectEarnings({ collectionId, hostId: tom, startedBy: tom, now: clock, seen: seenOf(would!) }).then(
+          // (With the whole mark his phone app was handed: figures and place.)
+          const pressed = await collectEarnings({ collectionId, hostId: tom, startedBy: tom, now: clock, seen: screen.box?.collect?.seen ?? seenOf(would!) }).then(
             () => null,
             (error: unknown) => String((error as Error).message),
           );

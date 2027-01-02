@@ -89,6 +89,7 @@ import { emailOnlyText } from "./payout-email-in";
 import { payoutEmailSaid } from "./payout-email-said";
 import { couldNotSendWords, uncollectedWords, weeklyCouldNotSendWords } from "./uncollected-words";
 import { AT_CONNECT, placesInOrder } from "./collect-place";
+import { ownMoneyText } from "./own-money";
 import { asPriceCurrency, weeklyAmounts } from "./pricing";
 import { latestWeeklyMoment, weekIsOver, WEEKLY_START_DAY } from "./weekly-moment";
 import { receiverLanguages } from "@/lib/receiver-language";
@@ -681,8 +682,14 @@ async function tellWeeklyCouldNotSend(tryId: string, hostId: string, now: Date):
     .filter((one) => !(owes && one.key === AT_CONNECT))
     .find((one) => weeklyAmounts(one.shares.map((share) => ({ id: share.payment.id, shareCents: share.shareCents, readyAt: share.payment.transferDueAt })), { currency: asPriceCurrency(one.shares[0].payment.currency), now }) !== null);
   if (!place) return;
-  const currency = asPriceCurrency(place.shares[0].payment.currency);
-  const readyCents = place.shares.reduce((sum, share) => sum + share.shareCents, 0);
+  // What would have gone to her bank. Money in an own Stripe account of hers: what is there, in that account's
+  // money, whole (the weekly payment takes no fee out of it). A call priced in US dollars with a host in
+  // Australia is A$15.00 there, not $10.00. Money Creator Blvd holds: her shares, in the money of the books.
+  const inOwnAccount = place.key === AT_CONNECT ? [] : place.shares.filter((share) => share.own !== null);
+  const amount =
+    inOwnAccount.length > 0
+      ? ownMoneyText({ amount: inOwnAccount.reduce((sum, share) => sum + share.own!.amount, 0), currency: inOwnAccount[0].own!.currency })
+      : formatMoney(place.shares.reduce((sum, share) => sum + share.shareCents, 0), asPriceCurrency(place.shares[0].payment.currency));
   await db.transaction(async (tx) => {
     const [tried] = await tx.select({ outcome: schema.uncollectedTries.outcome }).from(schema.uncollectedTries).where(eq(schema.uncollectedTries.id, tryId)).for("update");
     if (!tried || tried.outcome !== null) return;
@@ -693,7 +700,7 @@ async function tellWeeklyCouldNotSend(tryId: string, hostId: string, now: Date):
     const through = await lastCollectionThrough(tx, hostId);
     // Written in HER language (plans/171, piece 5h): the helper has no reader of its own.
     const language = await receiverLanguages(tx).of(host);
-    const told = weeklyCouldNotSendWords({ amount: formatMoney(readyCents, currency) }, payoutEmailSaid(language));
+    const told = weeklyCouldNotSendWords({ amount }, payoutEmailSaid(language));
     // (Written once for this key: a second writing is left out by `tell` itself.)
     await tell(tx, { to: host, key: `weekly-could-not-send:${hostId}:${through?.getTime() ?? "none"}`, subject: told.subject, text: told.text, path: "/host", language });
   });

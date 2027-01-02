@@ -162,7 +162,12 @@ async function main() {
   };
   const weekOf = (at: Date, zone: string | null = LA) => latestWeeklyMoment(zone, at, START)!.weekOf;
   /** Every pretended Tuesday is after the real days the test calls need to become ready. */
-  const FIRST = tuesdayAfter(new Date(Date.now() + 3 * DAY));
+  // This script counts a week as 7 times 24 hours. That is her Tuesday 4:00 AM again only while no clock changes,
+  // so its first Tuesday is one with no change of the clocks, in the zones it uses, in the ten weeks after it.
+  // (CodeRabbit: run in October, the ninth Tuesday was looked at at 3:00 AM, and the check said a payment failed.)
+  const steady = (from: Date) => [LA, "America/New_York"].every((zone) => tuesdayAfter(new Date(from.getTime() + 10 * 7 * DAY - HOUR), zone).getTime() - tuesdayAfter(new Date(from.getTime() - HOUR), zone).getTime() === 10 * 7 * DAY);
+  let FIRST = tuesdayAfter(new Date(Date.now() + 3 * DAY));
+  while (!steady(FIRST)) FIRST = tuesdayAfter(FIRST);
   const plus = (at: Date, ms: number) => new Date(at.getTime() + ms);
 
   try {

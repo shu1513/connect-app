@@ -28814,7 +28814,8 @@ ready on Tuesday at 4:00 AM: $120.00 goes to her payout account and she pressed 
   her payout account is not ready; two columns on `uncollected_tries` (migration 0181);
   `scripts/weekly-payment-check.ts`. And a press on "Collect earnings" now says which of her places it
   showed (`seenOf` in `collect-place.ts`), so a question left open over Tuesday 4:00 AM cannot pay another
-  account than the one she read.
+  account than the one she read. (A page or a phone app from before names no place: its press is taken as
+  before.)
 - **Not switched on**: `WEEKLY_START_DAY` is empty. Nothing is sent, and no screen says "Tuesday", until part
   C, which waits for plan 210 (the founder's order).
 - **Mine**: the second column (`week_ended`: "empty", "refused"), in place of emptying `week_of`; which
