@@ -17,6 +17,7 @@ import {
   heldBack,
   payWindow,
   readyToCollectAt,
+  stillFirstPayment,
   onlyApprovalMissing,
   saysApprovalMissing,
   takeDecision,
@@ -285,6 +286,19 @@ describe("when a share can be collected", () => {
   const TAKEN = at("2027-01-14T09:03:00Z");
   const A_DAY_AFTER = at("2027-01-14T10:00:00Z");
   const TWO_DAYS = at("2027-01-15T10:00:00Z");
+
+  it("the sentence about a very first payment is read until that payment is 14 days old (plans/209, part A)", () => {
+    const first = at("2027-01-12T11:00:00Z");
+    // Never paid: still the first.
+    expect(stillFirstPayment(null, first)).toBe(true);
+    expect(stillFirstPayment(first, first)).toBe(true);
+    // Her second weekly payment, 7 days later, falls inside Stripe's first wait.
+    expect(stillFirstPayment(first, at("2027-01-19T11:00:00Z"))).toBe(true);
+    expect(stillFirstPayment(first, at("2027-01-26T10:59:59Z"))).toBe(true);
+    // 14 days old to the second: the usual time alone from here on.
+    expect(stillFirstPayment(first, at("2027-01-26T11:00:00Z"))).toBe(false);
+    expect(stillFirstPayment(first, at("2027-06-01T00:00:00Z"))).toBe(false);
+  });
 
   it("nobody asked for a refund: ready 24 hours after the call ends", () => {
     expect(readyToCollectAt({ callEndsAt: END, chargedAt: TAKEN, refundAsked: false })).toEqual(A_DAY_AFTER);

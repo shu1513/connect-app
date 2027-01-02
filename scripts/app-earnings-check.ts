@@ -169,7 +169,9 @@ async function main() {
     payoutNotReadyApp: EARNINGS_TERMS.payoutNotReadyApp,
     request: EARNINGS_TERMS.reasons.request,
     beingSent: EARNINGS_TERMS.reasons.beingSent,
-    afterAbroad: EARNINGS_TERMS.afterAbroad,
+    // How long until the money is in her bank (plans/209, part A): a host whose first payment is not 14 days old reads the sentence for a very first payment.
+    afterHome: EARNINGS_TERMS.afterHome.first,
+    afterAbroad: EARNINGS_TERMS.afterAbroad.first,
     acceptedApp: EARNINGS_TERMS.acceptedApp,
     notConfirmedApp: EARNINGS_TERMS.notConfirmedApp,
     notNow: EARNINGS_REFUSALS.notNow,
@@ -597,6 +599,15 @@ async function main() {
       const afterwards = await read(maya);
       const lastNow = flat(afterwards.box?.last);
       check("read again: her last collection with the amounts of both shares together, as totals", lastNow === `My last collection, on ${when(collection?.acceptedAt ?? new Date(0))}: ${lastCollectionWords({ sentCents: total - 25, feeCents: 25, checkingCents: 0, checkingFeeCents: 0, unanswered: 0, refusedCents: 0, startedAs: "host" }, money)}`, lastNow);
+      // How long until the money is in her bank (plans/209, part A). Her first payment went through a moment ago: the
+      // line still names the 7 to 14 days of a very first payment. Pretended 15 days old, it names the usual time alone.
+      check("right after her first payment the line about her bank is the one for a very first payment", afterwards.box?.rules.at(-1) === "Stripe then pays your bank. Your very first payment typically takes 7 to 14 days. After that, 1 to 4 business days." && W.afterHome === afterwards.box.rules.at(-1), afterwards.box?.rules.at(-1));
+      await db.update(schema.collections).set({ acceptedAt: new Date(collection.acceptedAt.getTime() - 13 * 86_400_000) }).where(eq(schema.collections.id, number));
+      const day13 = (await read(maya)).box?.rules.at(-1);
+      await db.update(schema.collections).set({ acceptedAt: new Date(collection.acceptedAt.getTime() - 15 * 86_400_000) }).where(eq(schema.collections.id, number));
+      const day15 = (await read(maya)).box?.rules.at(-1);
+      await db.update(schema.collections).set({ acceptedAt: collection.acceptedAt }).where(eq(schema.collections.id, number));
+      check("13 days after it the same; 15 days after it the line names 1 to 4 business days alone", day13 === W.afterHome && day15 === "Stripe then pays your bank, typically in 1 to 4 business days." && day15 === EARNINGS_TERMS.afterHome.later, { day13, day15 });
       check("with nothing left to collect there is no button and no reason, and nothing says \"collect again\"", afterwards.box?.collect === null && afterwards.box.why === null && flat(afterwards.box.ready) === "Ready to collect: $0.00" && !/collect again/i.test(JSON.stringify(afterwards.box)));
       // Something becomes ready minutes after her collection (pretended: Stripe does not know its charge).
       await db.update(schema.payments).set({ transferDueAt: earlier }).where(eq(schema.payments.id, readyCall.paymentId));
@@ -638,6 +649,11 @@ async function main() {
       // Her share is a pretended one, with a charge Stripe does not know: Stripe refuses the transfer.
       const refusedAll = flat((await read(olga)).box?.last);
       check("Stripe refused her share: the last collection says that nothing was sent, no payout fee was taken, and what was not sent", refusedAll.includes("Nothing was sent, and no payout fee was taken. $12.38 was not sent in this collection."), refusedAll);
+      // A collection of which Stripe refused everything is no first payment (plans/209, part A): 15 days later she still reads the first sentence.
+      await db.update(schema.collections).set({ acceptedAt: new Date(olgas.acceptedAt.getTime() - 15 * 86_400_000) }).where(eq(schema.collections.id, olgas.id));
+      const olgaLater = (await read(olga)).box?.rules.at(-1);
+      await db.update(schema.collections).set({ acceptedAt: olgas.acceptedAt }).where(eq(schema.collections.id, olgas.id));
+      check("a collection Stripe refused whole is no first payment: 15 days after it the line is still the one for a very first payment", olgaLater === W.afterHome, olgaLater);
 
       // ----------------------------------------------------------------------
       console.log("\n10. The test payout account goes back");

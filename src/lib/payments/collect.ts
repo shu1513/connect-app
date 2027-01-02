@@ -49,7 +49,7 @@ import {
 } from "./operations";
 import { inOwnMoney, ownMoneySum, ownMoneyText, type OwnMoney } from "./own-money";
 import { asPriceCurrency, collectionAmounts, type PriceCurrency } from "./pricing";
-import { heldBack, type HeldBack } from "./rules";
+import { heldBack, stillFirstPayment, type HeldBack } from "./rules";
 import { APP_NAME } from "@/lib/home/app-name";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -1047,6 +1047,34 @@ export async function lastCollectionThrough(reader: Reader, hostId: string): Pro
     .orderBy(desc(schema.collections.acceptedAt))
     .limit(1);
   return row?.acceptedAt ?? null;
+}
+
+/**
+ * When this host's first collection **to this payout account** that went through was accepted, or null when there
+ * was none (plans/209-paid-automatically-every-week.md, part A). "Went through" as above. The account is the one
+ * written down with each share's transfer, so a host who moved starts again with her new account, as Stripe does.
+ * (One line for each collection of hers that went through: a host who is paid every week has some dozens a year.)
+ */
+export async function firstCollectionThroughTo(reader: Reader, hostId: string, accountId: string): Promise<Date | null> {
+  const rows = await reader
+    .select({ acceptedAt: schema.collections.acceptedAt, params: min(schema.moneyOperations.params) })
+    .from(schema.collections)
+    .innerJoin(schema.collectionItems, eq(schema.collectionItems.collectionId, schema.collections.id))
+    .innerJoin(schema.moneyOperations, eq(schema.moneyOperations.id, schema.collectionItems.operationId))
+    .where(and(eq(schema.collections.hostId, hostId), gt(schema.collectionItems.amountCents, 0), eq(schema.moneyOperations.status, "succeeded")))
+    .groupBy(schema.collections.id, schema.collections.acceptedAt)
+    .orderBy(asc(schema.collections.acceptedAt));
+  // (A collection has one place, so every share of it names the same account: `accountOfCollection`.)
+  for (const row of rows) if (row.params && (JSON.parse(row.params) as TransferParams).destination === accountId) return row.acceptedAt;
+  return null;
+}
+
+/**
+ * Whether the sentence about her bank is still the one for a very first payment (plans/209, part A): no
+ * collection of hers to this payout account went through more than 14 days ago. Without an account: still the first.
+ */
+export async function firstPaymentStill(hostId: string, accountId: string | null, now: Date, reader: Reader = db): Promise<boolean> {
+  return stillFirstPayment(accountId === null ? null : await firstCollectionThroughTo(reader, hostId, accountId), now);
 }
 
 /**

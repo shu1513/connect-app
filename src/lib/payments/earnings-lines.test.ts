@@ -116,9 +116,13 @@ describe("\"Earnings\", said for one reader (plans/171, piece 3i)", () => {
       expect(ENGLISH_SAID.rulesAbroad(true, false, false, shown)).toBe(T.rulesAbroad);
       expect(ENGLISH_SAID.rulesAbroad(true, true, false, shown)).toBe(T.rulesOwnAccount);
       expect(ENGLISH_SAID.rulesAbroad(false, false, false, shown)).toBeNull();
-      expect(ENGLISH_SAID.after(true, false, shown)).toBe(T.afterAbroad);
-      expect(ENGLISH_SAID.after(true, true, shown)).toBe(T.afterOwnAccount);
-      expect(ENGLISH_SAID.after(false, false, shown)).toBeNull();
+      // (Each in two sentences since plans/209, part A: for a very first payment, and after that.)
+      expect(ENGLISH_SAID.after(true, false, shown)).toBe(T.afterAbroad.first);
+      expect(ENGLISH_SAID.after(true, false, shown, true)).toBe(T.afterAbroad.first);
+      expect(ENGLISH_SAID.after(true, false, shown, false)).toBe(T.afterAbroad.later);
+      expect(ENGLISH_SAID.after(true, true, shown, true)).toBe(T.afterOwnAccount.first);
+      expect(ENGLISH_SAID.after(true, true, shown, false)).toBe(T.afterOwnAccount.later);
+      for (const first of [true, false]) expect(ENGLISH_SAID.after(false, false, shown, first)).toBeNull();
     }
     // Tom moved from Sydney to London: Australian dollars wait in his Australian account, and the page is for a
     // host abroad who is paid through the site. "Your earnings are counted in US dollars" is not said above them,
@@ -134,7 +138,9 @@ describe("\"Earnings\", said for one reader (plans/171, piece 3i)", () => {
     expect(ENGLISH_SAID.rulesAbroad(true, true, true, aud)).toBe(T.rulesOwnMoney);
     for (const shown of [usd, both]) expect(ENGLISH_SAID.rulesAbroad(true, true, true, shown), String(shown)).toBeNull();
     // Paid from her own Stripe account: that sentence names no amount's money, and stays.
-    for (const shown of [usd, aud, both]) expect(ENGLISH_SAID.after(true, true, shown), String(shown)).toBe(T.afterOwnAccount);
+    for (const shown of [usd, aud, both]) expect(ENGLISH_SAID.after(true, true, shown, false), String(shown)).toBe(T.afterOwnAccount.later);
+    // A host in the United States reads hers with the rules.
+    expect([ENGLISH_SAID.afterHome(true), ENGLISH_SAID.afterHome(false)]).toEqual([T.afterHome.first, T.afterHome.later]);
     // The moneys on the screen: of each share, and of her last collection where the box is meant.
     const share = (currency: string) => ({ payment: { currency } });
     expect(moneysShown([])).toEqual([]);
@@ -143,7 +149,7 @@ describe("\"Earnings\", said for one reader (plans/171, piece 3i)", () => {
     expect(moneysShown([share("usd")], null)).toEqual(["usd"]);
     // Tom has collected his Australian dollars and has nothing waiting: the last collection is still written in them.
     expect(ENGLISH_SAID.after(true, false, moneysShown([], { currency: "aud" }))).toBeNull();
-    expect(ENGLISH_SAID.after(true, false, moneysShown([], { currency: "usd" }))).toBe(T.afterAbroad);
+    expect(ENGLISH_SAID.after(true, false, moneysShown([], { currency: "usd" }), false)).toBe(T.afterAbroad.later);
   });
 
   it("a made-up language, with its words in another order", () => {

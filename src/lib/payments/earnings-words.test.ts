@@ -53,9 +53,26 @@ describe("a host's earnings, as the website and the app both say them", () => {
       "the guest's bank decided for the guest on this charge",
       "not ready yet",
     ]);
-    expect(EARNINGS_WORDS.afterHome).toBe("Stripe then pays your bank. A first payout typically takes 7 to 14 days.");
+    // How long until the money is in her bank (plans/209, part A): two sentences each, to the letter. The first until
+    // her first payment is 14 days old, the second after that.
+    expect(EARNINGS_WORDS.afterHome).toEqual({
+      first: "Stripe then pays your bank. Your very first payment typically takes 7 to 14 days. After that, 1 to 4 business days.",
+      later: "Stripe then pays your bank, typically in 1 to 4 business days.",
+    });
     expect(TERMS.afterHome).toBe(EARNINGS_WORDS.afterHome);
-    expect(TERMS.afterAbroad).toBe("The amounts here are in US dollars, as we send them. Stripe turns them into your own money and pays your bank on its own schedule; your Stripe dashboard shows what arrived and when it is paid.");
+    expect(TERMS.afterOwnAccount).toEqual({
+      first: "Stripe pays your bank from your own Stripe account, in your own money. Your very first payment typically takes 7 to 14 days. After that, 1 to 4 business days.",
+      later: "Stripe pays your bank from your own Stripe account, in your own money, typically in 1 to 4 business days.",
+    });
+    expect(TERMS.afterAbroad).toEqual({
+      first: "The amounts here are in US dollars, as we send them. Stripe turns them into your own money and pays your bank. Your very first payment typically takes 7 to 14 days. After that, 1 to 4 business days. Your Stripe dashboard shows what arrived and when it is paid.",
+      later: "The amounts here are in US dollars, as we send them. Stripe turns them into your own money and pays your bank, typically in 1 to 4 business days; your Stripe dashboard shows what arrived and when it is paid.",
+    });
+    // No sentence about the bank is left without a time (the founder, 1 January 2027).
+    for (const sentence of [TERMS.afterHome, TERMS.afterOwnAccount, TERMS.afterAbroad].flatMap((two) => [two.first, two.later])) {
+      expect(sentence).toContain("1 to 4 business days");
+      expect(sentence).not.toMatch(/own schedule|can take longer|few working days/);
+    }
   });
 
   it("what a press answers on the website, to the letter", () => {
@@ -146,8 +163,12 @@ describe("a host's earnings, as the website and the app both say them", () => {
     expect(box).not.toContain("<h3");
     for (const key of ["payoutNotReady", "collectButton"]) expect(box, key).toContain(`terms.${key}`);
     // (How her bank is paid, under the box, is chosen in one place for the website and the apps: plans/182, part 14.)
-    expect(box).toContain("said.after(abroad, ownAccount, moneysShown(earnings, collection?.last))");
-    expect(readFileSync("src/lib/app-door/earnings.ts", "utf8")).toContain("said.after(abroad, ownAccount, moneysShown(earnings, collection?.last))");
+    // (And by whether her first payment to that payout account is 14 days old: plans/209, part A.)
+    expect(box).toContain("said.after(abroad, ownAccount, moneysShown(earnings, collection?.last), await firstPaymentStill(hostId, accountId ?? linked.accountId, new Date()))");
+    const door = readFileSync("src/lib/app-door/earnings.ts", "utf8");
+    expect(door).toContain("said.after(abroad, ownAccount, moneysShown(earnings, collection?.last), firstToPlace)");
+    expect(door).toContain("said.afterHome(firstToLinked)");
+    expect(readFileSync("src/app/host/page.tsx", "utf8")).toContain("earned.afterHome(await firstPaymentStill(user.id, settings.stripeAccountId, now))");
     for (const key of ["call", "callAdded", "expired", "expiredTo", "month", "monthTo"]) expect(box, key).toContain(`line.names.${key}`);
     for (const key of ["readyOn", "refundOnItsWay", "request", "answerApplying", "beingSent", "disputeOpen", "disputeLost", "notYet", "atStripeFrom", "atStripe", "heldByApp"]) expect(box, key).toContain(`line.reasons.${key}`);
     expect(box).toContain("box.lastHead");

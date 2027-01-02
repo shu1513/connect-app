@@ -930,7 +930,7 @@ async function main() {
         const screen = await earningsFor({ id: tom, timeZone: "Australia/Sydney" }, undefined, new Date());
         check(
           "d. with Australian dollars alone, the app's earnings screen keeps the paragraph for his own money, and under his last collection the sentence about his own Stripe account",
-          (screen.box?.rules ?? []).includes(EARNINGS_TERMS.rulesOwnMoney) && !(screen.box?.rules ?? []).includes(EARNINGS_TERMS.rulesAbroad) && !(screen.box?.rules ?? []).includes(EARNINGS_TERMS.rulesOwnAccount) && screen.box?.after === EARNINGS_TERMS.afterOwnAccount,
+          (screen.box?.rules ?? []).includes(EARNINGS_TERMS.rulesOwnMoney) && !(screen.box?.rules ?? []).includes(EARNINGS_TERMS.rulesAbroad) && !(screen.box?.rules ?? []).includes(EARNINGS_TERMS.rulesOwnAccount) && screen.box?.after === EARNINGS_TERMS.afterOwnAccount.first,
           { rules: screen.box?.rules, after: screen.box?.after },
         );
 
@@ -939,8 +939,8 @@ async function main() {
           const hostPage = await welcomed([tom], () => pageFor(tom, "/host"));
           check(
             "and his Hosting page, as the website gives it to him, says the same two sentences and none of the ones for US dollars",
-            hostPage.status === 200 && hostPage.said.includes(EARNINGS_TERMS.rulesOwnMoney) && hostPage.said.includes(EARNINGS_TERMS.afterOwnAccount) && !hostPage.said.includes(EARNINGS_TERMS.rulesAbroad) && !hostPage.said.includes(EARNINGS_TERMS.rulesOwnAccount) && !hostPage.said.includes(EARNINGS_TERMS.afterAbroad),
-            { status: hostPage.status, to: hostPage.to, ownMoney: hostPage.said.includes(EARNINGS_TERMS.rulesOwnMoney), after: hostPage.said.includes(EARNINGS_TERMS.afterOwnAccount) },
+            hostPage.status === 200 && hostPage.said.includes(EARNINGS_TERMS.rulesOwnMoney) && hostPage.said.includes(EARNINGS_TERMS.afterOwnAccount.first) && !hostPage.said.includes(EARNINGS_TERMS.rulesAbroad) && !hostPage.said.includes(EARNINGS_TERMS.rulesOwnAccount) && !hostPage.said.includes(EARNINGS_TERMS.afterAbroad.first) && !hostPage.said.includes(EARNINGS_TERMS.afterAbroad.later),
+            { status: hostPage.status, to: hostPage.to, ownMoney: hostPage.said.includes(EARNINGS_TERMS.rulesOwnMoney), after: hostPage.said.includes(EARNINGS_TERMS.afterOwnAccount.first) },
           );
 
           // e. The gate: a copy of the app from before a host's own money ("ios 1.1.0") would show Tom wrong amounts,
@@ -2364,7 +2364,7 @@ async function main() {
           const { disputeFor } = await import("../src/lib/app-door/disputes");
           const { moneyText: written } = await import("../src/lib/home/money");
           const D = schema.disputes;
-          const oneMoney = [EARNINGS_TERMS.rulesAbroad, EARNINGS_TERMS.rulesOwnAccount, EARNINGS_TERMS.rulesOwnMoney, EARNINGS_TERMS.afterAbroad, EARNINGS_TERMS.afterOwnAccount];
+          const oneMoney = [EARNINGS_TERMS.rulesAbroad, EARNINGS_TERMS.rulesOwnAccount, EARNINGS_TERMS.rulesOwnMoney, ...Object.values(EARNINGS_TERMS.afterAbroad), ...Object.values(EARNINGS_TERMS.afterOwnAccount)];
 
           // d. Tom's earnings are in both moneys now: nothing over them names one money. Ben, with US dollars alone,
           // reads what he always read, to the letter.
@@ -2378,10 +2378,11 @@ async function main() {
           );
           const bensScreen = await earningsFor({ id: ben, timeZone: "America/Chicago" }, undefined, new Date());
           const bensRules = "Your earnings are counted in US dollars. When you collect, Stripe turns them into your own money at its exchange rate of that moment, and pays your bank. What that exchange costs is in Stripe's rate.";
-          const bensAfter = "The amounts here are in US dollars, as we send them. Stripe turns them into your own money and pays your bank on its own schedule; your Stripe dashboard shows what arrived and when it is paid.";
+          // (Ben has never been paid: the sentence for a very first payment, plans/209, part A.)
+          const bensAfter = "The amounts here are in US dollars, as we send them. Stripe turns them into your own money and pays your bank. Your very first payment typically takes 7 to 14 days. After that, 1 to 4 business days. Your Stripe dashboard shows what arrived and when it is paid.";
           check(
-            "Ben, in Hungary with US dollars alone, reads the sentences he always read, to the letter: that his earnings are counted in US dollars, and that the amounts are in US dollars as we send them",
-            bensRules === EARNINGS_TERMS.rulesAbroad && bensAfter === EARNINGS_TERMS.afterAbroad && (bensScreen.box?.rules ?? []).includes(bensRules) && bensScreen.box?.after === bensAfter,
+            "Ben, in Hungary with US dollars alone, reads his sentences to the letter: that his earnings are counted in US dollars, and that the amounts are in US dollars as we send them",
+            bensRules === EARNINGS_TERMS.rulesAbroad && bensAfter === EARNINGS_TERMS.afterAbroad.first && (bensScreen.box?.rules ?? []).includes(bensRules) && bensScreen.box?.after === bensAfter,
             { rules: bensScreen.box?.rules, after: bensScreen.box?.after ?? null },
           );
           if (canRead) {

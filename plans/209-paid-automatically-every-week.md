@@ -1,6 +1,6 @@
 # Plan 209: hosts are paid automatically every week
 
-1 January 2027. Not built. This is the plan for the founder's yes. It changes plan 59 (earnings wait until
+1 January 2027. **Built so far: part A** (the bank-time lines; see "What was built" at the end). This was the plan for the founder's yes. It changes plan 59 (earnings wait until
 the host collects) and plan 79 (a silent host is sent her earnings after 90 days), and keeps the button of
 plans 185 and 186.
 
@@ -538,4 +538,27 @@ Five points on this plan, all real, all taken: an amount under $1.00 is sent on 
 a payment that starts late takes what is ready when it starts, said outright in decision 1 and in the
 rule; a collection Stripe refuses whole frees its week; dates stored under the 2-day rule are set again;
 and the lawyer's section 161 now names the $1.00 and the one place a week.
+
+## What was built (kept up to date)
+
+**Part A, the bank-time lines (1 January 2027).** As planned. `earnings-box-words.ts`: `afterHome`,
+`afterOwnAccount` and `afterAbroad` are each two sentences, `first` and `later`. "First" is decided by
+`firstPaymentStill` (`collect.ts`): no collection of hers to this payout account went through more than 14
+days ago (`stillFirstPayment`, `rules.ts`); the account is the one written down with each share's transfer, so
+a host who moved starts again with her new account. No new column. The website's fold and earnings box and the
+apps' door all ask the same function; the phone apps needed no change (they draw the sentences they are sent).
+/creators: all three answers end with Stripe's two times.
+
+- **The one sentence the plan did not write out:** a host in Hungary "gets the same two endings". Built as:
+  "... Stripe turns them into your own money and pays your bank. Your very first payment typically takes 7 to
+  14 days. After that, 1 to 4 business days. Your Stripe dashboard shows what arrived and when it is paid." and
+  "... and pays your bank, typically in 1 to 4 business days; your Stripe dashboard shows what arrived and when
+  it is paid." The half-sentence about her Stripe dashboard was kept. The founder is told.
+- **Not built in this part, on purpose:** nothing about Tuesday (part C), and no picture was retaken.
+- **Checked:** unit tests for every sentence and for the 14 days; on a private database, with Stripe's test
+  area, `app-earnings-check --payouts` (a real first payment: the first sentence right after it and 13 days
+  after it, the second 15 days after it; a collection Stripe refused whole is no first payment),
+  `creators-by-country-check`, `own-currency-check` (its four lines about agreement versions of December
+  fail on main already and are not this change); in a browser, the Hosting page before a first payment, 3
+  days after it and 15 days after it. Not checked: the screens on a phone (the apps were not changed).
 

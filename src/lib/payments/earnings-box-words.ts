@@ -105,11 +105,30 @@ export const EARNINGS_TERMS = {
    */
   rulesOwnMoney:
     "The guest pays in your own money, and it is kept in your own Stripe account until you collect. Stripe does not keep money there for more than 90 days: once earnings have waited there for 75 days, we have what is ready paid to your bank ourselves, less the usual payout fee.",
-  /** And for a host in the United States. */
-  afterHome: "Stripe then pays your bank. A first payout typically takes 7 to 14 days.",
-  // Under the box.
-  afterAbroad: "The amounts here are in US dollars, as we send them. Stripe turns them into your own money and pays your bank on its own schedule; your Stripe dashboard shows what arrived and when it is paid.",
-  afterOwnAccount: "Stripe pays your bank from your own Stripe account, in your own money. A payment usually arrives within a few working days; your first one can take longer.",
+  /**
+   * How long until the money is in her bank (plans/209-paid-automatically-every-week.md, part A; the founder,
+   * 1 January 2027: the 7 to 14 days "should be dynamic, only first payment gets it", and every sentence about
+   * waiting names a time). Each is two sentences: `first` until the first payment to her payout account is 14
+   * days old (`stillFirstPayment`, ./rules.ts), `later` after that. The times are Stripe's own words
+   * (docs.stripe.com/payouts).
+   *
+   * For a host in the United States, with the rules.
+   */
+  afterHome: {
+    first: "Stripe then pays your bank. Your very first payment typically takes 7 to 14 days. After that, 1 to 4 business days.",
+    later: "Stripe then pays your bank, typically in 1 to 4 business days.",
+  },
+  // Under the box. A host abroad who is paid through the site's own account, in US dollars (Hungary).
+  afterAbroad: {
+    first:
+      "The amounts here are in US dollars, as we send them. Stripe turns them into your own money and pays your bank. Your very first payment typically takes 7 to 14 days. After that, 1 to 4 business days. Your Stripe dashboard shows what arrived and when it is paid.",
+    later: "The amounts here are in US dollars, as we send them. Stripe turns them into your own money and pays your bank, typically in 1 to 4 business days; your Stripe dashboard shows what arrived and when it is paid.",
+  },
+  // A host who is paid from her own Stripe account.
+  afterOwnAccount: {
+    first: "Stripe pays your bank from your own Stripe account, in your own money. Your very first payment typically takes 7 to 14 days. After that, 1 to 4 business days.",
+    later: "Stripe pays your bank from your own Stripe account, in your own money, typically in 1 to 4 business days.",
+  },
 
   // Why she cannot collect right now. One of these at most is said.
   tooLittle: "That is not more than the 25-cent payout fee, so there is nothing to collect yet.",

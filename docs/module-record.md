@@ -28760,3 +28760,26 @@ out", Lyft an "Earnings" tab, Airbnb an "Earnings" dashboard with "Payout method
   a phone or simulator.
 - **Not changed**: no agreement names the row. The lawyer file has a note at its top; its older sections keep the
   names they were written with.
+
+## Plan 209, part A: how long the bank takes, said by how long she has been paid (1 January 2027)
+
+The founder (1 January 2027): "Stripe then pays your bank. A first payout typically takes 7 to 14 days."
+"should not be shown to hosts every time, nor her 50th collection"; and of "your first one can take longer":
+"doesn't give a specific time phrase therefore no expectations are set." Plan
+`plans/209-paid-automatically-every-week.md`, part A; the first of five parts (A, A2, B, plan 210, C), each its
+own pull request.
+
+- **Built**: each of the three sentences about Stripe and her bank is now two, `first` and `later`
+  (`src/lib/payments/earnings-box-words.ts`). A host reads `first` until the first collection to her payout
+  account that went through is 14 days old, and `later` after that (`stillFirstPayment` in `rules.ts`,
+  `firstCollectionThroughTo` and `firstPaymentStill` in `collect.ts`; nothing new is stored). The website's
+  fold "Fees and how I am paid" and its earnings box, and the apps' door (`src/lib/app-door/earnings.ts`), ask
+  the same function. The answer "When do I get the money?" on /creators ends with both times for every country
+  (`become-words.ts`). The exact sentences are in the plan and in `docs/for-the-lawyer.md`, section 161.
+- **Mine**: the sentences for a host in Hungary, which the plan described as "the same two endings" without
+  writing them out (in the plan, "What was built"). 14 days counts from the moment the collection was accepted.
+- **Phone apps**: no change in `mobile/`; the screens draw the sentences the server sends.
+- **Languages**: English only, as the founder asked ("translate nothing until I say 'translate'"). The area
+  "earnings-terms" is not translated in any language yet.
+- **Checked**: see the plan, "What was built". Not checked: on a phone.
+

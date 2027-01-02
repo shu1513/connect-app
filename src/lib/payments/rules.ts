@@ -273,6 +273,17 @@ export function readyToCollectAt(input: {
   return new Date(Math.max(input.callEndsAt.getTime() + wait, input.chargedAt.getTime()));
 }
 
+/**
+ * How long a host reads the sentence about a very first payment (plans/209-paid-automatically-every-week.md,
+ * part A): Stripe says a first payout "typically" takes 7 to 14 days, so until the first payment to her payout
+ * account is 14 days old. Not "only the first time": with a payment every week her second one comes 7 days
+ * after the first, while Stripe's first wait may still be running.
+ */
+export const FIRST_PAYMENT_MS = 14 * DAY_MS;
+
+/** `firstThroughAt`: when her first collection to this payout account that went through was accepted; null with none. */
+export const stillFirstPayment = (firstThroughAt: Date | null, now: Date): boolean => firstThroughAt === null || now.getTime() - firstThroughAt.getTime() < FIRST_PAYMENT_MS;
+
 export type HeldBack = "dispute" | "refund" | "founder" | "request" | "answer_applying" | "being_sent" | "not_yet" | "at_stripe";
 
 /**

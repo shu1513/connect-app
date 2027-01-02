@@ -9,7 +9,7 @@ import { debtsOfHost } from "@/lib/disputes/takeback";
 import { amountCut } from "@/lib/home/ready-amount";
 import type { SentencePart } from "@/lib/home/sentence-parts";
 import { viewerLanguage } from "@/lib/language";
-import { disputeMessageWaiting, lastCollectionOf, type Earning } from "@/lib/payments/collect";
+import { disputeMessageWaiting, firstPaymentStill, lastCollectionOf, type Earning } from "@/lib/payments/collect";
 import { previewOfCollection } from "@/lib/payments/collect-preview";
 import { moneysShown } from "@/lib/payments/earnings-lines";
 import { earningsSaidIn } from "@/lib/payments/earnings-said";
@@ -54,7 +54,7 @@ function Stressed({ parts, green = null }: { parts: SentencePart[]; /** An amoun
  * Said in the reader's language (plans/171-the-app-in-your-language/03-a-hosts-way.md, piece 3i). What a tip and a
  * contribution to her project are called is the website's alone (the area "earnings-web"): the phone apps never name them.
  */
-export async function Earnings({ hostId, currency, earnings, ...linked }: { hostId: string; /** What she has not collected yet, as the page read it (`unsentEarnings`): the page says a sentence of its own by these too. */ earnings: Earning[]; /** Whether the account linked to her is ready. */ payoutsReady: boolean; abroad: boolean; /** Paid in the host's own name (plans/78): the money is in her own Stripe account. */ ownAccount?: boolean; /** The money of her price (plans/182): an empty total is written in it. Every amount is written in the money of its own payment. */ currency: string }) {
+export async function Earnings({ hostId, currency, earnings, ...linked }: { hostId: string; /** What she has not collected yet, as the page read it (`unsentEarnings`): the page says a sentence of its own by these too. */ earnings: Earning[]; /** The payout account linked to her. */ accountId: string; /** Whether the account linked to her is ready. */ payoutsReady: boolean; abroad: boolean; /** Paid in the host's own name (plans/78): the money is in her own Stripe account. */ ownAccount?: boolean; /** The money of her price (plans/182): an empty total is written in it. Every amount is written in the money of its own payment. */ currency: string }) {
   const language = await viewerLanguage();
   const said = earningsSaidIn(language, { said: words(language, "earnings-web"), english: EARNINGS_WEB_WORDS });
   const { box, terms, line } = said;
@@ -63,7 +63,7 @@ export async function Earnings({ hostId, currency, earnings, ...linked }: { host
   const collection = await lastCollectionOf(hostId);
   // A press takes the ready earnings of one place (plan 83, part 3, piece 3b). For a host who never changed her
   // country that is all of them, and everything below is about the account linked to her, as it always was.
-  const { would, shares: taken, payoutsReady, abroad, ownAccount, onePlace } = await previewOfCollection(hostId, ready, { payoutsReady: linked.payoutsReady, abroad: linked.abroad, ownAccount: linked.ownAccount ?? false }, language);
+  const { would, shares: taken, payoutsReady, abroad, ownAccount, onePlace, accountId } = await previewOfCollection(hostId, ready, { payoutsReady: linked.payoutsReady, abroad: linked.abroad, ownAccount: linked.ownAccount ?? false }, language);
   const from = readyFrom(said, ready);
   // A press would be refused for this reason, so the button is not offered while it lasts (minutes).
   const waitForStripe = would !== null && payoutsReady && (await disputeMessageWaiting());
@@ -73,7 +73,8 @@ export async function Earnings({ hostId, currency, earnings, ...linked }: { host
   const takeBacks = await debtsOfHost(hostId);
   const owed = owedSaidIn(language);
   // How her bank is paid, under the box: said only above amounts it is true for (plans/182, part 14), as in the apps.
-  const after = said.after(abroad, ownAccount, moneysShown(earnings, collection?.last));
+  // (Until the first payment to that payout account is 14 days old, it names the 7 to 14 days of a very first payment: plans/209, part A.)
+  const after = said.after(abroad, ownAccount, moneysShown(earnings, collection?.last), await firstPaymentStill(hostId, accountId ?? linked.accountId, new Date()));
 
   return (
     // No heading to read: the row this box stands in is named "Earnings" (the founder, 1 January 2027). A screen

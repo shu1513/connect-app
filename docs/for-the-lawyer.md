@@ -10289,7 +10289,7 @@ wording is the builder's):
 6. **The founder plans to rename "host" to "creator" on the screens later** (said 1 January 2027, not built). The
    same questions will come up for that word.
 
-## 161. Hosts are paid automatically every week (a plan, 1 January 2027; plan 209; nothing is built)
+## 161. Hosts are paid automatically every week (a plan, 1 January 2027; plan 209; built so far: part A, the sentences about the bank)
 
 The founder wants hosts paid by themselves once a week, as Uber, Lyft, DoorDash and Instacart do. The plan
 (`plans/209-paid-automatically-every-week.md`): every Tuesday at 4:00 AM in the host's own time zone, the app
@@ -10327,6 +10327,35 @@ sections 32, 32a, 135 and 136 describe.
    her account still justified (Privacy Policy 2.2 and 3)?
 7. **The weekly send waits while she owes us money.** May we hold back a payment that would otherwise go out by
    itself against a debt (already asked for the 90-day send in section 32a)?
+
+**Built on 1 January 2027 (part A): the sentences about how long the bank takes.** Nothing about when or how a
+host is paid changed with this part; only what her screens say of Stripe and her bank (question 5 above is now
+about sentences that are live). Each host reads one of two sentences. The first, until the first payment to her
+payout account that went through is 14 days old (a host who was never paid reads it too); the second after that.
+
+- A host in the United States, behind "Fees and how I am paid": "Stripe then pays your bank. Your very first
+  payment typically takes 7 to 14 days. After that, 1 to 4 business days.", then "Stripe then pays your bank,
+  typically in 1 to 4 business days." (Before: "Stripe then pays your bank. A first payout typically takes 7 to
+  14 days.", every time.)
+- A host paid from her own Stripe account, under her earnings: "Stripe pays your bank from your own Stripe
+  account, in your own money. Your very first payment typically takes 7 to 14 days. After that, 1 to 4 business
+  days.", then "Stripe pays your bank from your own Stripe account, in your own money, typically in 1 to 4
+  business days." (Before: "A payment usually arrives within a few working days; your first one can take
+  longer.")
+- A host in Hungary (paid through our account, in US dollars), under her earnings: "The amounts here are in US
+  dollars, as we send them. Stripe turns them into your own money and pays your bank. Your very first payment
+  typically takes 7 to 14 days. After that, 1 to 4 business days. Your Stripe dashboard shows what arrived and
+  when it is paid.", then "... and pays your bank, typically in 1 to 4 business days; your Stripe dashboard shows
+  what arrived and when it is paid." (Before: "pays your bank on its own schedule". The plan gave her "the same
+  two endings" without writing the sentences out; these are the builder's, and the founder is told.)
+- On /creators, "When do I get the money?" now ends, for every country: "... typically in 1 to 4 business days;
+  your very first payment typically takes 7 to 14 days." Before, the 7 to 14 days were said of hosts in the
+  United States only, and other countries read "on its own schedule" or "within a few working days".
+
+So the two times, which are Stripe's published ones for the United States, are now said to hosts in every
+country. **For the lawyer:** is "typically" enough in each of the 39 countries a host can be based in (the 33,
+and the six where the guest's card is charged in the host's own name, plan 78, also for the hosts who stay there
+when new applications from those six are closed), and should the sentence name Stripe as the source of the times?
 
 ## 162. A host gives a refund after she was paid, out of earnings not yet sent (a plan, 1 January 2027; plan 210; nothing is built)
 
