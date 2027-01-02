@@ -60,7 +60,8 @@ functions. Its points, and what was done with each:
 3. Removing the field alone would make "Save profile" send an empty name: the save now leaves the name alone,
    whatever is sent.
 4. A host who comes back to step 2 on the website can still rename there: kept, the screen shows the field. Her
-   page's address is suggested from the name she signed up with and is hers to edit in the same screen.
+   page's address is suggested from her name as it stands when she opens step 2, and is hers to edit in the same
+   screen.
 5. Both columns, written in the shared functions; "My account" takes the person's lock, then her profile's.
 6. Stripe, bank proof and the yearly statement would take on the display name: the founder's point 3.
 7. Nothing else overwrites a name (Google and Facebook do not update it; the library's own "update user" is off).
@@ -86,6 +87,26 @@ functions. Its points, and what was done with each:
   can no longer produce that state, and the pages they check read each name where they always did.
 - **Existing Stripe customers and payout accounts are not renamed.** Stripe keeps the name it was given when they
   were made, which was the account's name of that day.
+
+## Astra's read of the code (gpt-6.3-astra, commit fb4dfa88b)
+
+Two names that stay equal, the kept name, the lock order and the migration's one statement were found right. Four
+points:
+
+1. **A save on its way while the account is closed wrote the name anyway** (`saveDetails` never looked at
+   `closedAt`; it did not before this plan either). Taken: it now writes nothing for a closed account, like a host
+   profile's save.
+2. **While a new version goes online, the old server still answers for a moment** and writes only one of the two
+   names. Not built against: there are no real users yet. **Before launch:** put this change online at a quiet
+   moment, then look once for hosts whose two names differ (`select … where user.name <> host_profiles.display_name`
+   among accounts that are not being removed).
+3. The plan said her page's address is suggested from the name she signed up with; the code suggests it from her
+   name as it stands. The plan was wrong, and is corrected: a public address belongs to the public name.
+4. `scripts/language-check.ts` looked for the German page's "Name": it now looks for "Display name", whose German
+   waits for the founder's word "translate".
+
+Also said, and true: a person who changed their account's name before this plan has only that name on record; the
+name they first signed up with was never kept.
 
 ## For the lawyer
 

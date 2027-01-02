@@ -16,19 +16,23 @@ import { setDisplayNameIn } from "./display-name";
 /**
  * Saves a person's display name and time zone. The name is tidied first (runs of spaces become one, none at either
  * end) and must then be 2 to 50 characters long; the time zone must be one from the list. Says what happened:
- * "saved", or which of the two was wrong ("name" is looked at first). Nothing is saved unless both are right.
+ * "saved", or which of the two was wrong ("name" is looked at first). Nothing is saved unless both are right, and
+ * nothing for an account that was closed a moment ago ("closed").
  *
  * The display name is the one name the app shows for the person (plans/204-one-display-name.md). A host's profile
  * carries the same name, so hers is held to the host's rule as well ("at": it holds an "@") and is written to her
  * profile in the same step. The name they signed up with is kept the first time this one changes.
  */
-export async function saveDetails(userId: string, sent: { name: string; timeZone: string }): Promise<"saved" | "name" | "at" | "zone"> {
+export async function saveDetails(userId: string, sent: { name: string; timeZone: string }): Promise<"saved" | "name" | "at" | "zone" | "closed"> {
   const tidied = tidiedName(sent.name);
   if (!tidied) return "name";
   if (!isTimeZone(sent.timeZone)) return "zone";
   return db.transaction(async (tx) => {
     // The person first, then her profile: the order of locks everywhere.
-    await tx.select({ id: schema.user.id }).from(schema.user).where(eq(schema.user.id, userId)).for("no key update");
+    const [person] = await tx.select({ closedAt: schema.user.closedAt }).from(schema.user).where(eq(schema.user.id, userId)).for("no key update");
+    // A save that was on its way while the account was closed changes nothing, as a host profile's save ("closed";
+    // Astra's read of plans/204): a closed account's details stay as they were, for reopening or for their removal.
+    if (!person || person.closedAt) return "closed";
     const [profile] = await tx.select({ userId: schema.hostProfiles.userId }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, userId)).for("update");
     let name = tidied;
     if (profile) {
