@@ -10252,3 +10252,35 @@ wording is the builder's):
    connect. Enough in the Privacy Policy alone?
 3. **Meta and TikTok.** Do their platform terms ask for anything beside the button that the removed paragraphs
    gave?
+
+## 160. Hosts are paid automatically every week (a plan, 1 January 2027; plan 208; nothing is built)
+
+The founder wants hosts paid by themselves once a week, as Uber, Lyft, DoorDash and Instacart do. The plan
+(`plans/208-paid-automatically-every-week.md`): every Tuesday at 4:00 AM in the host's own time zone, the app
+sends what is ready to her payout account and takes the usual payout fee, without a press. "Collect earnings"
+stays for a host who wants her money sooner. The send after 90 days of silence and its two reminder emails
+(sections 32 and 32a) would go; the send after 75 days in a host's own Stripe account stays. This changes what
+sections 32, 32a, 135 and 136 describe.
+
+**Questions for the lawyer:**
+
+1. **A payment and a fee without a press.** Is the Host Agreement enough permission to send a host's money and
+   take the payout fee every week by ourselves, also for a host who never comes back, for a small amount, and
+   where the fee grows with the amount (section 21.8b)? Must a host be able to switch it off?
+2. **Hosts who joined under the old text.** Must a host accept the new text before the first weekly payment?
+   The Host Agreement asks 30 days' notice for a changed fee (sections 6.7 and 19.2): a host who used to collect
+   once a month now pays the fee up to four times a month. What holds for earnings that already wait?
+3. **The host's own refund ends sooner.** A host can give a refund herself until her share of that call is sent;
+   after that only Creator Blvd can. The weekly payment brings that moment by itself, within a week. Does she
+   need to be told more than the agreement says, and does the customer?
+4. **When have we paid?** Is our duty met when the money is sent to her Stripe payout account, also when it
+   never reaches her bank? Is one message enough when a weekly payment cannot be sent, and the message that
+   exists when a bank sends a payout back?
+5. **Times we repeat from Stripe.** The screens would say "typically in 1 to 4 business days" and "Your very
+   first payment typically takes 7 to 14 days". Both are Stripe's words for what Stripe and her bank do. Are we
+   promising something we do not control?
+6. **Unclaimed money (section 32).** With a weekly payment, money waits only when it cannot be sent. Can the
+   two reminders go? What duties stay for the money that still waits, and is keeping the date she last used
+   her account still justified (Privacy Policy 2.2 and 3)?
+7. **The weekly send waits while she owes us money.** May we hold back a payment that would otherwise go out by
+   itself against a debt (already asked for the 90-day send in section 32a)?
