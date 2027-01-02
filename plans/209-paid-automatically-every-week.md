@@ -300,8 +300,8 @@ Monday at 6 PM. Today her money for that call is ready on Tuesday at 10:30 PM, s
   "not before you have answered the request". No screen names the 2 days. Two screens say that a refund
   request makes the money later ("ready 24 hours after it ends, or later if the guest has not paid yet or
   asks for a refund": `earnings-box-words.ts`; the answer "When do I get the money?" on /creators,
-  `become-words.ts`). That stays true until she has answered; proposed: "... or until you have answered a
-  refund request". The founder's words to choose.
+  `become-words.ts`). That stays true until she has answered. New: "... or until you have answered a
+  refund request" (the founder, 1 January 2027: "we go with your proposition").
 - The checks that expect 2 days today are changed with it: `src/lib/payments/rules.test.ts`,
   `scripts/refunds-check.ts`, `scripts/member-calls-check.ts`.
 - Astra's look (1 January 2027): "Plan 209's proposed rule is sound." It walked eight cases (an early

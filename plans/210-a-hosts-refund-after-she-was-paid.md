@@ -105,8 +105,13 @@ has already been paid for this call. A refund now has to go through support."
 She opens it, types the amount, presses "Refund". In the same place, never in the middle of the screen:
 
 > **Refund Sam $42.38?**
-> $40.00 comes from your earnings. $55.00 is left.
+> $40.00 will come from your earnings. Your current earnings will have $55.00 left.
 > **Yes, refund** · **Cancel**
+
+(The founder, 1 January 2027, on the first wording "$40.00 comes from your earnings. $55.00 is left.":
+"something like 'Refund Sam $42.38? $40.00 will come from your earnings. So your current earning will have
+$55.00 is left.' ... so it is clear." The words above are his, with the grammar set right; he has not yet
+seen them in this form.)
 
 - With too little: **"You need $40.00 in earnings that are ready. You have $30.00."**
 - After it: her ready earnings read $55.00, and the line beside "Collect earnings" says what she will be

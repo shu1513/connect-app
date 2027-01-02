@@ -10336,7 +10336,7 @@ her next payment. Hosts paid from their own Stripe account (every other country)
 1. **Her press as the authority.** Host Agreement 9.4 already lets uncollected earnings be used against
    money owed, and 9.4a speaks of one running account, but both belong to the take-back with its written
    notice and 14 days. Here there is no notice and no wait: she asks for it herself and confirms two
-   amounts ("$40.00 comes from your earnings. $55.00 is left."). Is that confirmation enough, in the United
+   amounts ("$40.00 will come from your earnings. Your current earnings will have $55.00 left."). Is that confirmation enough, in the United
    States and in Hungary, and must 9.2 to 9.4a say that this is not a take-back?
 2. **8.2 changes** ("After you have collected it, only Connect can refund the customer"), and the same
    statement in Payment Terms 9.4 to 9.6. Hosts who accepted the older text: is this a change in their
