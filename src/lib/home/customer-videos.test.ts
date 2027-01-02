@@ -2,8 +2,7 @@ import { describe, expect, it } from "vitest";
 import { CUSTOMER_VIDEOS_WORDS, videoAddress } from "./customer-videos";
 
 describe("a customer's newest videos: the words (plan 166)", () => {
-  it("names the slide and the row", () => {
-    expect(CUSTOMER_VIDEOS_WORDS.slide).toBe("Show my newest videos to hosts I book");
+  it("names the row", () => {
     expect(CUSTOMER_VIDEOS_WORDS.title("Sam")).toBe("Sam's newest videos");
   });
 

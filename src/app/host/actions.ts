@@ -2,12 +2,10 @@
 
 import { pressMarkOf } from "@/lib/payments/press-mark";
 import { signInOnFor } from "@/lib/profiles/sign-ins";
-import { and, eq } from "drizzle-orm";
 import { acceptIdentityNotice, AgreementError, readShown } from "@/legal/accept";
 import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { db, schema } from "@/db";
 import { setVerifiedOnly } from "@/lib/booking/bookings";
 import { withNotice } from "@/lib/notice";
 import { idChoicePage } from "@/lib/safety/id-choice-page";
@@ -30,10 +28,10 @@ import {
   chooseHeading,
   isPageVisibility,
   setPageVisibility,
-  switchVideos,
   updateHostProfile,
 } from "@/lib/profiles/profiles";
 import { isPostNetwork } from "@/lib/posts/rules";
+import { setVideosSlide } from "@/lib/profiles/videos-slide";
 import { NETWORK_NAMES } from "@/lib/posts/views";
 import { takePhoto } from "@/lib/profiles/photo";
 import { photoAddress, photoPageOf } from "@/lib/profiles/photo-address";
@@ -395,18 +393,15 @@ export async function setVisibility(formData: FormData) {
 
 /** The slide "Show my new videos on Connect" under a confirmed account (plans/103-new-videos-as-posts.md). */
 export async function setVideos(formData: FormData) {
-  const user = await requireActiveUser();
-  const network = String(formData.get("network") ?? "");
-  let notice: string;
+  // (A paused account can press it too: it is theirs to switch off at any time. Nothing of her page is switched on for one.)
+  const user = await requireUser("/host");
+  let notice = "";
   // What a step answers is said in the reader's language, and travels in the address so (plans/171, piece 3e).
   const mine = await accountsSaid();
   try {
-    const { outcome } = await switchVideos(user.id, network, formData.get("on") === "1");
-    const [account] = await db
-      .select({ nameKey: schema.socialAccounts.nameKey })
-      .from(schema.socialAccounts)
-      .where(and(eq(schema.socialAccounts.userId, user.id), eq(schema.socialAccounts.network, network)));
-    notice = mine.slideMoved(outcome, isPostNetwork(network) ? NETWORK_NAMES[network] : network, account?.nameKey ?? "", signInOnFor(network));
+    const moved = await setVideosSlide({ userId: user.id, accountId: String(formData.get("id") ?? ""), channel: String(formData.get("channel") ?? ""), on: formData.get("on") === "1", paused: Boolean(user.paused) });
+    // Only what became of her posts is said: the page comes back with the slide as it now stands.
+    if (moved?.posts) notice = mine.slideMoved(moved.posts, isPostNetwork(moved.network) ? NETWORK_NAMES[moved.network] : moved.network, moved.nameKey, signInOnFor(moved.network));
   } catch (error) {
     notice = problemSaid(error, mine.language);
   }

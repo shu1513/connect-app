@@ -28619,3 +28619,24 @@ older check scripts did.
 - **Still not checked:** a real phone (only the Android test phone and the iPhone simulator); the customer's side
   on a phone (the server's checks cover it); a language read from the right.
 
+\n
+## One switch for a channel's videos (plan 205, 1 January 2027)
+
+The founder: one switch, "Show my YouTube videos", in place of the two beside a linked YouTube channel; it does
+both, and it is on by default. Plan: `plans/205-one-videos-slide.md`. Lawyer: section 157.
+
+- **One place decides** (`src/lib/profiles/videos-slide.ts`, new): whether an account has the switch, whether it
+  stands on (either of the two is on), and the press, which moves both. The Hosting page, the Account page and
+  the phone apps' door all ask it. The second slide's component is removed.
+- **On from linking** (`src/lib/profiles/profiles.ts`): a YouTube channel that is new, or that replaces another,
+  gets its yes for "the hosts I book" in the same write that confirms it. The same channel again keeps the
+  person's choice.
+- **Phone apps**: the Hosting answer sends one slide (under the key the second slide had, so an older app still
+  shows one switch) with its grey lines; the old key is sent empty. The two screens draw one switch.
+- **Privacy Policy** draft of 31 December 2026 corrected in place (never online), with its summary and a test.
+- **Checked on a private test database, with a real running copy of the website**: `scripts/customer-videos-check.ts`
+  (with a new part 6a: one press moves both, either one on shows "on", a paused host, the founder's switch off),
+  `scripts/app-customer-videos-check.ts`, `scripts/app-posts-check.ts`, `scripts/youtube-sign-in-check.ts`: all
+  pass. Unit tests, type check and lint of the website and of the phone app: all pass.
+- **Not checked:** a real phone or simulator walk of the two phone screens (their rules and the door's answers
+  are tested); a real sign-in at Google (the check scripts pretend Google's answer).

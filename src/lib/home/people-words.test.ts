@@ -79,7 +79,7 @@ describe("a host's people in English, word for word (plans/171, part 3, piece 3t
       "Also a host:",
       "← Home",
     ]);
-    expect([CUSTOMER_VIDEOS_WORDS.slide, CUSTOMER_VIDEOS_WORDS.title("Sam")]).toEqual(["Show my newest videos to hosts I book", "Sam's newest videos"]);
+    expect(CUSTOMER_VIDEOS_WORDS.title("Sam")).toBe("Sam's newest videos");
   });
 
   it("the area is listed, holds sentences only, and nothing a phone store forbids", () => {
@@ -105,11 +105,12 @@ describe("a host's people in English, word for word (plans/171, part 3, piece 3t
     for (const said of ['words(language, "people")', "rowSaid(list,", "pastCallsSaid(list,", "list.callsLastOn", 'paidSaid(words(language, "people")']) expect(door, said).toContain(said);
     expect(read("src/lib/app-door/followers.ts")).toContain('words(language, "people")');
     expect(read("src/lib/app-door/customer-videos.ts")).toContain('videosTitleSaid(words(language, "people")');
-    // The slide stands in three places, and each asks the area.
+    // The slide stands in three places. It is "Show my YouTube videos" since plans/205-one-videos-slide.md, a
+    // sentence of the area "videos": each place asks for it there, and none writes it or the older one itself.
     for (const path of ["src/app/host/page.tsx", "src/components/photo-part.tsx", "src/lib/app-door/hosting.ts"]) {
       const source = read(path);
-      expect(source, path).toContain('"people").videosSlide');
-      expect(source, path).not.toContain("CUSTOMER_VIDEOS_WORDS");
+      expect(source, path).toContain(".slide(");
+      for (const gone of ['"people").videosSlide', "CUSTOMER_VIDEOS_WORDS", "hosts I book"]) expect(source, `${path}: ${gone}`).not.toContain(gone);
     }
     const screen = read("mobile/src/app/contacts.tsx");
     for (const said of ['useWords("people")', "app.contacts", "own.rowHeard", "own.theirPageHeard", 'wordsNow("hours").app.notKnown', "unreachable()"]) expect(screen, said).toContain(said);

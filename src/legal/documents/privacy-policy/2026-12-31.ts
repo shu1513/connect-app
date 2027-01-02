@@ -84,9 +84,9 @@ call and in their own notes and reminders (section 6).
 - **Social accounts you connect,** if you connect one by signing in at Instagram, TikTok or
   YouTube: the account's number and name (section 2.3). If you do not host, a connected account
   is used for your photo, and its name is shown to the hosts you ask for a call and the hosts
-  you follow, and to no other user (section 4.1). If you connected a YouTube channel, you can
-  choose to show its newest public videos to the hosts you book (section 4.1); we keep that
-  choice and when you made it. If we remove a photo of yours and
+  you follow, and to no other user (section 4.1). If you connected a YouTube channel, its
+  newest public videos are shown to the hosts you book unless you switch that off (section
+  4.1); we keep whether it is on, and since when. If we remove a photo of yours and
   keep it for a report, a list of the accounts you had connected is kept with it.
 - **Requests and bookings:** which host, which time and length, and the note you wrote about
   what you want to talk about.
@@ -289,7 +289,8 @@ call and in their own notes and reminders (section 6).
   both of which anyone can see on YouTube, and nothing else.** We use them to show the channel
   as yours on Connect and to show its public videos and picture where you chose that: its
   public picture when you use that as your photo, a host's new videos as posts (section 2.1),
-  and your own newest public videos if you switch that on (section 4.1). We do not use them
+  and your own newest public videos for the hosts you book, unless you switched that off
+  (section 4.1). We do not use them
   for advertising or to build a profile of you, and we do not sell them. A host's channel name
   is part of the host's public page (sections 4.1 and 4.4). The key Google gives us works for
   less than an hour, is used for that one question and is not kept. Our use of information
@@ -353,7 +354,7 @@ brackets.
 | Check that hosts are real adults (identity check); confirm a host's social account | To perform our contract with the host; our legitimate interest in a safe service that hosts cannot fake |
 | Connect a social account when you ask us to, and use its profile picture as your photo | To perform our contract with you |
 | Show the name of a social account you connected, with a link, to the hosts you ask for a call | Our legitimate interest, and the host's, in a host knowing who is asking for a call. You can remove the account at any time, and you can object (section 9) |
-| Show the newest public videos of your YouTube channel to the hosts you book, if you switch this on (section 4.1) | Your consent, given by switching it on. You can withdraw it at any time by switching it off |
+| Show the newest public videos of your YouTube channel to the hosts you book, unless you switched this off (section 4.1) | Our legitimate interest, and the host's, in a host knowing who they are about to talk to. These are videos anyone can see on YouTube. You can switch it off at any time beside the account, and you can object (section 9) |
 | Link one ID to one account only: make a scrambled mark from the number of an ID, and refuse an identity check with an ID that is already linked to another account (see "Steps taken without a person" below) | Our legitimate interest, and the hosts' and customers', in preventing fraud and in a safe service: a person whose account was paused, or who owes money for a call, cannot simply open another one. You can object (section 9) |
 | Compare a selfie with an ID document (done by Stripe) | Your explicit consent, given on the Service before you are sent to Stripe: a host gives it by accepting the Host Agreement, whose section 2.1b names the Identity Check Notice; anyone else, and a host after the notice has changed, gives it by pressing a button beside which the notice is linked or named. Stripe then shows its own notice too, and asks again |
 | The face check before a call or to end a hold, for a host about whom a report that someone else took a call is open (done by Amazon Web Services) | The host's explicit consent, given on Connect's own page (the Face Check Notice, and its box) before the first such check |
@@ -490,15 +491,17 @@ notice; we answer within 30 days.
   we cannot prevent it, and what happens on another network is under that network's rules, not
   ours. If you do not want a host to see an account, remove it before you ask for a call or
   follow.
-- **Your newest videos, only if you switch this on.** Beside a connected YouTube channel you
-  can switch on "Show my newest videos to hosts I book". A host you have a booked call with, or
-  have had a call with as their customer, is then shown the newest public videos of that
+- **Your newest videos, unless you switch this off.** Beside a connected YouTube channel
+  there is one switch, "Show my YouTube videos". It is on from the moment you connect the
+  channel. While it is on, a host you have a booked call with, or have had a call with as
+  their customer, is shown the newest public videos of that
   channel, three at most: the picture, the title and the day of each. We ask YouTube for the
   channel's public list when such a host looks. Our server holds that list in its memory for
   up to three hours, and a picture for up to one hour, so that it does not ask YouTube again
-  each time; none of it is written to our database. It is off until you switch it on, and you
+  each time; none of it is written to our database. You
   can switch it off at any time. It stops for a host when either of you blocks the other, and
-  for everyone when you remove the account.
+  for everyone when you remove the account. If you host, the same switch also shows your new
+  videos as posts (section 2.1).
 - **A host you ask for a call sees:** your name; your photo, if you have one; the social
   accounts you connected; the note you wrote; whether your ID is confirmed (never your ID or the name on it); whether you are their
   member; and how often you two have talked. The host keeps seeing these, together on one page

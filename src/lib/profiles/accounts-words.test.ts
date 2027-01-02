@@ -70,7 +70,11 @@ describe("her accounts, in English as before (the area \"accounts\")", () => {
   it("\"confirmed\" with the line about her videos is the two halves a screen used to put together", () => {
     const whole = say(ACCOUNTS_WORDS.nowConfirmedWithVideos, { network: "YouTube", name: "anna", app: APP_NAME }, "en");
     expect(whole).toBe(`${say(ACCOUNTS_WORDS.nowConfirmed, { network: "YouTube", name: "anna" }, "en")}${POST_WORDS.onFromNow("YouTube")}`);
-    expect(whole).toBe(`YouTube @anna is confirmed. Your new YouTube videos will now appear on your ${APP_NAME} page by themselves. You can switch that off below, under the account.`);
+    expect(whole).toBe(`YouTube @anna is confirmed. Your new YouTube videos will now appear on your ${APP_NAME} page by themselves, and hosts you book see your newest videos. You can switch that off below, under the account.`);
+  });
+
+  it("someone whose videos are no posts is told that the hosts they book see them (plans/205: on by default)", () => {
+    expect(say(ACCOUNTS_WORDS.nowConfirmedBooked, { network: "YouTube", name: "sam" }, "en")).toBe("YouTube @sam is confirmed. Hosts you book now see your newest YouTube videos. You can switch that off below.");
   });
 
   it("a translation may put the network and the name in another order", () => {
@@ -194,7 +198,9 @@ describe("her videos as posts (the area \"videos\")", () => {
     expect(POST_WORDS.hiddenDone).toBe(`Done. That video is hidden on ${APP_NAME}.`);
     expect(POST_WORDS.shownDone).toBe("Done. That video is shown again.");
     expect(POST_WORDS.heldDone).toBe(`That video is not shown on ${APP_NAME}, because of a word in its title. Change the title on the network and it shows again by itself.`);
-    expect(POST_WORDS.slide("YouTube")).toBe(`Show my new YouTube videos on ${APP_NAME}`);
+    // One slide since plans/205-one-videos-slide.md (the founder, 1 January 2027: "Show my Youtube videos").
+    expect(POST_WORDS.slide("YouTube")).toBe("Show my YouTube videos");
+    expect(POST_WORDS.slideOnBooked("YouTube")).toBe("Hosts you book see your newest YouTube videos.");
     expect(POST_WORDS.slideOn("YouTube")).toBe(`On. Your new YouTube videos appear on your ${APP_NAME} page by themselves, and play in YouTube's own player. Switch this off and they are removed from ${APP_NAME} at once.`);
     expect(POST_WORDS.failing("YouTube")).toBe("We have not been able to read your YouTube channel for a few days, so no new videos are added. If you closed or moved the channel, remove it here and add your channel again.");
     expect(POST_WORDS.aboutVideo).toBe("Tell us what is wrong with this video. Only our team reads this.");

@@ -72,7 +72,9 @@ export const ACCOUNTS_WORDS = {
   saidNo: "You did not connect {network}. Nothing was changed.",
   nowConfirmed: "{network} @{name} is confirmed.",
   /** The same when her new videos are shown from this moment (the founder's decision of 8 December 2026: on from then, with a line telling her). */
-  nowConfirmedWithVideos: "{network} @{name} is confirmed. Your new {network} videos will now appear on your {app} page by themselves. You can switch that off below, under the account.",
+  nowConfirmedWithVideos: "{network} @{name} is confirmed. Your new {network} videos will now appear on your {app} page by themselves, and hosts you book see your newest videos. You can switch that off below, under the account.",
+  /** The same for someone whose videos are no posts (no host profile, or posts are off for the network): the newest ones are shown to the hosts they book from this moment (plans/205-one-videos-slide.md), and they are told in the same message. */
+  nowConfirmedBooked: "{network} @{name} is confirmed. Hosts you book now see your newest {network} videos. You can switch that off below.",
   /** Meta handed over a longer list of accounts than is read. */
   tooManyShared: "You shared more Instagram accounts than we can look through. Nothing was changed. Please try again and share only one.",
   /** TikTok's screen has two switches; one was switched off. */

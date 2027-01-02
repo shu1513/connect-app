@@ -49,13 +49,11 @@ import { runningProjectOf, startProblem } from "@/lib/projects/projects";
 import { startProblemSaid } from "@/lib/projects/said";
 import { projectsOnFor, sixCountriesOpen, switches } from "@/lib/safety/switches";
 import { failingSources } from "@/lib/posts/jobs";
-import { isPostNetwork } from "@/lib/posts/rules";
 import { networksWithPosts } from "@/lib/posts/sources";
-import { NETWORK_NAMES, slidesOf } from "@/lib/posts/views";
+import { slidesOf } from "@/lib/posts/views";
 import { VideosSlide } from "@/components/videos-slide";
-import { CustomerVideosSlide } from "@/components/customer-videos-slide";
-import { setVideosForHosts } from "@/app/account/actions";
-import { canShowVideos, saidYes } from "@/lib/customer-videos/shown";
+import { saidYes } from "@/lib/customer-videos/shown";
+import { hasVideosSlide, postsApply, videosSlideOn } from "@/lib/profiles/videos-slide";
 import { introVideoForHosting, introVideoOpen } from "@/lib/intro/intro";
 import { accountsSaid } from "@/lib/profiles/accounts-said";
 import { identityState } from "@/lib/safety/identity";
@@ -623,27 +621,31 @@ export default async function HostPage(props: PageProps<"/host">) {
                   <p className={!isShownToOthers(social) || !countsForLive(social) ? "mt-1 text-green-700" : "hidden"} data-account-shown={isShownToOthers(social) ? "yes" : "no"}>
                     {!isShownToOthers(social) ? accountsMine.accounts.confirmedNotShown : countsForLive(social) ? null : accountsMine.accounts.confirmedByHand}
                   </p>
-                  {/* Her new videos as posts (plans/103-new-videos-as-posts.md): a slide under an account, while the founder has switched this network on. */}
-                  {isPostNetwork(social.network) && postsOn.includes(social.network) && (
-                    <div className="mt-2 flex items-center gap-3" data-videos-slide={videoSlides.get(social.network)?.on ? "on" : "off"}>
-                      <VideosSlide network={social.network} on={videoSlides.get(social.network)?.on ?? false} label={accountsMine.slide(NETWORK_NAMES[social.network])} change={setVideos} />
+                  {/* One slide, "Show my YouTube videos" (the founder, 1 January 2027; plans/205-one-videos-slide.md): her new
+                      videos as posts on her page (plans/103, while the founder has switched this network on) and her newest
+                      videos for the hosts SHE books as a customer (plans/166, rule 4). One press moves both. */}
+                  {hasVideosSlide(social, true, postsOn) && (
+                    <div className="mt-2 flex items-center gap-3" data-videos-slide={videosSlideOn(social, true, postsOn, videoSlides.get(social.network)?.on ?? false) ? "on" : "off"}>
+                      <VideosSlide id={social.id} channel={social.providerAccountId ?? ""} on={videosSlideOn(social, true, postsOn, videoSlides.get(social.network)?.on ?? false)} label={accountsMine.slide(networkName(social.network))} change={setVideos} />
                       <p className="min-w-0">
-                        <span className="font-medium">{accountsMine.slide(NETWORK_NAMES[social.network])}</span>
-                        {/* While it is off the slide itself says so. */}
-                        {videoSlides.get(social.network)?.on && <span className="block opacity-70">{accountsMine.slideOn(NETWORK_NAMES[social.network])}</span>}
-                        {videosFailing.some((failing) => failing.network === social.network) && (
+                        <span className="font-medium">{accountsMine.slide(networkName(social.network))}</span>
+                        {/* While it is off the slide itself says so. On: a line for each of the two that is on. */}
+                        {postsApply(social.network, true, postsOn) && videoSlides.get(social.network)?.on && (
+                          <span className="block opacity-70" data-videos-on="page">
+                            {accountsMine.slideOn(networkName(social.network))}
+                          </span>
+                        )}
+                        {saidYes(social) && (
+                          <span className="block opacity-70" data-videos-on="hosts">
+                            {accountsMine.slideOnBooked(networkName(social.network))}
+                          </span>
+                        )}
+                        {postsApply(social.network, true, postsOn) && videosFailing.some((failing) => failing.network === social.network) && (
                           <span className="mt-1 block" data-videos-failing>
-                            {accountsMine.failing(NETWORK_NAMES[social.network])}
+                            {accountsMine.failing(networkName(social.network))}
                           </span>
                         )}
                       </p>
-                    </div>
-                  )}
-                  {/* Her own yes to showing this channel's newest videos to the hosts SHE books as a customer (plans/166, rule 4): apart from the slide above, which is about her public page. */}
-                  {canShowVideos(social) && (
-                    <div className="mt-2 flex items-center gap-3" data-host-videos-slide={saidYes(social) ? "on" : "off"}>
-                      <CustomerVideosSlide id={social.id} channel={social.providerAccountId ?? ""} on={saidYes(social)} label={words(language, "people").videosSlide} back="host" change={setVideosForHosts} />
-                      <p className="min-w-0 font-medium">{words(language, "people").videosSlide}</p>
                     </div>
                   )}
                   {heading?.current === social.id && (

@@ -771,3 +771,8 @@ video's own page on play; with YouTube alone that never happens.
 **Not changed.** The network and the day under a video's title, the founder's page "Reports
 and safety", and the sentence about cookies above the videos.
 
+\n
+## Changed later (plan 205, 1 January 2027; the founder)
+
+The slide "Show my new YouTube videos on Creator Blvd" is now "Show my YouTube videos", and the same switch also
+shows her newest videos to the hosts she books (plan 166). See `plans/205-one-videos-slide.md`.

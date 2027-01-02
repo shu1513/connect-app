@@ -11,6 +11,7 @@
 import { randomBytes } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { db, schema } from "@/db";
+import { channelSaidYesFor } from "@/lib/customer-videos/shown";
 import { toldAtConfirm } from "@/lib/posts/views";
 import { switches } from "@/lib/safety/switches";
 import { confirmSocialByLogin, noteRefusedSignIn, ProfileError } from "./profiles";
@@ -115,7 +116,13 @@ export async function finishYouTubeLogin(input: {
     const videos = await switches()
       .then((now) => (now.postsNetworks.includes("youtube") ? toldAtConfirm(input.userId, "confirmed", "youtube", "website") : ""))
       .catch(() => "");
-    return input.quiet ? "" : videos !== "" ? say(said.nowConfirmedWithVideos, { network: NETWORK, name: nameKey, app: APP_NAME }, language) : say(said.nowConfirmed, { network: NETWORK, name: nameKey }, language);
+    if (input.quiet) return "";
+    if (videos !== "") return say(said.nowConfirmedWithVideos, { network: NETWORK, name: nameKey, app: APP_NAME }, language);
+    // With no posts, the channel's newest videos are still shown to the hosts the person books from this moment
+    // (plans/205-one-videos-slide.md: on by default), and they are told so. Asked of what was just written: someone
+    // who signed in again with a channel they had switched off is told nothing of the kind.
+    const booked = await channelSaidYesFor(input.userId).catch(() => null);
+    return say(booked ? said.nowConfirmedBooked : said.nowConfirmed, { network: NETWORK, name: nameKey }, language);
   } catch (error) {
     if (error instanceof ProfileError) return refusalSaid(error, language);
     console.error("[youtube] the confirmed channel could not be saved");

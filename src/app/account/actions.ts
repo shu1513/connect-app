@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import * as steps from "@/lib/account/account-steps";
-import { setShown } from "@/lib/customer-videos/shown";
+import { setVideosSlide } from "@/lib/profiles/videos-slide";
 import { saidAfterUnlink, unlinkCalendar } from "@/lib/calendar/connections";
 import { APP_NAME } from "@/lib/home/app-name";
 import { withNotice } from "@/lib/notice";
@@ -111,14 +111,15 @@ export async function unlinkGoogleCalendar() {
 }
 
 /**
- * "Show my newest videos to hosts I book" (plans/166-a-customers-videos-for-his-host.md, rules 1 to 4): the person's
- * own slide beside a linked account, on the Account page, or on Hosting for someone who hosts. A paused account can
- * press it too: it is theirs to switch off at any time. Nothing is said afterwards: the page comes back with the
- * slide as it now stands (off again when the channel was replaced since the page was made).
+ * "Show my YouTube videos" on the Account page (plans/205-one-videos-slide.md): the slide beside a linked account
+ * of someone who does not host, which shows their newest videos to the hosts they book
+ * (plans/166-a-customers-videos-for-his-host.md, rules 1 to 4). A host has the same slide on her Hosting page
+ * (`setVideos`, src/app/host/actions.ts). A paused account can press it too: it is theirs to switch off at any time.
+ * Nothing is said afterwards: the page comes back with the slide as it now stands (off again when the channel was
+ * replaced since the page was made).
  */
 export async function setVideosForHosts(formData: FormData) {
-  const page = formData.get("back") === "host" ? "/host" : "/account";
-  const user = await requireUser(page);
-  await setShown(user.id, String(formData.get("id") ?? ""), String(formData.get("channel") ?? ""), formData.get("on") === "1", new Date());
-  revalidatePath(page);
+  const user = await requireUser("/account");
+  await setVideosSlide({ userId: user.id, accountId: String(formData.get("id") ?? ""), channel: String(formData.get("channel") ?? ""), on: formData.get("on") === "1", paused: Boolean(user.paused) });
+  revalidatePath("/account");
 }
