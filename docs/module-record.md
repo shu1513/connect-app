@@ -28664,7 +28664,8 @@ Instagram's paragraph stays, in his wording. Plan: `plans/206-accounts-in-my-acc
 - **Where a step lands** (`src/lib/profiles/accounts-address.ts`, new): `/account?...&at=social#social`, with the
   sentence said in the part. The host's actions (`connect...`, `removeSocial`, `pickHeading`, `setVideos`) and
   the three return routes use it for everyone; the Account page's own `removeConnected` and `setVideosForHosts`
-  are removed. `/host?at=social` is sent on.
+  are removed. `/host?at=social` is sent on. One exception: when the unlinked account gave her photo,
+  `removeSocial` lands in the photo's part instead (`photoAddress`), where she picks a new one.
 - **Texts** (`src/lib/profiles/accounts-terms.ts`): only `instagramKind` is left, in the founder's wording.
 - **Phone apps**: `mobile/src/app/accounts.tsx` (new) for someone who does not host; the Account screen's button
   for everyone; no accounts row on the Hosting screen, and a row "My intro video" in its place, which opens the
