@@ -325,7 +325,7 @@ export async function finishIfSettled(tx: Tx, month: MembershipMonth, now: Date)
  * A month charged in the host's own name is finished: its own payment (writeOwnPayment) gets the day from which
  * the host can collect it (plans/78-six-more-host-countries/05-memberships.md, piece 5c). That is a day after the
  * month's end, as for expired time, and not before any of its calls could be collected if it were paid by card
- * (a day after the call, two after a refund request). Written anew each time the month is finished: a month can
+ * (a day after the call, with or without a refund request: plans/209, part A2). Written anew each time the month is finished: a month can
  * be opened again by time given back, and is then not collectable until it is finished once more (collect.ts).
  */
 async function setOwnPaymentReady(tx: Tx, month: MembershipMonth, now: Date): Promise<void> {

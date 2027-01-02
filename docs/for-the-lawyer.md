@@ -10362,7 +10362,8 @@ answered.** Until now the host's share of such a call was ready 2 days after the
 had answered, also when she had answered after an hour. Now it is ready 24 hours after the call ended, or when
 she has answered, whichever is later; the 2 days are gone. Nothing else changed: while a request is open, and
 while her answer is still being carried out, no money of that call can be collected, by her or by the app.
-Shares already waiting under the old rule were given the new date.
+Shares of single calls already waiting under the old rule were given the new date. A membership month paid
+in the host's own name that was already written keeps its date, a day later at most.
 
 - **The Host Agreement still says the 2 days.** Section 7.2 of the version in force (31 December 2026) reads
   "2 days after the call ends and not before you have answered the request". The app now pays her sooner than
