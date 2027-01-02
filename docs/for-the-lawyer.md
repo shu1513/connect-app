@@ -10289,7 +10289,7 @@ wording is the builder's):
 6. **The founder plans to rename "host" to "creator" on the screens later** (said 1 January 2027, not built). The
    same questions will come up for that word.
 
-## 161. Hosts are paid automatically every week (a plan, 1 January 2027; plan 209; built so far: part A, the sentences about the bank)
+## 161. Hosts are paid automatically every week (a plan, 1 January 2027; plan 209; built so far: part A, the sentences about the bank, and part A2, a call with a refund request)
 
 The founder wants hosts paid by themselves once a week, as Uber, Lyft, DoorDash and Instacart do. The plan
 (`plans/209-paid-automatically-every-week.md`): every Tuesday at 4:00 AM in the host's own time zone, the app
@@ -10356,6 +10356,25 @@ So the two times, which are Stripe's published ones for the United States, are n
 country. **For the lawyer:** is "typically" enough in each of the 39 countries a host can be based in (the 33,
 and the six where the guest's card is charged in the host's own name, plan 78, also for the hosts who stay there
 when new applications from those six are closed), and should the sentence name Stripe as the source of the times?
+
+**Built on 2 January 2027 (part A2, decision 9): a call with a refund request is ready once the host has
+answered.** Until now the host's share of such a call was ready 2 days after the call ended and not before she
+had answered, also when she had answered after an hour. Now it is ready 24 hours after the call ended, or when
+she has answered, whichever is later; the 2 days are gone. Nothing else changed: while a request is open, and
+while her answer is still being carried out, no money of that call can be collected, by her or by the app.
+Shares of single calls already waiting under the old rule were given the new date. A membership month paid
+in the host's own name that was already written keeps its date, a day later at most.
+
+- **The Host Agreement still says the 2 days.** Section 7.2 of the version in force (31 December 2026) reads
+  "2 days after the call ends and not before you have answered the request". The app now pays her sooner than
+  that sentence says. The new version ("not before you have answered the request") comes with part C of the
+  plan, with the other changes to the agreements. There are no real hosts yet. **For the lawyer:** is paying a
+  host earlier than the agreement in force names a problem in the meantime, and does the shorter wait need
+  anything said to guests, who can ask only once and only within 24 hours of the call's start?
+- **Two screen sentences changed**, because "or asks for a refund" was no longer exact. Behind "Fees and how I
+  am paid": "The money for a call is ready 24 hours after it ends, or later if the guest has not paid yet or
+  until you have answered a refund request." On /creators: "... later if the follower has not paid yet or his
+  bank disputes the payment, or until you have answered a refund request."
 
 ## 162. A host gives a refund after she was paid, out of earnings not yet sent (a plan, 1 January 2027; plan 210; nothing is built)
 

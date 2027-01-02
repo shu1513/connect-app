@@ -252,25 +252,23 @@ export function takeDecision(input: {
  * this moment a first request can no longer arrive, and the money has been taken a little before.
  */
 export const COLLECT_AFTER_MS = DAY_MS;
-/** With a refund request on the call, the wait stays longer (and the host must have answered first). */
-export const COLLECT_AFTER_REQUEST_MS = 2 * DAY_MS;
 
 /**
  * When the host's share of a charge can be collected: 24 hours after the call
- * ends when the customer did not ask for a refund (their time to ask is over
- * a little before that), 2 days after the call when they did, and never
- * before the charge is recorded. Worked out when the charge is recorded. It moves once at most,
- * and only later: when the customer asks for a refund after the charge was
- * recorded, it becomes the 2 days of a call with a request (see askForRefund).
+ * ends (the customer's time to ask for a refund is over a little before that),
+ * and never before the charge is recorded. Worked out when the charge is
+ * recorded, and not moved after that.
+ *
+ * The same with a refund request on the call (plans/209-paid-automatically-every-week.md,
+ * part A2; the founder, 1 January 2027: "since the host already answered, shouldn't that end
+ * the case"). Until 1 January 2027 such a call waited 2 days after its end, also when the host
+ * had answered after an hour. What keeps the money back while a request is open is not this
+ * date: an open request holds every charge of the call, and so does an answer that is still
+ * being carried out (`heldBack`, "request" and "answer_applying"). So the share is ready 24
+ * hours after the call ended or when she has answered, whichever is later.
  */
-export function readyToCollectAt(input: {
-  callEndsAt: Date;
-  chargedAt: Date;
-  /** Whether the customer has asked for a refund on this call, as it stands at this moment. */
-  refundAsked: boolean;
-}): Date {
-  const wait = input.refundAsked ? COLLECT_AFTER_REQUEST_MS : COLLECT_AFTER_MS;
-  return new Date(Math.max(input.callEndsAt.getTime() + wait, input.chargedAt.getTime()));
+export function readyToCollectAt(input: { callEndsAt: Date; chargedAt: Date }): Date {
+  return new Date(Math.max(input.callEndsAt.getTime() + COLLECT_AFTER_MS, input.chargedAt.getTime()));
 }
 
 /**

@@ -238,7 +238,7 @@ describe('the page in a reader\'s language (the area "become", plans/171, piece 
       {
         by: "money",
         q: "When do I get the money?",
-        a: "The money for a call is ready 24 hours after the call ends at the earliest: later if the follower has not paid yet, asks for a refund, or his bank disputes the payment. In some countries Stripe itself makes new money available only after some days. You can collect whenever money is ready. Stripe then pays your bank, typically in 1 to 4 business days; your very first payment typically takes 7 to 14 days.",
+        a: "The money for a call is ready 24 hours after the call ends at the earliest: later if the follower has not paid yet or his bank disputes the payment, or until you have answered a refund request. In some countries Stripe itself makes new money available only after some days. You can collect whenever money is ready. Stripe then pays your bank, typically in 1 to 4 business days; your very first payment typically takes 7 to 14 days.",
       },
       {
         q: "Who can book me?",

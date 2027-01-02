@@ -325,7 +325,7 @@ export async function finishIfSettled(tx: Tx, month: MembershipMonth, now: Date)
  * A month charged in the host's own name is finished: its own payment (writeOwnPayment) gets the day from which
  * the host can collect it (plans/78-six-more-host-countries/05-memberships.md, piece 5c). That is a day after the
  * month's end, as for expired time, and not before any of its calls could be collected if it were paid by card
- * (a day after the call, two after a refund request). Written anew each time the month is finished: a month can
+ * (a day after the call, with or without a refund request: plans/209, part A2). Written anew each time the month is finished: a month can
  * be opened again by time given back, and is then not collectable until it is finished once more (collect.ts).
  */
 async function setOwnPaymentReady(tx: Tx, month: MembershipMonth, now: Date): Promise<void> {
@@ -335,12 +335,12 @@ async function setOwnPaymentReady(tx: Tx, month: MembershipMonth, now: Date): Pr
   const own = await lockPayment(tx, seen.id);
   if (own.transferStatus !== "not_due" && own.transferStatus !== "due") return;
   const calls = await tx
-    .select({ endsAt: schema.calls.endsAt, asked: sql<boolean>`exists (select 1 from ${schema.refundRequests} where ${schema.refundRequests.callId} = ${schema.calls.id})` })
+    .select({ endsAt: schema.calls.endsAt })
     .from(schema.payments)
     .innerJoin(schema.calls, eq(schema.calls.id, schema.payments.callId))
     .where(and(eq(schema.payments.monthId, month.id), eq(schema.payments.kind, "member_call"), eq(schema.payments.status, "charged")));
   const chargedAt = own.chargedAt ?? now;
-  const days = [(month.endsAt ?? now).getTime() + COLLECT_EXPIRED_AFTER_MS, ...calls.map((call) => readyToCollectAt({ callEndsAt: call.endsAt, chargedAt, refundAsked: call.asked }).getTime())];
+  const days = [(month.endsAt ?? now).getTime() + COLLECT_EXPIRED_AFTER_MS, ...calls.map((call) => readyToCollectAt({ callEndsAt: call.endsAt, chargedAt }).getTime())];
   await tx.update(schema.payments).set({ transferDueAt: new Date(Math.max(...days)), updatedAt: now }).where(eq(schema.payments.id, own.id));
 }
 

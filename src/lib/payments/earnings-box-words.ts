@@ -84,13 +84,13 @@ export const EARNINGS_TERMS = {
    * A host who is paid through the site's own account reads the first two.
    */
   rules: {
-    ready: "The money for a call is ready 24 hours after it ends, or later if the guest has not paid yet or asks for a refund.",
+    ready: "The money for a call is ready 24 hours after it ends, or later if the guest has not paid yet or until you have answered a refund request.",
     /**
      * In place of the line above, with the two lines after it, for a host who is paid in the host's own name
      * (plans/78, piece 2d): the money is in that host's own Stripe account from the moment the call is paid, and
      * Stripe makes it available there some days later.
      */
-    readyOwnAccount: "The money for a call is ready 24 hours after it ends, or later if the guest has not paid yet or asks for a refund, and not before Stripe has made it available in your Stripe account.",
+    readyOwnAccount: "The money for a call is ready 24 hours after it ends, or later if the guest has not paid yet or until you have answered a refund request, and not before Stripe has made it available in your Stripe account.",
     stripeDays: "That takes Stripe some days; the day is shown beside each payment that waits for it.",
     memberMonth: "The money for a member's month is ready one day after the month ends at the earliest; its fee is taken once, on the month's payment.",
   },

@@ -301,30 +301,39 @@ describe("when a share can be collected", () => {
   });
 
   it("nobody asked for a refund: ready 24 hours after the call ends", () => {
-    expect(readyToCollectAt({ callEndsAt: END, chargedAt: TAKEN, refundAsked: false })).toEqual(A_DAY_AFTER);
+    expect(readyToCollectAt({ callEndsAt: END, chargedAt: TAKEN })).toEqual(A_DAY_AFTER);
     // A charge after a review, an hour after the call, waits just the same.
-    expect(readyToCollectAt({ callEndsAt: END, chargedAt: at("2027-01-13T11:00:00Z"), refundAsked: false })).toEqual(A_DAY_AFTER);
+    expect(readyToCollectAt({ callEndsAt: END, chargedAt: at("2027-01-13T11:00:00Z") })).toEqual(A_DAY_AFTER);
   });
   it("and not before the charge is recorded, when that happens later", () => {
     const aLittleLate = at("2027-01-14T10:25:00Z");
-    expect(readyToCollectAt({ callEndsAt: END, chargedAt: aLittleLate, refundAsked: false })).toEqual(aLittleLate);
+    expect(readyToCollectAt({ callEndsAt: END, chargedAt: aLittleLate })).toEqual(aLittleLate);
   });
   it("a share is never ready while the customer could still ask, also after the shortest call a host can offer", () => {
     const shortest = MIN_LENGTH_MINUTES * 60_000;
     expect(DEADLINE_CUSHION_MS).toBeLessThan(shortest);
     // A request is accepted before this moment, and not at it.
     const askingOver = START.getTime() + ASK_WINDOW_MS + DEADLINE_CUSHION_MS;
-    const ready = readyToCollectAt({ callEndsAt: new Date(START.getTime() + shortest), chargedAt: START, refundAsked: false });
+    const ready = readyToCollectAt({ callEndsAt: new Date(START.getTime() + shortest), chargedAt: START });
     expect(ready.getTime()).toBeGreaterThan(askingOver);
   });
-  it("the customer asked for a refund: 2 days after the call ends, to the minute, on any day of the week", () => {
-    expect(readyToCollectAt({ callEndsAt: END, chargedAt: at("2027-01-13T12:00:00Z"), refundAsked: true })).toEqual(TWO_DAYS);
-    expect(readyToCollectAt({ callEndsAt: END, chargedAt: at("2027-01-14T10:10:00Z"), refundAsked: true })).toEqual(TWO_DAYS);
+  it("the customer asked for a refund: the same 24 hours after the call ends (plans/209, part A2; it was 2 days)", () => {
+    // Sam's call with Hana ends on Sunday at 10:30 PM. He asks on Monday at 3 PM, she answers "charge in full" at
+    // 6 PM, and the charge is recorded then: ready on Monday at 10:30 PM, in time for Tuesday at 4:00 AM.
+    const sundayNight = at("2027-01-18T06:30:00Z"); // Sunday 10:30 PM in Los Angeles
+    const answered = at("2027-01-19T02:00:00Z"); // Monday 6 PM
+    const ready = readyToCollectAt({ callEndsAt: sundayNight, chargedAt: answered });
+    expect(ready).toEqual(at("2027-01-19T06:30:00Z")); // Monday 10:30 PM
+    expect(ready.getTime()).toBeLessThan(at("2027-01-19T12:00:00Z").getTime()); // Tuesday 4:00 AM
   });
-  it("with a request too, not before the charge is recorded, when that happens after the 2 days", () => {
+  it("she answers later than 24 hours after the call: ready when the charge is recorded", () => {
     const late = at("2027-01-15T10:10:00Z");
-    expect(readyToCollectAt({ callEndsAt: END, chargedAt: late, refundAsked: true })).toEqual(late);
-    expect(readyToCollectAt({ callEndsAt: END, chargedAt: TWO_DAYS, refundAsked: true })).toEqual(TWO_DAYS);
+    expect(readyToCollectAt({ callEndsAt: END, chargedAt: late })).toEqual(late);
+    // What keeps it back until then is the request itself, not a date.
+    const share = { readyAt: A_DAY_AFTER, disputeOpen: false, refundOnItsWay: false, actionUnfinished: false };
+    expect(heldBack({ ...share, now: late, request: "request" })).toBe("request");
+    expect(heldBack({ ...share, now: late, request: "answer_applying" })).toBe("answer_applying");
+    expect(heldBack({ ...share, now: late, request: null })).toBeNull();
   });
   it("just before the moment it is held back, and exactly at it it is not", () => {
     const share = { readyAt: TWO_DAYS, disputeOpen: false, refundOnItsWay: false, actionUnfinished: false };

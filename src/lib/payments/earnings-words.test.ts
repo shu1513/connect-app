@@ -29,7 +29,7 @@ describe("a host's earnings, as the website and the app both say them", () => {
     // (The heading is the Hosting screen's row in the apps: the sentence stands once.)
     expect(HOSTING_FRAME_WORDS.app.earnings).toBe("Earnings");
     expect(EARNINGS_WORDS.rules).toBe(
-      `The money for a call is ready 24 hours after it ends, or later if the guest has not paid yet or asks for a refund. The fee is 4.9% plus 30 cents per paid call: ${APP_NAME}'s fee for hosting is 2%, and the payment company, Stripe, has a payment processing fee of 2.9% plus 30 cents. A card from outside the United States costs another 1.5%. In addition, a 25¢ payout fee is taken each time you collect, to cover Stripe's transfer to your bank.`,
+      `The money for a call is ready 24 hours after it ends, or later if the guest has not paid yet or until you have answered a refund request. The fee is 4.9% plus 30 cents per paid call: ${APP_NAME}'s fee for hosting is 2%, and the payment company, Stripe, has a payment processing fee of 2.9% plus 30 cents. A card from outside the United States costs another 1.5%. In addition, a 25¢ payout fee is taken each time you collect, to cover Stripe's transfer to your bank.`,
     );
     expect(EARNINGS_WORDS.rulesAbroad).toBe("Your earnings are counted in US dollars. When you collect, Stripe turns them into your own money at its exchange rate of that moment, and pays your bank. What that exchange costs is in Stripe's rate.");
     expect(TERMS.tooLittle).toBe("That is not more than the 25-cent payout fee, so there is nothing to collect yet.");
@@ -186,7 +186,7 @@ describe("a host's earnings, as the website and the app both say them", () => {
     for (const read of ["paid.off", "paid.notStarted", "paid.needsProfileApp", "paid.lastKnown", "rulesFold: paid.feesFold"]) expect(readFileSync("src/lib/app-door/earnings.ts", "utf8"), read).toContain(read);
     // Behind its button the rules are short lines, one sentence each, and nothing is left out of them.
     expect(earningsRuleLines()).toEqual([
-      "The money for a call is ready 24 hours after it ends, or later if the guest has not paid yet or asks for a refund.",
+      "The money for a call is ready 24 hours after it ends, or later if the guest has not paid yet or until you have answered a refund request.",
       `The fee is 4.9% plus 30 cents per paid call: ${APP_NAME}'s fee for hosting is 2%, and the payment company, Stripe, has a payment processing fee of 2.9% plus 30 cents.`,
       "A card from outside the United States costs another 1.5%.",
       "In addition, a 25¢ payout fee is taken each time you collect, to cover Stripe's transfer to your bank.",

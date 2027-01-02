@@ -222,7 +222,8 @@ async function main() {
     const req = await requestOf(full);
     const toCustomer = await mail(`refund-request:${req.id}:answer`);
     check("the answer is saved with who gave it, and the customer is told, with the message", req.status === "answered" && req.decidedBy === host.id && req.decidedAs === "host" && toCustomer?.to === customer.email && toCustomer.body.includes("Everything worked on my side."));
-    check("with a refund request on the call, the host's share is ready 2 days after it, not 1", p.transferDueAt?.getTime() === after(full, 2 * DAY).getTime(), String(p.transferDueAt?.toISOString()));
+    // (Plans/209, part A2: it was 2 days. She answered 2 hours after the call, so 24 hours after its end is the later of the two.)
+    check("with a refund request on the call too, the host's share is ready 24 hours after it ends, now that she has answered", p.transferDueAt?.getTime() === after(full, DAY).getTime(), String(p.transferDueAt?.toISOString()));
     check("the first answer stands", (await problem(answer(full, 130, one(full, "nothing")))) instanceof RequestError && (await problem(R.declineRequest({ callId: full.call.id, by: host.id, as: "host", message: null }))) instanceof RequestError);
 
     const less = await paid();
@@ -500,19 +501,20 @@ async function main() {
     check("a request sent in the last seconds (24 hours and 2 minutes after the call's start) comes before that, and then holds the money", (await ask(c, LAST + 2)) === "sent" && (await holdOn(c)) === "request");
     const held = (await unsentEarnings(after(c, DAY), host.id)).find((e) => e.payment.id === c.payment.id);
     check("so when its moment comes the host is told to answer first", held?.heldBack === "request");
-    check("and the request moves that charge's date to the 2 days of a call with a request", (await reload(c.payment.id)).transferDueAt?.getTime() === after(c, 2 * DAY).getTime(), String((await reload(c.payment.id)).transferDueAt?.toISOString()));
+    check("and the request leaves that charge's date where it was, 24 hours after the call ends (plans/209, part A2: it was moved to 2 days)", (await reload(c.payment.id)).transferDueAt?.getTime() === after(c, DAY).getTime(), String((await reload(c.payment.id)).transferDueAt?.toISOString()));
+    check("while the request is open the money is held, also long after that date", (await unsentEarnings(after(c, 5 * DAY), host.id)).find((e) => e.payment.id === c.payment.id)?.heldBack === "request");
     await R.declineRequest({ callId: c.call.id, by: host.id, as: "host", message: null });
     const answered = async (minutes: number) => (await unsentEarnings(after(c, minutes), host.id)).find((e) => e.payment.id === c.payment.id)?.heldBack;
-    check("after the host's answer it still waits for the 2 days, and is ready exactly then", (await answered(DAY + 30)) === "not_yet" && (await answered(2 * DAY - 1)) === "not_yet" && (await answered(2 * DAY)) === null);
+    check("after the host's answer it is ready at once: the 24 hours are over, and it no longer waits for 2 days", (await answered(DAY + 30)) === null && (await answered(2 * DAY)) === null);
   }
 
   {
-    // The founder's charge and the customer's request at the same moment: whichever comes first, the date is the 2 days.
+    // The founder's charge and the customer's request at the same moment: whichever comes first, the date is 24 hours after the call's end.
     const c = await paid(host.id, [["host", 0, null], ["customer", 0, 600]]);
     await settle(c, 5);
     const [charged, asked] = await Promise.allSettled([capturePayment({ paymentId: c.payment.id, amountCents: 700, reason: "admin", frozen: null, callEndsAt: c.call.endsAt, now: after(c, 60) }), ask(c, 60)]);
     const p = await reload(c.payment.id);
-    check("a charge and a request at the same moment: both go through, and the share waits the 2 days", charged.status === "fulfilled" && asked.status === "fulfilled" && p.status === "charged" && p.transferDueAt?.getTime() === after(c, 2 * DAY).getTime(), `${charged.status} ${asked.status} ${p.status} ${p.transferDueAt?.toISOString()}`);
+    check("a charge and a request at the same moment: both go through, the share's date is 24 hours after the call's end, and the request holds it", charged.status === "fulfilled" && asked.status === "fulfilled" && p.status === "charged" && p.transferDueAt?.getTime() === after(c, DAY).getTime() && (await holdOn(c)) === "request", `${charged.status} ${asked.status} ${p.status} ${p.transferDueAt?.toISOString()}`);
   }
 
   console.log("\n10b. An answer was accepted, and then the charge comes under the founder's review");

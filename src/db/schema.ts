@@ -2105,9 +2105,9 @@ export const payments = pgTable(
     /** not_due, due, sent or not_owed. */
     transferStatus: text("transfer_status").notNull().default("not_due"),
     /**
-     * From when the host can collect this share. Set when the charge is recorded. It can move later (a
-     * refund request on a call; the 30 days of a contribution), and for a contribution's share it can
-     * move sooner when the founder releases it.
+     * From when the host can collect this share. Set when the charge is recorded. It can move later (the
+     * 30 days of a contribution), and for a contribution's share it can move sooner when the founder
+     * releases it.
      */
     transferDueAt: timestamp("transfer_due_at", { withTimezone: true }),
     /** What was actually sent to the host for this call. */

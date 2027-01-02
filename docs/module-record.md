@@ -28783,3 +28783,21 @@ own pull request.
   "earnings-terms" is not translated in any language yet.
 - **Checked**: see the plan, "What was built". Not checked: on a phone.
 
+## Plan 209, part A2: a call with a refund request is ready once the host has answered (2 January 2027)
+
+The founder (1 January 2027, decision 9 of plan 209): "since the host already answered, shouldn't that end the
+case and the host gets paid on Tuesday?" Sam's call with Hana ends on Sunday at 10:30 PM; he asks on Monday at
+3 PM; she answers "charge in full" at 6 PM. Before: her money was ready on Tuesday at 10:30 PM. Now: Monday at
+10:30 PM.
+
+- **Built**: `readyToCollectAt` (`src/lib/payments/rules.ts`) is 24 hours after the call's end, never before the
+  charge is recorded, with or without a request; `COLLECT_AFTER_REQUEST_MS` is gone. Asking for a refund no
+  longer moves the date of money already taken (`src/lib/refunds/requests.ts`). What keeps the money back while
+  a request is open is unchanged: the hold "request", and "answer_applying" while her answer is carried out.
+  Migration 0180 sets the stored dates again. Two sentences reworded (the plan's words).
+- **Mine**: where the new half-sentence stands in the /creators answer (at its end, so that it reads as one
+  list); leaving the Host Agreement for part C.
+- **Phone apps**: no change in the app's code; the screens draw the sentence the server sends (one pinned copy
+  in a test of the app was changed).
+- **Checked**: see the plan, "What was built".
+
