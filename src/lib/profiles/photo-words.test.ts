@@ -74,7 +74,7 @@ describe("a host's photo, as the website and the app both say it", () => {
     const upload = readFileSync("src/app/photo/route.ts", "utf8");
     for (const piece of ["refusals.choosePicture", "refusals.tooLarge", "PHOTO_REFUSALS.unreadable", "PHOTO_REFUSALS.chooseOne", 'words(language, "photo").wentWrong', 'photoNotice(result, "upload", language)']) expect(upload).toContain(piece);
     const actions = readFileSync("src/app/host/actions.ts", "utf8");
-    for (const piece of ["said.removed : said.noneToRemove", "new ProfileError(PHOTO_REFUSALS.chooseAccount)", "photoNotice(await takePhoto({ userId: user.id, network }), network, language)"]) expect(actions).toContain(piece);
+    for (const piece of ["new ProfileError(PHOTO_REFUSALS.chooseAccount)", "photoNotice(await takePhoto({ userId: user.id, network }), network, language)"]) expect(actions).toContain(piece);
     // The door: the upload, the other buttons, and "Remove" on the Account screen, each in the asker's language.
     expect(readFileSync("src/lib/app-door/photo-upload.ts", "utf8")).toContain('photoNotice(result, "upload", language)');
     expect(readFileSync("src/app/api/app/hosting/photo/[step]/route.ts", "utf8")).toContain("photoNotice(await takePhoto({ userId: me.id, network: step }), step, language)");
@@ -130,9 +130,14 @@ describe("a host's photo, as the website and the app both say it", () => {
     expect(P.whoSeesWithAccounts).toBe("Hosts you ask for a call see your photo and your connected accounts beside your name, and so do hosts you follow.");
     expect(P.whoSeesAccounts).toBe("Hosts you ask for a call see your connected accounts beside your name, and so do hosts you follow.");
     const account = readFileSync("src/app/account/page.tsx", "utf8");
-    // One part for everyone: the Account page says whether the person is a host, the Hosting page is a host's.
-    expect(account).toContain('<PhotoPart userId={user.id} name={hostProfile?.displayName ?? user.name} back="account" said={photoSaid} host={Boolean(hostProfile)} />');
-    expect(readFileSync("src/app/host/page.tsx", "utf8")).toContain('<PhotoPart userId={user.id} name={profile.displayName} back="host" said={saidIn("photo")} host justRemoved={photoGone} />');
+    // One part for everyone, on the Account page alone, under the photo at its top (the founder, 1 January 2027:
+    // "My account only"). The Account page says whether the person is a host.
+    expect(account).toContain('<TopPhoto userId={user.id} name={hostProfile?.displayName ?? user.name} said={photoSaid} open={saidAtPhoto(query)} host={Boolean(hostProfile)} label={web.photoTitle} gone={query.gone === "1"} />');
+    expect(readFileSync("src/components/top-photo.tsx", "utf8")).toContain("<PhotoPart userId={userId} said={said} host={host} justRemoved={gone && !photo} />");
+    // The Hosting page shows her photo without a camera, as a link to the Account page, and has no photo part.
+    const hosting = readFileSync("src/app/host/page.tsx", "utf8");
+    expect(hosting).toContain('<Link href="/account?at=photo#photo"');
+    expect(hosting).not.toMatch(/PhotoPart|TopPhoto/);
     // Who sees it is said to someone with no host profile only (a host's photo is on her public page).
     expect(page).toContain("{!host && <p className=\"mt-2 text-sm opacity-70\">{connected.length > 0 || connect.length > 0 ? own.photo.whoSeesWithAccounts : own.photo.whoSees}</p>}");
     expect(page).toContain("{accounts && <p className=\"mt-2 text-sm opacity-70\">{own.photo.whoSeesAccounts}</p>}");

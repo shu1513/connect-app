@@ -12,9 +12,8 @@ import { useLanguage, useWords } from "@/lib/language";
 import { useOpening } from "@/lib/opening";
 import { pausedWords } from "@/lib/opening-rules";
 import { zoneShown } from "@/lib/where-rules";
-import { Photo } from "@/ui/photo";
+import { TopPhoto } from "@/ui/top-photo";
 import { Button, Card, Field, Heading, Loading, Notice, Page, Problem, QuietLink, TextLink, Tick, Words } from "@/ui/pieces";
-import { Sentence } from "@/ui/sentence";
 import { ZoneList } from "@/ui/zone-list";
 import { say } from "../../../../src/lib/home/say";
 
@@ -357,6 +356,14 @@ export default function AccountPlace() {
 
       {account && details ? (
         <>
+          {/* Their photo at the top, with a small camera: pressing it opens the photo screen (the founder, 1 January 2027).
+              A photo that was removed and reported has no screen to open: the sentence about it stands here instead. */}
+          {account.photo.open ? <TopPhoto photoId={own?.locked ? null : (own?.id ?? null)} name={details.name.value} label={account.photo.open} camera onPress={() => router.push("/photo")} /> : null}
+          {/* What a host was sent in place of her photo part until 15 December 2026: a sentence that leads to her Hosting screens. */}
+          {account.photo.onHosting ? <TextLink label={account.photo.onHosting} onPress={() => router.push("/hosting/photo")} /> : null}
+          {own?.locked ? <Words>{own.locked}</Words> : null}
+          {/* Still said with the photo locked: who sees the accounts the person has connected (plans/132). */}
+          {own?.locked && own.intro ? <Words soft>{own.intro}</Words> : null}
           <Card>
             <Heading>{details.title}</Heading>
             <Field
@@ -395,22 +402,6 @@ export default function AccountPlace() {
               />
             ) : null}
             <Button label={details.save} busy={busy === "details"} disabled={busy !== null} onPress={() => void step("details", "details", { name: name ?? details.name.value, timeZone: shownZone })} />
-          </Card>
-
-          <Card>
-            <Heading>{account.photo.title}</Heading>
-            {/* What a host was sent in place of her photo part until 15 December 2026: a sentence that leads to her Hosting screens. She has her photo part here now. */}
-            {account.photo.onHosting ? <TextLink label={account.photo.onHosting} onPress={() => router.push("/hosting/photo")} /> : null}
-            {own?.locked ? <Words>{own.locked}</Words> : null}
-            {/* Still said with the photo locked: who sees the accounts the person has connected (plans/132). */}
-            {own?.locked && own.intro ? <Words soft>{own.intro}</Words> : null}
-            {own && !own.locked ? (
-              <>
-                <Photo photoId={own.id} name={details.name.value} />
-                <Sentence parts={own.from} />
-              </>
-            ) : null}
-            {account.photo.open ? <Button label={account.photo.open} kind="plain" onPress={() => router.push("/photo")} /> : null}
           </Card>
 
           <Card>

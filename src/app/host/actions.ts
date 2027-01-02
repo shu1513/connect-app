@@ -35,7 +35,7 @@ import {
 } from "@/lib/profiles/profiles";
 import { isPostNetwork } from "@/lib/posts/rules";
 import { NETWORK_NAMES } from "@/lib/posts/views";
-import { removePhoto, takePhoto } from "@/lib/profiles/photo";
+import { takePhoto } from "@/lib/profiles/photo";
 import { photoAddress, photoPageOf } from "@/lib/profiles/photo-address";
 import { photoNotice } from "@/lib/profiles/photo-words";
 import { PHOTO_REFUSALS } from "@/lib/profiles/photo-refusals";
@@ -454,7 +454,7 @@ export async function removeSocial(formData: FormData) {
   const user = await requireActiveUser();
   let notice: string;
   const mine = await accountsSaid();
-  // Her profile photo goes with the account it came from (plans/29). Then she lands in "My photo", open, where
+  // Her profile photo goes with the account it came from (plans/29). Then she lands at her photo, open, where
   // choosing another is one press away (the founder, 30 December 2026: "Right after unlinking"); never a step
   // before the unlinking, which a photo check that fails would then stand in the way of.
   let photoGone = false;
@@ -466,8 +466,9 @@ export async function removeSocial(formData: FormData) {
   } catch (error) {
     notice = problemSaid(error, mine.language);
   }
-  // (`gone=1` only tells the page to bring "My photo" to the top and to say what changed; it carries no right.)
-  if (photoGone) redirect(hostPartAddress("photo", notice).replace("#", "&gone=1#"));
+  // Her photo is changed on her Account page alone (the founder, 1 January 2027), so that is where she lands.
+  // (`gone=1` only tells the page to say what changed; it carries no right.)
+  if (photoGone) redirect(photoAddress("/account", notice).replace("#", "&gone=1#"));
   back(notice, "social");
 }
 
@@ -486,10 +487,10 @@ export async function pickHeading(formData: FormData) {
 }
 
 /**
- * A host's photo stands on the Hosting page and on the Account page (src/components/photo-part.tsx), and on
- * "Connect and verify my accounts" of `/start` once she has an account (src/app/start/start-photo.tsx). The form says
- * which of the three it was pressed on, and she comes back there. Only ever one of these pages of our own.
- * Someone with no host profile has it on the Account page only.
+ * A person's photo is changed on the Account page (src/components/photo-part.tsx; for a host too, and since
+ * 1 January 2027 not on her Hosting page any more), and a host's also on "Connect and verify my accounts" of `/start`
+ * once she has an account (src/app/start/start-photo.tsx). The form says which of the two it was pressed on, and
+ * she comes back there. Only ever one of these pages of our own.
  */
 const photoPage = (formData: FormData) => photoPageOf(formData.get("back"));
 
@@ -518,19 +519,6 @@ export async function usePhoto(formData: FormData) {
   redirect(photoAddress(page, notice));
 }
 
-/** The host removes their photo. Their page shows the letter again. */
-export async function removeOwnPhoto() {
-  const user = await requireActiveUser();
-  let notice: string;
-  const language = await viewerLanguage();
-  const said = words(language, "photo");
-  try {
-    notice = (await removePhoto({ userId: user.id, now: new Date() })) ? said.removed : said.noneToRemove;
-  } catch (error) {
-    notice = problemSaid(error, language);
-  }
-  redirect(photoAddress("/host", notice));
-}
 
 /**
  * "Connect my Instagram": sends the person to Meta to log in there and share their Instagram

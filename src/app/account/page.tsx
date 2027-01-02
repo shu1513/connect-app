@@ -24,7 +24,7 @@ import { followEmailsOn } from "@/lib/follows/rules";
 import { saidAtPhoto } from "@/lib/profiles/photo-address";
 import type { AccountWebWords } from "@/lib/account/account-web-words";
 import { ACCOUNT_LIMITS, ACCOUNT_WORDS, type AccountWords } from "@/lib/account/account-words";
-import { PhotoPart } from "@/components/photo-part";
+import { TopPhoto } from "@/components/top-photo";
 import { saveAccount, saveCalendarEmails, saveFollowEmails, saveReminders, stopFacebookSignIn, unlinkGoogleCalendar } from "./actions";
 import { onAppleDevice } from "@/lib/calendar/apple";
 import { yourCalendarOf } from "@/lib/calendar/connections";
@@ -127,8 +127,9 @@ export default async function AccountPage(props: PageProps<"/account">) {
       ? (await db.select({ id: schema.hostProfiles.userId, name: schema.hostProfiles.displayName }).from(schema.hostProfiles).where(inArray(schema.hostProfiles.userId, memberships.map((membership) => membership.hostId)))).map((row) => [row.id, row.name])
       : [],
   );
-  // "My photo" (plans/35, plans/129): one part for everyone. A host has here what her Hosting page has, to the letter
-  // (the founder, 15 December 2026); someone with no host profile also connects an account in it.
+  // Their photo (plans/35, plans/129): one part for everyone, at the top of this page and nowhere else (the founder,
+  // 1 January 2027; a host's Hosting page shows her photo as a link to here). Someone with no host profile also
+  // connects an account in it.
   const [hostProfile] = await db.select({ userId: schema.hostProfiles.userId, displayName: schema.hostProfiles.displayName }).from(schema.hostProfiles).where(eq(schema.hostProfiles.userId, user.id));
   // "My calendar" (plans/145-calls-in-your-own-calendar, parts 3 to 5): Google Calendar, Outlook or Apple's. What shows
   // when is `yourCalendarOf`'s to say.
@@ -147,6 +148,7 @@ export default async function AccountPage(props: PageProps<"/account">) {
 
   return (
     <SitePage className="mx-auto w-full max-w-2xl px-4 py-10">
+      <TopPhoto userId={user.id} name={hostProfile?.displayName ?? user.name} said={photoSaid} open={saidAtPhoto(query)} host={Boolean(hostProfile)} label={web.photoTitle} gone={query.gone === "1"} />
       <h1 className="text-2xl font-semibold">{said.title}</h1>
 
       {top && (
@@ -184,11 +186,6 @@ export default async function AccountPage(props: PageProps<"/account">) {
           </p>
         </section>
       )}
-
-      <section id="photo" className="mt-10 scroll-mt-4" data-account-photo>
-        <h2 className="text-lg font-semibold">{web.photoTitle}</h2>
-        <PhotoPart userId={user.id} name={hostProfile?.displayName ?? user.name} back="account" said={photoSaid} host={Boolean(hostProfile)} />
-      </section>
 
       <section className="mt-10">
         <h2 className="text-lg font-semibold">{said.ratingsTitle}</h2>

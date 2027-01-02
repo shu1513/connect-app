@@ -93,7 +93,7 @@ import { ShareLink } from "@/components/copy-link";
 import { HostIdNeeded } from "@/components/host-id-needed";
 import { acceptNeedsOf } from "@/lib/profiles/accept-needs";
 import { shareLinkSaid } from "@/lib/share-link-said";
-import { PhotoPart } from "@/components/photo-part";
+import { HostPhoto } from "@/components/host-photo";
 import { SitePage } from "@/components/site-page";
 import { Earnings } from "./earnings";
 import { CountryChangeFields } from "./country-change-fields";
@@ -101,7 +101,6 @@ import { LanguagePicker } from "./language-picker";
 import { MembershipPart } from "./membership";
 import { membershipRowStep } from "@/lib/membership/row-address";
 import { UnlinkButton } from "./unlink-button";
-import { ShowPart } from "@/components/show-part";
 import { ownPhotoState } from "@/lib/profiles/photo";
 
 // The page's name is the top bar's word (plans/171, piece 3c: a sentence stands once).
@@ -299,18 +298,23 @@ export default async function HostPage(props: PageProps<"/host">) {
   const acceptNeeds = profile && startOpen && !setUpOpen && acceptStep?.done === false ? await acceptNeedsOf(user.id) : null;
   const projectsOn = await projectsOnFor(user.id);
   // The parts that are drawn for her. A sentence for a part that is not drawn is said at the top of the page.
-  const drawn: Record<HostPart, boolean> = { profile: Boolean(profile), social: Boolean(profile), intro: Boolean(profile && intro && introShown), photo: Boolean(profile), paid: true, membership: true, project: projectsOn, cancelling: true, "who-can-ask": true };
+  const drawn: Record<HostPart, boolean> = { profile: Boolean(profile), social: Boolean(profile), intro: Boolean(profile && intro && introShown), paid: true, membership: true, project: projectsOn, cancelling: true, "who-can-ask": true };
   const open = (part: HostPart): boolean => at === part;
   const saidIn = (part: HostPart): string | null => (at === part ? sentence : null);
-  // She was sent to "My photo" by an unlinking that took her photo with it (./actions.ts, `removeSocial`): the part
-  // is brought to the top with an outline that fades once, and the line beside her letter says what changed.
-  const photoGone = at === "photo" && query.gone === "1" && !ownPhoto;
   const notice = at && drawn[at] ? null : sentence;
   // The grey words on the row of her accounts: the networks she has connected, as a list in her language.
   const networksSaid = new Intl.ListFormat(language, { style: "narrow", type: "unit" }).format([...new Set(connected.map((social) => (isNetwork(social.network) ? NETWORKS[social.network].label : social.network)))]);
 
   return (
     <SitePage className="mx-auto w-full max-w-2xl px-4 py-10">
+      {/* Her photo, or her letter, as customers see it on her page. It is changed on her Account page alone (the
+          founder, 1 January 2027), so here it has no camera and leads there, with the
+          ways to change it open. */}
+      {profile && (
+        <Link href="/account?at=photo#photo" className="mb-5 inline-block rounded-full" aria-label={words(language, "account-web").photoTitle} data-host-top-photo>
+          <HostPhoto photoId={ownPhoto?.id ?? null} name={profile.displayName} top />
+        </Link>
+      )}
       <h1 className="text-2xl font-semibold">{words(language, "frame").hosting}</h1>
       {/* (No links at the top any more, and none that jump to this page's parts: the founder, 25 and 27 December 2026. Her requests and the connection check stand at the foot of the page; her hours are on her home page.) */}
       {/* Where her page stands, at the top and not inside a part that may be closed. A public page: its address in full, and the link leads to that very address: what she reads, what the browser's own "copy link" gives and what the button shares or copies are one (plans/70, choice M; plans/74-share-your-link.md). */}
@@ -746,13 +750,6 @@ export default async function HostPage(props: PageProps<"/host">) {
         </FoldPart>
       )}
 
-      {profile && (
-        // The heading is the Account page's, over the same part (plans/171, piece 3f: a sentence stands once). What a step on the photo has to say stands in the part itself, as on the Account page.
-        <FoldPart id="photo" title={words(language, "account-web").photoTitle} open={open("photo")} lit={photoGone}>
-          <PhotoPart userId={user.id} name={profile.displayName} back="host" said={saidIn("photo")} host justRemoved={photoGone} />
-          {photoGone && <ShowPart id="photo" />}
-        </FoldPart>
-      )}
       </div>
       )}
 

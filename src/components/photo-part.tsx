@@ -1,11 +1,9 @@
 import { eq } from "drizzle-orm";
-import { removeConnected, removeOwnPhoto as removeOnAccount, setVideosForHosts } from "@/app/account/actions";
-import { connectInstagram, connectTikTok, connectYouTube, removeOwnPhoto as removeOnHosting, usePhoto, useTikTokPhoto } from "@/app/host/actions";
+import { removeConnected, removeOwnPhoto, setVideosForHosts } from "@/app/account/actions";
+import { connectInstagram, connectTikTok, connectYouTube, usePhoto, useTikTokPhoto } from "@/app/host/actions";
 import { CustomerVideosSlide } from "@/components/customer-videos-slide";
-import { HostPhoto } from "@/components/host-photo";
 import { db, schema } from "@/db";
 import { canShowVideos, saidYes } from "@/lib/customer-videos/shown";
-import { APP_NAME } from "@/lib/home/app-name";
 import { words } from "@/words/areas";
 import { YOUTUBE_CHANNEL } from "@/lib/posts/rules";
 import { bioSettings } from "@/lib/profiles/bio-check";
@@ -31,12 +29,11 @@ export function PhotoSaid({ said }: { said: string | null }) {
 }
 
 /**
- * A person's photo, under the heading "My photo" (plans/29, plans/33, plans/35, plans/129): the photo they have,
- * a button for each connected account that can give one, "Remove", and the upload form. For a host it stands on
- * the Hosting page and, the same to the letter, on the Account page (the founder, 15 December 2026: a host looks
- * for her photo there too). For someone with no host profile it stands on the Account page.
- * `back` says which of the two pages it stands on: every button brings the person back to the page they pressed
- * it on. `said` is what their last step here has to say, if anything.
+ * What a person can do with their photo (plans/29, plans/33, plans/35, plans/129): a button for each connected
+ * account that can give one, "Remove", and the upload form. It stands on the Account page alone, for a host and
+ * for everyone else, under the photo at the top of that page (./top-photo.tsx; the founder, 1 January 2027: "My
+ * account only". Until then a host had it on her Hosting page too). Every button brings the person back to the
+ * Account page. `said` is what their last step here has to say, if anything.
  *
  * Someone with no host profile connects an account right here, by signing in at the network (the founder,
  * 15 December 2026: "customers should be able to connect too"): a button for each network that can give a photo,
@@ -51,7 +48,7 @@ export function PhotoSaid({ said }: { said: string | null }) {
  * from a connected TikTok account, at a sign-in there (Connect keeps no key from TikTok), or from a picture the
  * person uploads.
  */
-export async function PhotoPart({ userId, name, back, said, host, justRemoved = false }: { userId: string; name: string; back: "host" | "account"; said: string | null; host: boolean; /** Her photo went a moment ago with the account it came from. */ justRemoved?: boolean }) {
+export async function PhotoPart({ userId, said, host, justRemoved = false }: { userId: string; said: string | null; host: boolean; /** Her photo went a moment ago with the account it came from. */ justRemoved?: boolean }) {
   const [state, socials] = await Promise.all([
     ownPhotoState(userId),
     db
@@ -121,19 +118,17 @@ export async function PhotoPart({ userId, name, back, said, host, justRemoved = 
       {/* With an account connected, or one offered to connect, the sentence names the accounts too (plans/132). */}
       {!host && <p className="mt-2 text-sm opacity-70">{connected.length > 0 || connect.length > 0 ? own.photo.whoSeesWithAccounts : own.photo.whoSees}</p>}
       <PhotoSaid said={said} />
-      <div className="mt-3 flex items-center gap-4">
-        <HostPhoto photoId={photo?.id ?? null} name={name} />
-        {/* No date beside the photo (the founder, 16 December 2026): a picture from an account names the account, an uploaded one needs no words. */}
-        {photo?.network === "upload" ? null : (
-          <p className="text-sm">{photo ? own.from(isNetwork(photo.network) ? NETWORKS[photo.network].label : photo.network, String(photo.sourceNameKey)) : justRemoved ? own.photo.letterInstead : host ? own.photo.noneLetter : own.photo.noneLetterForHosts}</p>
-        )}
-      </div>
+      {/* The photo itself, or the letter, stands right above, at the top of the page (./top-photo.tsx). No date
+          (the founder, 16 December 2026): a picture from an account names the account, an uploaded one needs no words. */}
+      {photo?.network === "upload" ? null : (
+        <p className="mt-3 text-sm">{photo ? own.from(isNetwork(photo.network) ? NETWORKS[photo.network].label : photo.network, String(photo.sourceNameKey)) : justRemoved ? own.photo.letterInstead : host ? own.photo.noneLetter : own.photo.noneLetterForHosts}</p>
+      )}
       <div className="mt-3 flex flex-wrap items-center gap-4">
         {/* One button for each confirmed account that can give a photo. The one the photo came from reads "Update". */}
         {fromInstagram && (
           <form action={usePhoto}>
             <input type="hidden" name="network" value="instagram" />
-            <input type="hidden" name="back" value={back} />
+            <input type="hidden" name="back" value="account" />
             <button type="submit" className={photo ? smallButton : primaryButton}>
               {photo?.network === "instagram" ? own.photo.update : own.use(NETWORKS.instagram.label)}
             </button>
@@ -141,7 +136,7 @@ export async function PhotoPart({ userId, name, back, said, host, justRemoved = 
         )}
         {fromTikTok && (
           <form action={useTikTokPhoto}>
-            <input type="hidden" name="back" value={back} />
+            <input type="hidden" name="back" value="account" />
             <button type="submit" className={photo ? smallButton : primaryButton}>
               {photo?.network === "tiktok" ? own.photo.update : own.use(NETWORKS.tiktok.label)}
             </button>
@@ -150,7 +145,7 @@ export async function PhotoPart({ userId, name, back, said, host, justRemoved = 
         {fromYouTube && (
           <form action={usePhoto}>
             <input type="hidden" name="network" value="youtube" />
-            <input type="hidden" name="back" value={back} />
+            <input type="hidden" name="back" value="account" />
             <button type="submit" className={photo ? smallButton : primaryButton}>
               {photo?.network === "youtube" ? own.photo.update : own.use(NETWORKS.youtube.label)}
             </button>
@@ -164,7 +159,7 @@ export async function PhotoPart({ userId, name, back, said, host, justRemoved = 
           </form>
         ))}
         {photo && (
-          <form action={back === "account" ? removeOnAccount : removeOnHosting}>
+          <form action={removeOwnPhoto}>
             <button type="submit" className="text-sm underline underline-offset-2">
               {own.remove}
             </button>
@@ -173,7 +168,7 @@ export async function PhotoPart({ userId, name, back, said, host, justRemoved = 
       </div>
       {accounts}
       {/* A plain form to an address of its own: a picture does not fit into the app's ordinary forms (plans/35). */}
-      <form method="post" action={back === "account" ? "/photo?from=account" : "/photo"} encType="multipart/form-data" className="mt-4 text-sm" data-photo-upload>
+      <form method="post" action="/photo" encType="multipart/form-data" className="mt-4 text-sm" data-photo-upload>
         <label className="block">
           {photo ? own.photo.uploadAnother : own.photo.uploadFirst}
           <input name="picture" type="file" accept="image/jpeg,image/png,image/webp" required className="mt-1 block w-full" />

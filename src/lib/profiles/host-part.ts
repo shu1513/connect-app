@@ -4,7 +4,7 @@ import { withNotice } from "@/lib/notice";
  * The parts of the Hosting page, each a row that opens in place (plans/183-hosting-rows-open-in-place.md). The
  * names are the ones links on other pages and in emails already lead to ("/host#paid", "/host#membership").
  */
-export const HOST_PARTS = ["profile", "social", "intro", "photo", "paid", "membership", "project", "cancelling", "who-can-ask"] as const;
+export const HOST_PARTS = ["profile", "social", "intro", "paid", "membership", "project", "cancelling", "who-can-ask"] as const;
 export type HostPart = (typeof HOST_PARTS)[number];
 
 /**

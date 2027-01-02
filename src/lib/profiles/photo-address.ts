@@ -9,15 +9,18 @@ import { withNotice } from "@/lib/notice";
  * `/start`: her photo on "Connect and verify my accounts" (the founder, 27 December 2026). She comes back to that
  * screen, which says the sentence at its top; it is small enough to be in sight.
  */
-export type PhotoPage = "/host" | "/account" | "/start";
+export type PhotoPage = "/account" | "/start";
 export function photoAddress(page: PhotoPage, text: string): string {
   if (page === "/start") return text ? `${withNotice("/start", text)}&at=account` : "/start?at=account";
   return text ? `${withNotice(page, text)}&at=photo#photo` : `${page}#photo`;
 }
 
-/** Which page a photo's button says it was pressed on: the Hosting page unless it names one of the other two. */
+/**
+ * Which page a photo's button says it was pressed on: the Account page, unless it names `/start`. (The Hosting page
+ * has no photo part any more: the founder, 1 January 2027, "My account only".)
+ */
 export function photoPageOf(back: unknown): PhotoPage {
-  return back === "account" ? "/account" : back === "start" ? "/start" : "/host";
+  return back === "start" ? "/start" : "/account";
 }
 
 /** Whether a page's sentence belongs in its photo part (see `photoAddress`). */
