@@ -142,9 +142,10 @@ Hana lives in Los Angeles. She has a call on Friday and one on Sunday at 10 PM. 
 is $80 and of the second $40 (what is hers after our fee and the payment processing fee).
 
 - Under "Earnings" on her Hosting page one line stands beside the button, also when nothing is ready:
-  **"Paid automatically every Tuesday at 4:00 AM."** The same line is in the "Ready to collect" box on her
-  Home page (that box is only there while she has money to collect) and in the phone apps. Every time on
-  her screens is in her own time zone already, so no zone is named.
+  **"Your weekly payment starts automatically every Tuesday at 4:00 AM, your local time."** The same line
+  is in the "Ready to collect" box on her Home page (that box is only there while she has money to
+  collect) and in the phone apps. (The founder's choice, 1 January 2027, of the wording Astra proposed;
+  the first version read "Paid automatically every Tuesday at 4:00 AM.")
 - On Tuesday at 4:00 AM Los Angeles time, $120.00 goes to her Stripe payout account, with no fee. She
   pressed nothing.
 - Her last payment under "Earnings" reads as today, with one line added:
@@ -190,8 +191,8 @@ submission".
 
 ### Other places that say how a host is paid
 
-- **/creators**, "When do I get the money?": "... You are paid automatically every Tuesday at 4:00 AM your
-  time, and you can collect sooner whenever money is ready. Stripe then pays your bank, typically in 1 to 4
+- **/creators**, "When do I get the money?": "... Your weekly payment starts automatically every Tuesday
+  at 4:00 AM, your local time, and you can collect sooner whenever money is ready. Stripe then pays your bank, typically in 1 to 4
   business days; your very first payment typically takes 7 to 14 days."
 - **The fee sentence** (yours, 1 January): "In addition, a 25¢ payout fee is taken each time you collect,
   to cover Stripe's transfer to your bank." It stays word for word: with a free weekly payment, "each time
@@ -284,7 +285,8 @@ Three parts, each its own pull request, so that no screen promises a Tuesday bef
 
 **Part C: switched on, and said everywhere.**
 - The start day is set.
-- Words: the line "Paid automatically every Tuesday at 4:00 AM." (earnings box, Home box, apps), "your
+- Words: the line "Your weekly payment starts automatically every Tuesday at 4:00 AM, your local time."
+  (earnings box, Home box, apps), "your
   weekly payment" beside a collection the weekly send made (read from the try's `week_of`; it must never
   be described as 90 days of silence), the fee sentences in `fee-terms.ts`, the /creators answers in
   `become-words.ts`, the fold's "until you collect" lines, `country-words.ts`.
@@ -502,7 +504,7 @@ country but the United States and Hungary) also waits until Stripe has made the 
 account, which takes Stripe some days (`rules.ts`, "at_stripe"). So for her, some of the weekend's calls
 can miss Tuesday and go out the Tuesday after, whatever day is chosen.
 
-**A wording Astra proposed**, not taken without the founder: "Your weekly payment starts automatically
-every Tuesday at 4:00 AM, your local time." ("starts", because the bank comes later.) The plan's line, to
-which the founder said yes, is "Paid automatically every Tuesday at 4:00 AM."
+**A wording Astra proposed, and the founder took:** "Your weekly payment starts automatically every
+Tuesday at 4:00 AM, your local time." ("starts", because the bank comes later.) It replaces "Paid
+automatically every Tuesday at 4:00 AM." everywhere in this plan.
 
