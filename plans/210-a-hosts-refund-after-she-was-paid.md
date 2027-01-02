@@ -215,6 +215,27 @@ refuses a confirmation without the two amounts.
 - **Collecting in order to refund.** No payment to her bank and no payout fee are needed for a refund.
 - **A list of which earning paid for which refund** (Astra's plan). See the last section.
 
+## The agreements that change
+
+The founder, 1 January 2027: "the legal agreements should probably change too because of all these
+changes, so should we make a note of that?" New versions, made from those of 31 December 2026, in the same
+change that builds part C to E. No email about a changed agreement (plan 91).
+
+- **Host Agreement 8.2.** Today: "you can still give a refund from your earnings page until you have
+  collected that money. After you have collected it, only Connect can refund the customer". New: for a
+  payment made through our account she can give it until 30 days after the call ended, out of earnings
+  not yet sent; for a payment made in her own name, until she was paid for it. And the short version.
+- **6.4 and 6.5.** The refund takes the whole loss of her share, also when the earlier payment carried the
+  payout fee, and costs no payout fee itself.
+- **7.2, 7.4 and 7.7.** Earnings can be set aside for a refund she gave, and her next payment is what is
+  left after that.
+- **8.5.** A refund the guest's bank sends back stays owed to the guest, and her earnings stay used for it.
+- **9.2 to 9.4a.** Her own refund is not a take-back: no notice, no 14 days. A later lost dispute on a call
+  whose earnings paid for it is a take-back, with both.
+- **Section 21** (payments made in her own name): she can refund until she was paid; nothing after.
+- **Payment Terms 9.4 to 9.6** (what a guest reads): 9.4 says a host can still choose to give money back
+  after it was taken; it gets the two limits (30 days; until the host was paid).
+
 ## For the lawyer
 
 `docs/for-the-lawyer.md`, section 162.

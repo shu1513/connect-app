@@ -338,11 +338,15 @@ New versions, made from those of 31 December 2026, in part C:
   days or "until you collect" are brought into line.
 - **Terms of Service 9.3a** and **Privacy Policy 2.2, 3 and the part on earnings not collected** name the
   90-day send and its reminders: corrected.
+- **Host Agreement 7.2 again, for decision 9:** "2 days after the call ends and not before you have
+  answered the request" becomes "not before you have answered the request".
+- **For decision 8** (a host's refund after she was paid) the sections are listed in plan 210, "The
+  agreements that change".
 - No email about the changed agreement; it is accepted when she next opens the app (plan 91). There are no
   real hosts yet. Before launch, the Host Agreement's own rule on changed fees (30 days' notice, sections
   6.7 and 19.2) has to be looked at for hosts who joined under the old text.
 
-The lawyer's points are in `docs/for-the-lawyer.md`, section 161.
+The lawyer's points are in `docs/for-the-lawyer.md`, section 161 (and 162 for plan 210).
 
 ## What is not built, and why (kept up to date)
 
