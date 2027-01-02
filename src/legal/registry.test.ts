@@ -504,6 +504,17 @@ describe("which version is in effect", () => {
     expect(flat("2026-12-22")).not.toContain("Show my newest videos");
   });
 
+  it("the newest Privacy Policy says that those videos are shown from the moment the channel is connected, until the one switch is off (plans/205)", () => {
+    const privacy = textOf("privacy-policy", DOCUMENTS["privacy-policy"].versions.at(-1)!.version)!.replace(/\s+/g, " ");
+    expect(privacy).toContain('Beside a connected YouTube channel there is one switch, "Show my YouTube videos". It is on from the moment you connect the channel.');
+    expect(privacy).toContain("its newest public videos are shown to the hosts you book unless you switch that off (section 4.1); we keep whether it is on, and since when.");
+    expect(privacy).toContain("| Show the newest public videos of your YouTube channel to the hosts you book, unless you switched this off (section 4.1) | Our legitimate interest, and the host's, in a host knowing who they are about to talk to.");
+    expect(privacy).toContain("If you host, the same switch also shows your new videos as posts (section 2.1).");
+    // What the switch no longer is: something that is off until it is switched on, and a consent given by switching it on.
+    for (const gone of ["only if you switch this on", "Show my newest videos to hosts I book", "It is off until you switch it on", "Your consent, given by switching it on", "if you switch that on (section 4.1)"]) expect(privacy, gone).not.toContain(gone);
+    expect(DOCUMENTS["privacy-policy"].versions.at(-1)!.summary).toContain('until you switch that off with "Show my YouTube videos"');
+  });
+
   it("the newest agreements promise no email about a coming change: a notice on the document's page, and one screen on its day (the founder, 24 December 2026)", () => {
     const newest = (name: "terms-of-service" | "host-agreement" | "privacy-policy") => DOCUMENTS[name].versions.at(-1)!;
     const flat = (name: "terms-of-service" | "host-agreement" | "privacy-policy") => textOf(name, newest(name).version)!.replace(/\s+/g, " ");

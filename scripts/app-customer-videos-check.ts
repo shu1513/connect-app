@@ -206,15 +206,21 @@ async function main() {
     const row = async (who: Person | null, ask: string) => asApp(`/api/app/customer-videos${ask}`, { who });
     const EMPTY = '{"title":"","videos":[]}';
 
+    const { POST_WORDS, slideWords } = await import("../src/lib/posts/words");
+    await setSwitches({ postsNetworks: ["youtube"] });
     console.log("\n1. His slide on the photo screen");
     const before = await account(sam);
     check("the app takes his Account answer, with the slide in it", isAccount(before));
     const listed = before?.photo.own?.accounts ?? [];
     const shown = listed.find((one) => one.id === channelLine.id)?.hostVideos;
-    check("beside his YouTube channel: the label, off, and the channel it stands for", shown?.label === CUSTOMER_VIDEOS_WORDS.slide && shown.on === false && shown.channel === CHANNEL, shown);
+    // One slide, on from the moment the channel is linked (the founder, 1 January 2027; plans/205-one-videos-slide.md).
+    check('beside his YouTube channel: "Show my YouTube videos", on from the moment he linked it, no line under it, and the channel it stands for', shown?.label === "Show my YouTube videos" && shown.label === POST_WORDS.slide("YouTube") && shown.on === true && shown.channel === CHANNEL && !("words" in shown) && shown.failing === null, shown);
     check("his TikTok account has none", listed.length === 2 && listed.filter((one) => one.hostVideos).length === 1, listed.map((one) => one.name));
 
     console.log("\n2. A press");
+    const firstOff = await press(sam, channelLine.id, slideBody({ channel: CHANNEL }, false));
+    const offSlide = await slideOf(sam, channelLine.id);
+    check("he switches it off: done, nothing is said, and the screen shows it off with no line under it", firstOff.status === 200 && (firstOff.json as AppAccountDone | null)?.said === "" && offSlide?.on === false && !("words" in offSlide) && (await lineOf(sam.id, "youtube")).hostVideosFor === null, firstOff.text);
     const on = await press(sam, channelLine.id, slideBody({ channel: CHANNEL }, true));
     check("he switches it on: done, and nothing is said", on.status === 200 && (on.json as AppAccountDone | null)?.said === "", on.text);
     check("the screen now shows it on, and the yes is kept for this channel", (await slideOf(sam, channelLine.id))?.on === true && (await lineOf(sam.id, "youtube")).hostVideosFor === CHANNEL);
@@ -239,11 +245,20 @@ async function main() {
     const mayasLine = await lineOf(maya.id, "youtube");
     const hosting = (await asApp("/api/app/hosting", { who: maya })).json as AppHosting | null;
     const hers = hosting?.accounts?.list.find((one) => one.id === mayasLine.id)?.hostVideos;
-    check("the app takes her Hosting answer, with the slide beside her channel", isHosting(hosting) && hers?.label === CUSTOMER_VIDEOS_WORDS.slide && hers.on === false && hers.channel === channelOf("m"), hers);
+    const mayasEntry = hosting?.accounts?.list.find((one) => one.id === mayasLine.id);
+    const sourceOf = async (userId: string) => (await db.select().from(schema.postSources).where(eq(schema.postSources.userId, userId)))[0];
+    check("the app takes her Hosting answer, with ONE slide beside her channel, on, and no line under it", isHosting(hosting) && hers?.label === "Show my YouTube videos" && hers.on === true && hers.channel === channelOf("m") && !("words" in hers) && mayasEntry?.videos === null && (await sourceOf(maya.id))?.isOn === true, hers);
     check("her photo screen lists no accounts, so no second slide", ((await account(maya))?.photo.own?.accounts ?? []).length === 0);
-    await press(maya, mayasLine.id, slideBody({ channel: channelOf("m") }, true));
+    const hersOff = await press(maya, mayasLine.id, slideBody({ channel: channelOf("m") }, false));
+    const afterOff = (await asApp("/api/app/hosting", { who: maya })).json as AppHosting | null;
+    check("her press goes to the same address and moves both: her posts stop, the hosts she books are shown nothing, and she is told what became of her posts", hersOff.status === 200 && (hersOff.json as AppAccountDone | null)?.said === slideWords("off", "YouTube", mayasLine.nameKey) && (await sourceOf(maya.id))?.isOn === false && (await lineOf(maya.id, "youtube")).hostVideosFor === null && afterOff?.accounts?.list.find((one) => one.id === mayasLine.id)?.hostVideos?.on === false, hersOff.text);
+    const hersOn = await press(maya, mayasLine.id, slideBody({ channel: channelOf("m") }, true));
     const after = (await asApp("/api/app/hosting", { who: maya })).json as AppHosting | null;
-    check("her press goes to the same address, and her screen shows it on", after?.accounts?.list.find((one) => one.id === mayasLine.id)?.hostVideos?.on === true);
+    check("on again: both, and her screen shows it on", (hersOn.json as AppAccountDone | null)?.said === slideWords("on", "YouTube", mayasLine.nameKey) && (await sourceOf(maya.id))?.isOn === true && (await lineOf(maya.id, "youtube")).hostVideosFor === channelOf("m") && after?.accounts?.list.find((one) => one.id === mayasLine.id)?.hostVideos?.on === true, hersOn.text);
+
+    const oldOff = await asApp(`/api/app/hosting/accounts/${mayasLine.id}/videos-off`, { who: maya, body: {} });
+    check('an app from before the one slide presses its older "off": both are off then too', oldOff.status === 200 && (await sourceOf(maya.id))?.isOn === false && (await lineOf(maya.id, "youtube")).hostVideosFor === null, oldOff.text);
+    await press(maya, mayasLine.id, slideBody({ channel: channelOf("m") }, true));
 
     console.log("\n4. The row a host is sent (YouTube and the pictures pretended)");
     await press(sam, channelLine.id, slideBody({ channel: CHANNEL }, true));

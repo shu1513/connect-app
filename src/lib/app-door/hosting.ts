@@ -402,7 +402,7 @@ async function photoOf(userId: string, socials: SocialAccount[], host = true, la
       : socials
           .filter((social) => social.confirmedAt && isNetwork(social.network))
           // `says`: one whole sentence for a screen reader, with the account as the row names it.
-          .map((social) => ({ id: social.id, name: `${label(social.network)} @${social.nameKey}`, disconnect: mine.unlink, says: mine.unlinkSays(`${label(social.network)} @${social.nameKey}`), ask: mine.unlinkAsk(label(social.network)), hostVideos: hostVideosSlide(social, language) })),
+          .map((social) => ({ id: social.id, name: `${label(social.network)} @${social.nameKey}`, disconnect: mine.unlink, says: mine.unlinkSays(`${label(social.network)} @${social.nameKey}`), ask: mine.unlinkAsk(label(social.network)), hostVideos: videosSlideOf(social, null, mine) })),
   };
 }
 
@@ -458,9 +458,23 @@ async function accountsPart(userId: string, socials: SocialAccount[], now: Date,
  * beside each. An account is connected by signing in at its network (plans/106-sign-in-only.md). Where the website
  * has a button that leads there, the app says that this is done on the website for now (part 14b).
  */
-/** A person's slide "Show my newest videos to hosts I book" for one linked account (plans/166, rules 1 to 4), or null where there is none. */
-function hostVideosSlide(social: SocialAccount, language: Language): AppHostVideosSlide | null {
-  return canShowVideos(social) ? { label: words(language, "people").videosSlide, on: saidYes(social), channel: social.providerAccountId ?? "" } : null;
+/**
+ * The one slide "Show my YouTube videos" for one linked account (plans/205-one-videos-slide.md), or null where there
+ * is none, as the website draws it (src/lib/profiles/videos-slide.ts says how it stands: on while either of the two
+ * is on). `posts`: a host's slide for her new videos as posts on that network (`videoSlidesFor`), or null for someone
+ * who does not host and for a network the founder has not switched on.
+ */
+function videosSlideOf(social: SocialAccount, posts: AppVideosSlide | null, mine: Pick<AccountsSaid, "slide">): AppHostVideosSlide | null {
+  if (!posts && !canShowVideos(social)) return null;
+  const name = isNetwork(social.network) ? NETWORKS[social.network].label : social.network;
+  const booked = saidYes(social);
+  return {
+    label: mine.slide(name),
+    on: Boolean(posts?.on) || booked,
+    channel: social.providerAccountId ?? "",
+    // No line stands under it (the founder, 1 January 2027): the slide itself says on or off.
+    failing: posts?.failing ?? null,
+  };
 }
 
 function accountsOf(socials: SocialAccount[], videoSlides: Map<string, AppVideosSlide>, introVideo: AppHostingIntro, mine: AccountsSaid, /** The network her profile photo came from, or null. */ photoFrom: string | null, /** The networks she has stored posts from. */ hasPosts: Set<string>): AppHostingAccounts {
@@ -496,10 +510,10 @@ function accountsOf(socials: SocialAccount[], videoSlides: Map<string, AppVideos
         removeSays: mine.unlinkSays(`${label(social)}: @${social.nameKey}`),
         heading: heading?.current === social.id ? said.isHeading : null,
         asHeading: heading?.others.includes(social.id) ? said.asHeading : null,
-        // The slide for her new videos (plans/103, part 3): under an account of a network the founder switched on.
-        videos: videoSlides.get(social.network) ?? null,
-        // Her own slide for the hosts SHE books as a customer (plans/166, rule 4): apart from the one above.
-        hostVideos: hostVideosSlide(social, mine.language),
+        // One slide since plans/205-one-videos-slide.md: her new videos as posts (plans/103, part 3, for a network the
+        // founder switched on) and her newest videos for the hosts SHE books (plans/166, rule 4). The old key stays, empty.
+        videos: null,
+        hostVideos: videosSlideOf(social, videoSlides.get(social.network) ?? null, mine),
       })),
     introVideo,
     // ("Connecting another account of the same network replaces the old one." is no longer said, on the website

@@ -57,16 +57,15 @@ export const POST_WORDS = {
   heldDone: say(VIDEO_WORDS.heldDone, { app: APP_NAME }, "en"),
 
   /** The host's slide, under a confirmed account on her Hosting page. */
-  slide: (networkName: string) => say(VIDEO_WORDS.slide, { network: networkName, app: APP_NAME }, "en"),
-  slideOn: (networkName: string) => say(VIDEO_WORDS.slideOn, { network: networkName, app: APP_NAME }, "en"),
+  slide: (networkName: string) => say(VIDEO_WORDS.slide, { network: networkName }, "en"),
   /**
    * Added to "Account confirmed" (the founder's decision of 8 December 2026: on from that moment, with a line telling her).
    * A screen says the two as one sentence now (`nowConfirmedWithVideos` of the area "accounts"); only a check script
    * reads this half, and a test holds the two equal.
    */
-  onFromNow: (networkName: string) => ` Your new ${networkName} videos will now appear on your ${APP_NAME} page by themselves. You can switch that off below, under the account.`,
+  onFromNow: (networkName: string) => ` Your new ${networkName} videos will now appear on your ${APP_NAME} page by themselves, and hosts you book see your newest videos. You can switch that off in Hosting, under the account.`,
   /** The same in the phone app, where the slide stands under the account as well (part 3). No account is connected in the apps any more, so nobody reads it. */
-  onFromNowInApp: (networkName: string) => ` Your new ${networkName} videos will now appear on your ${APP_NAME} page by themselves. You can switch that off under the account, here or on the website.`,
+  onFromNowInApp: (networkName: string) => ` Your new ${networkName} videos will now appear on your ${APP_NAME} page by themselves, and hosts you book see your newest videos. You can switch that off under the account, here or on the website.`,
   failing: (networkName: string) => say(VIDEO_WORDS.failing, { network: networkName }, "en"),
 
   /** Said above a report of a video, on the report's own page: the sentence of the area "report-terms" (plans/171, part 4, piece 4g). */

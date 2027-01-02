@@ -2162,11 +2162,14 @@ export type AppPosts = {
 export type AppVideosSlide = { label: string; on: boolean; words: string; failing: string | null };
 
 /**
- * A person's own slide "Show my newest videos to hosts I book", beside a linked YouTube channel
- * (plans/166-a-customers-videos-for-his-host.md, rules 1 to 4). `channel` goes back with a press, so that a yes is
- * only ever given for the channel this screen showed (rule 2a). No sentence beside it (rule 3).
+ * The one slide "Show my YouTube videos" beside a linked account (plans/205-one-videos-slide.md; the key keeps the
+ * name it had as "Show my newest videos to hosts I book", plans/166-a-customers-videos-for-his-host.md). One press
+ * moves a host's new videos as posts and a person's newest videos for the hosts they book. `channel` goes back with
+ * a press, so that a yes is only ever given for the channel this screen showed (plans/166, rule 2a). `words`: the
+ * lines under it while it is on, one for each of the two that is on; `failing`: that her channel could not be read
+ * for days. A server from before the one slide sends neither.
  */
-export type AppHostVideosSlide = { label: string; on: boolean; channel: string };
+export type AppHostVideosSlide = { label: string; on: boolean; channel: string; failing?: string | null };
 
 /**
  * A customer's newest videos, for the host he books (plans/166, part 2): three at most, the newest first. For each,
@@ -3185,7 +3188,7 @@ export type AppHostingPhoto = {
    * word, and the question asked before it is done ("Unlink Instagram?"). Empty for a host (hers are on her
    * accounts screen) and for a paused account. Missing from a server from before that plan.
    */
-  accounts?: Array<{ id: string; name: string; disconnect: string; /** "Unlink Instagram @anna", whole, for a screen reader; a server from before sends none. */ says?: string; ask: string; /** Their slide "Show my newest videos to hosts I book" (plans/166, part 2); absent or null where there is none. */ hostVideos?: AppHostVideosSlide | null }>;
+  accounts?: Array<{ id: string; name: string; disconnect: string; /** "Unlink Instagram @anna", whole, for a screen reader; a server from before sends none. */ says?: string; ask: string; /** Their slide "Show my YouTube videos" (plans/205; plans/166, part 2); absent or null where there is none. */ hostVideos?: AppHostVideosSlide | null }>;
 };
 /**
  * The answer to "Use my TikTok photo" from the app: TikTok's own sign-in page for the app to open, with the id of
@@ -3211,9 +3214,9 @@ export type AppHostingAccount = {
   heading: string | null;
   /** The label of "Use as my heading", or null where there is no such button: an account that does not count, the heading itself, or nothing to choose. */
   asHeading: string | null;
-  /** The slide for her new videos as posts (plans/103, part 3); absent or null where there is none. */
+  /** Null since the one slide (plans/205-one-videos-slide.md): it was the slide for her new videos as posts (plans/103, part 3), which `hostVideos` now moves too. The key stays for installed copies. */
   videos?: AppVideosSlide | null;
-  /** Her own slide "Show my newest videos to hosts I book" (plans/166, part 2); absent or null where there is none. An app from before it does not look for it. */
+  /** The one slide "Show my YouTube videos" (plans/205; plans/166, part 2); absent or null where there is none. */
   hostVideos?: AppHostVideosSlide | null;
   /** Always sent, as null. Only for an app from before plans/106-sign-in-only.md, which refuses the whole Hosting answer without these two. */
   code?: null;

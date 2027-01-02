@@ -32,9 +32,13 @@ export const VIDEO_WORDS = {
   /** "Show again" on a video whose title holds a refused word by now. */
   heldDone: "That video is not shown on {app}, because of a word in its title. Change the title on the network and it shows again by itself.",
 
-  /** The host's slide, under a confirmed account on her Hosting page. */
-  slide: "Show my new {network} videos on {app}",
-  slideOn: "On. Your new {network} videos appear on your {app} page by themselves, and play in {network}'s own player. Switch this off and they are removed from {app} at once.",
+  /**
+   * The one slide beside a linked account (the founder, 1 January 2027: "Show my Youtube videos", in place of
+   * "Show my new YouTube videos on …" and "Show my newest videos to hosts I book"; plans/205-one-videos-slide.md).
+   * Under it, while it is on, a line for each of the two things it shows: a host's new videos on her page, and a
+   * person's newest videos to the hosts they book.
+   */
+  slide: "Show my {network} videos",
   failing: "We have not been able to read your {network} channel for a few days, so no new videos are added. If you closed or moved the channel, remove it here and add your channel again.",
 
   // After the slide was moved: what became of it (`slideSaid` in ./words.ts chooses).

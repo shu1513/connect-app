@@ -789,7 +789,14 @@ export async function confirmSocialByLogin(input: { userId: string; network: "ti
       // network, the source is kept switched off: she was told nothing. Before the account is written, so that the
       // source of this same channel under an older name is kept and not swept away with the old name.
       if (host && isPostNetwork(input.network)) {
-        const on = (await switches(tx)).postsNetworks.some((named) => named === input.network);
+        // One switch, one choice (plans/205-one-videos-slide.md): someone who linked this same channel before and
+        // switched its videos off (as a customer, say, before hosting) keeps that: a source opened now is kept off.
+        const [was] = await tx
+          .select({ providerAccountId: schema.socialAccounts.providerAccountId, hostVideosFor: schema.socialAccounts.hostVideosFor })
+          .from(schema.socialAccounts)
+          .where(and(eq(schema.socialAccounts.userId, input.userId), eq(schema.socialAccounts.network, input.network)));
+        const offBefore = Boolean(was) && was.providerAccountId === input.accountId && was.hostVideosFor !== input.accountId;
+        const on = !offBefore && (await switches(tx)).postsNetworks.some((named) => named === input.network);
         const hers = await sourceOfSignedInStep(tx, { userId: input.userId, network: input.network, accountKey: input.accountId, nameKey: confirmed.nameKey, on }, now);
         // The channel's videos are shown for another host already (a channel that changed hands, proven there with a
         // code under its old name): nothing of this step is kept, also not the removal of her own older source.
@@ -799,7 +806,7 @@ export async function confirmSocialByLogin(input: { userId: string; network: "ti
         // (plans/129, rule 7). A channel whose videos are shown for someone else is still not theirs to connect.
         if (await sourceIsAnothers(tx, { userId: input.userId, network: input.network, accountKey: input.accountId })) throw new ProfileError(TAKEN_BY_ANOTHER);
       }
-      await writeConfirmed(tx, input.userId, input.network, confirmed);
+      await writeConfirmed(tx, input.userId, input.network, confirmed, now);
       await approveIfReadyIn(tx, input.userId);
     });
   } catch (error) {
@@ -854,7 +861,7 @@ async function activePerson(tx: Tx, userId: string): Promise<{ host: boolean }> 
  * (plans/106-sign-in-only.md), which has no number yet, the same name. A different account on that network gets a
  * new day. Called with the profile's lock held.
  */
-async function writeConfirmed(tx: Tx, userId: string, network: "tiktok" | "instagram" | "youtube", confirmed: NonNullable<ReturnType<typeof confirmedEntry>>): Promise<void> {
+async function writeConfirmed(tx: Tx, userId: string, network: "tiktok" | "instagram" | "youtube", confirmed: NonNullable<ReturnType<typeof confirmedEntry>>, now: Date): Promise<void> {
   const [was] = await tx
     .select({ confirmedAt: schema.socialAccounts.confirmedAt, confirmedBy: schema.socialAccounts.confirmedBy, nameKey: schema.socialAccounts.nameKey, providerAccountId: schema.socialAccounts.providerAccountId })
     .from(schema.socialAccounts)
@@ -864,8 +871,13 @@ async function writeConfirmed(tx: Tx, userId: string, network: "tiktok" | "insta
   // A YouTube channel that is new here is not shown by name until a look has found a public video in it
   // (plans/136-host-intro-video.md, rule 12); that look is due at once. The same channel keeps what is known of it.
   const fresh = network === "youtube" ? { hasPublicVideo: false, publicVideoLookAt: null } : {};
-  // Nor does it inherit the yes to "Show my newest videos to hosts I book" (plans/166, rule 2a): that was given for the other channel.
-  const entry = same ? { ...confirmed, confirmedAt: was.confirmedAt } : { ...confirmed, isHeading: false, hostVideosFor: null, hostVideosAt: null, ...fresh };
+  // Nor does it inherit the other channel's yes to showing its newest videos to the hosts the person books
+  // (plans/166, rule 2a). A YouTube channel that is new here is shown to them from this moment (the founder,
+  // 1 January 2027: on by default, plans/205-one-videos-slide.md), so the yes is written for this very channel. The
+  // same channel keeps the person's own choice, on or off. (A channel from the days of a code in the bio gets its
+  // number at this sign-in: it could have no slide before, so it is shown from this moment like a new one.)
+  const shown = network === "youtube" && confirmed.providerAccountId && isAccountKey("youtube", confirmed.providerAccountId) ? { hostVideosFor: confirmed.providerAccountId, hostVideosAt: now } : { hostVideosFor: null, hostVideosAt: null };
+  const entry = same ? { ...confirmed, confirmedAt: was.confirmedAt, ...(was.providerAccountId ? {} : shown) } : { ...confirmed, isHeading: false, ...shown, ...fresh };
   await tx
     .insert(schema.socialAccounts)
     .values({ userId, network, ...entry })
@@ -912,7 +924,7 @@ export async function confirmInstagramBySignIn(input: { userId: string; shared: 
       if (input.saidYesTo !== undefined && choice.account.username !== input.saidYesTo) throw new ProfileError(SIGN_IN_NOT_THE_ONE);
       const confirmed = confirmedEntry("instagram", choice.account, now);
       if (!confirmed) throw new ProfileError(ACCOUNTS_REFUSALS.answerNotRead, { company: "Meta" });
-      await writeConfirmed(tx, input.userId, "instagram", confirmed);
+      await writeConfirmed(tx, input.userId, "instagram", confirmed, now);
       await approveIfReadyIn(tx, input.userId);
       return { nameKey: confirmed.nameKey };
     });

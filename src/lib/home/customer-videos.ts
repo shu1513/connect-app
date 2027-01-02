@@ -3,8 +3,9 @@
  * and the shape of the row, in the folder the phone apps read too, so the website and the apps can never say it
  * differently. Nothing here decides who is shown the row: that is asked on the server every time.
  *
- * Its two sentences are said in the reader's language (plans/171, part 3, piece 3t): they are in the area "people"
- * (./people-words.ts). The object below is their English, for the check scripts.
+ * Its sentence is said in the reader's language (plans/171, part 3, piece 3t): they are in the area "people"
+ * (./people-words.ts). The object below is its English, for the check scripts. (The person's own slide is
+ * "Show my YouTube videos" since plans/205-one-videos-slide.md: the area "videos", src/lib/posts/video-words.ts.)
  */
 import { ENGLISH } from "./languages";
 import { PEOPLE_WORDS, videosTitleSaid } from "./people-words";
@@ -13,8 +14,6 @@ import { PEOPLE_WORDS, videosTitleSaid } from "./people-words";
 export type RowVideo = { key: string; title: string; at: string };
 
 export const CUSTOMER_VIDEOS_WORDS = {
-  /** The person's own slide beside a linked account (rule 1). No sentence explains it (rule 3). */
-  slide: PEOPLE_WORDS.videosSlide,
   /** The row's title for the host: "Sam's newest videos". */
   title: (name: string): string => videosTitleSaid(PEOPLE_WORDS, name, ENGLISH),
 } as const;

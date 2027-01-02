@@ -1,10 +1,9 @@
 import { eq } from "drizzle-orm";
 import { removeConnected, removeOwnPhoto, setVideosForHosts } from "@/app/account/actions";
 import { connectInstagram, connectTikTok, connectYouTube, usePhoto, useTikTokPhoto } from "@/app/host/actions";
-import { CustomerVideosSlide } from "@/components/customer-videos-slide";
+import { VideosSlide } from "@/components/videos-slide";
 import { db, schema } from "@/db";
 import { canShowVideos, saidYes } from "@/lib/customer-videos/shown";
-import { words } from "@/words/areas";
 import { YOUTUBE_CHANNEL } from "@/lib/posts/rules";
 import { bioSettings } from "@/lib/profiles/bio-check";
 import { accountsSaid } from "@/lib/profiles/accounts-said";
@@ -91,11 +90,12 @@ export async function PhotoPart({ userId, said, host, justRemoved = false }: { u
               {mine.unlink}
             </button>
           </form>
-          {/* Their own yes to showing this channel's newest videos to the hosts they book (plans/166, rule 1): off until they switch it on. */}
+          {/* "Show my YouTube videos" (plans/205-one-videos-slide.md): this channel's newest videos for the hosts they book
+              (plans/166, rule 1). On from the moment the channel is linked (the founder, 1 January 2027); theirs to switch off. */}
           {canShowVideos(social) && (
-            <span className="flex w-full items-center gap-3" data-host-videos-slide={saidYes(social) ? "on" : "off"}>
-              <CustomerVideosSlide id={social.id} channel={social.providerAccountId ?? ""} on={saidYes(social)} label={words(mine.language, "people").videosSlide} back="account" change={setVideosForHosts} />
-              <span className="min-w-0">{words(mine.language, "people").videosSlide}</span>
+            <span className="flex w-full items-center gap-3" data-videos-slide={saidYes(social) ? "on" : "off"}>
+              <VideosSlide id={social.id} channel={social.providerAccountId ?? ""} on={saidYes(social)} label={mine.slide(NETWORKS.youtube.label)} change={setVideosForHosts} />
+              <span className="min-w-0">{mine.slide(NETWORKS.youtube.label)}</span>
             </span>
           )}
         </li>

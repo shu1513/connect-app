@@ -82,8 +82,7 @@ export const PEOPLE_WORDS = {
   graphChange: "{day}: {followers}.",
 
   // A customer's newest videos, for the host he books.
-  /** The person's own slide beside a linked account (plans/166, rule 1). No sentence explains it (rule 3). */
-  videosSlide: "Show my newest videos to hosts I book",
+  // (The person's own slide is "Show my YouTube videos" since plans/205-one-videos-slide.md: the area "videos".)
   /** The row's title for the host: "Sam's newest videos". */
   videosTitle: "{name}'s newest videos",
 } as const;

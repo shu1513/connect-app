@@ -101,7 +101,23 @@ export async function rowFor(hostId: string, ask: VideosAsk, now: Date, options:
         ),
       ),
     );
-  return rowOf(listed, new Set(refused.map((one) => one.itemKey)));
+  // Nor does a video the person hid themself on their own page ("Hidden. Only I see this."): since the one slide
+  // (plans/205-one-videos-slide.md) both are the same "my videos" to them.
+  const hidden = await db
+    .select({ itemKey: schema.networkPosts.itemKey })
+    .from(schema.networkPosts)
+    .where(
+      and(
+        eq(schema.networkPosts.userId, customerId),
+        eq(schema.networkPosts.network, "youtube"),
+        eq(schema.networkPosts.state, "hidden"),
+        inArray(
+          schema.networkPosts.itemKey,
+          listed.map((video) => video.itemKey),
+        ),
+      ),
+    );
+  return rowOf(listed, new Set([...refused, ...hidden].map((one) => one.itemKey)));
 }
 
 /**

@@ -317,3 +317,9 @@ Not taken, and why:
 
 Section 113 of `docs/for-the-lawyer.md`, added with this plan: a customer chooses to show the newest public
 videos of his linked account to the hosts he books.
+\n
+## Changed later (plan 205, 1 January 2027; the founder)
+
+The slide "Show my newest videos to hosts I book" is gone. There is one switch beside a linked YouTube channel,
+"Show my YouTube videos", and it is on from the moment the channel is linked (rule 1 above said: off until he
+switches it on). See `plans/205-one-videos-slide.md` and section 158 of `docs/for-the-lawyer.md`.

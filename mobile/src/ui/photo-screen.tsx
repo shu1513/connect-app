@@ -324,7 +324,7 @@ export function PhotoScreen({ from, pick, to, onBack, saidFirst = null }: { /** 
               </View>
               <QuietLink label={one.disconnect} says={one.says ?? say(unlinkSays, { account: one.name }, language)} busy={busy === `disconnect:${one.id}`} disabled={off} onPress={() => disconnect(one, toDisconnect(one.id))} />
             </View>
-            {/* "Show my newest videos to hosts I book" (plans/166, rules 1 to 3): beside the linked channel, the label and nothing else. */}
+            {/* "Show my YouTube videos" (plans/205-one-videos-slide.md; plans/166, rules 1 to 3): beside the linked channel, the label, and one line while it is on. */}
             {one.hostVideos ? (
               <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12, minHeight: 44 }}>
                 <Text style={{ flex: 1, fontSize: 16, lineHeight: 22, color: colors.text }}>{one.hostVideos.label}</Text>

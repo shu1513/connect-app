@@ -178,35 +178,23 @@ export default function HostAccountsScreen() {
             <Sentence key={index} parts={line} />
           ))}
           {one.heading ? <Words soft>{one.heading}</Words> : null}
-          {/* The slide for her new videos as posts (plans/103-new-videos-as-posts.md, part 3): the server's label and sentence. */}
-          {one.videos ? (
+          {/* One slide, "Show my YouTube videos" (plans/205-one-videos-slide.md): her new videos as posts on her page
+              (plans/103, part 3) and her newest videos for the hosts SHE books (plans/166, rule 4). The server's label,
+              and its lines while it is on. */}
+          {one.hostVideos ? (
             <View style={{ gap: 4 }}>
               <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12, minHeight: 44 }}>
-                <Text style={{ flex: 1, fontSize: 16, lineHeight: 22, color: colors.text }}>{one.videos.label}</Text>
+                <Text style={{ flex: 1, fontSize: 16, lineHeight: 22, color: colors.text }}>{one.hostVideos.label}</Text>
                 <Switch
-                  accessibilityLabel={one.videos.label}
-                  value={one.videos.on}
-                  disabled={off}
-                  onValueChange={(on) => void step(`videos:${one.id}`, `/api/app/hosting/accounts/${one.id}/videos-${on ? "on" : "off"}`, {})}
+                  accessibilityLabel={one.hostVideos.label}
+                  value={one.hostVideos.on}
+                  // Hers to switch off at any time, also while her account is paused.
+                  disabled={busy !== null}
+                  onValueChange={(on) => void step(`host-videos:${one.id}`, slideAddress(one.id), slideBody(one.hostVideos!, on))}
                   trackColor={{ false: colors.edge, true: colors.good }}
                 />
               </View>
-              <Words soft>{one.videos.words}</Words>
-              {one.videos.failing ? <Notice>{one.videos.failing}</Notice> : null}
-            </View>
-          ) : null}
-          {/* Her own slide for the hosts SHE books (plans/166, rule 4): the label and nothing else. */}
-          {one.hostVideos ? (
-            <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12, minHeight: 44 }}>
-              <Text style={{ flex: 1, fontSize: 16, lineHeight: 22, color: colors.text }}>{one.hostVideos.label}</Text>
-              <Switch
-                accessibilityLabel={one.hostVideos.label}
-                value={one.hostVideos.on}
-                // Hers to switch off at any time, also while her account is paused.
-                disabled={busy !== null}
-                onValueChange={(on) => void step(`host-videos:${one.id}`, slideAddress(one.id), slideBody(one.hostVideos!, on))}
-                trackColor={{ false: colors.edge, true: colors.good }}
-              />
+              {one.hostVideos.failing ? <Notice>{one.hostVideos.failing}</Notice> : null}
             </View>
           ) : null}
           {one.asHeading ? <Button label={one.asHeading} busy={busy === `heading:${one.id}`} disabled={off} onPress={() => void step(`heading:${one.id}`, `/api/app/hosting/accounts/${one.id}/heading`, {})} /> : null}

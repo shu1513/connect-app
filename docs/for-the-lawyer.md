@@ -10126,4 +10126,54 @@ Google/Facebook."
    working name is not breaking it?
 5. **A customer who signs up with Google or Facebook is shown to hosts by the name that account carries** until
    they change it on "My account". Nothing asks them to look at it first (a host is shown hers in step 2).
+\n
+## 158. A person's newest videos are shown to the hosts they book from the moment the channel is linked (new, 1 January 2027; plan 205; the founder's decision; built, website and phone apps)
 
+This changes section 113. The founder, looking at the two switches beside a linked YouTube channel: "I want to
+remove 'Show my newest videos to hosts I book'. instead one button 'Show my Youtube videos' that does both of
+them. and it is by default on."
+
+**What is built** (`plans/205-one-videos-slide.md`):
+
+- Beside a linked YouTube channel there is one switch, "Show my YouTube videos". For a host it moves two things:
+  her new videos as posts (section 13.5 of the Host Agreement, on from connecting since 8 December 2026), and her
+  newest public videos for the hosts she books. For someone who does not host it moves the second only.
+- **It is on from the moment the channel is linked.** Until now the second was off until the person switched it
+  on. What a host sees, who sees it, and what is stored are as in section 113: three public videos at most, only
+  a host he has booked or had a call with, nothing of the videos written to the database. What is stored is that
+  it is on, for which channel, and since when.
+- A person who does not host is shown no sentence about it after linking. He finds the switch "Show my YouTube
+  videos" on, under the account he just linked, and nothing under it. (A first build had a grey line there,
+  "Hosts you book see your newest YouTube videos."; the founder had it removed the same day, knowing that only
+  the Privacy Policy then says who sees the videos.) A host is told in the sentence after linking.
+- Accounts linked before this change are not switched on. (Nobody real has linked one.)
+
+**What was changed in the Privacy Policy** (the draft of 31 December 2026, never online, corrected in place; the
+wording is the builder's):
+
+- Section 2.1: "If you connected a YouTube channel, its newest public videos are shown to the hosts you book
+  unless you switch that off (section 4.1); we keep whether it is on, and since when."
+- Section 2.3: "... and your own newest public videos for the hosts you book, unless you switched that off
+  (section 4.1)."
+- Section 3, the table of grounds. Before: "Your consent, given by switching it on." Now: "Our legitimate
+  interest, and the host's, in a host knowing who they are about to talk to. These are videos anyone can see on
+  YouTube. You can switch it off at any time beside the account, and you can object (section 9)".
+- Section 4.1: "**Your newest videos, unless you switch this off.** Beside a connected YouTube channel there is
+  one switch, "Show my YouTube videos". It is on from the moment you connect the channel. While it is on, a host
+  you have a booked call with ... You can switch it off at any time. ... If you host, the same switch also shows
+  your new videos as posts (section 2.1)."
+
+**Questions for the lawyer.**
+
+1. **The ground.** The answer to section 113 rested on the switch: "Switching the slide on is a clear yes to a
+   clearly named use." A switch that is already on is no such yes. Is our legitimate interest, and the host's, a
+   ground that holds in the UK and the EU for showing three public videos of a channel the person linked
+   themself, to the hosts they book, with a switch to stop it and the right to object? Or must it be off until
+   the person switches it on for people there?
+2. **Telling a person who does not host.** Nothing on his screen says that the hosts he books see the videos;
+   the switch is named "Show my YouTube videos", and the Privacy Policy says to whom. Is that enough notice? Or
+   must a sentence say it before or at the moment of linking, or under the switch?
+3. **Google and YouTube.** The answer to section 113 said Google expects the use to match what it was told when
+   it approved the sign-in. Does it matter to Google or to YouTube's terms that this use now starts by itself?
+4. **One switch for two uses.** A host cannot have her posts without her videos for the hosts she books, or the
+   other way round. Is that a problem where a person must be able to object to one use alone?

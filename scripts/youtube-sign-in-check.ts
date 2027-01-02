@@ -121,6 +121,10 @@ async function main() {
   };
   const confirmedWords = (name: string) => `YouTube @${named(name)} is confirmed.`;
   const videosWords = POST_WORDS.onFromNow("YouTube");
+  // With no posts (no host profile, or the founder has them off): the newest videos are still shown to the hosts the
+  // person books from this moment, and they are told so (plans/205-one-videos-slide.md: on by default).
+  const bookedWords = (name: string) => `YouTube @${named(name)} is confirmed. Hosts you book now see your newest YouTube videos. You can switch that off in Hosting, under the account.`;
+  const Slide = await import("../src/lib/profiles/videos-slide");
 
   try {
     // ----------------------------------------------------------------------
@@ -161,12 +165,12 @@ async function main() {
     const annaSource = await sourceOf(anna);
     check(
       "a good return: confirmed at once, with the channel's number, by nobody's hand, never on the founder's list, the @name in small letters",
-      first === confirmedWords("anna") && asked === 1 && annaEntry?.confirmedAt !== null && annaEntry.providerAccountId === channel("anna") && annaEntry.confirmedBy === null && annaEntry.claimedAt === null && annaEntry.nameKey === named("anna") && annaEntry.url === `https://www.youtube.com/@${named("anna")}`,
+      first === bookedWords("anna") && annaEntry?.hostVideosFor === channel("anna") && asked === 1 && annaEntry?.confirmedAt !== null && annaEntry.providerAccountId === channel("anna") && annaEntry.confirmedBy === null && annaEntry.claimedAt === null && annaEntry.nameKey === named("anna") && annaEntry.url === `https://www.youtube.com/@${named("anna")}`,
       first,
     );
     const unnamed = await host("una");
-    check("an address that names no permissions at all: the answer that comes with Google's key decides", (await signIn(unnamed, says(found("una")), (r) => (r.scopes = null))) === confirmedWords("una") && (await signIn(stranger, says({ kind: "failed", reason: "permission missing" }), (r) => (r.scopes = null))) === L.YOUTUBE_NOT_ALLOWED && (await entryOf(stranger)) === undefined);
-    check("the founder has not switched posts on: her slide is kept off, and she is told nothing about videos", annaSource?.isOn === false && annaSource.accountKey === channel("anna") && !first.includes("videos"));
+    check("an address that names no permissions at all: the answer that comes with Google's key decides", (await signIn(unnamed, says(found("una")), (r) => (r.scopes = null))) === bookedWords("una") && (await signIn(stranger, says({ kind: "failed", reason: "permission missing" }), (r) => (r.scopes = null))) === L.YOUTUBE_NOT_ALLOWED && (await entryOf(stranger)) === undefined);
+    check("the founder has not switched posts on: her posts are kept off, and she is told nothing about her page", annaSource?.isOn === false && annaSource.accountKey === channel("anna") && !first.includes("page"));
 
     await setSwitches({ postsNetworks: ["youtube"] });
     const bea = await host("bea");
@@ -179,10 +183,10 @@ async function main() {
     await aPost(bea, 1);
     const again = await signIn(bea, says(found("bea")));
     check("the same channel again: her posts stay, the source is the same one, and the day it was proven is kept", again === `${confirmedWords("bea")}${videosWords}` && (await sourceOf(bea)).id === beaSource.id && (await postsOf(bea)).length === 1 && (await entryOf(bea)).confirmedAt?.getTime() === start.getTime());
-    await P.switchVideos(bea, "youtube", false);
+    await Slide.setVideosSlide({ userId: bea, accountId: (await entryOf(bea)).id, channel: channel("bea"), on: false, paused: false });
     const whileOff = await signIn(bea, says(found("bea")));
-    check("after she switched her slide off: signing in again does not switch it back on, and says nothing about videos", whileOff === confirmedWords("bea") && (await sourceOf(bea)).isOn === false && (await sourceOf(bea)).id === beaSource.id);
-    await P.switchVideos(bea, "youtube", true);
+    check("after she switched her slide off: signing in again does not switch it back on, and says nothing about videos", whileOff === confirmedWords("bea") && (await sourceOf(bea)).isOn === false && (await sourceOf(bea)).id === beaSource.id && (await entryOf(bea)).hostVideosFor === null);
+    await Slide.setVideosSlide({ userId: bea, accountId: (await entryOf(bea)).id, channel: channel("bea"), on: true, paused: false });
     await aPost(bea, 2);
     const renamed = await signIn(bea, says(found("bea", named("bea.new"))));
     const beaRenamed = await entryOf(bea);
@@ -230,7 +234,17 @@ async function main() {
     await setSwitches({ postsNetworks: [] });
     const whileFounderOff = await signIn(cleo, says(found("cleo")));
     await setSwitches({ postsNetworks: ["youtube"] });
-    check("the founder has switched posts off since: signing in again promises no videos, and her own slide is left as it stands", whileFounderOff === confirmedWords("cleo") && (await sourceOf(cleo))?.isOn === true, whileFounderOff);
+    check("the founder has switched posts off since: signing in again promises no videos, and her own slide is left as it stands", whileFounderOff === bookedWords("cleo") && (await sourceOf(cleo))?.isOn === true, whileFounderOff);
+
+    // One switch, one choice: he linked the channel as a customer, switched its videos off, and hosts later.
+    const olga = await person("olga");
+    const olgaFirst = await signIn(olga, says(found("olga")));
+    await Slide.setVideosSlide({ userId: olga, accountId: (await entryOf(olga)).id, channel: channel("olga"), on: false, paused: false });
+    await db.insert(schema.hostProfiles).values({ userId: olga, handle: `yc${RUN}olga`.toLowerCase(), handleKey: `yc${RUN}olga`.toLowerCase(), displayName: "Host olga", pricePer15Cents: 0, status: "pending", usConfirmedAt: start });
+    const olgaAgain = await signIn(olga, says(found("olga")));
+    check("someone who switched a channel's videos off before hosting, and signs in with it again as a host: no posts start, nothing is shown to hosts, and nothing is promised", olgaFirst === bookedWords("olga") && olgaAgain === confirmedWords("olga") && (await sourceOf(olga))?.isOn === false && (await entryOf(olga)).hostVideosFor === null, `${olgaFirst} / ${olgaAgain}`);
+    const olgaOn = await Slide.setVideosSlide({ userId: olga, accountId: (await entryOf(olga)).id, channel: channel("olga"), on: true, paused: false });
+    check("her one press then switches both on", olgaOn?.posts === "on" && (await sourceOf(olga))?.isOn === true && (await entryOf(olga)).hostVideosFor === channel("olga"), olgaOn?.posts ?? "");
 
     const eve = await host("eve");
     const fay = await host("fay");
