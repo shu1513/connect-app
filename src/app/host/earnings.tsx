@@ -76,11 +76,10 @@ export async function Earnings({ hostId, currency, earnings, ...linked }: { host
   const after = said.after(abroad, ownAccount, moneysShown(earnings, collection?.last));
 
   return (
-    <div className="mt-5 rounded border border-neutral-400 p-4 text-sm" data-earnings>
-      {/* The heading is the Hosting screen's row in the apps: a sentence stands once. */}
-      <h3 className="text-base font-semibold">{words(language, "hosting").app.earnings}</h3>
-
-      <p className="mt-2">
+    // No heading to read: the row this box stands in is named "Earnings" (the founder, 1 January 2027). A screen
+    // reader still hears the box's name.
+    <div className="mt-5 rounded border border-neutral-400 p-4 text-sm" role="group" aria-label={words(language, "hosting").app.earnings} data-earnings>
+      <p>
         {/* Green only while something is ready: "$0.00" stays as the words around it. */}
         <Stressed parts={said.ready(sharesText(ready, currency), from)} green={ready.length > 0 ? sharesText(ready, currency) : null} />
       </p>

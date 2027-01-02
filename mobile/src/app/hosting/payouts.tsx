@@ -25,7 +25,7 @@ export default function HostPayoutsScreen() {
   const { refresh: askOpening } = useOpening();
   // What this screen says by itself, in the reader's language (plans/171, piece 3h): the heading while the server's
   // answer is on its way, which is the Hosting screen's own row, and one sentence. The rest is the server's.
-  const heading = useWords("hosting").jump.paid;
+  const heading = useWords("hosting").app.payouts;
   const noPage = useWords("payouts").noPage;
   const [page, setPage] = useState<AppHostingPayouts | null>(null);
   const [problem, setProblem] = useState<string | null>(null);

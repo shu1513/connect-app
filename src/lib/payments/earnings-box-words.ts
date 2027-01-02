@@ -1,6 +1,6 @@
 /**
- * "My earnings", in sentences (plans/171-the-app-in-your-language/03-a-hosts-way.md, piece 3i): the earnings box
- * on the website's Hosting page and the apps' screen "My earnings", which is sent the same sentences through the
+ * "Earnings", in sentences (plans/171-the-app-in-your-language/03-a-hosts-way.md, piece 3i): the earnings box
+ * on the website's Hosting page and the apps' screen "Earnings", which is sent the same sentences through the
  * door. Two areas:
  *
  * - "earnings" (`EARNINGS_BOX_WORDS`): the box's own labels and the names of its lines.
@@ -12,7 +12,7 @@
  * Only the server says them: the apps carry neither area, and are sent each sentence filled in.
  *
  * Not here, on purpose:
- * - the heading "My earnings" and "Getting paid: my payout account": the area "hosting" has them (a sentence
+ * - the heading "Earnings" and "My payout account": the area "hosting" has them (a sentence
  *   stands once); "Not now" is the area "app"'s;
  * - what a collection is refused with: the area "earnings-refusals" (./collect-refusals.ts);
  * - money that the phone apps never name: the area "earnings-web" (./earnings-web-words.ts), which no file of
@@ -115,7 +115,7 @@ export const EARNINGS_TERMS = {
   tooLittle: "That is not more than the 25-cent payout fee, so there is nothing to collect yet.",
   /** The same for earnings in her own money (plans/182, decision 9), where the charge grows with the amount: it names no amount. */
   tooLittleForCharge: "That is not more than the payout fee, so there is nothing to collect yet.",
-  /** On the website, where "Getting paid" stands above the box. */
+  /** On the website, where the box stands in the row "Earnings". */
   payoutNotReady: "Your payout account at Stripe is not ready yet (see above). Once it is, you can collect this.",
   /** In the apps. */
   payoutNotReadyApp: "Your payout account at Stripe is not ready yet. Once it is, you can collect this.",
@@ -208,12 +208,12 @@ export const EARNINGS_TERMS = {
   },
 
   // What a press answers.
-  /** On the website. "Getting paid" is the heading of that part of the Hosting page. */
-  accepted: 'Your collection was accepted. What was sent is shown under "Getting paid".',
+  /** On the website. "Earnings" is the name of that row of the Hosting page. */
+  accepted: 'Your collection was accepted. What was sent is shown under "Earnings".',
   acceptedApp: "Your collection was accepted. What was sent is shown below.",
   /** A press that was refused was refused before anything was accepted. `{refusal}`: the whole sentence it was refused with. */
   refused: "{refusal} Nothing was sent and no payout fee was taken.",
-  notConfirmed: 'We could not confirm what happened. Look under "Getting paid": if a collection is shown there, it was made and you do not need to press again.',
+  notConfirmed: 'We could not confirm what happened. Look under "Earnings": if a collection is shown there, it was made and you do not need to press again.',
   /** An older collection on the screen proves nothing about this press, so the sentence points at the moment of the last one. */
   notConfirmedApp: 'We could not confirm what happened. Look at the time of "My last collection" below: if it is from just now, your collection was made and you do not need to press again.',
 } as const;

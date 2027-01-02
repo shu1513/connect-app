@@ -26,7 +26,7 @@ import { Sentence } from "@/ui/sentence";
  *   for exactly that, and the opening question is asked, which says who is signed in now.
  *
  * Open to someone at the "18 and terms" step too: a person who came back only to delete does not
- * have to accept new terms first. The two ways on (to a membership, to "My earnings") are only
+ * have to accept new terms first. The two ways on (to a membership, to "Earnings") are only
  * drawn for someone who has the rest of the app.
  */
 export default function DeleteAccountScreen() {

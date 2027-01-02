@@ -1,4 +1,4 @@
-# Plan 207: the screens say "guest" in place of "customer"
+# Plan 208: the screens say "guest" in place of "customer"
 
 1 January 2027. Asked for by the founder.
 

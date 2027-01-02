@@ -157,7 +157,7 @@ export type TakebackTold = {
   owedTerms: OwedTerms;
   /** What a payment is called (the areas "dispute" and "dispute-web"): an email names a tip and a contribution, as the website does. */
   what: WhatNames;
-  /** "My earnings", the heading on her Hosting page (the area "hosting"). */
+  /** "Earnings", the heading on her Hosting page (the area "hosting"). */
   earnings: string;
   /** "Hosting", the page's name in the top bar (the area "frame"). */
   hosting: string;

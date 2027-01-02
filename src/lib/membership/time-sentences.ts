@@ -232,7 +232,7 @@ export const MEMBER_RECEIPT_WORDS = {
   givenBackLabel: "Given back afterwards",
   paidLabel: "Paid from the membership",
   /** For the host, beside "My share", on a member call of a month that was charged in her own name (plans/78, part 5). */
-  partOfOwnMonth: "Part of the member's month. That month is one earning, with one fee: see \"A member's month\" under \"My earnings\".",
+  partOfOwnMonth: "Part of the member's month. That month is one earning, with one fee: see \"A member's month\" under \"Earnings\".",
   /** Beside "Payout", while the month's payment is disputed. */
   payoutHeldBack: "Held back while the month's payment is disputed",
 

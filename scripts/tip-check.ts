@@ -635,7 +635,7 @@ async function main() {
         await give(seeded.id, host.id);
         try {
           const pressAt = (now: Date) => collectEarnings({ collectionId: randomUUID(), hostId: host.id, startedBy: host.id, now }).then(() => null, (error: unknown) => error as Error);
-          // (The "My earnings" part of the Hosting page is only drawn for a host with a payout account, which she has for this step.)
+          // (The earnings box of the Hosting page is only drawn for a host with a payout account, which she has for this step.)
           const hosting = await page("/host", host);
           check("her Hosting page lists it among her earnings as \"Tip for the call on ...\", $4.55, with a link to that call and the day it is ready", hosting.status === 200 && hosting.text.includes(`href="/calls/${goodCall}/results"`) && /Tip for the call on .{0,120}, \$4\.55: ready on/.test(hosting.words), hosting.words.match(/Not ready yet.{0,300}/)?.[0]);
           const before = (await unsentEarnings(new Date(taken.takenAt!.getTime() + 7 * DAY - MIN), host.id)).find((one) => one.payment.contributionPaymentId === paymentId);

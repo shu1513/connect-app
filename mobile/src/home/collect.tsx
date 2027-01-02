@@ -11,11 +11,11 @@ import { useColors } from "@/ui/theme";
  * "Collect earnings" on a host's home screen, right after her calendar (plans/186-collect-on-home.md; the founder,
  * 28 December 2026: "a direct button right there to collect"), as on the website: the ready amount, what it is
  * from as the way to the screen that lists it, what a press would do, and the button. Only while a press would be
- * taken; in every other case nothing is here, and "My earnings" says why.
+ * taken; in every other case nothing is here, and "Earnings" says why.
  *
- * A press asks once more, in the box, as on "My earnings" (`CollectButtons`): a touch by mistake must not move money. After the
+ * A press asks once more, in the box, as on "Earnings" (`CollectButtons`): a touch by mistake must not move money. After the
  * answer, what the server said stands where the box was ("$12.13 sent to your Stripe payout account, after the
- * $0.25 payout fee."), with the way to "My earnings".
+ * $0.25 payout fee."), with the way to "Earnings".
  *
  * Every amount and every sentence is the server's.
  */
@@ -27,7 +27,7 @@ export function HomeCollect({ offer, said, sending, off, collect }: Pick<ReturnT
       {said ? (
         <>
           <Notice>{said}</Notice>
-          {/* Everything about her money stands on "My earnings": the way there, after a press of any outcome. */}
+          {/* Everything about her money stands on "Earnings": the way there, after a press of any outcome. */}
           <TextLink label={toEarnings} onPress={() => router.push("/hosting/earnings")} />
         </>
       ) : null}

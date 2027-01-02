@@ -64,7 +64,7 @@ export default function ReadyScreen() {
       <BackLink onBack={back} />
       {page ? (
         <>
-          {/* A host with no earnings box has the sentence that says so, as on "My earnings". */}
+          {/* A host with no earnings box has the sentence that says so, as on "Earnings". */}
           {box?.readyFrom ? <Title>{box.readyFrom.stressed}</Title> : page.none ? <Words>{page.none}</Words> : null}
           {(box?.readyLines ?? []).map((line, index) => {
             const row = (

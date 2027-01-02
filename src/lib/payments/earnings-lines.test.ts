@@ -47,7 +47,7 @@ function lastAsItWas(last: CollectionFacts): string {
   return said;
 }
 
-describe("\"My earnings\", said for one reader (plans/171, piece 3i)", () => {
+describe("\"Earnings\", said for one reader (plans/171, piece 3i)", () => {
   it("her last collection reads to the letter as before, in every case there is", () => {
     let cases = 0;
     for (const sentCents of [0, 5591])

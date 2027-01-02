@@ -182,7 +182,7 @@ describe("the other messages", () => {
     for (const outcome of ["won", "closed"] as const) {
       const told = said.ended("host", person, outcome).text;
       expect(told).toContain("no longer holds the money back");
-      expect(told).toContain("My earnings");
+      expect(told).toContain("Earnings");
       expect(told).not.toMatch(/can be collected again/);
     }
   });

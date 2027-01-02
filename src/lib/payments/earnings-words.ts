@@ -10,7 +10,7 @@
  *   `lastCollectionWords`, `earningsRuleLines` and the others): each is the moved sentence said in English, so
  *   it cannot drift from what a screen says;
  * - the rules as one paragraph and the three sentences that follow them, under the names the tests have
- *   always asked for; the Hosting page's part "Getting paid" and the apps' door read them in the reader's
+ *   always asked for; the Hosting page's part "Earnings" and the apps' door read them in the reader's
  *   language like the rest (./earnings-said.ts). The names of the two folds about the fee are the area
  *   "payouts"'s (src/lib/home/getting-paid-words.ts);
  * - the message and email to a host whose bank sent a payment back, written in HER language from the areas

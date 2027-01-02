@@ -7,7 +7,7 @@ import type { Earning } from "@/lib/payments/collect";
 import type { EarningsSaid } from "@/lib/payments/earnings-lines";
 
 /**
- * What one share of her earnings is for, as a line of "My earnings" names it: a call (a link to it), a tip, a
+ * What one share of her earnings is for, as a line of "Earnings" names it: a call (a link to it), a tip, a
  * contribution to her project, a membership month. Drawn under "Not ready yet" and on the page of what is ready
  * (plans/186-collect-on-home.md). `web`: the website's own names for a tip and a contribution.
  */

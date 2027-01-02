@@ -49,7 +49,7 @@ export type DisputeEmailTold = {
   network: string;
   /** The same for a payment that is not in US dollars (plans/182, part 14): the reason is the money, not the size. */
   networkOtherMoney: string;
-  /** "My earnings", as her Hosting page heads it (the area "hosting"). */
+  /** "Earnings", as her Hosting page heads it (the area "hosting"). */
   earnings: string;
   /** "Hosting", as the top bar names the page (the area "frame"). */
   hosting: string;

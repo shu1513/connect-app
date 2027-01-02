@@ -396,7 +396,7 @@ export const AREAS = {
   "photo-terms": PHOTO_TERMS,
   /** What the server refuses a step on a photo with, and the reasons a file is no picture we can use, which a try keeps in English and its sentence looks up (piece 3f). A project's diary pictures are refused with the same reasons. Only the server says it. */
   "photo-refusals": PHOTO_REFUSALS,
-  /** "Getting paid": where a host's payout account at Stripe stands, on the website's Hosting page and on the apps' payouts screen, with the page Stripe sends her back to (piece 3h). The apps carry it. */
+  /** Her payout account, in the row "Earnings": where it stands at Stripe, on the website's Hosting page and on the apps' payouts screen, with the page Stripe sends her back to (piece 3h). The apps carry it. */
   payouts: GETTING_PAID_WORDS,
   /** What setting up a payout account is refused with (piece 3h). Only the server says it. */
   "payout-refusals": PAYOUT_REFUSALS,
@@ -408,7 +408,7 @@ export const AREAS = {
   "country-refusals": COUNTRY_REFUSALS,
   /** The fee wording a host reads: the fee in words behind "Fees and how I am paid", the fee worked out for her price, the six countries' own fee, and the money she is paid in (piece 3h). It states what she is charged and when she is paid, so it is an area of its own that a round of translating can leave out until a lawyer has read it. Only the server says it. */
   "fee-terms": FEE_TERMS,
-  /** "My earnings": the box on the Hosting page and the apps' screen, with what is ready, the lines of what is not ready yet, and the head of her last collection (piece 3i). Its heading is the area "hosting"'s. Only the server says it; the apps are sent each sentence filled in. */
+  /** "Earnings": the box on the Hosting page and the apps' screen, with what is ready, the lines of what is not ready yet, and the head of her last collection (piece 3i). Its heading is the area "hosting"'s. Only the server says it; the apps are sent each sentence filled in. */
   earnings: EARNINGS_BOX_WORDS,
   /** What only the website's earnings box says: a tip's line and a contribution's, and the two among what the ready amount is made of (piece 3i). The phone apps count such money in under "other earnings", so they never carry this area and no file of their door reads it. */
   "earnings-web": EARNINGS_WEB_WORDS,
@@ -522,7 +522,7 @@ export const AREAS = {
   "tip-page": TIP_PAGE_WORDS,
   /** A project's diary outside the project's own pages: "News from my hosts" on the home page, and what a picture of a diary says to someone who cannot see it (piece 4k). Only the website says it: the phone apps never carry it. */
   "diary-news": DIARY_NEWS_WORDS,
-  /** "Delete my account": the name of the website's page and the apps' screen and of the button that leads there, the labels of its form, its ways on, and what the app says when no answer to the press came back (part 4, piece 4i). "Password", "My earnings" and "Your account is deleted. …" are other areas' sentences. Only the server says it; the phone apps are sent each sentence. */
+  /** "Delete my account": the name of the website's page and the apps' screen and of the button that leads there, the labels of its form, its ways on, and what the app says when no answer to the press came back (part 4, piece 4i). "Password", "Earnings" and "Your account is deleted. …" are other areas' sentences. Only the server says it; the phone apps are sent each sentence. */
   "delete-account": DELETE_ACCOUNT_WORDS,
   /** What a person goes ahead on when they delete their account: that it cannot be undone, what the press does to their calls, requests, memberships, page and photo, what becomes of a host's earnings and of money owed, what is removed and what is kept and for how long, the box they tick and the button (piece 4i). An area of its own that a round of translating can leave out until a lawyer has read it. Only the server says it. */
   "delete-account-terms": DELETE_ACCOUNT_TERMS,

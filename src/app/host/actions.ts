@@ -118,7 +118,7 @@ async function startPayoutSetupFrom(from: string) {
     url = await websitePayoutForm(user);
   } catch (error) {
     // A reason the host can read (no profile yet, or an account in another country than their profile's).
-    // (On the Hosting page the reason is said in "Getting paid", where the button was pressed.)
+    // (On the Hosting page the reason is said in "Earnings", where the button was pressed.)
     const refused = (text: string) => (from === "/host" ? hostPartAddress("paid", text) : withNotice(from, text));
     if (error instanceof PayoutSetupError) redirect(refused(refusalSaid(error, language)));
     console.error("[payments] could not start payout setup", error);

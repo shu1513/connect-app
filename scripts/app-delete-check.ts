@@ -946,7 +946,7 @@ async function main() {
       await callShare(lena, payer, { share: 2936, readyAt: earlier });
       await callShare(lena, payer, { share: 3116, readyAt: later });
       const notReady = await read(lena);
-      check("a host whose payout account is not ready reads that nothing can be sent, and where to finish it", notReady.earnings === W.earnings("$29.36", "$31.16", false) && notReady.earnings.endsWith('Finish it first, under "Getting paid".'), notReady.earnings);
+      check("a host whose payout account is not ready reads that nothing can be sent, and where to finish it", notReady.earnings === W.earnings("$29.36", "$31.16", false) && notReady.earnings.endsWith('Finish it first, under "Earnings".'), notReady.earnings);
       await db.update(schema.hostSettings).set({ stripeAccountId: `acct_appdel${RUN}lena`, payoutsReady: true }).where(eq(schema.hostSettings.userId, lena.id));
       const ready = await read(lena);
       check("with a payout account that is ready: what she leaves is sent by itself, less the usual payout fee", ready.earnings === W.earnings("$29.36", "$31.16", true) && ready.earnings.endsWith("What you leave is sent to your payout account at Stripe by itself once it is ready, less the usual payout fee of 25 cents for each send. 25 cents or less is sent whole."), ready.earnings);

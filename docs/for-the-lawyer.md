@@ -26,6 +26,14 @@ licensed lawyer either.** The points that review raised are in section 118.
 drafts, and five documents got a new draft (2026-12-31) with the wording that was still missing. Section 150
 lists every sentence. No law was researched again for it, and no licensed lawyer has read it.
 
+**A name changed (1 January 2027).** The row of the Hosting page that this file calls "Getting paid" is
+named "Earnings" from that day (the founder's choice: the word Uber, Lyft and Airbnb use), and the box inside
+it that this file calls "My earnings" has no heading of its own any more. In the phone apps the two screens
+are "My payout account" and "Earnings". Sentences that send a host there now say 'under "Earnings"'. Three
+of them are read by a person who goes on to delete her account (the three about earnings not collected yet, on
+"Delete my account"): only the place they name changed, not what they say about her money. No document
+changed. Older sections keep the names they were written with.
+
 **Where the app stands.** Connect is not live. A customer books a private, paid, one-to-one video
 call with a host. Hosts can be based in 33 countries (the United States, the United Kingdom and
 most of the European Union among them); customers can be anywhere. There is no registered
@@ -10245,9 +10253,9 @@ wording is the builder's):
 3. **Meta and TikTok.** Do their platform terms ask for anything beside the button that the removed paragraphs
    gave?
 
-## 160. The screens say "guest" where the agreements say "customer" (new, 1 January 2027; plan 207; the founder's decision; built, website and phone apps)
+## 160. The screens say "guest" where the agreements say "customer" (new, 1 January 2027; plan 208; the founder's decision; built, website and phone apps)
 
-**What changed** (`plans/207-guest-in-place-of-customer.md`):
+**What changed** (`plans/208-guest-in-place-of-customer.md`):
 
 - The founder, 1 January 2027: the word "customer" "doesn't sound good or comfortable to people", and "I generally
   don't like the word 'customer'". He chose "guest". Every sentence a host or a guest reads on a screen, in an

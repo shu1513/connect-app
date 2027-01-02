@@ -105,7 +105,7 @@ export default async function HostPage(props: PageProps<"/host">) {
   const sentence = readNotice("/host", query);
   // "My host profile", the cancelling rule and "Who can ask me for a call", in the reader's language (plans/171, piece 3d).
   const mine = hostProfileSaidIn(language);
-  // "Getting paid", changing her country and a move, and the fee wording she reads (plans/171, piece 3h).
+  // "Earnings", changing her country and a move, and the fee wording she reads (plans/171, piece 3h).
   const countrySaid = countrySaidIn(language);
   const paidSaid = countrySaid.paid;
   const fees = feeSaidIn(language);
