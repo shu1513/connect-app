@@ -3337,6 +3337,12 @@ export type AppEarnings = {
      * the way to that screen, and the screen's lines. Left out by a server from before it: the home screen then has no box.
      */
     readyFrom?: { stressed: string; before: string; things: string; after: string };
+    /**
+     * The amount that is ready, as it stands in `ready` and in `readyFrom.stressed` ("$94.50"): the app draws it
+     * green (the founder, 1 January 2027). Sent only while something is ready, so "$0.00" is never green. A
+     * server from before sends none: nothing is green then.
+     */
+    readyAmount?: string;
     readyLines?: AppReadyLine[];
     why: AppPart[] | null;
     /**

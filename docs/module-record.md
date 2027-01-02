@@ -28704,3 +28704,23 @@ After several tries of his and mine, and one round of wordings from Astra (none 
   "a fixed fee of ours for each collection, not Stripe's bill for your collection passed on". Whether it should
   name the 0.25% and the $2 a month is question 3 of section 136 in `docs/for-the-lawyer.md`.
 - **Checked**: the unit tests, the type check and lint. No page was looked at in a browser: only words changed.
+
+## The amount a host can collect is green (1 January 2027)
+
+The founder, of the earnings box: "should the numbers of earnings to be collected green?" Astra and I both said
+yes, for that one number only; he said "Make it green".
+
+- **What is green**: the amount in "Ready to collect: $94.80", green (`#166534`, the apps' `goDeep`) and bold, in
+  four places: the earnings box on the Hosting page (`src/app/host/earnings.tsx`), the box on Home
+  (`src/app/home-collect.tsx`), and the same two in the phone apps (`mobile/src/app/hosting/earnings.tsx`,
+  `mobile/src/home/collect.tsx`). Everything else in the box stays as it was: the amount after the fee, the fee,
+  "Not ready yet".
+- **Mine**: "$0.00" is never green; the Home box too, since it says the same sentence.
+- **How**: the sentence is one translated template whose stressed part holds the label and the amount, so the
+  amount is found inside it by its own text (`amountCut`, `src/lib/home/ready-amount.ts`, read by the apps too).
+  The apps are sent one new field, `box.readyAmount`, only while something is ready; an app sent none draws
+  nothing green.
+- **Astra's read** (GPT-6.3 Astra): no fault found.
+- **Checked**: unit tests of both sides, both type checks, lint, the phone app's bundle, `home-collect-check` and
+  `app-earnings-check` on a private database, and real pictures of both website boxes (the amount's colour read
+  from the page: `rgb(22, 101, 52)`, weight 700). Not checked: the two app screens on a phone or simulator.

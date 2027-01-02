@@ -6,6 +6,7 @@ import { formatMoney } from "@/lib/payments/access";
 import { disputePagesOf } from "@/lib/disputes/pages";
 import { owedSaidIn } from "@/lib/disputes/page-said";
 import { debtsOfHost } from "@/lib/disputes/takeback";
+import { amountCut } from "@/lib/home/ready-amount";
 import type { SentencePart } from "@/lib/home/sentence-parts";
 import { viewerLanguage } from "@/lib/language";
 import { disputeMessageWaiting, lastCollectionOf, type Earning } from "@/lib/payments/collect";
@@ -20,18 +21,29 @@ import { EarningWhat } from "./earning-what";
 import { readyFrom } from "./ready-from";
 
 /** A sentence whose first words are stressed ("Ready to collect: $29.36 (from 2 calls)"), as the box has always drawn them. Nothing in it is a moment. */
-function Stressed({ parts }: { parts: SentencePart[] }) {
+function Stressed({ parts, green = null }: { parts: SentencePart[]; /** An amount in the stressed words to draw green and bold: what she can collect now (the founder, 1 January 2027). */ green?: string | null }) {
   return (
     <>
-      {parts.map((part, index) =>
-        typeof part === "string" ? (
-          part
-        ) : "bold" in part ? (
+      {parts.map((part, index) => {
+        if (typeof part === "string") return part;
+        if (!("bold" in part)) return null;
+        const cut = amountCut(part.bold, green);
+        return (
           <span key={index} className="font-medium">
-            {part.bold}
+            {cut ? (
+              <>
+                {cut.before}
+                <span className="font-bold text-[#166534]" data-ready-amount>
+                  {cut.amount}
+                </span>
+                {cut.after}
+              </>
+            ) : (
+              part.bold
+            )}
           </span>
-        ) : null,
-      )}
+        );
+      })}
     </>
   );
 }
@@ -69,7 +81,8 @@ export async function Earnings({ hostId, currency, earnings, ...linked }: { host
       <h3 className="text-base font-semibold">{words(language, "hosting").app.earnings}</h3>
 
       <p className="mt-2">
-        <Stressed parts={said.ready(sharesText(ready, currency), from)} />
+        {/* Green only while something is ready: "$0.00" stays as the words around it. */}
+        <Stressed parts={said.ready(sharesText(ready, currency), from)} green={ready.length > 0 ? sharesText(ready, currency) : null} />
       </p>
       {ready.length > 0 && !would && <p className="mt-1 opacity-80">{said.tooLittle(taken[0]?.payment.currency ?? currency)}</p>}
       {would && !payoutsReady && <p className="mt-1 opacity-80">{terms.payoutNotReady}</p>}

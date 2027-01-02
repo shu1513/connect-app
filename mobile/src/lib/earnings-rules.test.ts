@@ -141,7 +141,13 @@ describe("the box on a host's home screen (plans/186)", () => {
 
   it("there is a box only while a press would be taken, and only from a server that sends the cut sentence", () => {
     const whole = earnings({ box: box({ readyFrom: FROM, readyLines: LINES }) });
-    expect(homeCollectOf(whole)).toEqual({ from: FROM, collect: whole.box!.collect });
+    expect(homeCollectOf(whole)).toEqual({ from: FROM, collect: whole.box!.collect, amount: null });
+    // The ready amount by itself, for the green: taken as sent, and refused when it is not a text with something in it.
+    const green = earnings({ box: box({ readyFrom: FROM, readyLines: LINES, readyAmount: "$29.36" }) });
+    expect(isEarnings(green)).toBe(true);
+    expect(homeCollectOf(green)?.amount).toBe("$29.36");
+    expect(isEarnings(earnings({ box: box({ readyAmount: "" }) }))).toBe(false);
+    expect(isEarnings(earnings({ box: box({ readyAmount: 2936 as never }) }))).toBe(false);
     expect(homeCollectOf(earnings({ box: box({ readyFrom: FROM, collect: null }) }))).toBeNull();
     expect(homeCollectOf(earnings())).toBeNull();
     expect(homeCollectOf(earnings({ box: null, none: "To host paid calls, set up a payout account." }))).toBeNull();

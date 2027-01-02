@@ -126,7 +126,7 @@ export default function HostEarningsScreen() {
                     </Words>
                   ))
                 : null}
-              <Sentence parts={box.ready} />
+              <Sentence parts={box.ready} green={box.readyAmount ?? null} />
               {box.why ? <Sentence parts={box.why} soft /> : null}
               {box.collect ? (
                 <>
