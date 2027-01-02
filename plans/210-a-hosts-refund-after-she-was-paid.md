@@ -135,7 +135,15 @@ refuses a confirmation without the two amounts.
 **Part D: every other money step knows about it.**
 
 - `collect.ts`: a collection takes what is set aside first, carried by its shares the way the payout fee
-  is (one new field beside `payoutFeeCents`, one new kind of line in the books). `collect-preview.ts`, the
+  is (one new field beside `payoutFeeCents`, one new kind of line in the books).
+- **The part a share carried counts as sent to her.** Amy's $25 share went whole to Sam's refund, so
+  Stripe transferred nothing for Amy's call. If Amy's bank later disputes her payment and wins, today's
+  code would find nothing sent and ask nothing back (`disputes/takeback.ts`, `sharesWithoutRow`: only a
+  share with a transfer above zero), although Hana had the use of that $25. So wherever the books ask what
+  a host was sent for a call (a lost dispute, a refund by Creator Blvd after collection), the carried part
+  is added. What she then owes follows the take-back that exists, with its notice and 14 days. It cannot
+  all be taken from Amy's own transfer; the transfer of the call she refunded (Sam's) was left whole and
+  has that room. The exact steps are settled with Astra on the day this part is built. `collect-preview.ts`, the
   sending to a deleted or silent host (`uncollected.ts`) and the weekly payment of plan 209 read the same
   number. The weekly payment does not "wait while she owes money" for this: it is what pays it.
 - A refund by the host of a payment not yet sent: the check of rule 6.
@@ -159,6 +167,8 @@ refuses a confirmation without the two amounts.
   case is not automatic today either, and this plan does not change that.
 - **Two presses, or a press while a collection runs:** her lock. Whoever is first wins; the other sees
   the smaller number.
+- **A bank dispute, or a refund by Creator Blvd, on a call whose share already went to a set-aside**
+  (after her next payment took it): see part D, "counts as sent to her".
 - **A bank dispute, or a refund by Creator Blvd, on a call whose earnings backed the set-aside**, before
   her next payment. She then has less ready than is set aside. Her next payments fill it first. If she
   never earns again, Creator Blvd carries it, exactly as it does today when a call is disputed after she
@@ -203,7 +213,7 @@ refuses a confirmation without the two amounts.
 `scripts/refund-from-earnings-check.ts` ($95 ready and $40 used; exactly $40; $39.99; a part refund with
 its cent of rounding; a payment that carried the payout fee; two presses; a press and the weekly payment
 at Tuesday 4:00 AM; a refund of the call whose earnings were used; a no from Stripe, a lost answer, a late
-failure; a host who moved; an Australian host who tries it by calling the server directly). The scripts
+failure; a host who moved; an Australian host whose request reaches the server without the screen). The scripts
 that watch today's rules are run again (`owed-check`, `payments-check`, `host-way-call-check`,
 `dispute-takeback-check`). A real try in the browser and on both phones.
 
@@ -221,7 +231,7 @@ that watch today's rules are run again (`owed-check`, `payments-check`, `host-wa
 
 **Taken from Astra's plan:** that the builder's draft was not safe outside the United States and Hungary,
 and why (above); set aside **before** Stripe is asked, and kept through an unknown answer; not a row of
-`host_debts`; the whole loss of her share and not the take-back's cap; the second trick (refunding the
+`host_debts`; the whole loss of her share and not the take-back's cap; the second case (refunding the
 call whose earnings were just used); the order of locks; only earnings whose card money has arrived; the
 question with both amounts, and the server refusing an old app; the refund that fails later stays owed to
 the guest; that "we never pay" has two honest limits; the tries at Stripe; the agreement sections.
@@ -229,8 +239,9 @@ the guest; that "we never pay" has two honest limits; the tries at Stripe; the a
 **Taken from the builder's plan:** the set-aside is **one amount for the host**, taken by her next payment
 the way the payout fee is. Astra's plan keeps a list of which earning paid for which refund, and then has
 to teach the dispute code, the refund code and the deletion code about earnings that are partly used. With
-one amount none of those payments changes: a dispute or refund on one of them simply leaves her less
-ready, and rule 5 fills it. The outcome in money is the same. Also the builder's: any ready earnings count,
+one amount none of those payments changes until a collection takes it: a dispute or refund on one of them
+before that simply leaves her less ready, and rule 5 fills it. After the collection, the share that
+carried it must count as sent by that much (part D); Astra's list needs the same addition. Also the builder's: any ready earnings count,
 not only card calls; and the short screen lines.
 
 **Not taken from the builder's plan:** offering it to hosts with their own Stripe account on the strength
